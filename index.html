@@ -34,7 +34,7 @@ try {
 <header class="tete">
 <span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Radin routier</span><span class="ver" id="ver" title="Version chargée par le navigateur"></span></span></span>
 <button type="button" class="installer" id="installer" hidden>Installer l'appli</button>
-<button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Mode pro : péage remboursé">Pro</button>
+<button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Mode pro : péage remboursé" data-mot="Pro">Pro</button>
 <button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
 </header>
 <form id="f">
@@ -47,20 +47,20 @@ try {
 <div class="od" id="od">
 <div class="ac"><label for="from">Départ</label><div class="champ"><input id="from" placeholder="ex. : Toulouse" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-l"><button type="button" class="ici" id="ici" aria-label="Partir de ma position"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div><ul class="sugg" id="from-l" role="listbox" hidden></ul></div>
 <button type="button" class="icone swap" id="swap" aria-label="Inverser départ et arrivée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M8 4L4 8M8 4l4 4M16 20V4M16 20l-4-4M16 20l4-4"/></svg></button>
-<div class="ac"><label for="to">Arrivée</label><input id="to" placeholder="ex. : Lyon" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-l"><ul class="sugg" id="to-l" role="listbox" hidden></ul></div>
+<div class="ac"><label for="to" data-mot="Arrivée">Arrivée</label><input id="to" placeholder="ex. : Lyon" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-l"><ul class="sugg" id="to-l" role="listbox" hidden></ul></div>
 </div>
-<button class="go" id="go">Comparer les itinéraires</button>
+<button class="go" id="go" data-mot="Comparer les itinéraires">Comparer les itinéraires</button>
 <details class="regl" id="regl">
-<summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre" data-mot="Réglages">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="regl-corps">
 <!-- Mode simple : ouvert avant de lancer la recherche, il ne montre que le véhicule ; le reste est dans « Plus de réglages » -->
 <div class="prof">
-<label>Véhicule<select id="prof"></select></label>
+<label><span data-mot="Véhicule">Véhicule</span><select id="prof"></select></label>
 <button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
 <details class="plus-regl" id="plusregl">
-<summary>Plus de réglages<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary><span data-mot="Plus de réglages">Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="plus-corps">
 <fieldset>
 <legend>Profil du véhicule</legend>
@@ -110,19 +110,13 @@ try {
 </details>
 </form>
 <p id="st" role="status"></p>
-<div class="lim" id="lim" role="group" aria-label="Temps en plus accepté" hidden>
-<div class="reglette">
-<span class="etiq">Temps en plus</span>
-<button type="button" data-l="15">15 min</button><button type="button" data-l="30">30 min</button><button type="button" data-l="60">1 h</button><button type="button" data-l="120">2 h</button><button type="button" data-l="inf" aria-label="Max : le moins cher qui rapporte, sans limite de temps">Max</button>
-</div>
-</div>
 </div>
 <div class="feuille">
 <section id="res" hidden>
 <ul id="list"></ul>
 </section>
 <details class="calcul">
-<summary>Comment c'est calculé<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary><span data-mot="Comment c'est calculé">Comment c'est calculé</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <dl>
 <dt>Carburant</dt><dd>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50 km/h de moyenne), au prix du jour des stations autour du départ, ou au prix saisi. Voiture électrique (essai) : consommation en kWh/100 km et prix du kWh saisis à la main.</dd>
 <dt>Usure</dt><dd>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, pièces, décote. 7 c€/km par défaut, réglable.</dd>

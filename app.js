@@ -9,13 +9,27 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.37.1';
+export const VERSION = '1.38.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
 const sonde = document.createElement('i');
 sonde.hidden = true; document.body.appendChild(sonde);
 const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
+// Thème luxe : quelques mots changent de ton, pas de sens (clé : le mot du thème classique ; textes impersonnels).
+const MOTS_LUXE = {
+  'Comparer les itinéraires': "Composer l'itinéraire", 'Arrivée': 'Destination', 'Réglages': 'Préférences',
+  'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Pro': 'Affaires', "Comment c'est calculé": 'La méthode',
+  'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher': 'Meilleur prix', 'Ouvrir dans Maps': 'Prendre la route',
+  'Conso': 'Carburant', 'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Temps en plus': 'Temps accordé',
+  'trajets comparés': 'itinéraires examinés', 'Explorer encore': 'Approfondir'
+};
+const enLuxe = () => document.documentElement.classList.contains('luxe');
+const mot = m => (enLuxe() && MOTS_LUXE[m]) || m;
+function majMots() {
+  for (const e of document.querySelectorAll('[data-mot]')) e.textContent = mot(e.dataset.mot);
+  $('proRapide').setAttribute('aria-label', enLuxe() ? 'Affaires, mode pro : péage remboursé' : 'Mode pro : péage remboursé');
+}
 $('ver').textContent = `v${VERSION}`;
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];
 const FUEL_DEF = { 'SP95-E10': 2.05, 'Gazole': 2.20, 'Électrique': 0.25 };
@@ -119,7 +133,7 @@ function anneau(c, ref, { taille = 104, centre = true, etiquette = '' } = {}) {
     pos += L;
   }
   const texte = !centre ? '' : eco >= 1
-    ? `<text x="50" y="49" class="a-gain">−${eco} €</text><text x="50" y="62" class="a-leg">économisés</text>`
+    ? `<text x="50" y="49" class="a-gain">−${eco} €</text><text x="50" y="62" class="a-leg">${mot('économisés')}</text>`
     : `<text x="50" y="50" class="a-tot">${p.tot} €</text><text x="50" y="62" class="a-leg">au total</text>`;
   return `<svg class="anneau" viewBox="0 0 100 100" width="${taille}" height="${taille}" ${etiquette ? `role="img" aria-label="${esc(etiquette)}"` : 'aria-hidden="true"'}>`
     + `<g transform="rotate(-90 50 50)" fill="none" stroke-width="15">${arcs}</g>`
@@ -135,6 +149,14 @@ const tauxTxt = (dt, de) => {
   return `1 € toutes les ${mpe < 10 ? mpe.toFixed(1).replace('.', ',') : Math.round(mpe)} min`;
 };
 
+// « Temps en plus » accepté : une barre dans la synthèse, juste sous le résultat qu'elle change (proposition C, 29/11/2026).
+const LIMITES = [['15', '15 min'], ['30', '30 min'], ['60', '1 h'], ['120', '2 h'], ['inf', 'Max']];
+function barreTemps() {
+  const cle = isFinite(limite) ? String(limite) : 'inf';
+  return `<div class="temps" role="group" aria-label="Temps en plus accepté"><span class="temps-tit">${mot('Temps en plus')}</span><div class="seg">`
+    + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t}</button>`).join('')
+    + '</div></div>';
+}
 function render() {
   save();
   if (!routes.length) return;
@@ -161,13 +183,12 @@ function render() {
   for (const x of montres) if (!x.r.villes) x.r.villes = villesTraversees(x.r.pts);   // calculé une fois par trajet
   const noms = new Map(nomsTrajets(montres.map(x => x.r.villes), montres.map(x => x.r.refs)).map((n, j) => [montres[j].id, n]));
   const nom = x => noms.get(x.id) || `Trajet ${numero.get(x.id)}`;
-  for (const b of document.querySelectorAll('#lim button')) b.setAttribute('aria-pressed', String(b.dataset.l === (isFinite(limite) ? String(limite) : 'inf')));
 
   const PIC = (d, cls = 'pic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
   // Un trajet : une carte avec sa pastille de couleur, prix puis durée, routes et villes, actions au toucher.
   const carte = ({ r, id, c, dom: estDomine }) => {
-    const role = best.id === id ? 'Recommandé' : id === rapide.id ? 'Le plus rapide' : id === utiles.at(-1).id ? 'Le moins cher' : '';
+    const role = best.id === id ? mot('Recommandé') : id === rapide.id ? mot('Le plus rapide') : id === utiles.at(-1).id ? mot('Le moins cher') : '';
     // Variante intermédiaire : son écart avec le trajet de l'escalier juste avant, en bout de 2e ligne.
     let ecartV = '';
     if (estDomine) {
@@ -195,11 +216,11 @@ function render() {
 <div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><span class="role">${role || nom({ id })}</span></div>
 ${jauge(c, rapide.c.eur)}
 <div class="refs">${refs}${via}<span class="fin">${ecartV}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
-<div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`}
+<div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a>`}
 <details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix</summary>${r.explore ? '<p>Trouvé par l\'exploration.</p>' : ''}
 ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
-<p><i class="pt pt-conso"></i>Conso <b>${p.conso} €</b></p>
-<p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b> <small>(${Math.round(r.km)} km)</small></p>
+<p><i class="pt pt-conso"></i>${mot('Conso')} <b>${p.conso} €</b></p>
+<p><i class="pt pt-usure"></i>${mot('Usure')} <b>${p.usure} €</b> <small>(${Math.round(r.km)} km)</small></p>
 <p>${peage}</p>
 <p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${eco} € de moins que le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
 <p>${Math.round(r.km)} km : autoroute ${Math.round(r.hwKm)} · route ${Math.round(r.routeKm)} · ville ${Math.round(r.villeKm)}</p>
@@ -254,11 +275,11 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}<div class="repart-dt">${anneau(
     + `<span class="m"><small>Marge</small><b>${mp.marge >= 0 ? '+' : '−'}${Math.abs(mp.marge)} €</b></span></div>` : '';
   const etiquette = `Trajet recommandé : ${pb.tot} € : conso ${pb.conso} €, usure ${pb.usure} €, ${pb.peage >= 1 ? `péage ${pb.peage} €` : 'sans péage'}${eco >= 1 ? `, soit ${eco} € de moins que le plus rapide` : ''}.`;
   synth += `<div class="choix-tete"><div class="choix-g">
-<div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${esc(best === rapide ? `Le plus rapide${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
+<div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${esc(best === rapide ? `${mot('Le plus rapide')}${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
 <div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}</div></div>
-${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
-<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Conso <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : `<span>${s.rembourse && best.c.toll >= 0.5 ? 'Péage remboursé' : 'Sans péage'}</span>`}${eco >= 1 ? `<span><i class="pt pt-eco"></i>Économie <b>${eco} €</b></span>` : ''}</div>${ticket}`;
-  synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
+${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>${barreTemps()}
+<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>${mot('Conso')} <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>${mot('Usure')} <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : `<span>${s.rembourse && best.c.toll >= 0.5 ? 'Péage remboursé' : 'Sans péage'}</span>`}${eco >= 1 ? `<span><i class="pt pt-eco"></i>${mot('Économie')} <b>${eco} €</b></span>` : ''}</div>${ticket}`;
+  synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
   if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Au-delà</span><button type="button" class="sel droite" data-sel="${sugg.id}">${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(sugg.r.min - best.r.min)}</button></div>`;
   compte = routes.length;
   // Avancement (recherche, exploration + Arrêter) sous la carte du résultat ; le bilan en bas de liste.
@@ -331,7 +352,7 @@ function draw() {
 function marges() {
   const large = matchMedia('(min-width: 720px)').matches;
   if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24, 24], paddingBottomRight: [24, 24] };
-  const h = $('carte').clientHeight, bas = $('lim').getBoundingClientRect().bottom + scrollY;
+  const h = $('carte').clientHeight, bas = Math.max($('f').getBoundingClientRect().bottom, $('st').getBoundingClientRect().bottom) + scrollY;
   return { paddingTopLeft: [16, Math.min(Math.max(16, bas + 8), h * 0.5)], paddingBottomRight: [16, 40] };
 }
 
@@ -383,11 +404,11 @@ function blocBilan(nouveaux = derniersNeufs) {
   let h = '';
   if (rech.etat === 'fini' && expl.etat !== 'encours') {
     if (expl.etat === 'fini') {
-      h = `<span>${compte} trajets comparés${ecartes()} · exploration${expl.stop ? ' arrêtée' : ''} : ${nouveaux ? `${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''}` : 'rien de mieux'}</span>`;
+      h = `<span>${compte} ${mot('trajets comparés')}${ecartes()} · exploration${expl.stop ? ' arrêtée' : ''} : ${nouveaux ? `${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''}` : 'rien de mieux'}</span>`;
     } else {
       const n = expl.etat === 'pret' ? coutPlan(planExploration(trouves, ends.a, ends.b)) : 0;
-      h = `<span>${compte} trajets comparés${ecartes()} en ${rech.sec} s${rech.echecs ? ` · ${rech.echecs} échec${rech.echecs > 1 ? 's' : ''}` : ''}</span>`
-        + (n ? `<button type="button" class="lien" id="explo">${LOUPE}Explorer encore <small>≈ ${String(Math.max(0.5, Math.round(n * 1.5 / 30) / 2)).replace('.', ',')} min</small></button>` : '');
+      h = `<span>${compte} ${mot('trajets comparés')}${ecartes()} en ${rech.sec} s${rech.echecs ? ` · ${rech.echecs} échec${rech.echecs > 1 ? 's' : ''}` : ''}</span>`
+        + (n ? `<button type="button" class="lien" id="explo">${LOUPE}${mot('Explorer encore')} <small>≈ ${String(Math.max(0.5, Math.round(n * 1.5 / 30) / 2)).replace('.', ',')} min</small></button>` : '');
     }
   }
   return `<div id="bilan" class="avance-txt">${h}</div>`;
@@ -456,7 +477,7 @@ async function run(e) {
         if (!st.classList.contains('err')) st.textContent = '';   // l'avancement passe dans la synthèse
         // Affichage au fil de l'eau : la liste se remplit dès la première réponse.
         routes = dedupe(found).sort((x, y) => x.min - y.min);
-        $('res').hidden = false; $('lim').hidden = false; $('fond').hidden = false;
+        $('res').hidden = false; $('fond').hidden = false;
         document.body.classList.add('resultats');
         $('pDep').textContent = a.name; $('pArr').textContent = b.name; $('f').classList.add('replie'); $('regl').open = false;
         render();
@@ -616,8 +637,8 @@ $('prixauto').addEventListener('change', () => {
 });
 for (const k of KEYS) $(k).addEventListener('input', render);
 $('rembourse').addEventListener('change', render);
-$('lim').addEventListener('click', e => {
-  const b = e.target.closest('button[data-l]'); if (!b) return;
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.temps button[data-l]'); if (!b) return;
   limite = b.dataset.l === 'inf' ? Infinity : +b.dataset.l; render();
 });
 
@@ -753,7 +774,8 @@ function appliquerTheme(luxe) {
     l.id = 'polices-luxe'; l.rel = 'stylesheet'; l.href = POLICES_LUXE;
     document.head.appendChild(l);
   }
-  if (routes.length) draw();   // liseré et pointillés de la carte aux couleurs du thème
+  majMots();
+  if (routes.length) render();   // mots, liseré et pointillés de la carte aux couleurs du thème
 }
 appliquerTheme(!!store.get('vpt-luxe'));
 $('luxe').addEventListener('click', () => {

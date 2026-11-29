@@ -1,4 +1,4 @@
-# Radin routier : consignes pour Claude Code
+# Routier radin : consignes pour Claude Code
 
 - Le cahier des charges complet est dans `docs/BRIEF.md`. Lis-le avant toute modification et suis sa feuille de route, version par version.
 - Le prototype de départ est `index.html` (un seul fichier). La première tâche de la v1 est de le tester contre les vrais serveurs Photon et Valhalla.

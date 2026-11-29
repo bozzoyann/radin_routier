@@ -1,8 +1,8 @@
-# 🐢💸 Radin routier
+# 🐢💸 Routier radin
 
 > Parce qu'une minute ne vaut pas 15 € de péage.
 
-Waze te fait faire 50 km de détour et payer 15 € de péage pour gagner une minute ? Radin routier compare plusieurs itinéraires et affiche, pour chacun, **le temps et le vrai coût** : carburant (selon le type de route), usure de la voiture et péage. Il classe les trajets, et c'est toi qui choisis.
+Waze te fait faire 50 km de détour et payer 15 € de péage pour gagner une minute ? Routier radin compare plusieurs itinéraires et affiche, pour chacun, **le temps et le vrai coût** : carburant (selon le type de route), usure de la voiture et péage. Il classe les trajets, et c'est toi qui choisis.
 
 ## Mode d'emploi
 
@@ -44,7 +44,7 @@ Sans dépendance. Couvre le décodage des tracés, le classement des tronçons, 
 
 ## Licence
 
-© 2026 bozzoyann. Le code de Radin routier est publié sous licence **GNU AGPL-3.0 ou ultérieure** (fichier [`LICENSE`](LICENSE)) : il peut être réutilisé et modifié, mais toute version modifiée, y compris mise en ligne comme service web, doit publier son code sous la même licence.
+© 2026 bozzoyann. Le code de Routier radin est publié sous licence **GNU AGPL-3.0 ou ultérieure** (fichier [`LICENSE`](LICENSE)) : il peut être réutilisé et modifié, mais toute version modifiée, y compris mise en ligne comme service web, doit publier son code sous la même licence.
 
 Éléments tiers, qui gardent leur propre licence :
 

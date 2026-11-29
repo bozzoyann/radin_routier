@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.38.0';
+export const VERSION = '1.38.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -18,6 +18,7 @@ sonde.hidden = true; document.body.appendChild(sonde);
 const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
 // Thème luxe : quelques mots changent de ton, pas de sens (clé : le mot du thème classique ; textes impersonnels).
 const MOTS_LUXE = {
+  'Routier radin': 'Radin raffiné',   // le nom, pour rire : seulement à l'écran, pas l'appli installée
   'Comparer les itinéraires': "Composer l'itinéraire", 'Arrivée': 'Destination', 'Réglages': 'Préférences',
   'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Pro': 'Affaires', "Comment c'est calculé": 'La méthode',
   'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher': 'Meilleur prix', 'Ouvrir dans Maps': 'Prendre la route',
@@ -28,6 +29,7 @@ const enLuxe = () => document.documentElement.classList.contains('luxe');
 const mot = m => (enLuxe() && MOTS_LUXE[m]) || m;
 function majMots() {
   for (const e of document.querySelectorAll('[data-mot]')) e.textContent = mot(e.dataset.mot);
+  document.title = mot('Routier radin');
   $('proRapide').setAttribute('aria-label', enLuxe() ? 'Affaires, mode pro : péage remboursé' : 'Mode pro : péage remboursé');
 }
 $('ver').textContent = `v${VERSION}`;
@@ -533,7 +535,7 @@ async function run(e) {
     rech = { etat: 'aucune' }; majAvancement();
     st.className = 'err';
     st.textContent = !navigator.onLine || (err && err.message === HORS_LIGNE)
-      ? 'Pas de connexion : Radin routier a besoin d\'internet pour calculer les trajets.'
+      ? 'Pas de connexion : Routier radin a besoin d\'internet pour calculer les trajets.'
       : 'Oups : ' + (err && err.message ? err.message : 'erreur réseau') + '.';
   } finally { go.disabled = false; }
 }
@@ -724,7 +726,7 @@ function lienDuTrajet() {
 async function partager() {
   const url = lienDuTrajet(), st = $('st');
   try {
-    if (navigator.share) { await navigator.share({ title: `Radin routier : ${ends.a.name} → ${ends.b.name}`, url }); return; }
+    if (navigator.share) { await navigator.share({ title: `${mot('Routier radin')} : ${ends.a.name} → ${ends.b.name}`, url }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }   // partage annulé : rien à faire
   try { await navigator.clipboard.writeText(url); st.className = ''; st.textContent = 'Lien copié.'; setTimeout(() => { if (st.textContent === 'Lien copié.') st.textContent = ''; }, 3000); }
   catch (e) { prompt('Lien du trajet :', url); }

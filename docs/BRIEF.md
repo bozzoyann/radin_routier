@@ -1,4 +1,6 @@
-# Radin routier : brief pour Claude Code
+# Routier radin : brief pour Claude Code
+
+> Nom officiel depuis le 29 novembre 2026 : « Routier radin » (avant : « Radin routier »). Le dépôt et l'adresse du site gardent `radin_routier`. En thème luxe, l'écran affiche « Radin raffiné », pour rire.
 
 25 novembre 2026. Version éditable : le doc « Le vrai prix du trajet : brief pour Claude Code » sur Claude.
 

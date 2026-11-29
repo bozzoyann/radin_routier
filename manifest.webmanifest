@@ -1,6 +1,6 @@
 {
-  "name": "Radin routier",
-  "short_name": "Radin routier",
+  "name": "Routier radin",
+  "short_name": "Routier radin",
   "description": "Compare les itinéraires en voiture : temps, carburant, usure et péage.",
   "lang": "fr",
   "start_url": "./",

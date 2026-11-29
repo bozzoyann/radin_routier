@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.38.1';
+export const VERSION = '1.38.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -18,7 +18,7 @@ sonde.hidden = true; document.body.appendChild(sonde);
 const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
 // Thème luxe : quelques mots changent de ton, pas de sens (clé : le mot du thème classique ; textes impersonnels).
 const MOTS_LUXE = {
-  'Routier radin': 'Radin raffiné',   // le nom, pour rire : seulement à l'écran, pas l'appli installée
+  'Routier radin': 'Voyageur économe',   // le nom, pour rire : seulement à l'écran, pas l'appli installée
   'Comparer les itinéraires': "Composer l'itinéraire", 'Arrivée': 'Destination', 'Réglages': 'Préférences',
   'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Pro': 'Affaires', "Comment c'est calculé": 'La méthode',
   'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher': 'Meilleur prix', 'Ouvrir dans Maps': 'Prendre la route',

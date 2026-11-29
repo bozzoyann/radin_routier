@@ -14,6 +14,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
+<script>
+/* Thème « luxe » déjà choisi : appliqué avant l'affichage ; ses polices ne se chargent que dans ce cas (voir app.js). */
+try {
+  if (JSON.parse(localStorage.getItem('vpt-luxe'))) {
+    document.documentElement.classList.add('luxe');
+    document.querySelector('meta[name=theme-color]').content = '#0b1124';
+    const l = document.createElement('link');
+    l.id = 'polices-luxe'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300..700&display=swap';
+    document.head.appendChild(l);
+  }
+} catch (e) { /* stockage indisponible : thème classique */ }
+</script>
 </head>
 <body>
 <main>
@@ -22,6 +35,7 @@
 <span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28">Radin routier</span>
 <button type="button" class="installer" id="installer" hidden>Installer l'appli</button>
 <span class="ver" id="ver" title="Version chargée par le navigateur"></span>
+<button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
 </header>
 <form id="f">
 <!-- Après la recherche : départ et arrivée repliés en plaque, avec un crayon pour les modifier -->
@@ -114,7 +128,7 @@
 <dt>Péage</dt><dd>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…), tarifs 2026. Ailleurs, 0,09 €/km. C'est une approximation, pas le tarif exact de la barrière. « Péage remboursé » (déplacement pro) le retire des prix et du classement ; il reste indiqué dans le détail.</dd>
 <dt>Pro</dt><dd>Marge : la note de frais (IK sur la distance du trajet le plus rapide, plus le péage) moins le coût réel (conso, usure, péage). Les IK étant fixes, le trajet le moins cher est aussi celui qui dégage la plus forte marge.</dd>
 <dt>Temps</dt><dd>Durées sans trafic. Le serveur d'itinéraires compte trop lentement la route ouverte (temps × 0,75) et un peu trop vite les traversées de villes et de villages (× 1,10) ; sur autoroute, il tombe juste. Calé sur 20 comparaisons avec Waze et Google Maps : environ 9 % d'écart en moyenne. Sur autoroute, il tombe juste.</dd>
-<dt>Anneau</dt><dd>Coût du trajet recommandé : la conso en bleu foncé, l'usure en bleu clair, le péage en jaune, et en gris l'économie par rapport au plus rapide. L'usure ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant, la différence se joue sur la conso et le péage. Le même anneau est dans « Détail du prix » de chaque trajet.</dd>
+<dt>Anneau</dt><dd>Coût du trajet recommandé : conso, usure et péage, chacun avec la couleur de sa légende, et en gris l'économie par rapport au plus rapide. L'usure ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant, la différence se joue sur la conso et le péage. Le même anneau est dans « Détail du prix » de chaque trajet.</dd>
 <dt>Escalier</dt><dd>Les trajets vont du plus rapide au moins cher ; une marche doit faire gagner au moins 12 %, ou 5 € à 1 €/min. « Recommandé » : le moins cher dans le temps en plus accepté, si chaque pas fait gagner au moins 2 €, et au moins 1 € toutes les 4 min perdues.</dd>
 </dl>
 <p class="sources">Itinéraires <a href="https://valhalla.github.io/valhalla/">Valhalla</a> (serveur FOSSGIS) · adresses <a href="https://photon.komoot.io">Photon</a> · carte <a href="https://leafletjs.com">Leaflet</a> · données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · prix des carburants : ministère de l'Économie (Licence Ouverte) · tarifs VINCI Autoroutes publiés par la société ; tarifs APRR et AREA (<a href="https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr">Licence Ouverte</a>) et gares de péage (<a href="https://www.data.gouv.fr/datasets/gares-de-peage-du-reseau-routier-national-concede">ODC-BY</a>) : data.gouv.fr · villes : Insee (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>) et <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC-BY 4.0</a>).</p>

@@ -9,10 +9,14 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.35.5';
-export const VERSION_DATE = '27/11/2026';
+export const VERSION = '1.36.0';
+export const VERSION_DATE = '29/11/2026';
 
 const $ = id => document.getElementById(id);
+// Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
+const sonde = document.createElement('i');
+sonde.hidden = true; document.body.appendChild(sonde);
+const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
 $('ver').textContent = `v${VERSION} · ${VERSION_DATE}`;
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];
 const FUEL_DEF = { 'SP95-E10': 2.05, 'Gazole': 2.20, 'Électrique': 0.25 };
@@ -119,7 +123,9 @@ function anneau(c, ref, { taille = 104, centre = true, etiquette = '' } = {}) {
     ? `<text x="50" y="49" class="a-gain">−${eco} €</text><text x="50" y="62" class="a-leg">économisés</text>`
     : `<text x="50" y="50" class="a-tot">${p.tot} €</text><text x="50" y="62" class="a-leg">au total</text>`;
   return `<svg class="anneau" viewBox="0 0 100 100" width="${taille}" height="${taille}" ${etiquette ? `role="img" aria-label="${esc(etiquette)}"` : 'aria-hidden="true"'}>`
-    + `<g transform="rotate(-90 50 50)" fill="none" stroke-width="15">${arcs}</g>${texte}</svg>`;
+    + `<g transform="rotate(-90 50 50)" fill="none" stroke-width="15">${arcs}</g>`
+    // Lunette et index des heures : le cadran du thème luxe (masqués sinon, styles.css).
+    + `<circle class="a-lunette" cx="50" cy="50" r="49.2"/><circle class="a-index" cx="50" cy="50" r="29.5" transform="rotate(-90 50 50)" stroke-dasharray="0.9 14.546" stroke-dashoffset="0.45"/>${texte}</svg>`;
 }
 // Ce que rapporte une marche, en minutes perdues par euro gagné : « 1 € toutes les 2,7 min ».
 const tauxTxt = (dt, de) => {
@@ -287,7 +293,7 @@ function draw() {
   calque.clearLayers();
   // Trajets écartés : pointillés gris ronds, dessous, pour montrer tout ce qui a été exploré.
   // Toujours dessinés, même repli fermé : on voit tout ce qui a été calculé et écarté.
-  const fond = matchMedia('(prefers-color-scheme: dark)').matches ? '#b4bac4' : '#4b5563';
+  const fond = couleurCSS('--trace-ecarte'), lisere = couleurCSS('--lisere');   // selon le thème, clair ou sombre
   for (const r of routes) if (masques.has(r.id) || (!voirDomines && domMap.has(r.id))) L.polyline(allege(r.pts), { color: fond, weight: 4, dashArray: '1 8', lineCap: 'round', opacity: 0.9, interactive: false }).addTo(calque);
   // Le trajet mis en avant : celui que tu as touché, sinon ton choix. Dessiné en dernier, par-dessus les autres.
   const focus = hot !== -1 ? hot : choixId;
@@ -295,7 +301,7 @@ function draw() {
   for (const r of visibles) {
     const i = r.id, cache = domMap.has(i) && !voirDomines, enAvant = i === focus;
     const pts = allege(r.pts), opacite = enAvant ? 1 : cache || hot !== -1 ? 0.25 : 0.6;
-    if (enAvant) L.polyline(pts, { color: '#ffffff', weight: 10, opacity: 0.9, interactive: false }).addTo(calque);   // liseré blanc
+    if (enAvant) L.polyline(pts, { color: lisere, weight: 10, opacity: 0.9, interactive: false }).addTo(calque);   // liseré blanc (doré en luxe)
     // Encadré sur le trajet mis en avant : son prix et sa durée, pour le repérer au milieu des autres.
     if (enAvant && bulles.has(i)) L.tooltip({ permanent: true, direction: 'center', className: 'bulle', interactive: false })
       .setLatLng(along(r.pts, [0.5])[0]).setContent(esc(bulles.get(i))).addTo(calque);
@@ -308,7 +314,7 @@ function draw() {
   }
   const A = routes[0].pts[0], B = routes[0].pts.at(-1);
   for (const [p, nom] of [[A, ends.a.name], [B, ends.b.name]]) {
-    L.circleMarker(p, { radius: 7, color: '#ffffff', weight: 3, fillColor: '#14181f', fillOpacity: 1, interactive: false })
+    L.circleMarker(p, { radius: 7, color: lisere, weight: 3, fillColor: '#14181f', fillOpacity: 1, interactive: false })
       .bindTooltip(esc(nom), { permanent: true, direction: 'top', offset: [0, -8], className: 'etiquette' }).addTo(calque);
   }
   // On recadre quand de nouveaux trajets élargissent la zone, pas à chaque sélection (pour garder ton zoom).
@@ -733,6 +739,26 @@ $('list').addEventListener('click', e => {
   if (e.target.closest('a, details')) return;
   const li = e.target.closest('.tr'); if (!li) return;
   hot = hot === +li.dataset.i ? -1 : +li.dataset.i; render();
+});
+
+// ---------- Thème « luxe » : un interrupteur en haut, le choix reste dans le navigateur ----------
+// Bleu nuit laqué, or, Bodoni Moda et Jost (styles.css, fin de fichier). Les polices ne se chargent qu'en luxe.
+const POLICES_LUXE = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300..700&display=swap';
+function appliquerTheme(luxe) {
+  document.documentElement.classList.toggle('luxe', luxe);
+  $('luxe').setAttribute('aria-checked', String(luxe));
+  document.querySelector('meta[name=theme-color]').content = luxe ? '#0b1124' : '#1c3f94';
+  if (luxe && !$('polices-luxe')) {
+    const l = document.createElement('link');
+    l.id = 'polices-luxe'; l.rel = 'stylesheet'; l.href = POLICES_LUXE;
+    document.head.appendChild(l);
+  }
+  if (routes.length) draw();   // liseré et pointillés de la carte aux couleurs du thème
+}
+appliquerTheme(!!store.get('vpt-luxe'));
+$('luxe').addEventListener('click', () => {
+  const luxe = !document.documentElement.classList.contains('luxe');
+  store.set('vpt-luxe', luxe); appliquerTheme(luxe);
 });
 
 // ---------- Appli installable (PWA) ----------

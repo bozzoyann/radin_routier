@@ -33,7 +33,7 @@ try {
 <div class="haut">
 <header class="tete">
 <span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom" data-mot="Routier radin">Routier radin</span><span class="ver" id="ver" title="Version chargée par le navigateur"></span></span></span>
-<button type="button" class="installer" id="installer" hidden>Installer l'appli</button>
+<button type="button" class="installer" id="installer" hidden>Installer l'application</button>
 <button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Mode pro : péage remboursé" data-mot="Pro">Pro</button>
 <button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
 </header>
@@ -76,31 +76,31 @@ try {
 <label>Route<input id="croute" type="number" step="0.1" min="0" inputmode="decimal"></label>
 <label>Autoroute<input id="cauto" type="number" step="0.1" min="0" inputmode="decimal"></label>
 </div></div>
-<div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Calculer</button></div>
+<div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Estimer</button></div>
 </fieldset>
 <details class="wiz" id="wiz">
-<summary>Calculer l'usure du véhicule</summary>
+<summary>Estimer l'usure du véhicule</summary>
 <p class="hint">Ne compte que ce qui s'use avec les kilomètres. Remplacer les exemples par les montants réels.</p>
 <table class="wt">
-<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée (km)</th><th scope="col">c€/km</th></tr></thead>
+<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée de vie (km)</th><th scope="col">c€/km</th></tr></thead>
 <tbody id="wbody"></tbody>
 </table>
 <fieldset class="dec">
 <legend>Décote liée aux kilomètres</legend>
 <label>Valeur actuelle<span class="u"><input id="dva" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
-<label>Valeur estimée plus tard<span class="u"><input id="dvf" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
-<label>Dans<span class="u"><input id="dkm" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label>
+<label>Valeur estimée<span class="u"><input id="dvf" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
+<label>Après<span class="u"><input id="dkm" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label>
 <p class="wline">Décote : <b id="dout"></b></p>
 </fieldset>
-<label class="chk"><input type="checkbox" id="rev"> Plus de 20 000 km par an (la révision devient un coût au km)</label>
+<label class="chk"><input type="checkbox" id="rev"> Plus de 20 000 km par an : révision comptée au km</label>
 <div class="revp" id="revp"><label>Prix de la révision<span class="u"><input id="rvp" type="number" min="0" step="10" inputmode="numeric"><span>€</span></span></label><label>Tous les<span class="u"><input id="rvk" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label></div>
 <p class="wtot">Total : <b id="wtot"></b> <button type="button" class="secondaire" id="wapp">Appliquer au profil</button></p>
 </details>
 <fieldset>
 <legend>Péage</legend>
-<label>Hors tarifs connus<span class="u court"><input id="peage" type="number" step="0.01" min="0" inputmode="decimal"><span>€/km</span></span></label>
+<label>Autres autoroutes<span class="u court"><input id="peage" type="number" step="0.01" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <label class="chk"><input type="checkbox" id="rembourse"> Péage remboursé (déplacement pro)</label>
-<div class="pro" id="pro" hidden><label>IK remboursées<span class="u court"><input id="ik" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label>
+<div class="pro" id="pro" hidden><label>Indemnités km remboursées<span class="u court"><input id="ik" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <p class="hint">Barème 2026, inchangé depuis 2023 : 6 CV 0,665 €/km, 5 CV 0,636 €/km (jusqu'à 5 000 km par an). Comptées sur la distance du trajet le plus rapide.</p></div>
 <p class="hint">Tarif réel sur 40 autoroutes et 10 ponts et tunnels.</p>
 </fieldset>
@@ -116,14 +116,14 @@ try {
 <ul id="list"></ul>
 </section>
 <details class="calcul">
-<summary><span data-mot="Comment c'est calculé">Comment c'est calculé</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary><span data-mot="Méthode de calcul">Méthode de calcul</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <dl>
 <dt>Carburant</dt><dd>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50 km/h de moyenne), au prix du jour des stations autour du départ, ou au prix saisi. Voiture électrique (essai) : consommation en kWh/100 km et prix du kWh saisis à la main.</dd>
 <dt>Usure</dt><dd>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, pièces, décote. 7 c€/km par défaut, réglable.</dd>
 <dt>Péage</dt><dd>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…), tarifs 2026. Ailleurs, 0,09 €/km. C'est une approximation, pas le tarif exact de la barrière. « Péage remboursé » (déplacement pro) le retire des prix et du classement ; il reste indiqué dans le détail.</dd>
-<dt>Pro</dt><dd>Péage remboursé, retiré des prix. Marge : les indemnités km (sur la distance du trajet le plus rapide) moins le coût du trajet (conso et usure). Les IK étant fixes, le trajet le moins cher est aussi celui qui dégage la plus forte marge.</dd>
+<dt>Mode pro</dt><dd>Péage remboursé, retiré des prix. Marge : les indemnités km (sur la distance du trajet le plus rapide) moins le coût du trajet (conso et usure). Les IK étant fixes, le trajet le moins cher est aussi celui qui dégage la plus forte marge.</dd>
 <dt>Temps</dt><dd>Durées sans trafic. Le serveur d'itinéraires compte trop lentement la route ouverte (temps × 0,75) et un peu trop vite les traversées de villes et de villages (× 1,10) ; sur autoroute, il tombe juste. Calé sur 20 comparaisons avec Waze et Google Maps : environ 9 % d'écart en moyenne. Sur autoroute, il tombe juste.</dd>
-<dt>Anneau</dt><dd>Coût du trajet recommandé : conso, usure et péage, chacun avec la couleur de sa légende, et en gris l'économie par rapport au plus rapide. L'usure ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant, la différence se joue sur la conso et le péage. Le même anneau est dans « Détail du prix » de chaque trajet.</dd>
+<dt>Anneau</dt><dd>Coût du trajet recommandé : carburant, usure et péage, chacun avec la couleur de sa légende, et en gris l'économie par rapport au plus rapide. L'usure ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant, la différence se joue sur la conso et le péage. Le même anneau est dans « Détail du prix » de chaque trajet.</dd>
 <dt>Escalier</dt><dd>Les trajets vont du plus rapide au moins cher ; une marche doit faire gagner au moins 12 %, ou 5 € à 1 €/min. « Recommandé » : le moins cher dans le détour acceptable (temps en plus par rapport au plus rapide), si chaque pas fait gagner au moins 2 €, et au moins 1 € toutes les 4 min perdues.</dd>
 </dl>
 <p class="sources">Itinéraires <a href="https://valhalla.github.io/valhalla/">Valhalla</a> (serveur FOSSGIS) · adresses <a href="https://photon.komoot.io">Photon</a> · carte <a href="https://leafletjs.com">Leaflet</a> · données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · prix des carburants : ministère de l'Économie (Licence Ouverte) · tarifs VINCI Autoroutes publiés par la société ; tarifs APRR et AREA (<a href="https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr">Licence Ouverte</a>) et gares de péage (<a href="https://www.data.gouv.fr/datasets/gares-de-peage-du-reseau-routier-national-concede">ODC-BY</a>) : data.gouv.fr · villes : Insee (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>) et <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC-BY 4.0</a>).</p>

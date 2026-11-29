@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.38.2';
+export const VERSION = '1.38.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -22,7 +22,7 @@ const MOTS_LUXE = {
   'Comparer les itinéraires': "Composer l'itinéraire", 'Arrivée': 'Destination', 'Réglages': 'Préférences',
   'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Pro': 'Affaires', "Comment c'est calculé": 'La méthode',
   'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher': 'Meilleur prix', 'Ouvrir dans Maps': 'Prendre la route',
-  'Conso': 'Carburant', 'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Temps en plus': 'Temps accordé',
+  'Conso': 'Carburant', 'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Détour acceptable': 'Détour accordé',
   'trajets comparés': 'itinéraires examinés', 'Explorer encore': 'Approfondir'
 };
 const enLuxe = () => document.documentElement.classList.contains('luxe');
@@ -151,11 +151,11 @@ const tauxTxt = (dt, de) => {
   return `1 € toutes les ${mpe < 10 ? mpe.toFixed(1).replace('.', ',') : Math.round(mpe)} min`;
 };
 
-// « Temps en plus » accepté : une barre dans la synthèse, juste sous le résultat qu'elle change (proposition C, 29/11/2026).
+// « Détour acceptable » (temps en plus accepté) : une barre dans la synthèse, sous la légende de l'anneau et juste avant « Ouvrir dans Maps ».
 const LIMITES = [['15', '15 min'], ['30', '30 min'], ['60', '1 h'], ['120', '2 h'], ['inf', 'Max']];
 function barreTemps() {
   const cle = isFinite(limite) ? String(limite) : 'inf';
-  return `<div class="temps" role="group" aria-label="Temps en plus accepté"><span class="temps-tit">${mot('Temps en plus')}</span><div class="seg">`
+  return `<div class="temps" role="group" aria-label="Détour acceptable"><span class="temps-tit">${mot('Détour acceptable')}</span><div class="seg">`
     + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t}</button>`).join('')
     + '</div></div>';
 }
@@ -279,8 +279,8 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}<div class="repart-dt">${anneau(
   synth += `<div class="choix-tete"><div class="choix-g">
 <div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${esc(best === rapide ? `${mot('Le plus rapide')}${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
 <div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}</div></div>
-${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>${barreTemps()}
-<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>${mot('Conso')} <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>${mot('Usure')} <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : `<span>${s.rembourse && best.c.toll >= 0.5 ? 'Péage remboursé' : 'Sans péage'}</span>`}${eco >= 1 ? `<span><i class="pt pt-eco"></i>${mot('Économie')} <b>${eco} €</b></span>` : ''}</div>${ticket}`;
+${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
+<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>${mot('Conso')} <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>${mot('Usure')} <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : `<span>${s.rembourse && best.c.toll >= 0.5 ? 'Péage remboursé' : 'Sans péage'}</span>`}${eco >= 1 ? `<span><i class="pt pt-eco"></i>${mot('Économie')} <b>${eco} €</b></span>` : ''}</div>${ticket}${barreTemps()}`;
   synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
   if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Au-delà</span><button type="button" class="sel droite" data-sel="${sugg.id}">${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(sugg.r.min - best.r.min)}</button></div>`;
   compte = routes.length;

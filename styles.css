@@ -188,7 +188,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 .synth.bravo .prix{color:var(--vert)}
 .choix-tete{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .choix-g{display:flex;flex-direction:column;gap:6px}
-/* « Temps en plus » accepté : une barre segmentée sous le résultat qu'elle change ; le titre passe au-dessus si la place manque */
+/* « Détour acceptable » : une barre segmentée dans la synthèse ; le titre passe au-dessus si la place manque */
 .temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:8px;border-top:1px solid var(--line)}
 .temps-tit{font-size:13px;color:var(--mut);white-space:nowrap}
 .temps .seg{flex:1 1 230px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--champ);border-radius:12px}

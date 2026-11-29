@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, USURE_DEF, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro } from './cost.js';
+import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.38.4';
+export const VERSION = '1.39.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -550,10 +550,11 @@ const nouveauProfil = (nom, base = {}) => ({
 function chargerReglages() {
   const c = store.get(CKEY) || {};
   profils = store.get(PKEY);
-  if (!profils || !Array.isArray(profils.list) || !profils.list.length) {
-    const p = nouveauProfil('Compacte essence');
-    profils = { list: [p], actif: p.id };
-  }
+  if (!profils || !Array.isArray(profils.list)) profils = { list: [], actif: null };
+  // Profils types (cost.js) : tous à la première visite ; ensuite, seulement ceux d'un catalogue plus récent, sans doublon.
+  for (const t of profilsAAjouter(profils.list.map(p => p.nom), profils.types || 0)) profils.list.push(nouveauProfil(t.nom, { ...t }));
+  profils.types = PROFILS_TYPES_VERSION;
+  if (!profils.list.some(p => p.id === profils.actif)) profils.actif = (profils.list.find(p => p.nom === 'Compacte essence') || profils.list[0]).id;
   $('regl').open = true;   // avant de lancer la recherche, les réglages simples (le véhicule) sont sous les yeux
   // Taux d'IK resté sur l'ancien défaut (0,636, 5 CV) sans avoir été touché : il passe au nouveau défaut.
   if (c.ik != null && c.ik === (c.ikDef ?? 0.636) && c.ikDef !== DEF.ik) c.ik = DEF.ik;

@@ -152,6 +152,28 @@ export const USURE_DEF = {
   revision: { actif: false, prix: 150, km: 20000 }
 };
 
+/** Profils types proposés d'office : consommations réelles moyennes (L ou kWh/100 km, pas les chiffres constructeur),
+ *  usure en €/km. « Compacte essence » reprend DEF ; « Compacte turbo 115 ch » est calée sur un petit turbo essence
+ *  (ville et autoroute à 130 km/h plus gourmandes). */
+export const PROFILS_TYPES = [
+  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.055 },
+  { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure },
+  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 },
+  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.075 },
+  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.09 },
+  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.06 },
+  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.05 }
+];
+export const PROFILS_TYPES_VERSION = 1;
+
+/** Profils types à ajouter à une liste existante : seulement si le catalogue est plus récent que celui déjà vu
+ *  (`vu`), et sans doublon de nom. Un profil type supprimé ne revient donc pas. */
+export function profilsAAjouter(noms, vu = 0) {
+  if (vu >= PROFILS_TYPES_VERSION) return [];
+  const pris = new Set(noms.map(n => String(n).trim().toLowerCase()));
+  return PROFILS_TYPES.filter(t => !pris.has(t.nom.toLowerCase()));
+}
+
 const parKm = (prix, km) => (prix > 0 && km > 0 ? prix / km : 0);
 
 /** Usure en €/km : somme des postes, décote, et révision si on dépasse 20 000 km par an. */

@@ -341,3 +341,21 @@ test('cost : voiture électrique (prototype), même calcul en kWh', () => {
   near(c.litres, (10 * 15 + 40 * 14 + 50 * 19) / 100);   // 16,6 kWh
   near(c.fuel, 16.6 * 0.25); near(c.eur, 16.6 * 0.25 + 100 * 0.05);
 });
+
+test('profils types : valeurs plausibles, ajout sans doublon et une seule fois', async () => {
+  const { PROFILS_TYPES, PROFILS_TYPES_VERSION, profilsAAjouter, DEF } = await import('../cost.js');
+  const noms = PROFILS_TYPES.map(t => t.nom);
+  assert.equal(new Set(noms).size, noms.length);
+  for (const t of PROFILS_TYPES) {
+    assert.ok(['SP95-E10', 'SP98', 'Gazole', 'E85', 'GPL', 'Électrique'].includes(t.carbu), t.nom);
+    for (const k of ['cville', 'croute', 'cauto']) assert.ok(t[k] > 2 && t[k] < 25, `${t.nom} ${k}`);
+    assert.ok(t.usure > 0.02 && t.usure < 0.2, t.nom);
+  }
+  // « Compacte essence » reste le défaut du modèle.
+  const compacte = PROFILS_TYPES.find(t => t.nom === 'Compacte essence');
+  assert.deepEqual([compacte.cville, compacte.croute, compacte.cauto, compacte.usure], [DEF.cville, DEF.croute, DEF.cauto, DEF.usure]);
+  // Première visite : tout ; liste existante : seulement les absents (sans tenir compte de la casse) ; catalogue déjà vu : rien.
+  assert.equal(profilsAAjouter([]).length, PROFILS_TYPES.length);
+  assert.deepEqual(profilsAAjouter(['Ma voiture', 'compacte essence']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], PROFILS_TYPES_VERSION), []);
+});

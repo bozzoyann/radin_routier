@@ -32,8 +32,9 @@ try {
 <main>
 <div class="haut">
 <header class="tete">
-<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Radin routier<span class="badge-pro" id="badgePro" hidden>Pro</span></span><span class="ver" id="ver" title="Version chargée par le navigateur"></span></span></span>
+<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Radin routier</span><span class="ver" id="ver" title="Version chargée par le navigateur"></span></span></span>
 <button type="button" class="installer" id="installer" hidden>Installer l'appli</button>
+<button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Mode pro : péage remboursé">Pro</button>
 <button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
 </header>
 <form id="f">
@@ -48,22 +49,21 @@ try {
 <button type="button" class="icone swap" id="swap" aria-label="Inverser départ et arrivée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M8 4L4 8M8 4l4 4M16 20V4M16 20l-4-4M16 20l4-4"/></svg></button>
 <div class="ac"><label for="to">Arrivée</label><input id="to" placeholder="ex. : Lyon" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-l"><ul class="sugg" id="to-l" role="listbox" hidden></ul></div>
 </div>
-<!-- Raccourcis toujours visibles : la voiture et le mode pro, sans ouvrir les réglages -->
-<div class="rapides" id="rapides">
-<label class="pilule voiture"><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16h14M6 16l1.5-5h9L18 16M6 16v3M18 16v3M8 13.5h0M16 13.5h0"/></svg><select id="profRapide" aria-label="Véhicule"></select></label>
-<button type="button" class="pilule" id="proRapide" aria-pressed="false" aria-label="Mode pro : péage remboursé">Mode pro</button>
-</div>
 <button class="go" id="go">Comparer les itinéraires</button>
 <details class="regl" id="regl">
 <summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="regl-corps">
-<fieldset>
-<legend>Véhicule</legend>
+<!-- Mode simple : ouvert avant de lancer la recherche, il ne montre que le véhicule ; le reste est dans « Plus de réglages » -->
 <div class="prof">
-<label>Profil<select id="prof"></select></label>
+<label>Véhicule<select id="prof"></select></label>
 <button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
+<details class="plus-regl" id="plusregl">
+<summary>Plus de réglages<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="plus-corps">
+<fieldset>
+<legend>Profil du véhicule</legend>
 <label>Nom du profil<input id="pnom" maxlength="40" autocomplete="off"></label>
 <div class="deux">
 <label>Carburant<select id="carbu"><option>SP95-E10</option><option>SP98</option><option>Gazole</option><option>E85</option><option>GPL</option><option value="Électrique">Électrique (essai)</option></select></label>
@@ -104,6 +104,8 @@ try {
 <p class="hint">Barème 2026, inchangé depuis 2023 : 6 CV 0,665 €/km, 5 CV 0,636 €/km (jusqu'à 5 000 km par an). Comptées sur la distance du trajet le plus rapide.</p></div>
 <p class="hint">Tarif réel sur 40 autoroutes et 10 ponts et tunnels.</p>
 </fieldset>
+</div>
+</details>
 </div>
 </details>
 </form>

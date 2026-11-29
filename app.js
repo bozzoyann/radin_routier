@@ -9,15 +9,14 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.36.1';
-export const VERSION_DATE = '29/11/2026';
+export const VERSION = '1.37.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
 const sonde = document.createElement('i');
 sonde.hidden = true; document.body.appendChild(sonde);
 const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
-$('ver').textContent = `v${VERSION} · ${VERSION_DATE}`;
+$('ver').textContent = `v${VERSION}`;
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];
 const FUEL_DEF = { 'SP95-E10': 2.05, 'Gazole': 2.20, 'Électrique': 0.25 };
 // Voiture électrique (prototype) : le « carburant » est le kWh, la conso en kWh/100 km ; pas de prix du jour.
@@ -64,7 +63,7 @@ function save() {
   p.carbu = $('carbu').value;
   if (!$('prixauto').checked) prices[p.carbu] = s.prix;   // le prix du jour ne remplace pas ton prix manuel
   store.set(PKEY, profils);
-  $('pro').hidden = !s.rembourse; $('badgePro').hidden = !s.rembourse;   // « Pro » à côté du nom
+  $('pro').hidden = !s.rembourse;
   $('proRapide').setAttribute('aria-pressed', String(s.rembourse));
   store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, prices, prixAuto: $('prixauto').checked });
   const fr = n => String(n).replace('.', ',');
@@ -531,8 +530,8 @@ function chargerReglages() {
   if (!profils || !Array.isArray(profils.list) || !profils.list.length) {
     const p = nouveauProfil('Compacte essence');
     profils = { list: [p], actif: p.id };
-    $('regl').open = true;   // première visite : on montre les réglages
   }
+  $('regl').open = true;   // avant de lancer la recherche, les réglages simples (le véhicule) sont sous les yeux
   // Taux d'IK resté sur l'ancien défaut (0,636, 5 CV) sans avoir été touché : il passe au nouveau défaut.
   if (c.ik != null && c.ik === (c.ikDef ?? 0.636) && c.ikDef !== DEF.ik) c.ik = DEF.ik;
   prices = c.prices || {};
@@ -569,7 +568,6 @@ function afficherProfil() {
   profils.actif = p.id;
   $('prof').innerHTML = profils.list.map(x => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('');
   $('prof').value = p.id;
-  $('profRapide').innerHTML = $('prof').innerHTML; $('profRapide').value = p.id;
   $('pnom').value = p.nom;
   $('carbu').value = p.carbu;
   majLibelles(p.carbu);
@@ -582,12 +580,11 @@ function afficherProfil() {
 }
 
 $('prof').addEventListener('change', () => { profils.actif = $('prof').value; afficherProfil(); });
-// Raccourcis : changer de voiture ou de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
-$('profRapide').addEventListener('change', () => { profils.actif = $('profRapide').value; afficherProfil(); });
+// Bouton « Pro » de l'en-tête : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
 $('proRapide').addEventListener('click', () => { $('rembourse').checked = !$('rembourse').checked; render(); });
 $('pnom').addEventListener('input', () => {
   actif().nom = $('pnom').value.trim() || 'Sans nom';
-  $('prof').selectedOptions[0].textContent = actif().nom; $('profRapide').selectedOptions[0].textContent = actif().nom; save();
+  $('prof').selectedOptions[0].textContent = actif().nom; save();
 });
 $('padd').addEventListener('click', () => {
   const p = nouveauProfil(`Voiture ${profils.list.length + 1}`);
@@ -788,7 +785,7 @@ $('ici').addEventListener('click', () => {
   }, () => { st.className = 'err'; st.textContent = 'Position refusée ou indisponible. Saisir le départ.'; },
   { timeout: 10000, maximumAge: 300000 });
 });
-$('edit').addEventListener('click', () => { $('f').classList.remove('replie'); $('from').focus(); });
+$('edit').addEventListener('click', () => { $('f').classList.remove('replie'); $('regl').open = true; $('from').focus(); });
 $('reglbtn').addEventListener('click', () => { $('regl').open = !$('regl').open; });
 $('regl').addEventListener('toggle', () => $('reglbtn').setAttribute('aria-expanded', String($('regl').open)));
 $('wizbtn').addEventListener('click', () => { $('wiz').open = true; $('wiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); });

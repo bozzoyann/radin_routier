@@ -53,7 +53,6 @@ form{display:flex;flex-direction:column;gap:10px}
 .plaque-noms span:last-child{font-size:16px;font-weight:600}
 form.replie .plaque{display:flex}
 form.replie .od,form.replie .go,form.replie .regl:not([open]){display:none}
-body.resultats .rapides{pointer-events:none}body.resultats .rapides>*{pointer-events:auto}
 .od{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px 10px;align-items:end}
 .ac{position:relative;display:grid;gap:4px}
 .champ{position:relative}.champ input{padding-right:48px}
@@ -80,6 +79,11 @@ input:focus,select:focus{border-color:var(--bleu-txt);outline:0}
 .chevron{margin-left:auto;transition:transform .15s}
 details[open]>summary .chevron{transform:rotate(180deg)}
 .regl-corps{padding:4px 16px 16px;display:flex;flex-direction:column;gap:20px}
+/* Mode simple : le véhicule seul ; « Plus de réglages » replié en dessous */
+.regl-corps{gap:6px}
+.plus-regl>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;color:var(--bleu-txt);font-weight:600;font-size:14px}
+.plus-regl>summary::-webkit-details-marker{display:none}
+.plus-corps{display:flex;flex-direction:column;gap:20px;padding:6px 0 4px}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:10px}
 .prof{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:end}
@@ -100,11 +104,8 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 .usure{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
 .secondaire{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--bleu-pale);color:var(--bleu-txt);font:600 15px var(--police);cursor:pointer}
 .hint{margin:0;font-size:13px;color:var(--mut)}
-.rapides{display:flex;gap:8px;flex-wrap:wrap}
 .pilule{height:44px;padding:0 14px;border:0;border-radius:20px;background:var(--surf);box-shadow:var(--ombre-pt);color:var(--ink);font:500 14px var(--police);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .pilule[aria-pressed=true]{background:var(--bleu);color:#fff;font-weight:600;box-shadow:0 2px 8px rgb(28 63 148/.35)}
-.pilule.voiture{padding:0 4px 0 12px;min-width:0;max-width:100%}
-.pilule.voiture select{border:0;background:transparent;min-height:0;height:42px;padding:0 4px;font:500 14px var(--police);color:inherit;min-width:0;max-width:200px;text-overflow:ellipsis}
 .go{min-height:54px;border:0;border-radius:16px;background:var(--bleu);color:#fff;font:700 17px var(--police);cursor:pointer;box-shadow:0 6px 18px rgb(28 63 148/.35)}
 .go[disabled]{opacity:.6;cursor:wait}
 
@@ -223,8 +224,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .actions{display:flex;gap:10px}
 .actions .partage{width:48px;height:48px;border-radius:14px}
 /* Mode pro : « Pro » à côté du nom, et la note de frais dans la synthèse, comme un ticket */
-.badge-pro{margin-left:2px;padding:3px 6px;border-radius:6px;background:var(--bleu);color:#fff;font:700 11px/1 var(--police);letter-spacing:.06em;text-transform:uppercase}
-.badge-pro[hidden]{display:none}
 .note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:12px;text-align:center}
 .note-frais span{display:flex;flex-direction:column;gap:3px;min-width:0}
 .note-frais small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -343,7 +342,9 @@ body.resultats .leaflet-bottom{bottom:24px}
 /* L'état suit la classe posée avant l'affichage (index.html) : pas d'animation au chargement */
 :root.luxe .theme-piste{background:var(--or-plein)}
 :root.luxe .theme-bouton{transform:translateX(16px)}
-.theme{margin-left:auto}.installer:not([hidden])+.theme{margin-left:6px}
+/* « Pro » et le thème, en haut à droite : le bouton Pro s'allume quand le mode est actif */
+.pro-bascule{margin-left:auto;flex:none}.installer:not([hidden])+.pro-bascule{margin-left:6px}
+body.resultats .pro-bascule{pointer-events:auto}
 body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:14px;box-shadow:var(--ombre-pt)}
 @media(min-width:720px){body.resultats .theme{background:none;box-shadow:none}}
 @media(prefers-reduced-motion:reduce){.theme-piste,.theme-bouton{transition:none}}
@@ -405,6 +406,5 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .route-barre .voiture{background:var(--or-clair)}
 :root.luxe .fete span{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ead7a4,#c9a45c 58%,#86672c);box-shadow:inset 0 0 0 1.5px rgb(134 103 44/.6);color:#5b4518;font:600 13px/24px var(--chiffres)}
 :root.luxe .fete b{color:var(--or-clair);font-family:var(--chiffres);font-weight:500}
-:root.luxe .badge-pro{background:var(--or-plein);color:var(--laque);border-radius:2px;font:600 10px/1 var(--police);letter-spacing:.16em}
 :root.luxe .note-frais{border:1px dashed var(--or)}
 :root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.12em;font-size:10px}

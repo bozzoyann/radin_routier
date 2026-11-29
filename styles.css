@@ -371,10 +371,13 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .marque{font:500 14px var(--chiffres);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:var(--ink)}
 @media(min-width:440px){:root.luxe .marque{font-size:16px;letter-spacing:.16em}}
 :root.luxe :is(.synth .prix,.tr .prix,.synth .duree,.tr .duree,.trois input,.wtot b,.note-frais b){font-weight:500;font-variant-numeric:lining-nums tabular-nums}
-:root.luxe .synth .sel.titre{font:italic 500 17px var(--chiffres)}
-:root.luxe :is(.tr .role,.reglette .etiq,.ac>label,.conso-titre,.trois label,.regl-titre,legend,.calcul summary,.tr .dt>summary,.wt th,.synth .tag,.synth .neuf){text-transform:uppercase;letter-spacing:.14em;font-size:11.5px;font-weight:500}
-:root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.reglette button,.secondaire,.contour,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.12em;font-size:13px}
-:root.luxe .go{font-size:14px;letter-spacing:.2em}
+/* Lisibilité : sous 30 px, le Bodoni prend sa coupe « petit texte » (axe opsz bas : déliés plus épais) et un poids plus franc */
+:root.luxe :is(.tr .prix,.tr .duree,.synth .duree,.trois input,.wtot b,.note-frais b,.bulle,.anneau text){font-variation-settings:"opsz" 9}
+:root.luxe :is(.tr .prix,.trois input,.wtot b,.note-frais b){font-weight:600}
+:root.luxe .synth .sel.titre{font:600 15px var(--police);letter-spacing:.02em}
+:root.luxe :is(.tr .role,.reglette .etiq,.ac>label,.conso-titre,.trois label,.regl-titre,legend,.calcul summary,.tr .dt>summary,.wt th,.synth .tag,.synth .neuf){text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
+:root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.reglette button,.secondaire,.contour,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.1em;font-size:13px}
+:root.luxe .go{font-size:14px;letter-spacing:.14em}
 /* Formes : angles presque vifs, filets dorés au lieu des ombres */
 :root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.reglette .etiq,.reglette button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.contour,.plus button,.marche .ecart,.c,.barre span,.route-barre,.bulle,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .ver,body.resultats .theme){border-radius:2px}
 :root.luxe .leaflet-bar{border-radius:2px!important}
@@ -391,10 +394,10 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 /* L'anneau devient un cadran : lunette dorée et index des heures */
 :root.luxe .anneau .a-lunette{display:inline;fill:none;stroke:var(--or-plein);stroke-width:.8}
 :root.luxe .anneau .a-index{display:inline;fill:none;stroke:var(--or-plein);stroke-width:3}
-:root.luxe .anneau :is(.a-gain,.a-tot){font:500 16px var(--chiffres)}
-:root.luxe .anneau .a-leg{font:italic 400 9px var(--chiffres)}
+:root.luxe .anneau :is(.a-gain,.a-tot){font:600 16px var(--chiffres);font-variation-settings:"opsz" 9}
+:root.luxe .anneau .a-leg{font:400 8.5px var(--police)}
 /* Carte : fond teinté bleu nuit en sombre, étiquettes serties d'or */
-:root.luxe .bulle{border-color:var(--or-plein);color:var(--or-clair);font:500 15px var(--chiffres)}
+:root.luxe .bulle{border-color:var(--or-plein);color:var(--or-clair);font:600 15px var(--chiffres)}
 :root.luxe .etiquette{box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25);letter-spacing:.04em}
 :root.luxe .tuiles{filter:grayscale(1) sepia(.12) brightness(1.03) contrast(.88)}
 /* En sombre : le fond anthracite habituel, posé à 55 % sur du bleu nuit */
@@ -407,4 +410,4 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .fete span{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ead7a4,#c9a45c 58%,#86672c);box-shadow:inset 0 0 0 1.5px rgb(134 103 44/.6);color:#5b4518;font:600 13px/24px var(--chiffres)}
 :root.luxe .fete b{color:var(--or-clair);font-family:var(--chiffres);font-weight:500}
 :root.luxe .note-frais{border:1px dashed var(--or)}
-:root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.12em;font-size:10px}
+:root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}

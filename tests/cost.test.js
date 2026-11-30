@@ -45,7 +45,7 @@ test('analyse : répartition et recalage sur la distance du résumé', () => {
     { length: 100, time: 3600, highway: true, toll: true }, // autoroute à péage
     { length: 50, time: 2400 },                             // 75 km/h : route
     { length: 10, time: 1200 }                              // 30 km/h : ville
-  ], { length: 176, time: 7200, has_toll: true }), { kRoute: 1, kVille: 1 });   // temps brut (sans correction)
+  ], { length: 176, time: 7200, has_toll: true }), { kAuto: 1, kRoute: 1, kVille: 1 });   // temps brut (sans correction)
   // Somme des manœuvres 160 km, résumé 176 km : facteur 1,1.
   near(r.hwKm, 110); near(r.routeKm, 55); near(r.villeKm, 11); near(r.tollKm, 110);
   near(r.hwKm + r.routeKm + r.villeKm, r.km);
@@ -313,26 +313,33 @@ test('margePro : note de frais (IK sur la distance de référence + péage) moin
   assert.equal(margePro({ fuel: 60, wear: 32, toll: 0 }, 0.636, 541).marge, 252);
 });
 
-import { K_ROUTE, K_VILLE } from '../cost.js';
+import { K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE } from '../cost.js';
 
-test('analyse : temps corrigés (route ouverte plus rapide, villes plus lentes), autoroute inchangée', () => {
+test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes plus lentes)', () => {
   const t = trip([
-    { length: 100, time: 3600, highway: true },   // autoroute : 1 h, gardée telle quelle
-    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,75 = 45 min
-    { length: 30, time: 2400 }                    // ville (45 km/h) : 40 min × 1,10 = 44 min
+    { length: 100, time: 3600, highway: true },   // autoroute : 60 min × 0,90 = 54 min
+    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,71 = 42,6 min
+    { length: 30, time: 2400 }                    // ville (45 km/h) : 40 min × 1,18 = 47,2 min
   ], { length: 180, time: 9600 });
-  assert.equal(K_ROUTE, 0.75); assert.equal(K_VILLE, 1.10);
+  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE], [0.90, 0.71, 1.18, 110]);
   const r = analyse(t);
-  near(r.min, 60 + 45 + 44);                    // 149 min au lieu de 160
+  near(r.min, 54 + 42.6 + 47.2);                // 143,8 min au lieu de 160
   near(r.villeKm, 30); near(r.routeKm, 50);     // le classement (et donc la conso) reste celui de Valhalla
-  near(analyse(t, { kRoute: 1, kVille: 1 }).min, 160);
+  near(analyse(t, { kAuto: 1, kRoute: 1, kVille: 1 }).min, 160);
+});
+
+test('analyse : sur la route, jamais plus de 110 km/h de moyenne (voies express 2×2 qui passaient devant l\'autoroute)', () => {
+  // 100 km en 1 h brute (100 km/h) : × 0,71 donnerait 42,6 min (141 km/h) ; plafonné à 110 km/h : 54,5 min.
+  near(analyse(trip([{ length: 100, time: 3600 }], { length: 100, time: 3600 })).min, 100 / 110 * 60);
+  // Une départementale à 60 km/h brut garde la correction entière (× 0,71 : 85 km/h).
+  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.71);
 });
 
 test('analyse : appelée par liste.map(analyse), l\'indice ne change rien (bug de la v1.24.0 : « 0 min »)', () => {
   const t = trip([{ length: 100, time: 3600, highway: true }, { length: 50, time: 3600 }], { length: 150, time: 7200 });
   const seule = analyse(t);
   for (const r of [t, t, t].map(analyse)) { near(r.min, seule.min); near(r.routeKm, seule.routeKm); }
-  near(seule.min, 60 + 60 * K_ROUTE);
+  near(seule.min, 60 * K_AUTOROUTE + 60 * K_ROUTE);
 });
 
 test('cost : voiture électrique (prototype), même calcul en kWh', () => {

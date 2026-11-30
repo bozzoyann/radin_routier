@@ -28,14 +28,16 @@ export function decode(str, prec = 6) {
 const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));
 
 /**
- * Correction des temps de Valhalla (serveur FOSSGIS), calée en novembre 2026 sur 20 comparaisons avec Waze et
+ * Correction des temps de Valhalla (serveur FOSSGIS), recalée le 30 novembre 2026 sur 23 comparaisons avec Waze et
  * Google Maps en circulation normale, mêmes départs et arrivées (plaine, voies express, départementales, villages,
- * Massif central, Alpes) : sur la route ouverte, Valhalla est trop lent (× 0,75) ; dans les traversées de villes
- * et de villages (moins de 50 km/h), il est un peu trop rapide (× 1,10 : feux, ronds-points) ; sur autoroute, il
- * tombe juste. Écart moyen sur un trajet laissé hors du calage : 8,7 %, contre 9,9 % avec un seul coefficient
- * et 12,3 % sans correction.
+ * Massif central, Alpes, long trajet par l'A10) : Valhalla est trop lent sur autoroute (× 0,90) et sur la route ouverte
+ * (× 0,71), mais sans dépasser 110 km/h de moyenne sur la route : sinon les voies express 2×2 (N10, N141…) devenaient
+ * plus rapides que l'autoroute, et le trajet le plus rapide n'était plus celui de Google. Dans les traversées de villes
+ * et de villages (moins de 50 km/h), il est un peu trop rapide (× 1,18 : feux, ronds-points).
+ * Écart moyen sur un trajet laissé hors du calage : 8,3 %, contre 9,0 % avec l'ancien réglage (route × 0,75,
+ * villes × 1,10, autoroute telle quelle) et 12,8 % sans correction.
  */
-export const K_ROUTE = 0.75, K_VILLE = 1.10;
+export const K_AUTOROUTE = 0.90, K_ROUTE = 0.71, K_VILLE = 1.18, V_MAX_ROUTE = 110;
 
 /** Classe une manœuvre (temps brut de Valhalla) : 'autoroute', 'ville' (moins de 50 km/h) ou 'route'. */
 export function classe(m) {
@@ -59,9 +61,9 @@ export function refsOf(man, minKm = 5, max = 6) {
 }
 
 /** Résume un trajet Valhalla : distances par type de route, péage, durée, tracé, entrées et sorties d'autoroute.
- *  Les temps sur route et en ville sont corrigés (voir K_ROUTE et K_VILLE ; {kRoute: 1, kVille: 1} : temps brut).
+ *  Les temps sont corrigés (voir K_AUTOROUTE, K_ROUTE, V_MAX_ROUTE et K_VILLE ; {kAuto: 1, kRoute: 1, kVille: 1} : temps brut).
  *  Réglages passés dans un objet : `liste.map(analyse)` passe l'indice en 2e argument, qui doit être sans effet. */
-export function analyse(trip, { kRoute = K_ROUTE, kVille = K_VILLE } = {}) {
+export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, vMax = V_MAX_ROUTE } = {}) {
   const leg = trip.legs[0], man = leg.maneuvers || [], pts = decode(leg.shape);
   const km = { autoroute: 0, ville: 0, route: 0 };
   let tollKm = 0, sum = 0, avant = null;
@@ -71,8 +73,10 @@ export function analyse(trip, { kRoute = K_ROUTE, kVille = K_VILLE } = {}) {
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
     const hw = c === 'autoroute';
-    if (c === 'route') gain += (m.time || 0) * (1 - kRoute);
-    else if (c === 'ville') gain += (m.time || 0) * (1 - kVille);
+    const t = m.time || 0;
+    if (hw) gain += t * (1 - kAuto);
+    else if (c === 'route') gain += t - Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
+    else gain += t * (1 - kVille);
     if (avant !== null && hw !== avant && pts[m.begin_shape_index]) ech.push({ p: pts[m.begin_shape_index], type: hw ? 'entree' : 'sortie', at: sum });
     avant = hw; sum += L;
     km[c] += L;

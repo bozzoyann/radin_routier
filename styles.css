@@ -228,7 +228,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 .actions .maps{flex-grow:1;min-height:48px;border-radius:14px;background:var(--bleu);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;text-decoration:none}
 
 /* Avancement : une petite route qui se trace */
-.explo-li{padding:2px 4px 12px}.explo-li:has(#avancement:empty){display:none}.bilan-li{padding:4px 4px 8px}.bilan-li:has(#bilan:empty){display:none}
+.explo-li{padding:2px 4px 4px}.explo-li:has(#avancement:empty){display:none}.bilan-li{padding:4px 4px 8px}.bilan-li:has(#bilan:empty){display:none}
 .synth .tag{white-space:nowrap}
 #avancement{display:flex;flex-direction:column;gap:8px}#avancement:empty{display:none}
 .avance-txt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);flex-wrap:wrap}

@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.39.1';
+export const VERSION = '1.39.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -284,8 +284,8 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
   if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(sugg.r.min - best.r.min)}</button></div>`;
   compte = routes.length;
-  // Avancement (recherche, exploration + Arrêter) sous la carte du résultat ; le bilan en bas de liste.
-  $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li><li class="explo-li">${blocAvancement(neufs.length)}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
+  // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
+  $('list').innerHTML = `<li class="explo-li">${blocAvancement(neufs.length)}</li><li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
   draw();
 }
 

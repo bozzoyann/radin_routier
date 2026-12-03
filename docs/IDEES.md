@@ -19,6 +19,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 *Idée du 3 décembre 2026.* Dans la carte du trajet recommandé, si plus de 30 km d'autoroute : « À 110 sur autoroute : −5 € et −2 L pour +15 min ». Montre que réduire la vitesse rapporte souvent plus que changer de route.
 - **En attente** : mesure réelle sur un même trajet, aller à 110, retour à 130 (ordinateur de bord, relevés aux péages). Estimation de départ : −18 % de conso sur autoroute.
 
+### Mieux accompagner l'estimation (conso et usure) : un prompt à copier dans son propre assistant
+*Idée du 3 décembre 2026.* Les tableaux de réglages sont simples, mais encore faut-il les remplir avec de bonnes valeurs. Pas de modèle de langage hébergé dans l'appli (coût, clé d'API, données) : l'appli **génère un texte tout prêt** que l'utilisateur colle dans son propre assistant (Claude ou autre), qui lui pose les bonnes questions.
+- **Conso mesurée sur un vrai trajet** : pour le trajet choisi, l'appli propose les points de relevé (péages, sorties d'autoroute, arrivée), les heures estimées et quoi noter sur l'ordinateur de bord (heure, km, conso moyenne). La conso de chaque portion se retrouve par différence. L'appli peut porter seule la liste des points ; l'accompagnement pas à pas passe par l'assistant.
+- **Usure** : questionnaire guidé selon la gamme de la voiture et son kilométrage (un même poste coûte très différemment d'une citadine à un SUV), les factures et l'entretien dont on se souvient, et les « bobos » d'usure souvent oubliés : silentblocs, amortisseurs, pédale ou câble d'embrayage, optiques de phares ternies, batterie. Les accidents restent hors du calcul.
+- Retour déjà fait, pas encore intégré : il manque les **amortisseurs** (environ 0,5 c€/km) dans les postes par défaut de l'assistant usure (`cost.js` USURE_DEF). Les profils types sont déjà à 7,5 c€/km pour une compacte turbo.
+- Dans l'appli, garder l'écran actuel très simple et ajouter un bouton « Préparer les questions pour mon assistant ».
+
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

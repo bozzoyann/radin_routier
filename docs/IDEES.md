@@ -47,6 +47,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **À vérifier de temps en temps** : calage des temps (Valhalla évolue, ex. `outils/` + comparaisons Waze/Google), prix de repli des carburants (`app.js` FUEL_DEF), usure et profils types (`cost.js`), liste des villes repères (`villes-data.js`, `outils/villes.mjs`).
 - Proposition : un `docs/MAINTENANCE.md` (quoi, source, quand, commande) et un skill « mise à jour annuelle » qui le suit et propose une PR ; éventuellement une tâche programmée début février.
 
+### Conso : compter les relances (ronds-points, changements de limitation)
+*Mesure du 3 décembre 2026.* Sur une départementale chargée en ronds-points et en changements d'allure (50, 70, 90, 110), la conso mesurée est la même que sur l'autoroute à 110 (5,5 contre 5,2 à 5,4 L/100), bien au-dessus de ce qu'on obtient d'habitude sur nationale. Le modèle ne compte que trois types de route (ville, route, autoroute).
+- Piste : ajouter un coût par relance (ronds-points et carrefours repérés dans les manœuvres Valhalla, traversées de villages), calé sur des mesures.
+- **En attente** : relevés par portion, et la trace GPX du retour pour compter les relances.
+
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

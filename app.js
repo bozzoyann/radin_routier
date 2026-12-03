@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.39.2';
+export const VERSION = '1.39.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -20,7 +20,7 @@ const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getCom
 const MOTS_LUXE = {
   'Routier radin': 'Voyageur économe',   // le nom, pour rire : seulement à l'écran, pas l'appli installée
   'Comparer les itinéraires': "Composer l'itinéraire", 'Arrivée': 'Destination', 'Réglages': 'Préférences',
-  'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Pro': 'Affaires', 'Méthode de calcul': 'La méthode',
+  'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Voyage pro': "Voyage d'affaires", 'Méthode de calcul': 'La méthode',
   'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher': 'Meilleur prix', 'Ouvrir dans Maps': 'Prendre la route',
   'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Détour acceptable': 'Détour accordé',
   'trajets comparés': 'itinéraires examinés', 'Explorer encore': 'Approfondir'
@@ -30,7 +30,7 @@ const mot = m => (enLuxe() && MOTS_LUXE[m]) || m;
 function majMots() {
   for (const e of document.querySelectorAll('[data-mot]')) e.textContent = mot(e.dataset.mot);
   document.title = mot('Routier radin');
-  $('proRapide').setAttribute('aria-label', enLuxe() ? 'Affaires, mode pro : péage remboursé' : 'Mode pro : péage remboursé');
+  $('proRapide').setAttribute('aria-label', enLuxe() ? "Voyage d'affaires : péage remboursé" : 'Voyage pro : péage remboursé');
 }
 $('ver').textContent = `v${VERSION}`;
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];

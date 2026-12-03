@@ -37,6 +37,16 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - « Avec plus de détour » : jusqu'à 2 fois le détour, ou 3 fois si l'économie dépasse 20 %.
   Piste liée : une seule règle pour l'escalier et le choix, plus facile à expliquer, et une page « comment ça choisit » illustrée.
 
+### Mise à jour des chiffres sans compter sur la mémoire de Claude
+*Idée du 3 décembre 2026.* Rendre dynamique tout ce qui peut l'être. Pour le reste, une procédure écrite et automatisée (skill, tâche programmée chaque année en février), pour ne rien perdre d'une conversation à l'autre.
+- **Déjà dynamique** : prix du jour des carburants (`carburant.js`, data.economie.gouv.fr).
+- **À mettre à jour chaque année** :
+  - tarifs des péages au 1er février : `peages-data.js`, généré par `outils/peages.mjs` (APRR et AREA en open data, VINCI publié, Sanef et SAPN estimés) ;
+  - prix des ponts et tunnels payants (`ouvrages.js`) ;
+  - barème des indemnités km, publié au printemps (`cost.js` DEF.ik).
+- **À vérifier de temps en temps** : calage des temps (Valhalla évolue, ex. `outils/` + comparaisons Waze/Google), prix de repli des carburants (`app.js` FUEL_DEF), usure et profils types (`cost.js`), liste des villes repères (`villes-data.js`, `outils/villes.mjs`).
+- Proposition : un `docs/MAINTENANCE.md` (quoi, source, quand, commande) et un skill « mise à jour annuelle » qui le suit et propose une PR ; éventuellement une tâche programmée début février.
+
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

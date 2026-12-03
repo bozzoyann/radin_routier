@@ -26,6 +26,17 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Retour déjà fait, pas encore intégré : il manque les **amortisseurs** (environ 0,5 c€/km) dans les postes par défaut de l'assistant usure (`cost.js` USURE_DEF). Les profils types sont déjà à 7,5 c€/km pour une compacte turbo.
 - Dans l'appli, garder l'écran actuel très simple et ajouter un bouton « Préparer les questions pour mon assistant ».
 
+### Seuil de radinerie réglable (et des règles de calcul plus faciles à comprendre)
+*Idée du 3 décembre 2026.* Pouvoir régler le « 1 € vaut 4 minutes » (`cost.js` MIN_PAR_EURO, passé de 3 à 4 le 27 novembre 2026).
+- Nom : « Seuil de radinerie » en classique ; un nom stylé en luxe, à trouver (pistes : « Seuil d'élégance », « Taux de change du temps »).
+- En mode pro, on est souvent moins prêt à perdre du temps pour quelques euros (on est en mission) : seuil différent en pro ? Pas tranché.
+- Contrainte : l'affichage doit rester condensé.
+- **À étudier sérieusement**, avec une explication claire des arbitrages : même le concepteur a du mal à suivre le calcul. Aujourd'hui, plusieurs règles se superposent :
+  - marche de l'escalier : au moins 12 % d'économie, ou 5 € à 1 €/min ;
+  - trajet recommandé : chaque pas fait gagner au moins 2 € et 1 € toutes les 4 min, dans le détour acceptable ;
+  - « Avec plus de détour » : jusqu'à 2 fois le détour, ou 3 fois si l'économie dépasse 20 %.
+  Piste liée : une seule règle pour l'escalier et le choix, plus facile à expliquer, et une page « comment ça choisit » illustrée.
+
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

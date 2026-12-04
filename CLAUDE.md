@@ -1,6 +1,8 @@
 # Routier radin : consignes pour Claude Code
 
+- En début de session, lis `docs/IDEES.md` (idées, décisions, mesures et leur statut) ; mets-le à jour à la fin de chaque chantier (fait, écarté, en attente, avec la raison).
 - Le cahier des charges complet est dans `docs/BRIEF.md`. Lis-le avant toute modification et suis sa feuille de route, version par version.
+- Dépôt public : aucun lieu, trajet, coordonnée ni nom de profil personnel de l'auteur (ni dans le code, ni dans les tests, ni dans la doc, ni dans les messages de commit). Les mesures personnelles vivent dans un dépôt privé séparé ; on n'en reprend ici que des résultats en termes neutres (« long trajet par l'A10 »).
 - Le prototype de départ est `index.html` (un seul fichier). La première tâche de la v1 est de le tester contre les vrais serveurs Photon et Valhalla.
 - Réponds et commente en français.
 - Pile technique : HTML, CSS et JavaScript simples, sans framework, sans dépendance et sans étape de compilation. L'appli doit rester publiable telle quelle sur GitHub Pages.

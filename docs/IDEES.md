@@ -5,15 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
-### Voir les grands changements d'itinéraire du trajet retenu
-*Retour d'utilisateurs, 3 décembre 2026.* Une fois le trajet choisi, ils n'ont pas assez confiance pour « Ouvrir dans Maps », et le GPX ne leur parle pas. Ils voudraient mieux voir le trajet. Sur un petit téléphone, la carte est peu visible (sur un écran large, elle est sur le côté).
-- Montrer seulement les **grands changements** : entrer sur l'autoroute, en sortir, prendre une nationale ou une départementale, la quitter. Pas chaque changement de rue.
-- Utile au-delà de 50 à 100 km hors ville ; inutile sur un trajet court.
-- Pistes à comparer en maquette :
-  - une **feuille de route** de 3 à 8 lignes sous le trajet recommandé (« A10 sur 115 km », « A85 jusqu'à la sortie Saumur », « D960 sur 70 km ») ; toucher une ligne centre la carte sur ce passage ;
-  - des **repères numérotés** sur la carte aux mêmes endroits ;
-  - un bouton **« Voir le trajet »** qui agrandit la carte en plein écran avec le seul trajet retenu.
-- Matière déjà disponible : numéros de route et entrées et sorties d'autoroute (`cost.js` analyse : `refs`, `ech`).
+### Voir les grands changements d'itinéraire du trajet retenu : **faite (v1.40.0)**
+*Retour d'utilisateurs, 3 décembre 2026.* Une fois le trajet choisi, ils n'ont pas assez confiance pour « Ouvrir dans Maps », et le GPX ne leur parle pas. Sur un petit téléphone, la carte est peu visible.
+- **Retenu** : des repères numérotés **sur la carte seulement**, sur le trajet mis en avant (ils suivent la sélection), 5 au plus, pour rendre le résultat explicite, pas pour guider. Étiquettes courtes et toujours visibles, sans kilomètres : « A10 → Bordeaux » (direction des panneaux), « Sortie 24, D960 par Cholet » (numéro de sortie, ville repère traversée, sinon direction).
+- `cost.js` `troncons()` découpe les manœuvres Valhalla par numéro de route (panneaux `exit_toward_elements`, `exit_number_elements`) ; `etapes.js` garde les grands tronçons (au moins 3 km et 6 % du trajet, les plus courts écartés d'abord) et écrit les étiquettes.
+- **Nationales déclassées** : l'ex-N89 renumérotée D389, D489, D1089, D2089 par chaque département prenait 4 repères sur 5 ; deux départementales voisines de même numéro d'origine forment un seul repère « ex-N89 ».
+- **Carte minuscule sur téléphone** (environ 390 × 180 px visibles) : chaque repère essaie 5 emplacements le long de sa route, étiquette à droite, à gauche, au-dessus puis au-dessous, sans recouvrir le prix, le départ, l'arrivée ni le panneau ; sinon le numéro seul. Sur un trajet entier vu de loin, souvent 1 ou 2 étiquettes sur 3 ; toutes en zoomant.
+- **Écartés pour l'instant** : la feuille de route en liste sous le trajet (choix : tout sur la carte) et le bouton « Voir le trajet » en plein écran. À reprendre si les étiquettes restent trop souvent masquées sur petit téléphone.
 
 ### Ligne « À 110 sur autoroute »
 *Idée du 3 décembre 2026.* Dans la carte du trajet recommandé, si plus de 30 km d'autoroute : « À 110 sur autoroute : −5 € et −2 L pour +15 min ». Montre que réduire la vitesse rapporte souvent plus que changer de route.

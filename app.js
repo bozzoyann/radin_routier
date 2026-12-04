@@ -3,13 +3,14 @@ import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, usureParKm, ana
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
+import { etapes } from './etapes.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau, RAPIDE, LIBRE } from './explore.js';
 import { ouvragesTraverses } from './ouvrages.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.39.3';
+export const VERSION = '1.40.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -302,6 +303,7 @@ const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 function creerCarte() {
   carte = L.map('carte', { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false });
+  carte.on('moveend', placerEtapes);
   L.control.zoom({ position: 'topright' }).addTo(carte);
   L.tileLayer(TUILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', className: 'tuiles' }).addTo(carte);
   calque = L.layerGroup().addTo(carte);
@@ -337,6 +339,17 @@ function draw() {
         .on('click', ev => { L.DomEvent.stopPropagation(ev); choisirSurCarte(i); }).addTo(calque);
     }
   }
+  // Grands changements d'itinéraire du trajet mis en avant : repères numérotés (« A10 → Bordeaux », « Sortie 24, D960 »).
+  const suivi = routes.find(r => r.id === focus);
+  if (suivi) {
+    suivi.etapes ??= etapes(suivi);
+    for (const e of suivi.etapes) {
+      e.m = L.marker(e.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etape', iconSize: [26, 26],
+        html: `<span class="etape-n">${e.n}</span><span class="etape-t">${esc(e.texte)}</span>` }) }).addTo(calque);
+    }
+  }
+  reperes = suivi ? suivi.etapes : [];
+  requestAnimationFrame(placerEtapes);
   const A = routes[0].pts[0], B = routes[0].pts.at(-1);
   for (const [p, nom] of [[A, ends.a.name], [B, ends.b.name]]) {
     L.circleMarker(p, { radius: 7, color: lisere, weight: 3, fillColor: '#14181f', fillOpacity: 1, interactive: false })
@@ -348,6 +361,41 @@ function draw() {
   const tous = L.latLngBounds(dessines.flatMap(r => [r.pts[0], r.pts.at(-1), ...allege(r.pts).filter((_, j) => j % 20 === 0)]));
   const cle = tous.toBBoxString();
   if (cle !== cadrage) { cadrage = cle; carte.fitBounds(tous, marges()); }
+}
+
+// Placement des repères : chacun essaie ses emplacements le long de sa route (etapes.js `ps`), étiquette à droite,
+// à gauche, au-dessus puis au-dessous du numéro, et garde le premier qui ne recouvre ni un autre repère, ni le prix du trajet, ni le départ
+// et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le numéro seul. Refait à chaque zoom et déplacement.
+let reperes = [];   // repères du trajet mis en avant : {ps, m (marqueur Leaflet)}
+function placerEtapes() {
+  if (!carte) return;
+  const zone = document.getElementById('carte'), boite = el => el.getBoundingClientRect();
+  const touche = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  // Obstacles : prix, départ et arrivée, attribution et zoom, ce qui recouvre la carte (en-tête, recherche, panneau des trajets), puis chaque repère placé.
+  const pris = [...zone.querySelectorAll('.bulle, .etiquette, .leaflet-control'), ...document.querySelectorAll('.tete, #f, body.resultats .feuille')].map(boite);
+  const cadre = boite(zone), dedans = r => r.left >= cadre.left && r.right <= cadre.right && r.top >= cadre.top && r.bottom <= cadre.bottom;
+  const libre = r => dedans(r) && !pris.some(p => touche(r, p));
+  for (const e of reperes) {
+    const el = e.m.getElement();
+    if (!el) continue;
+    const n = el.querySelector('.etape-n'), t = el.querySelector('.etape-t');
+    let repli = null, ok = false;
+    for (const p of e.ps) {
+      e.m.setLatLng(p);
+      el.classList.remove('gauche', 'haut', 'bas', 'muet');
+      if (!libre(boite(n))) continue;
+      repli ??= p;
+      for (const cote of ['droite', 'gauche', 'haut', 'bas']) {
+        el.classList.remove('gauche', 'haut', 'bas');
+        if (cote !== 'droite') el.classList.add(cote);
+        if (libre(boite(t))) { ok = true; break; }
+      }
+      if (ok) break;
+    }
+    if (!ok) { e.m.setLatLng(repli || e.ps[0]); el.classList.remove('gauche', 'haut', 'bas'); el.classList.add('muet'); }
+    pris.push(boite(n));
+    if (ok) pris.push(boite(t));
+  }
 }
 
 // Marges du cadrage : la carte est sous la barre de recherche et le panneau des trajets.

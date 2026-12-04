@@ -306,6 +306,12 @@ body.resultats .leaflet-bottom{bottom:24px}
 #carte{background:var(--line);font:14px var(--police)}
 .leaflet-container a{color:var(--bleu-txt)}
 .bulle{font:700 14px var(--police);padding:5px 10px;border-radius:10px;border:2px solid #fff;background:var(--bleu);color:#fff;box-shadow:0 3px 10px rgb(0 0 0/.3);white-space:nowrap}.bulle::before{display:none}
+/* Repères des grands changements d'itinéraire (etapes.js) : numéro rond, puis étiquette courte. */
+.etape{pointer-events:none}.etape.muet .etape-t{display:none}
+.etape.gauche .etape-t{left:auto;right:32px}
+.etape.haut .etape-t{top:auto;bottom:31px;left:50%;transform:translateX(-50%)}.etape.bas .etape-t{top:31px;left:50%;transform:translateX(-50%)}
+.etape-n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bleu);color:#fff;border:2.5px solid var(--lisere);font:700 13px var(--police);box-shadow:var(--ombre-pt);box-sizing:border-box}
+.etape-t{position:absolute;top:50%;left:32px;transform:translateY(-50%);font:600 12px var(--police);padding:3px 9px;border-radius:12px;background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
 .etiquette{font:600 13px var(--police);padding:3px 8px;border-radius:8px;border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}
 .leaflet-bar{border:0!important;border-radius:12px!important;overflow:hidden;box-shadow:var(--ombre-pt)!important}
 .leaflet-bar a{width:40px;height:40px;line-height:40px}
@@ -396,6 +402,8 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .anneau .a-leg{font:400 8.5px var(--police)}
 /* Carte : fond teinté bleu nuit en sombre, étiquettes serties d'or */
 :root.luxe .bulle{border-color:var(--or-plein);color:var(--or-clair);font:600 15px var(--chiffres)}
+:root.luxe .etape-n{background:var(--laque);color:var(--or-clair)}
+:root.luxe .etape-t{border-radius:2px;letter-spacing:.04em;box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25)}
 :root.luxe .etiquette{box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25);letter-spacing:.04em}
 :root.luxe .tuiles{filter:grayscale(1) sepia(.12) brightness(1.03) contrast(.88)}
 /* En sombre : le fond anthracite habituel, posé à 55 % sur du bleu nuit */

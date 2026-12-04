@@ -60,6 +60,42 @@ export function refsOf(man, minKm = 5, max = 6) {
   return [...seen.entries()].filter(([, km]) => km >= minKm).sort((a, b) => b[1] - a[1]).slice(0, max).map(([k]) => k);
 }
 
+/** Numéro de route d'une manœuvre (« A 89 » → A89), autoroute d'abord, puis nationale, puis départementale ;
+ *  null pour une rue ou une bretelle sans numéro. */
+export function refDe(m) {
+  const refs = (m.street_names || []).map(n => /^([AND])\s?(\d+[a-z]?)\b/i.exec(n.trim())).filter(Boolean)
+    .map(x => x[1].toUpperCase() + x[2]);
+  return ['A', 'N', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
+}
+
+// Premier texte d'un panneau, numéros de route resserrés (« A 75 » → A75).
+const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([AND]) (\d)/, '$1$2')).find(Boolean) || null;
+
+/**
+ * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :
+ * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
+ * rues) prolongent le tronçon en cours. `vers` : première direction des panneaux à l'entrée du tronçon
+ * (« Bordeaux ») ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 »).
+ */
+export function troncons(man) {
+  const out = [];
+  let vers = null, num = null;   // panneaux vus sur les bretelles, en attente du tronçon suivant
+  for (const m of man) {
+    const ref = refDe(m), L = m.length || 0, s = m.sign || {};
+    const v = texteSigne(s.exit_toward_elements) || texteSigne(s.exit_branch_elements), n = texteSigne(s.exit_number_elements);
+    const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0;
+    if (der && (ref === null || ref === der.ref)) {
+      der.km += L; der.i1 = Math.max(der.i1, i1);
+      if (ref === null) { vers = v || vers; num = n || num; } else if (!der.vers && v) der.vers = v;
+      continue;
+    }
+    if (der && der.auto && (n || num)) der.sortie = n || num;
+    out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null });
+    vers = null; num = null;
+  }
+  return out;
+}
+
 /** Résume un trajet Valhalla : distances par type de route, péage, durée, tracé, entrées et sorties d'autoroute.
  *  Les temps sont corrigés (voir K_AUTOROUTE, K_ROUTE, V_MAX_ROUTE et K_VILLE ; {kAuto: 1, kRoute: 1, kVille: 1} : temps brut).
  *  Réglages passés dans un objet : `liste.map(analyse)` passe l'indice en 2e argument, qui doit être sans effet. */
@@ -94,7 +130,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   return {
     km: total, min: (trip.summary.time - gain) / 60,
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
-    refs: refsOf(man), pts, ech, peages: peages.map(p => ({ ...p, km: p.km * f }))
+    refs: refsOf(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f }))
   };
 }
 

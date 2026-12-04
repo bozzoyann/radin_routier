@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, classe, refsOf, analyse, dedupe, cost, tauxHoraire, along, DEF } from '../cost.js';
+import { decode, classe, refsOf, analyse, dedupe, cost, along, DEF } from '../cost.js';
 
 // Encodeur de polyline (inverse de decode), pour fabriquer des tracés de test.
 function encode(pts, prec = 6) {
@@ -45,12 +45,23 @@ test('analyse : répartition et recalage sur la distance du résumé', () => {
     { length: 100, time: 3600, highway: true, toll: true }, // autoroute à péage
     { length: 50, time: 2400 },                             // 75 km/h : route
     { length: 10, time: 1200 }                              // 30 km/h : ville
-  ], { length: 176, time: 7200, has_toll: true }));
+  ], { length: 176, time: 7200, has_toll: true }), { kAuto: 1, kRoute: 1, kVille: 1 });   // temps brut (sans correction)
   // Somme des manœuvres 160 km, résumé 176 km : facteur 1,1.
   near(r.hwKm, 110); near(r.routeKm, 55); near(r.villeKm, 11); near(r.tollKm, 110);
   near(r.hwKm + r.routeKm + r.villeKm, r.km);
   assert.equal(r.min, 120);
   assert.equal(r.pts.length, 2);
+});
+
+test('analyse : entrées et sorties d\'autoroute', () => {
+  const shape = encode([[0, 0], [0, 0.1], [0, 0.2], [0, 0.3]]);
+  const r = analyse(trip([
+    { length: 10, time: 600, begin_shape_index: 0 },                 // route
+    { length: 80, time: 2400, highway: true, begin_shape_index: 1 }, // on monte sur l'autoroute
+    { length: 20, time: 900, begin_shape_index: 2 }                  // on en descend
+  ], { length: 110, time: 3900 }, shape));
+  assert.deepEqual(r.ech.map(e => [e.type, e.at]), [['entree', 10], ['sortie', 90]]);
+  assert.deepEqual(r.ech[0].p, [0, 0.1]);
 });
 
 test('analyse : péage signalé sans manœuvre marquée → kilomètres d\'autoroute', () => {
@@ -72,17 +83,9 @@ test('cost : totaux vérifiables à la main', () => {
   near(c.litres, 12.4);
   near(c.fuel, 12.4 * 2.05);   // 25,42 €
   near(c.wear, 200 * 0.07);    // 14 €
-  near(c.toll, 100 * 0.10);    // 10 €
+  near(c.toll, 100 * 0.09);    // 9 €
   near(c.eur, c.fuel + c.wear + c.toll);
-  near(c.eur, 49.42);
-  near(c.mix, 49.42 + 2.5 * 15); // + 2 h 30 à 15 €/h
-});
-
-test('tauxHoraire : ce que rapporte l\'heure perdue', () => {
-  const rapide = { eur: 60, min: 300 };
-  near(tauxHoraire({ eur: 40, min: 360 }, rapide), 20);           // 20 € pour 1 h
-  assert.equal(tauxHoraire({ eur: 70, min: 360 }, rapide), null);  // plus cher et plus lent
-  assert.equal(tauxHoraire({ eur: 50, min: 300.2 }, rapide), Infinity); // moins cher sans être plus lent
+  near(c.eur, 48.42);
 });
 
 test('dedupe : moins de 1 % d\'écart en distance ET en temps', () => {
@@ -134,11 +137,232 @@ import { marche } from '../cost.js';
 
 test('marche : minutes en plus, euros économisés, euros par minute', () => {
   const autoroute = { min: 219, eur: 106 }, mixte = { min: 227, eur: 83 }, petites = { min: 309, eur: 55 };
-  const m1 = marche(autoroute, mixte, 15);
-  near(m1.dt, 8); near(m1.de, 23); near(m1.parMin, 23 / 8); assert.equal(m1.verdict, 'oui'); // 172 €/h
-  const m2 = marche(mixte, petites, 25);
-  near(m2.dt, 82); near(m2.de, 28); assert.equal(m2.verdict, 'bof');   // 20,5 €/h : entre 12,5 et 25
-  assert.equal(marche(mixte, petites, 50).verdict, 'non');             // moins de 25 €/h
-  assert.equal(marche(mixte, petites, 15).verdict, 'oui');
-  assert.equal(marche({ min: 100, eur: 50 }, { min: 100.2, eur: 40 }, 15).parMin, Infinity); // même durée
+  const m1 = marche(autoroute, mixte);
+  near(m1.dt, 8); near(m1.de, 23); near(m1.parMin, 23 / 8);
+  const m2 = marche(mixte, petites);
+  near(m2.dt, 82); near(m2.de, 28); near(m2.parMin, 28 / 82);
+  assert.equal(marche({ min: 100, eur: 50 }, { min: 100.2, eur: 40 }).parMin, Infinity); // même durée
+});
+
+import { escalier } from '../cost.js';
+
+test('escalier : les marches trop petites (moins de 12 %) sautent', () => {
+  const t = [
+    { min: 200, eur: 90 },  // 0 le plus rapide
+    { min: 235, eur: 68 },  // 1 −24 %       : gardé
+    { min: 260, eur: 64 },  // 2 −6 % de 68  : saute
+    { min: 290, eur: 61 },  // 3 −10 % de 68 : saute
+    { min: 315, eur: 53 },  // 4 −22 % de 68 : gardé
+    { min: 330, eur: 70 }   // 5 dominé
+  ];
+  assert.deepEqual(escalier(t), [0, 1, 4]);
+  assert.deepEqual(escalier(t, 0), [0, 1, 2, 3, 4]); // sans seuil : tous les non dominés
+  assert.deepEqual(escalier([{ min: 10, eur: 5 }]), [0]);
+});
+
+test('escalier : 12 % pile suffit', () => {
+  assert.deepEqual(escalier([{ min: 100, eur: 100 }, { min: 130, eur: 88 }]), [0, 1]);
+  assert.deepEqual(escalier([{ min: 100, eur: 100 }, { min: 130, eur: 88.5 }]), [0]);
+});
+
+test('escalier : une suite de petites marches ne fait pas tout disparaître', () => {
+  // Chaque trajet ne fait gagner que 5 € (environ 5 %) sur le précédent, mais les écarts
+  // se cumulent par rapport au dernier trajet RETENU : 100 → 85 (−15 %) → 70 (−18 %).
+  const t = [100, 95, 90, 85, 80, 75, 70].map((eur, k) => ({ min: 100 + 10 * k, eur }));
+  assert.deepEqual(escalier(t), [0, 3, 6]);
+});
+
+import { choixLimite, LIMITE_DEF } from '../cost.js';
+
+test('choixLimite : le moins cher dans la limite, chaque pas rapportant au moins 2 € et 1 € toutes les 3 min', () => {
+  assert.equal(LIMITE_DEF, 30);
+  // Une variante à +19 min pour −7 € (1 € toutes les 2,7 min), puis +1 h 30 pour −17 € en tout.
+  const t = [{ min: 264, eur: 121 }, { min: 283, eur: 114 }, { min: 354, eur: 104 }];
+  assert.deepEqual(choixLimite(t, 60), { choix: 1, suggestion: -1 });   // la suite : 10 € pour 71 min, non
+  assert.deepEqual(choixLimite(t, 15), { choix: 0, suggestion: 1 });    // +19 min : au-delà, mais suggéré
+  assert.deepEqual(choixLimite(t, Infinity), { choix: 1, suggestion: -1 });
+  assert.deepEqual(choixLimite(t, 0), { choix: 0, suggestion: -1 });    // pressé : le plus rapide
+  // 7 € pour 1 h : non. 14,50 € pour 2 h : non plus. 1,50 €, même en 2 min : trop peu.
+  assert.deepEqual(choixLimite([{ min: 100, eur: 100 }, { min: 160, eur: 93 }], 60).choix, 0);
+  assert.deepEqual(choixLimite([{ min: 0, eur: 121 }, { min: 120, eur: 106.5 }], 120).choix, 0);
+  assert.deepEqual(choixLimite([{ min: 0, eur: 100 }, { min: 2, eur: 98.5 }], 30).choix, 0);
+  // Le seuil ne dépend pas du prix : 2 € en 5 min sur 25 €, oui ; 5 € en 5 min sur 300 € (vacances), oui aussi.
+  assert.deepEqual(choixLimite([{ min: 0, eur: 25 }, { min: 5, eur: 23 }], 30).choix, 1);
+  assert.deepEqual(choixLimite([{ min: 0, eur: 300 }, { min: 5, eur: 295 }], 30).choix, 1);
+});
+
+test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois la limite si vrai gain (20 %)', () => {
+  // +8 min pour −24 €, puis +1 h 21 pour −27 € de plus (1 € toutes les 3 min).
+  const t = [{ min: 230, eur: 115 }, { min: 238, eur: 91 }, { min: 319, eur: 64 }];
+  assert.deepEqual(choixLimite(t, 90), { choix: 2, suggestion: -1 });
+  // Limite 30 : rien jusqu'à 60 min ; jusqu'à 90 min, 64 € fait −30 % sur 91 € : suggéré.
+  assert.deepEqual(choixLimite(t, 30), { choix: 1, suggestion: 2 });
+  // Un pas qui rapporte gros (3 € en 1 min), puis 7 € pour 29 min de plus : pas assez (il en faudrait 8), on s'arrête.
+  assert.deepEqual(choixLimite([{ min: 0, eur: 100 }, { min: 1, eur: 97 }, { min: 30, eur: 90 }], 60).choix, 1);
+  // Cas réel : −15 € pour +47 min (1 € toutes les 3,3 min) dans 1 h acceptée : recommandé.
+  assert.equal(choixLimite([{ min: 86, eur: 35 }, { min: 133, eur: 20 }], 60).choix, 1);
+  // −7 € pour +1 h : toujours refusé.
+  assert.equal(choixLimite([{ min: 100, eur: 50 }, { min: 160, eur: 43 }], 60).choix, 0);
+});
+
+test('choixLimite : entre 2 et 3 fois la limite, un petit gain ne suffit pas', () => {
+  const t = [{ min: 200, eur: 100 }, { min: 225, eur: 80 }, { min: 275, eur: 70 }];
+  // Limite 30 : choix +25 min (80 €). +75 min est entre 60 et 90 min, −12,5 % seulement : pas de suggestion.
+  assert.deepEqual(choixLimite(t, 30), { choix: 1, suggestion: -1 });
+  // Même trajet à 55 € (−31 %) : vrai gain, suggéré.
+  assert.deepEqual(choixLimite([t[0], t[1], { min: 275, eur: 55 }], 30), { choix: 1, suggestion: 2 });
+  // Cas réel rencontré : 28 € de moins sur 111 € (≈ 25 %), entre 2 et 3 fois la limite : suggéré.
+  assert.deepEqual(choixLimite([{ min: 285, eur: 130 }, { min: 317, eur: 111.4 }, { min: 384, eur: 83.6 }], 45), { choix: 1, suggestion: 2 });
+  // 18 % de gain ne suffit toujours pas.
+  assert.deepEqual(choixLimite([t[0], t[1], { min: 275, eur: 65.6 }], 30), { choix: 1, suggestion: -1 });
+});
+
+test('cost : tarif réel au km de l\'autoroute du tronçon (peages-data.js), sinon tarif estimé', () => {
+  const tarifs = { A43: [0.136, 42], A6: [0.091, 196] };
+  const r = { km: 200, min: 120, hwKm: 200, routeKm: 0, villeKm: 0, tollKm: 160,
+    peages: [{ km: 100, i0: 0, i1: 1, ref: 'A43' }, { km: 50, i0: 1, i1: 2, ref: 'A75' }] };   // + 10 km sans tronçon
+  const c = cost(r, DEF, tarifs);
+  near(c.toll, 100 * 0.136 + 50 * 0.09 + 10 * 0.09);
+  assert.deepEqual(c.tarifsReels, ['A43']);
+  near(cost({ ...r, peages: [] }, DEF, tarifs).toll, 160 * 0.09);   // ancien trajet sans tronçons : tout au tarif estimé
+});
+
+test('analyse : numéro d\'autoroute des tronçons payants', () => {
+  const r = analyse(trip([
+    { length: 50, time: 1800, highway: true, toll: true, street_names: ['A 43', 'E 70'], begin_shape_index: 0, end_shape_index: 1 },
+    { length: 10, time: 600, toll: true, street_names: ['N 205'], begin_shape_index: 1, end_shape_index: 1 }
+  ], { length: 60, time: 2400, has_toll: true }));
+  assert.deepEqual(r.peages.map(p => p.ref), ['A43', null]);
+});
+
+test('escalier : bonne affaire en absolu, même si moins de 12 %', () => {
+  // 15 € de moins pour 8 min sur un trajet à 136 € : 11 % seulement, mais 1,9 €/min.
+  assert.deepEqual(escalier([{ min: 260, eur: 136 }, { min: 268, eur: 121 }]), [0, 1]);
+  // 4 € pour 2 min (2 €/min) : moins de 5 €, pas retenu.
+  assert.deepEqual(escalier([{ min: 260, eur: 136 }, { min: 262, eur: 132 }]), [0]);
+  // 6 € pour 20 min (0,3 €/min) : pas une affaire.
+  assert.deepEqual(escalier([{ min: 260, eur: 136 }, { min: 280, eur: 130 }]), [0]);
+});
+
+test('escalier : presque le même temps et moins cher, il remplace le précédent', () => {
+  const t = [{ min: 268, eur: 121 }, { min: 334, eur: 73 }, { min: 334.4, eur: 72 }];
+  assert.deepEqual(escalier(t), [0, 2]);
+  // Le plus rapide reste la référence, même si un trajet à 1 min de plus coûte moins cher.
+  assert.deepEqual(escalier([{ min: 100, eur: 50 }, { min: 101, eur: 49 }]), [0]);
+});
+
+import { auDessusLigne } from '../cost.js';
+
+test('auDessusLigne : variante moins bonne que ses deux voisins', () => {
+  const p = { min: 268, eur: 121 }, n = { min: 334, eur: 72 };
+  assert.equal(auDessusLigne(p, n, { min: 329, eur: 112 }), true);    // 1 h de plus pour 9 € : sans intérêt
+  assert.equal(auDessusLigne(p, n, { min: 278, eur: 113 }), false);   // sous la ligne : vraie variante
+  assert.equal(auDessusLigne(p, null, { min: 300, eur: 100 }), false); // pas de voisin suivant
+});
+
+import { classer } from '../cost.js';
+
+test('classer : escalier, variantes, trajets sans intérêt et choix', () => {
+  const t = [
+    { min: 264, eur: 121 },   // 0 : le plus rapide
+    { min: 283, eur: 114 },   // 1 : −7 € pour +19 min, marche trop petite : variante
+    { min: 354, eur: 104 },   // 2 : −17 € (14 %) : dans l'escalier
+    { min: 300, eur: 125 },   // 3 : plus cher que le plus rapide
+    { min: 360, eur: 110 },   // 4 : dominé par le 2
+    { min: 361, eur: 103.5 }, // 5 : 0,50 € de moins que le 2 pour 7 min : dérisoire
+    { min: 355, eur: 104.5 }, // 6 : 1 min et 0,50 € d'écart avec le 2 : doublon (et dominé)
+    { min: 330, eur: 112 }    // 7 : au-dessus de la ligne entre le 0 et le 2 (sans être dominé)
+  ];
+  const k = classer(t, 0);   // pressé : le plus rapide, rien au-delà
+  assert.deepEqual(k.escalier, [0, 2]);
+  assert.deepEqual(k.variantes, [1]);
+  assert.deepEqual([...k.masques].sort(), [3, 4, 5, 6, 7]);
+  assert.equal(k.rapide, 0); assert.equal(k.choix, 0); assert.equal(k.suggestion, -1); assert.deepEqual(k.promus, []);
+  // 15 min : la variante (+19 min, 1 € toutes les 2,7 min) devient la suggestion « au-delà » et monte dans l'escalier.
+  const q = classer(t, 15);
+  assert.deepEqual(q.escalier, [0, 1, 2]); assert.deepEqual(q.variantes, []);
+  assert.equal(q.choix, 0); assert.equal(q.suggestion, 1); assert.deepEqual(q.promus, [1]);
+});
+
+test('classer : changer de pilule fait monter une variante, sans renuméroter', () => {
+  const t = [{ min: 264, eur: 121 }, { min: 283, eur: 114 }, { min: 354, eur: 104 }];
+  const a = classer(t, 0), b = classer(t, 60);
+  assert.deepEqual(a.escalier, [0, 2]); assert.deepEqual(a.variantes, [1]); assert.equal(a.choix, 0);
+  assert.deepEqual(b.escalier, [0, 1, 2]); assert.deepEqual(b.variantes, []); assert.equal(b.choix, 1);
+  assert.deepEqual([...a.numeros], [...b.numeros]);   // le trajet 3 reste le trajet 3
+  assert.deepEqual([...b.numeros], [[0, 1], [2, 2], [1, 3]]);
+});
+
+test('cost : péage remboursé (déplacement pro), calculé mais hors du prix', () => {
+  const r = { km: 200, min: 150, hwKm: 120, routeKm: 70, villeKm: 10, tollKm: 100 };
+  const c = cost(r, { ...DEF, rembourse: true });
+  near(c.toll, 9);                  // toujours calculé, pour la note de frais
+  near(c.eur, c.fuel + c.wear);     // mais il ne compte plus dans le prix, ni donc dans le tri
+  assert.equal(c.rembourse, true);
+  assert.equal(cost(r, DEF).rembourse, false);
+});
+
+import { margePro } from '../cost.js';
+
+test('margePro : note de frais (IK sur la distance de référence + péage) moins le coût réel', () => {
+  const c = { fuel: 71.6, wear: 37.8, toll: 51.2 };   // conso + usure : 109 €
+  const m = margePro(c, 0.636, 541);       // IK d'un 5 CV : 541 km × 0,636 = 344 €
+  assert.deepEqual(m, { ik: 344, peage: 51, note: 395, reel: 160, marge: 235 });
+  assert.equal(m.note - m.reel, m.marge);  // le péage, remboursé au réel, s'annule
+  // Un trajet plus lent mais sans péage, à IK égales : la marge suit le coût réel.
+  assert.equal(margePro({ fuel: 60, wear: 32, toll: 0 }, 0.636, 541).marge, 252);
+});
+
+import { K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE } from '../cost.js';
+
+test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes plus lentes)', () => {
+  const t = trip([
+    { length: 100, time: 3600, highway: true },   // autoroute : 60 min × 0,90 = 54 min
+    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,71 = 42,6 min
+    { length: 30, time: 2400 }                    // ville (45 km/h) : 40 min × 1,18 = 47,2 min
+  ], { length: 180, time: 9600 });
+  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE], [0.90, 0.71, 1.18, 110]);
+  const r = analyse(t);
+  near(r.min, 54 + 42.6 + 47.2);                // 143,8 min au lieu de 160
+  near(r.villeKm, 30); near(r.routeKm, 50);     // le classement (et donc la conso) reste celui de Valhalla
+  near(analyse(t, { kAuto: 1, kRoute: 1, kVille: 1 }).min, 160);
+});
+
+test('analyse : sur la route, jamais plus de 110 km/h de moyenne (voies express 2×2 qui passaient devant l\'autoroute)', () => {
+  // 100 km en 1 h brute (100 km/h) : × 0,71 donnerait 42,6 min (141 km/h) ; plafonné à 110 km/h : 54,5 min.
+  near(analyse(trip([{ length: 100, time: 3600 }], { length: 100, time: 3600 })).min, 100 / 110 * 60);
+  // Une départementale à 60 km/h brut garde la correction entière (× 0,71 : 85 km/h).
+  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.71);
+});
+
+test('analyse : appelée par liste.map(analyse), l\'indice ne change rien (bug de la v1.24.0 : « 0 min »)', () => {
+  const t = trip([{ length: 100, time: 3600, highway: true }, { length: 50, time: 3600 }], { length: 150, time: 7200 });
+  const seule = analyse(t);
+  for (const r of [t, t, t].map(analyse)) { near(r.min, seule.min); near(r.routeKm, seule.routeKm); }
+  near(seule.min, 60 * K_AUTOROUTE + 60 * K_ROUTE);
+});
+
+test('cost : voiture électrique (prototype), même calcul en kWh', () => {
+  const r = { km: 100, min: 75, hwKm: 50, routeKm: 40, villeKm: 10, tollKm: 0 };
+  const c = cost(r, { ...DEF, prix: 0.25, cville: 15, croute: 14, cauto: 19, usure: 0.05 });
+  near(c.litres, (10 * 15 + 40 * 14 + 50 * 19) / 100);   // 16,6 kWh
+  near(c.fuel, 16.6 * 0.25); near(c.eur, 16.6 * 0.25 + 100 * 0.05);
+});
+
+test('profils types : valeurs plausibles, ajout sans doublon et une seule fois', async () => {
+  const { PROFILS_TYPES, PROFILS_TYPES_VERSION, profilsAAjouter, DEF } = await import('../cost.js');
+  const noms = PROFILS_TYPES.map(t => t.nom);
+  assert.equal(new Set(noms).size, noms.length);
+  for (const t of PROFILS_TYPES) {
+    assert.ok(['SP95-E10', 'SP98', 'Gazole', 'E85', 'GPL', 'Électrique'].includes(t.carbu), t.nom);
+    for (const k of ['cville', 'croute', 'cauto']) assert.ok(t[k] > 2 && t[k] < 25, `${t.nom} ${k}`);
+    assert.ok(t.usure > 0.02 && t.usure < 0.2, t.nom);
+  }
+  // « Compacte essence » reste le défaut du modèle.
+  const compacte = PROFILS_TYPES.find(t => t.nom === 'Compacte essence');
+  assert.deepEqual([compacte.cville, compacte.croute, compacte.cauto, compacte.usure], [DEF.cville, DEF.croute, DEF.cauto, DEF.usure]);
+  // Première visite : tout ; liste existante : seulement les absents (sans tenir compte de la casse) ; catalogue déjà vu : rien.
+  assert.equal(profilsAAjouter([]).length, PROFILS_TYPES.length);
+  assert.deepEqual(profilsAAjouter(['Ma voiture', 'compacte essence']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], PROFILS_TYPES_VERSION), []);
 });

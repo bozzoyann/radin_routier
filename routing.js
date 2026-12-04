@@ -7,14 +7,19 @@ export const PHOTON = PHOTON_BASE + '&limit=1&q=';
 /** Délai minimal entre deux requêtes Valhalla (serveur public partagé). */
 export const DELAI_VALHALLA = 1100;
 
-/** 6 réglages pour obtenir des trajets variés. Les plus contrastés d'abord, pour afficher vite des choix différents. */
+/** 10 réglages pour obtenir des trajets variés. Les plus contrastés d'abord, pour afficher vite des choix différents. */
 export const PROFILES = [
   { auto: { use_tolls: 1, use_highways: 1 }, alt: 2 },
   { auto: { use_tolls: 0, use_highways: 0 }, alt: 0 },
   { auto: { use_tolls: 0, use_highways: 1 }, alt: 1 },
   { auto: { shortest: true }, alt: 0 },
   { auto: { use_tolls: 0.5, use_highways: 1 }, alt: 0 },
-  { auto: { use_tolls: 0, use_highways: 0.4 }, alt: 0 }
+  { auto: { use_tolls: 0, use_highways: 0.4 }, alt: 0 },
+  // Ajoutés en v1.7 après un banc d'essai : péage faible ou autoroute modérée, avec variantes.
+  { auto: { use_tolls: 0.2, use_highways: 1 }, alt: 2 },
+  { auto: { use_tolls: 1, use_highways: 0.6 }, alt: 2 },
+  { auto: { use_tolls: 0.2, use_highways: 0.6 }, alt: 2 },
+  { auto: { use_tolls: 1, use_highways: 0.2 }, alt: 2 }
 ];
 
 /** Lit « lat, lon » saisi directement. Renvoie null si ce n'en est pas. */
@@ -83,4 +88,55 @@ export async function route(a, b, prof, fetchFn = fetch) {
   if (r.status === 429) throw new Error('serveur saturé');
   if (!r.ok || !d.trip) throw new Error(d.error || `erreur ${r.status}`);
   return [d.trip, ...(d.alternates || []).map(x => x.trip)];
+}
+
+/**
+ * Lien de partage d'un trajet : …?de=…&dep=lat,lon&a=…&arr=lat,lon&temps=… (temps : minutes en plus acceptées,
+ * « inf » : peu importe). Les coordonnées évitent qu'un nom soit mal retrouvé (« Gare d'Orléans » est aussi
+ * l'ancien nom de Paris-Austerlitz). `de`, `a` : {nom, pos} (pos : « lat,lon » ou absent).
+ */
+export function lienTrajet(base, de, a, limite) {
+  const q = new URLSearchParams({ de: de.nom });
+  if (de.pos) q.set('dep', de.pos);
+  q.set('a', a.nom);
+  if (a.pos) q.set('arr', a.pos);
+  q.set('temps', isFinite(limite) ? String(limite) : 'inf');
+  return `${base}?${q}`;
+}
+
+/** Lit un lien de partage (la partie « ?… » de l'adresse). Renvoie {de, a, limite} ou null ;
+ *  de, a : {nom, lat, lon} (coordonnées absentes si le lien n'en a pas) ; limite : null si absente. */
+export function lireTrajet(search) {
+  const q = new URLSearchParams(search), nomDe = (q.get('de') || '').trim(), nomA = (q.get('a') || '').trim();
+  if (!nomDe || !nomA) return null;
+  const lieu = (nom, pos) => { const p = pos && parseLatLon(pos); return p ? { nom, lat: p.lat, lon: p.lon } : { nom }; };
+  const t = q.get('temps');
+  const limite = t === 'inf' ? Infinity : t !== null && t !== '' && Number.isFinite(+t) && +t >= 0 ? +t : null;
+  return { de: lieu(nomDe, q.get('dep')), a: lieu(nomA, q.get('arr')), limite };
+}
+
+/**
+ * Un lieu pour un lien : son nom sans le département ajouté à l'affichage (« Lyon (69) » → « Lyon ») et ses
+ * coordonnées à 4 décimales (une dizaine de mètres). « Ma position » devient « Position partagée », arrondie
+ * à 3 décimales (une centaine de mètres). `l` : le lieu choisi ({lat, lon, name}) ou null ; `texte` : le champ.
+ */
+export function lieuPourLien(l, texte) {
+  if (l && l.name === 'Ma position') return { nom: 'Position partagée', pos: `${l.lat.toFixed(3)},${l.lon.toFixed(3)}` };
+  const nom = String(texte).replace(/\s*\((\d{2}|2A|2B)\)\s*$/, '');
+  return l ? { nom, pos: `${l.lat.toFixed(4)},${l.lon.toFixed(4)}` } : { nom };
+}
+
+/**
+ * Lien « Ouvrir dans Maps » (doc Google Maps URLs). `de` absent : Maps part de la position du téléphone et
+ * propose « Démarrer » tout de suite. 3 points de passage au plus : c'est la limite des navigateurs mobiles
+ * (9 dans l'appli). `sansPeage` : le trajet n'a aucun péage, Maps les évite aussi entre deux points.
+ */
+export function lienMaps({ de, a, passages = [], sansPeage = false }) {
+  const ll = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+  const q = new URLSearchParams({ api: '1', travelmode: 'driving' });
+  if (de) q.set('origin', ll(de));
+  q.set('destination', ll(a));
+  if (passages.length) q.set('waypoints', passages.slice(0, 3).map(ll).join('|'));
+  if (sansPeage) q.set('avoid', 'tolls');
+  return `https://www.google.com/maps/dir/?${q}`;
 }

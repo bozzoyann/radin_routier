@@ -1,124 +1,412 @@
-/* VOICE: outil d'automobiliste, direct, chiffres d'abord
-   IDEA: les panneaux de direction routiers français
-   PICTURE: carte schématique des itinéraires + une ligne par trajet
-   COLOUR and TYPE: blanc/asphalte, bleu autoroute, vert route, rouge cartouche; Barlow
-   LAYOUT: formulaire compact, puis tri, carte et liste empilées */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--ink:light-dark(#14181f,#eef0f3);--mut:light-dark(#5b6270,#a3a9b5);--line:light-dark(#e2e4e8,#2c3038);--soft:light-dark(#f2f3f5,#1e2127);--blue:#1f4fa3;--green:#17703f;--red:#c8102e;--yel:#f5c400;--ok:light-dark(#17703f,#4cc283);--bad:light-dark(#b3261e,#ff8a80)}
+/* Radin routier : style « appli de navigation ».
+   Carte plein écran, barre de recherche flottante, pilules, panneau arrondi par-dessus la carte
+   (sur le côté quand l'écran est large). Bleu roi profond, coins arrondis, ombres douces.
+   Pas d'émoji : des pictogrammes dessinés en SVG (classe .pic, .icone). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1f4,#111318);--surf:light-dark(#ffffff,#1b1e24);--carte:light-dark(#f4f5f7,#242831);
+  --champ:light-dark(#f1f3f5,#272b34);--ink:light-dark(#111827,#eef0f3);--mut:light-dark(#6b7280,#a3a9b5);
+  --line:light-dark(#e5e7eb,#2f333b);--pointille:light-dark(#c3c8d0,#4a505b);
+  --bleu:light-dark(#1c3f94,#3a5fc0);--bleu-txt:light-dark(#1c3f94,#9db4f0);--bleu-pale:light-dark(#e6ebf6,#1f2a44);
+  --vert:light-dark(#15803d,#4cc283);--vert-pale:light-dark(#e7f6ec,#163222);
+  --orange:light-dark(#b45309,#f0b45a);--orange-pale:light-dark(#fdf1e2,#3a2a14);
+  /* Anneau des dépenses : palette validée (daltonisme, clair et sombre) ; montants toujours écrits à côté. */
+  --conso:light-dark(#1f5fcf,#2a62c9);--usure:light-dark(#7fb0ef,#6f9fe3);--peage:light-dark(#f2a600,#d28e05);--eco:light-dark(#d5d9df,#3a3f48);
+  --bad:light-dark(#b3261e,#ff8a80);--rouge:#dc2626;--jaune:#facc15;--asphalte:#374151;
+  --ombre:0 6px 24px rgb(17 24 39/.14);--ombre-pt:0 2px 8px rgb(17 24 39/.12);
+  --haut-carte:46dvh;
+  /* Polices et couleurs reprises par le thème « luxe » (fin de fichier) ; liseré et pointillés lus par la carte (app.js couleurCSS) */
+  --police:Inter,system-ui,sans-serif;--chiffres:"Barlow Semi Condensed",sans-serif;
+  --lisere:#ffffff;--trace-ecarte:light-dark(#4b5563,#b4bac4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1100px;margin:0 auto}
-.top{background:var(--blue);color:#fff;max-width:none}
-.top>div{max-width:1100px;margin:0 auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-h1{font:700 clamp(30px,5vw,46px)/1.05 "Barlow Semi Condensed",sans-serif;margin:0;text-wrap:balance}
-.top p{margin:4px 0 0;opacity:.9;max-width:60ch}
-.sign{border:2px solid #fff;border-radius:8px;padding:6px 12px;font:600 15px "Barlow Semi Condensed",sans-serif;white-space:nowrap}
-form{display:grid;gap:14px}
-.od{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
-label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
-input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
-input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-button,.btn{font:600 16px "Barlow Semi Condensed",sans-serif;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.go{background:var(--green);border-color:var(--green);color:#fff;font-size:18px;justify-content:center}
-.go[disabled]{opacity:.6;cursor:wait}
-.swap{width:44px;padding:0;justify-content:center}
-.set{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.set legend{font:600 15px "Barlow Semi Condensed",sans-serif;margin-bottom:6px;color:var(--ink)}
-.u{display:flex;align-items:center;gap:6px}.u span{font-size:13px;white-space:nowrap}
-#st{min-height:1.5em;color:var(--mut);margin:14px 0 0}#st.err{color:var(--bad)}
-.sort{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 14px;align-items:center}
-.sort b{font-weight:500;color:var(--mut);margin-right:4px}
-.sort button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.fig{position:relative;min-height:260px;height:34vh;max-height:380px;background:var(--soft);border-radius:12px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:12px}
-.row{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 20px;transition:border-color .15s}
-.row.on{border-color:var(--ink)}
-.r1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
-.dot{width:14px;height:14px;border-radius:50%;flex:none}
-.r1 strong{font:600 18px "Barlow Semi Condensed",sans-serif}
-.kind{font:600 13px "Barlow Semi Condensed",sans-serif;color:#fff;border-radius:4px;padding:2px 8px;white-space:nowrap}
-.kA{background:var(--blue)}.kN{background:var(--green)}
-.bdg{font:600 13px "Barlow Semi Condensed",sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:1px 7px;white-space:nowrap}
-.big{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
-.big .t,.big .e{font:700 clamp(28px,4vw,36px)/1.1 "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.big .e{color:var(--blue)}
-:root:not([data-theme=light]) .big .e{color:light-dark(var(--blue),#8fb3ff)}
-.refs{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.c{font:700 13px "Barlow Semi Condensed",sans-serif;padding:1px 6px;border-radius:3px;background:var(--red);color:#fff;white-space:nowrap}
-.cD{background:var(--yel);color:#14181f}
-.det,.dl,.mixl{font-size:14px;color:var(--mut)}.nw{white-space:nowrap}
-.dl b{font-weight:500}.dl .y{color:var(--ok)}.dl .n{color:var(--bad)}
-.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;grid-column:2;grid-row:2/7}
-.act .btn{font-size:15px}
-footer{font-size:13px;color:var(--mut);margin-top:24px;max-width:75ch}
-footer a{color:inherit}
-@media(max-width:700px){.set{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.act{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:6px}}
-@media(max-width:420px){.od{grid-template-columns:minmax(0,1fr)}.swap{justify-self:center;transform:rotate(90deg)}}
-@media(prefers-reduced-motion:reduce){.row{transition:none}}
-/* Suggestions d'adresses */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--police);overflow-x:clip}
+a{color:var(--bleu-txt)}
+main{max-width:520px;margin:0 auto;padding:0 0 24px;position:relative;z-index:1}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}
+button{font-family:inherit}
+
+/* Pictogrammes : trait, couleur du texte */
+.pic,.icone svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icone{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:var(--champ);color:var(--ink);cursor:pointer;padding:0}
+.icone svg{width:20px;height:20px}
+.icone[aria-expanded=true]{background:var(--bleu-pale);color:var(--bleu-txt)}
+
+/* Haut de page : marque, version, recherche, pilules */
+.haut{padding:12px 12px 16px;display:flex;flex-direction:column;gap:10px}
+.tete{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 4px}
+.marque{display:inline-flex;align-items:center;gap:8px;font:700 18px var(--police);color:var(--bleu-txt)}
+.marque img{border-radius:8px}
+/* Nom (et « Pro ») avec la version dessous : l'en-tête tient sur un téléphone étroit */
+.marque-txt{display:flex;flex-direction:column;gap:1px;line-height:1.15;min-width:0}
+.nom{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ver{font:400 11px/1.2 var(--police);letter-spacing:normal;text-transform:none;color:var(--mut);white-space:nowrap}
+.installer{margin-left:auto;min-height:44px;border:0;border-radius:18px;background:var(--bleu);color:#fff;font:600 14px var(--police);padding:0 14px;cursor:pointer}
+.installer[hidden]{display:none}
+
+/* Formulaire : des cartes arrondies */
+form{display:flex;flex-direction:column;gap:10px}
+.plaque,.od,.regl{background:var(--surf);border-radius:16px;box-shadow:var(--ombre)}
+.plaque{display:none;padding:6px 6px 6px 16px;align-items:center;gap:8px;min-height:56px}
+.plaque-noms{display:flex;flex-direction:column;flex-grow:1;line-height:1.25}
+.plaque-noms span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plaque-noms span:first-child{font-size:13px;color:var(--mut)}
+.plaque-noms span:last-child{font-size:16px;font-weight:600}
+form.replie .plaque{display:flex}
+form.replie .od,form.replie .go,form.replie .regl:not([open]){display:none}
+.od{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px 10px;align-items:end}
 .ac{position:relative;display:grid;gap:4px}
-.ac>label{font-size:14px;color:var(--mut)}
-.sugg{position:absolute;z-index:5;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;display:block;background:var(--bg);border:1.5px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgb(0 0 0/.18)}
+.champ{position:relative}.champ input{padding-right:48px}
+.ici{position:absolute;right:1px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--bleu-txt);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ici svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+input,select{font:500 16px var(--police);color:var(--ink);background:var(--champ);border:1.5px solid transparent;border-radius:12px;padding:0 12px;min-height:46px;width:100%}
+input:focus,select:focus{border-color:var(--bleu-txt);outline:0}
+.u{display:flex;align-items:center;gap:6px}.u span{font-size:13px;white-space:nowrap;color:var(--mut)}.u.court{max-width:200px}
+@media(max-width:420px){.od{grid-template-columns:minmax(0,1fr) 44px}.od .ac:last-child{grid-column:1}.swap{grid-row:1 / span 2;grid-column:2;align-self:center}}
+
+/* Suggestions d'adresses */
+.sugg{position:absolute;z-index:500;top:100%;left:0;right:0;margin:6px 0 0;padding:6px;list-style:none;background:var(--surf);border-radius:14px;box-shadow:0 10px 30px rgb(17 24 39/.22)}
 .sugg[hidden]{display:none}
-.sugg li{min-height:44px;padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+.sugg li{min-height:44px;padding:8px 10px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;line-height:1.25;color:var(--ink)}
 .sugg li small{color:var(--mut)}
-.sugg li[aria-selected=true],.sugg li:hover{background:var(--soft)}
-/* Réglages repliables */
-.regl{border:1.5px solid var(--line);border-radius:12px;padding:0 14px}
-.regl>summary,.wiz>summary{min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;font:600 16px "Barlow Semi Condensed",sans-serif}
-.regl>summary .sum{font:400 14px Barlow,sans-serif;color:var(--mut)}
-.regl[open]{padding-bottom:14px}.regl[open]>.set,.regl[open]>.wiz{margin-top:12px}
-.prof{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
-.pbtn{display:flex;gap:6px}
-.wiz{background:var(--soft);border-radius:10px;padding:0 12px}
-.wiz[open]{padding-bottom:12px}
-.hint{font-size:14px;color:var(--mut);margin:4px 0 10px}
-.wt{width:100%;border-collapse:collapse;font-size:14px}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--champ)}
+
+/* Réglages */
+.regl>summary{min-height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.regl>summary::-webkit-details-marker{display:none}
+.regl-titre{font-weight:600;font-size:15px;flex:none}
+.sum{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chevron{margin-left:auto;transition:transform .15s}
+details[open]>summary .chevron{transform:rotate(180deg)}
+.regl-corps{padding:4px 16px 16px;display:flex;flex-direction:column;gap:20px}
+/* Mode simple : le véhicule seul ; « Plus de réglages » replié en dessous */
+.regl-corps{gap:6px}
+.plus-regl>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;color:var(--bleu-txt);font-weight:600;font-size:14px}
+.plus-regl>summary::-webkit-details-marker{display:none}
+.plus-corps{display:flex;flex-direction:column;gap:20px;padding:6px 0 4px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:10px}
+.prof{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:end}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prixauto{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.prixauto small{font-size:13px;color:var(--mut)}
+#prix:disabled{opacity:1;color:var(--ink);background:var(--champ)}
+/* Cases à cocher : des interrupteurs */
+.chk{display:flex;gap:12px;align-items:center;min-height:44px;color:var(--ink);font-size:15px;cursor:pointer}
+.chk input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;min-height:0;padding:0;border:0;border-radius:14px;background:var(--pointille);position:relative;cursor:pointer;transition:background .15s}
+.chk input::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .15s}
+.chk input:checked{background:var(--bleu)}
+.chk input:checked::before{transform:translateX(18px)}
+.conso{display:grid;gap:6px}.conso-titre{font-size:13px;color:var(--mut)}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trois label{background:var(--champ);border-radius:14px;padding:8px 4px 2px;text-align:center;font-size:12px}
+.trois input{background:transparent;border:0;text-align:center;font:700 22px var(--chiffres);padding:0;min-height:36px}
+.usure{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.secondaire{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--bleu-pale);color:var(--bleu-txt);font:600 15px var(--police);cursor:pointer}
+.hint{margin:0;font-size:13px;color:var(--mut)}
+.pilule{height:44px;padding:0 14px;border:0;border-radius:20px;background:var(--surf);box-shadow:var(--ombre-pt);color:var(--ink);font:500 14px var(--police);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.pilule[aria-pressed=true]{background:var(--bleu);color:#fff;font-weight:600;box-shadow:0 2px 8px rgb(28 63 148/.35)}
+.go{min-height:54px;border:0;border-radius:16px;background:var(--bleu);color:#fff;font:700 17px var(--police);cursor:pointer;box-shadow:0 6px 18px rgb(28 63 148/.35)}
+.go[disabled]{opacity:.6;cursor:wait}
+
+/* Assistant usure */
+.wiz{border-top:1px solid var(--line);padding-top:6px}
+.wiz>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:15px}
+.wt{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;margin-top:6px}
 .wt th{text-align:left;font-weight:500;color:var(--mut);padding:2px 4px}
-.wt td{padding:3px 4px}.wt td:last-child,.wt th:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.wt input{padding:8px;font-size:15px}
-.dec{border:0;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.dec legend{font-weight:500;margin-bottom:4px}
+.wt th:nth-child(1){width:31%}.wt th:nth-child(2){width:22%}.wt th:nth-child(3){width:30%}.wt th:nth-child(4){width:17%}
+.wt td{padding:3px 4px}.wt td:first-child{font-size:13px;overflow-wrap:break-word}
+.wt td:last-child,.wt th:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wt input{padding:8px 6px;font-size:15px;border-radius:10px;-moz-appearance:textfield;appearance:textfield}
+.wt input::-webkit-inner-spin-button,.wt input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.dec{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dec legend{grid-column:1/-1;margin:0;font-size:14px}
 .wline{grid-column:1/-1;margin:0;font-size:14px}
-.chk{display:flex;gap:10px;align-items:center;margin:12px 0 0;color:var(--ink);min-height:44px}
-.chk input{width:22px;height:22px;min-height:0;flex:none}
 .revp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.revp[hidden]{display:none}
 .wtot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
-.wtot b{font:700 22px "Barlow Semi Condensed",sans-serif}
-@media(max-width:700px){.prof{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pbtn{grid-column:1/-1}.dec{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.wt{table-layout:fixed}
-.wt th:nth-child(1){width:31%}.wt th:nth-child(2){width:22%}.wt th:nth-child(3){width:30%}.wt th:nth-child(4){width:17%}
-.wt input{padding:8px 6px;-moz-appearance:textfield;appearance:textfield}
-.wt input::-webkit-inner-spin-button,.wt input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.wt td:first-child{hyphens:auto;overflow-wrap:break-word;font-size:13px}
-/* Trajets sans intérêt, repliés */
-.more button{width:100%;justify-content:center;flex-wrap:wrap;font-weight:500;color:var(--mut);background:transparent;border-style:dashed;padding:6px 12px;text-align:center}
-.more small{font:400 13px Barlow,sans-serif}
-.row.dom{opacity:.75}
-.row[hidden]{display:none}
-/* L'escalier : une marche entre deux trajets */
-#list{gap:0}
-#list>.row,#list>.more{margin:6px 0}
-.step{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:6px 12px 6px 18px;margin:0 0 0 22px;border-left:3px solid currentColor;font-size:15px}
-.step .arr{margin-left:-28px;width:16px;font-size:12px}
-.step .sd{font:600 18px "Barlow Semi Condensed",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
-.step .sr{font-size:14px}
-.step.y{color:var(--ok)}.step.m{color:light-dark(#9a5b00,#f0b45a)}.step.n{color:var(--bad)}
-.bdg.star{background:var(--yel);color:#14181f;border-color:var(--yel)}
-.vhl{grid-column:span 2}
-/* Cartes allégées : durée et prix sur une ligne, le reste dans « Détail » */
-.row{display:flex;flex-direction:column;gap:8px;padding:12px 14px}
-.row .r1{gap:8px 10px}
-.row .te{font:700 22px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.act{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:flex-start;margin:0}
-.dt{flex:1 1 auto}
-.dt>summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;color:var(--mut);font-weight:500;padding:0 4px}
-.dt p{margin:4px 0;font-size:14px;color:var(--mut)}.dt p b{color:var(--ink)}
-.dt small{font-size:12px}
-.note{margin:0;font-size:14px;color:var(--bad)}
-/* Les marches deviennent la vedette */
-.step{padding:10px 12px 10px 18px}
-.step .sd{font-size:21px}
-.step .sr{font-size:15px;font-weight:500}
-@media(max-width:700px){.act{grid-column:auto;grid-row:auto;margin-top:0}}
+.wtot b{font:700 22px var(--chiffres)}
+@media(max-width:420px){.dec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* État (adresses, erreurs) et temps accepté : des pilules */
+#st{margin:0;align-self:flex-start;background:var(--surf);border-radius:12px;padding:8px 12px;box-shadow:var(--ombre-pt);color:var(--mut);font-size:14px}
+#st:empty{display:none}#st.err{color:var(--bad)}
+
+/* Le panneau des résultats */
+.feuille{padding:0 16px}
+#list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.fig[hidden]{display:none}
+.fig{position:fixed;top:0;left:0;right:0;height:calc(var(--haut-carte) + 24px);z-index:0;background:var(--line)}
+.fig>#carte{position:absolute;inset:0}
+
+/* Téléphone, résultats affichés : carte en fond, recherche flottante, panneau à mi-hauteur.
+   On fait simplement défiler la page : le panneau monte par-dessus la carte. */
+body.resultats main{max-width:none;padding:0}
+body.resultats .haut{min-height:var(--haut-carte);pointer-events:none}
+body.resultats .haut>*{pointer-events:auto}
+body.resultats .tete{pointer-events:none}
+body.resultats .marque{background:var(--surf);border-radius:14px;padding:4px 10px 4px 4px;box-shadow:var(--ombre-pt);pointer-events:auto}
+body.resultats .installer{pointer-events:auto}
+body.resultats .marque img{width:24px;height:24px}
+body.resultats .marque{font-size:15px}
+body.resultats .feuille{background:var(--surf);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgb(17 24 39/.18);padding:8px 16px 24px;min-height:70dvh;position:relative}
+body.resultats .feuille::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--pointille);margin:0 auto 12px}
+body.resultats .leaflet-bottom{bottom:24px}
+@media(max-width:719px){body.resultats .leaflet-control-zoom{display:none}}
+
+/* Écran large (Fold ouvert, ordinateur) : panneau flottant à gauche, carte plein écran */
+@media(min-width:720px){
+  body.resultats main{width:clamp(400px,50vw,460px);margin:12px;background:var(--surf);border-radius:22px;box-shadow:0 8px 30px rgb(17 24 39/.18);min-height:calc(100dvh - 24px)}
+  body.resultats .haut{min-height:0;pointer-events:auto;padding:12px 14px 0}
+  body.resultats .tete{pointer-events:auto}
+  body.resultats .marque{box-shadow:none;background:none;padding:0}
+  body.resultats .plaque,body.resultats .od,body.resultats .regl{box-shadow:none;background:var(--carte)}
+  body.resultats .plaque .icone{background:var(--surf)}
+  body.resultats #st{box-shadow:none;background:var(--champ)}
+  body.resultats .pilule:not([aria-pressed=true]){box-shadow:none;background:var(--champ)}
+  body.resultats .feuille{background:none;box-shadow:none;border-radius:0;min-height:0;padding:12px 14px 16px}
+  body.resultats .feuille::before{display:none}
+  .fig{height:100dvh}
+  body.resultats .leaflet-bottom{bottom:0}
+}
+
+/* Synthèse : en tête du panneau */
+.synth{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:2px solid var(--bleu-pale);border-radius:18px;background:var(--surf);box-shadow:0 4px 16px rgb(17 24 39/.08);margin-bottom:10px}
+.synth .tag{font-size:13px;font-weight:600;color:var(--bleu-txt);background:var(--bleu-pale);border-radius:8px;padding:3px 8px}
+.synth .ligne{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.synth .droite{margin-left:auto}
+.synth .prix{font:700 44px/1 var(--chiffres);font-variant-numeric:tabular-nums}
+.synth .duree{font:600 24px/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
+.synth .ecart{align-self:flex-start;font-size:14px;font-weight:600;color:var(--vert);background:var(--vert-pale);border-radius:10px;padding:4px 10px;font-variant-numeric:tabular-nums}
+.synth .ecart span{font-weight:400;opacity:.8}
+.synth .sep{height:1px;background:var(--line)}
+.synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 14px var(--police);cursor:pointer;text-align:left;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lien{margin-left:auto;min-height:44px;border:0;background:none;padding:0 0 0 8px;color:var(--bleu-txt);font:600 14px var(--police);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}.lien small{font-weight:400;color:var(--mut)}
+.info-autres{font-size:13px;color:var(--mut);padding:0 4px}
+.synth .compte{font-size:13px;color:var(--mut)}
+.synth .neuf{font-size:12px;font-weight:700;background:var(--jaune);color:#111827;border-radius:8px;padding:3px 8px}
+.synth.bravo .prix{color:var(--vert)}
+.choix-tete{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.choix-g{display:flex;flex-direction:column;gap:6px}
+/* « Détour acceptable » : une barre segmentée dans la synthèse ; le titre passe au-dessus si la place manque */
+.temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:8px;border-top:1px solid var(--line)}
+.temps-tit{font-size:13px;color:var(--mut);white-space:nowrap}
+.temps .seg{flex:1 1 230px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--champ);border-radius:12px}
+.temps button{min-height:44px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 13px var(--police);white-space:nowrap;cursor:pointer;padding:0 2px;font-variant-numeric:tabular-nums}
+.temps button[aria-pressed=true]{background:var(--bleu);color:#fff;font-weight:600}.synth .sel.titre{font-size:15px;min-height:44px;margin:-8px 0}
+.repart{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
+.repart b{color:var(--ink);font-weight:600}
+.pt{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.pt-conso{background:var(--conso)}.pt-usure{background:var(--usure)}.pt-peage{background:var(--peage)}.pt-eco{background:var(--eco)}
+/* L'anneau des dépenses (app.js anneau) */
+.anneau{flex:none;display:block}
+.anneau .a-conso{stroke:var(--conso)}.anneau .a-usure{stroke:var(--usure)}.anneau .a-peage{stroke:var(--peage)}.anneau .a-eco{stroke:var(--eco)}
+.anneau text{text-anchor:middle}
+.anneau .a-gain{font:700 15px var(--police);fill:var(--vert)}
+.anneau .a-tot{font:700 15px var(--police);fill:var(--ink)}
+.anneau .a-leg{font:400 9px var(--police);fill:var(--mut)}
+.barre{display:flex;gap:2px;height:6px}
+.barre span{border-radius:3px}
+.b-conso{background:var(--conso)}.b-usure{background:var(--usure)}.b-peage{background:var(--peage)}.b-eco{background:var(--eco)}
+.tr.choisi .barre{background:var(--surf);border-radius:5px;padding:2px;height:10px}
+.repart-dt{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;margin:6px 0}
+.repart-dt p{margin:2px 0}
+.repart-dt small{color:var(--mut)}
+/* Sur la carte bleue du trajet choisi, le détail du prix se pose sur une plaque claire : mêmes couleurs partout. */
+.tr.choisi .repart-dt{background:var(--surf);border-radius:12px;padding:10px 12px}
+.tr.choisi .dt .repart-dt p,.tr.choisi .dt .repart-dt p b{color:var(--ink)}
+.actions{display:flex;gap:10px}
+.actions .partage{width:48px;height:48px;border-radius:14px}
+/* Mode pro : « Pro » à côté du nom, et la note de frais dans la synthèse, comme un ticket */
+.note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:12px;text-align:center}
+.note-frais span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.note-frais small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note-frais b{font:700 20px/1 var(--chiffres);font-variant-numeric:tabular-nums}
+.note-frais .m b{color:var(--vert)}
+.note-frais i{font-style:normal;font-weight:600;color:var(--mut)}
+.pro[hidden]{display:none}.pro{display:flex;flex-direction:column;gap:6px}
+.actions .maps{flex-grow:1;min-height:48px;border-radius:14px;background:var(--bleu);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;text-decoration:none}
+
+/* Avancement : une petite route qui se trace */
+.explo-li{padding:2px 4px 4px}.explo-li:has(#avancement:empty){display:none}.bilan-li{padding:4px 4px 8px}.bilan-li:has(#bilan:empty){display:none}
+.synth .tag{white-space:nowrap}
+#avancement{display:flex;flex-direction:column;gap:8px}#avancement:empty{display:none}
+.avance-txt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.avance-txt .pc{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.route-barre{height:10px;border-radius:5px;background:var(--asphalte);position:relative;overflow:hidden}
+.route-barre .trace{position:absolute;left:0;top:4px;height:2px;background-image:repeating-linear-gradient(to right,#fff 0 10px,transparent 10px 17px);transition:width .3s}
+.route-barre .voiture{position:absolute;top:2px;width:6px;height:6px;margin-left:-5px;background:var(--jaune);border-radius:2px;transition:left .3s}
+.contour{min-height:48px;border:0;border-radius:14px;background:var(--champ);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:600 15px var(--police);cursor:pointer;padding:4px 14px}
+.contour small{font-weight:400;font-size:13px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.route-barre .trace,.route-barre .voiture{transition:none}}
+
+/* L'escalier : des cartes arrondies, les marches en pastilles */
+.tr{display:block;position:relative}
+.tr .rail{position:absolute;left:13px;top:15px;pointer-events:none}
+.tr .point{display:block;width:10px;height:10px;border-radius:5px}
+.tr .corps{background:var(--carte);border-radius:14px;padding:9px 12px 9px 32px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.tr.on .corps{box-shadow:inset 0 0 0 2px var(--rc)}
+.tr .tete-tr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tr .prix{font:700 24px/1 var(--chiffres);font-variant-numeric:tabular-nums}
+.tr .duree{font:600 18px/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
+.tr .role{margin-left:auto;font-size:12px;color:var(--mut)}
+.tr .km{font-size:13px;color:var(--mut)}
+.tr .refs{display:flex;gap:4px;align-items:center;min-width:0;overflow:hidden}
+.tr .via{font-size:13px;color:var(--mut);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tr .fin{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;padding-left:6px}
+.tr .ecart-v{font-size:12px;color:var(--mut);white-space:nowrap}
+.tr .chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .15s}
+.tr.on .chev{transform:rotate(180deg)}
+.c{font:700 11px var(--police);padding:2px 6px;border-radius:6px;background:var(--rouge);color:#fff;white-space:nowrap;flex:none}
+.c.cD{background:var(--jaune);color:#111827}
+.tr .note{margin:0;font-size:13px;color:var(--mut)}
+.tr .act{display:none;gap:8px;flex-wrap:wrap;align-items:center}
+.tr.on .act{display:flex}
+.tr .act .maps{min-height:44px;padding:0 16px;flex-grow:1;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--bleu);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.tr .dt{flex-basis:100%}
+.tr .dt>summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-size:14px;color:var(--mut)}
+.tr .dt p{margin:4px 0;font-size:14px;color:var(--mut)}.tr .dt p b{color:var(--ink)}
+.tr .dt .gpx{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--champ);color:var(--ink);font:600 14px var(--police);cursor:pointer}
+/* Le trajet choisi : une carte bleue */
+.tr.choisi .corps{background:var(--bleu);color:#fff;box-shadow:0 6px 18px rgb(28 63 148/.35)}
+.tr.choisi .point{box-shadow:0 0 0 2px #fff}
+.tr.choisi .duree,.tr.choisi .role,.tr.choisi .via,.tr.choisi .note,.tr.choisi .dt>summary,.tr.choisi .dt p,.tr.choisi .dt p b{color:#fff}
+.tr.choisi .duree,.tr.choisi .via,.tr.choisi .note,.tr.choisi .km,.tr.choisi .ecart-v{opacity:.88}
+.tr.choisi .km,.tr.choisi .ecart-v{color:#fff}
+.tr.choisi .role{font-weight:600}
+.tr.choisi .c{background:#fff;color:var(--bleu)}
+.tr.choisi .act .maps{background:#fff;color:var(--bleu)}
+.tr.choisi .dt .gpx{background:rgb(255 255 255/.16);color:#fff}
+.tr.choisi.on .corps{box-shadow:inset 0 0 0 2px #fff,0 6px 18px rgb(28 63 148/.35)}
+/* Variante intermédiaire : en retrait, cadre en pointillés */
+.tr.variante{margin-left:16px}
+.tr.variante .corps{background:transparent;border:1.5px dashed var(--pointille)}
+.tr[hidden]{display:none}
+/* Marche entre deux trajets : une pastille */
+.marche{display:flex;justify-content:center}
+.marche .ecart{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--vert);background:var(--vert-pale);border-radius:12px;padding:4px 12px}
+.marche.m .ecart{color:var(--orange);background:var(--orange-pale)}
+.marche.n .ecart{color:var(--mut);background:var(--champ)}
+.marche .ecart span{font-weight:400;opacity:.8;margin-left:6px}
+/* Variantes intermédiaires : un bouton en fin d'escalier */
+.plus button{width:100%;min-height:44px;border:0;border-radius:14px;background:var(--champ);padding:0 14px;font:500 14px var(--police);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.plus button[aria-expanded=true] .pic{transform:rotate(180deg)}
+
+/* Comment c'est calculé : sur la page, dépliable */
+.calcul{margin:20px 0 0;border-top:1px solid var(--line);padding-top:4px}
+.calcul summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;color:var(--bleu-txt);font-weight:600;font-size:14px}
+.calcul summary::-webkit-details-marker{display:none}
+.calcul dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;margin:4px 0 10px;font-size:14px;line-height:1.45}
+.calcul dt{font-weight:600;font-size:13px}
+.calcul dd{margin:0;color:var(--mut)}
+.sources{font-size:12px;color:var(--mut);margin:0}
+.pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
+
+/* Carte Leaflet */
+#carte{background:var(--line);font:14px var(--police)}
+.leaflet-container a{color:var(--bleu-txt)}
+.bulle{font:700 14px var(--police);padding:5px 10px;border-radius:10px;border:2px solid #fff;background:var(--bleu);color:#fff;box-shadow:0 3px 10px rgb(0 0 0/.3);white-space:nowrap}.bulle::before{display:none}
+.etiquette{font:600 13px var(--police);padding:3px 8px;border-radius:8px;border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.leaflet-bar{border:0!important;border-radius:12px!important;overflow:hidden;box-shadow:var(--ombre-pt)!important}
+.leaflet-bar a{width:40px;height:40px;line-height:40px}
+.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}
+.leaflet-control-attribution{border-radius:8px 0 0 0}
+/* Zoom et attribution aux couleurs du thème : lisibles en clair comme en sombre */
+.leaflet-bar a,.leaflet-bar a:hover{background:var(--surf);color:var(--bleu-txt);border-bottom-color:var(--line)}
+.leaflet-container .leaflet-control-attribution{background:color-mix(in srgb,var(--surf) 88%,transparent);color:var(--mut)}
+.touche{cursor:pointer}
+/* Fond OpenStreetMap en gris : sobre en clair, anthracite en sombre (gris puis inversé) */
+.tuiles{filter:grayscale(1) brightness(1.04) contrast(.9)}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tuiles{filter:grayscale(1) invert(1) brightness(.85) contrast(.85)}}
+:root[data-theme=dark] .tuiles{filter:grayscale(1) invert(1) brightness(.85) contrast(.85)}
+
+/* Montagne de billets (trouvaille de l'exploration) : des billets dessinés, pas d'émoji */
+.fete{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden;transition:opacity .6s}
+.fete.fin{opacity:0}
+.fete span{position:absolute;left:50%;bottom:12vh;width:30px;height:16px;border-radius:3px;background:#2f8f4e;border:1.5px solid #1d5e32;color:#e8f5ec;font:700 11px/13px var(--chiffres);text-align:center;transform:translate(calc(var(--x) - 50%),-110vh) rotate(var(--r));animation:tombe .8s cubic-bezier(.25,.7,.35,1.15) var(--d) forwards}
+.fete b{position:absolute;left:50%;bottom:calc(12vh + 150px);transform:translateX(-50%) scale(0);font:700 34px var(--chiffres);color:var(--jaune);text-shadow:0 2px 6px rgb(0 0 0/.5);animation:kaching .5s 1.7s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes tombe{to{transform:translate(calc(var(--x) - 50%),var(--y)) rotate(var(--r2))}}
+@keyframes kaching{to{transform:translateX(-50%) scale(1)}}
+
+/* Interrupteur du thème, en haut à côté de la version */
+.theme{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;cursor:pointer}
+.theme-piste{position:relative;width:40px;height:24px;border-radius:12px;background:var(--pointille);transition:background-color .2s}
+.theme-bouton{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.theme-bouton svg{width:12px;height:12px;fill:none;stroke:#374151;stroke-width:2;stroke-linejoin:round}
+/* L'état suit la classe posée avant l'affichage (index.html) : pas d'animation au chargement */
+:root.luxe .theme-piste{background:var(--or-plein)}
+:root.luxe .theme-bouton{transform:translateX(16px)}
+/* « Pro » et le thème, en haut à droite : le bouton Pro s'allume quand le mode est actif */
+.pro-bascule{margin-left:auto;flex:none}.installer:not([hidden])+.pro-bascule{margin-left:6px}
+body.resultats .pro-bascule{pointer-events:auto}
+body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:14px;box-shadow:var(--ombre-pt)}
+@media(min-width:720px){body.resultats .theme{background:none;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.theme-piste,.theme-bouton{transition:none}}
+/* Lunette et index de l'anneau : seulement en thème luxe */
+.anneau .a-lunette,.anneau .a-index{display:none}
+
+/* ---------- Thème « luxe » : bleu nuit laqué, or, Bodoni Moda et Jost ----------
+   Mêmes écrans et mêmes règles de lisibilité, en clair comme en sombre : seuls changent couleurs, polices et formes.
+   Polices chargées seulement quand le thème est choisi (index.html, app.js). */
+:root.luxe{
+  --bg:light-dark(#e9ebf0,#070b18);--surf:light-dark(#ffffff,#0b1124);--carte:light-dark(#f4f5f8,#141c38);
+  --champ:light-dark(#eceef3,#1a2346);--ink:light-dark(#0b1124,#f4f5f7);--mut:light-dark(#4d566b,#a7afc2);
+  --line:light-dark(rgb(134 103 44/.28),rgb(201 164 92/.24));--pointille:light-dark(#c5bba3,#4a4f66);
+  --bleu:light-dark(#0b1124,#26325f);--bleu-txt:light-dark(#765a24,#d9bb78);--bleu-pale:light-dark(#efe8d8,#252a40);
+  --vert:light-dark(#765a24,#e2c27e);--vert-pale:light-dark(#efe8d8,#252a40);
+  --orange:light-dark(#9a4a1c,#e0956a);--orange-pale:light-dark(#f6e6dc,#33241f);
+  --conso:light-dark(#b08a43,#c9a45c);--usure:light-dark(#dcc48a,#ead7a4);--peage:light-dark(#1c3f94,#4f78d8);--eco:light-dark(#dfe2e8,#3a4361);
+  --asphalte:#0b1124;
+  --ombre:0 0 0 1px rgb(201 164 92/.45),0 10px 30px rgb(11 17 36/.16);--ombre-pt:0 0 0 1px rgb(201 164 92/.45);
+  --or:light-dark(#b08a43,#c9a45c);--or-plein:#c9a45c;--or-clair:#ead7a4;--laque:#0b1124;
+  --lisere:#e2c27e;--trace-ecarte:light-dark(#8a7a5a,#8f95ab);
+  --police:"Jost","Futura","Avenir Next",system-ui,sans-serif;--chiffres:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif}
+/* Typographie : chiffres en Bodoni, étiquettes et boutons en capitales espacées */
+:root.luxe .marque{font:500 14px var(--chiffres);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:var(--ink)}
+@media(min-width:440px){:root.luxe .marque{font-size:16px;letter-spacing:.16em}}
+/* Téléphone étroit : le nom luxe, plus long, passe sur deux lignes au lieu de se cacher sous les boutons */
+@media(max-width:439px){:root.luxe .marque{white-space:normal}:root.luxe .nom{display:block;white-space:normal;line-height:1.1}}
+/* « Voyage d'affaires » sur deux lignes sur téléphone étroit, pour laisser la place au nom */
+@media(max-width:439px){:root.luxe .pro-bascule{white-space:normal;line-height:1.15;max-width:108px;padding:0 10px;font-size:12px;letter-spacing:.06em;text-align:center}}
+:root.luxe :is(.synth .prix,.tr .prix,.synth .duree,.tr .duree,.trois input,.wtot b,.note-frais b){font-weight:500;font-variant-numeric:lining-nums tabular-nums}
+/* Lisibilité : sous 30 px, le Bodoni prend sa coupe « petit texte » (axe opsz bas : déliés plus épais) et un poids plus franc */
+:root.luxe :is(.tr .prix,.tr .duree,.synth .duree,.trois input,.wtot b,.note-frais b,.bulle,.anneau text){font-variation-settings:"opsz" 9}
+:root.luxe :is(.tr .prix,.trois input,.wtot b,.note-frais b){font-weight:600}
+:root.luxe .synth .sel.titre{font:600 15px var(--police);letter-spacing:.02em}
+:root.luxe :is(.tr .role,.temps-tit,.ac>label,.conso-titre,.trois label,.regl-titre,legend,.calcul summary,.tr .dt>summary,.wt th,.synth .tag,.synth .neuf){text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
+:root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.secondaire,.contour,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.1em;font-size:13px}
+:root.luxe .go{font-size:14px;letter-spacing:.14em}
+/* Formes : angles presque vifs, filets dorés au lieu des ombres */
+:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.contour,.plus button,.marche .ecart,.c,.barre span,.route-barre,.bulle,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .ver,body.resultats .theme){border-radius:2px}
+:root.luxe .leaflet-bar{border-radius:2px!important}
+:root.luxe :is(.go,.actions .maps,.tr .act .maps,.tr.choisi .act .maps,.installer,.pilule[aria-pressed=true],.temps button[aria-pressed=true],.synth .neuf){background:var(--or-plein);color:var(--laque);box-shadow:none}
+:root.luxe .chk input:checked{background:var(--or-plein)}
+:root.luxe .synth{border:1px solid var(--or);box-shadow:none}
+:root.luxe .tr:not(.on):not(.choisi):not(.variante) .corps{box-shadow:inset 0 0 0 1px var(--line)}
+:root.luxe .tr.choisi .corps{box-shadow:0 0 0 1px var(--or-plein)}
+:root.luxe .tr.choisi.on .corps{box-shadow:inset 0 0 0 2px var(--or-clair),0 0 0 1px var(--or-plein)}
+:root.luxe .tr.choisi .role{color:var(--or-clair)}
+:root.luxe .c{box-shadow:0 0 0 1.5px var(--or-plein)}
+:root.luxe .pt{border-radius:0;transform:rotate(45deg) scale(.82)}
+@media(min-width:720px){:root.luxe body.resultats main{border-radius:2px;box-shadow:var(--ombre)}}
+/* L'anneau devient un cadran : lunette dorée et index des heures */
+:root.luxe .anneau .a-lunette{display:inline;fill:none;stroke:var(--or-plein);stroke-width:.8}
+:root.luxe .anneau .a-index{display:inline;fill:none;stroke:var(--or-plein);stroke-width:3}
+:root.luxe .anneau :is(.a-gain,.a-tot){font:600 16px var(--chiffres);font-variation-settings:"opsz" 9}
+:root.luxe .anneau .a-leg{font:400 8.5px var(--police)}
+/* Carte : fond teinté bleu nuit en sombre, étiquettes serties d'or */
+:root.luxe .bulle{border-color:var(--or-plein);color:var(--or-clair);font:600 15px var(--chiffres)}
+:root.luxe .etiquette{box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25);letter-spacing:.04em}
+:root.luxe .tuiles{filter:grayscale(1) sepia(.12) brightness(1.03) contrast(.88)}
+/* En sombre : le fond anthracite habituel, posé à 55 % sur du bleu nuit */
+@media (prefers-color-scheme: dark){:root.luxe:not([data-theme=light]) .tuiles{filter:grayscale(1) invert(1) brightness(.9) contrast(.85);opacity:.55}}
+:root.luxe[data-theme=dark] .tuiles{filter:grayscale(1) invert(1) brightness(.9) contrast(.85);opacity:.55}
+:root.luxe #carte{background:light-dark(#eceef3,#0b1124)}
+/* Avancement et fête : route pointillée d'or, pièces d'or au lieu des billets */
+:root.luxe .route-barre .trace{background-image:repeating-linear-gradient(to right,var(--or-plein) 0 10px,transparent 10px 17px)}
+:root.luxe .route-barre .voiture{background:var(--or-clair)}
+:root.luxe .fete span{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ead7a4,#c9a45c 58%,#86672c);box-shadow:inset 0 0 0 1.5px rgb(134 103 44/.6);color:#5b4518;font:600 13px/24px var(--chiffres)}
+:root.luxe .fete b{color:var(--or-clair);font-family:var(--chiffres);font-weight:500}
+:root.luxe .note-frais{border:1px dashed var(--or)}
+:root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
+:root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}

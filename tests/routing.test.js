@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLatLon, routeUrl, route, geocode, PROFILES, VALHALLA } from '../routing.js';
+import { parseLatLon, routeUrl, route, geocode, PROFILES, VALHALLA, lienTrajet, lireTrajet, lieuPourLien } from '../routing.js';
 
 test('parseLatLon : coordonnées saisies à la main', () => {
   assert.deepEqual(parseLatLon(' 43.6, 1.44 '), { lat: 43.6, lon: 1.44, name: '43.6, 1.44' });
@@ -19,9 +19,9 @@ test('routeUrl : requête GET Valhalla complète', () => {
   assert.equal(JSON.parse(decodeURIComponent(routeUrl({ lat: 1, lon: 2 }, { lat: 3, lon: 4 }, PROFILES[1]).slice(VALHALLA.length))).alternates, undefined);
 });
 
-test('PROFILES : 6 réglages distincts', () => {
-  assert.equal(PROFILES.length, 6);
-  assert.equal(new Set(PROFILES.map(p => JSON.stringify(p.auto))).size, 6);
+test('PROFILES : 10 réglages distincts', () => {
+  assert.equal(PROFILES.length, 10);
+  assert.equal(new Set(PROFILES.map(p => JSON.stringify(p.auto))).size, 10);
 });
 
 const fakeFetch = (status, body) => async () => ({ ok: status < 400, status, json: async () => { if (body === undefined) throw new Error('pas JSON'); return body; } });
@@ -73,4 +73,35 @@ test('lieu : département retrouvé sans code postal (ville entière)', () => {
   assert.equal(lieu(f({ name: 'Paris', state: 'Paris', country: 'France' })).name, 'Paris (75)');
   assert.equal(lieu(f({ name: 'Nulle-part', country: 'France' })).name, 'Nulle-part');
   assert.equal(lieu(f({ name: 'Genève', postcode: '1201', country: 'Suisse' })).name, 'Genève'); // pas de faux département
+});
+
+test('liens de partage : fabriquer, relire, nettoyer les lieux', () => {
+  const lien = lienTrajet('https://exemple.fr/radin/', { nom: 'Place du Capitole, Toulouse', pos: '43.6045,1.4442' }, { nom: 'Lyon' }, 60);
+  assert.equal(lien, 'https://exemple.fr/radin/?de=Place+du+Capitole%2C+Toulouse&dep=43.6045%2C1.4442&a=Lyon&temps=60');
+  assert.deepEqual(lireTrajet(new URL(lien).search), { de: { nom: 'Place du Capitole, Toulouse', lat: 43.6045, lon: 1.4442 }, a: { nom: 'Lyon' }, limite: 60 });
+  assert.deepEqual(lireTrajet('?de=Rouen&a=Paris&temps=inf'), { de: { nom: 'Rouen' }, a: { nom: 'Paris' }, limite: Infinity });
+  assert.deepEqual(lireTrajet('?de=Rouen&a=Paris&dep=n%27importe+quoi'), { de: { nom: 'Rouen' }, a: { nom: 'Paris' }, limite: null });
+  assert.deepEqual(lireTrajet('?de=Rouen&a=Paris&temps=abc').limite, null);
+  assert.equal(lireTrajet('?de=Rouen'), null);
+  assert.equal(lireTrajet(''), null);
+  assert.deepEqual(lieuPourLien(null, 'Lyon (69)'), { nom: 'Lyon' });
+  assert.deepEqual(lieuPourLien({ name: 'Ajaccio (2A)', lat: 41.919, lon: 8.7386 }, 'Ajaccio (2A)'), { nom: 'Ajaccio', pos: '41.9190,8.7386' });
+  assert.deepEqual(lieuPourLien({ name: 'Ma position', lat: 45.123456, lon: 4.987654 }, 'Ma position'), { nom: 'Position partagée', pos: '45.123,4.988' });
+});
+
+test('lienMaps : départ, 3 points de passage au plus, péages évités si le trajet n\'en a pas', async () => {
+  const { lienMaps } = await import('../routing.js');
+  const de = [43.6045, 1.44463], a = [45.75783, 4.83196], p = [[43.9, 2.1], [44.5, 3.3], [45.3, 4.2], [45.5, 4.5]];
+  const u = new URL(lienMaps({ de, a, passages: p }));
+  assert.equal(u.origin + u.pathname, 'https://www.google.com/maps/dir/');
+  assert.equal(u.searchParams.get('api'), '1');
+  assert.equal(u.searchParams.get('origin'), '43.60450,1.44463');
+  assert.equal(u.searchParams.get('destination'), '45.75783,4.83196');
+  assert.equal(u.searchParams.get('waypoints').split('|').length, 3);
+  assert.equal(u.searchParams.get('avoid'), null);
+  // « Ma position » : pas de départ (Maps part du téléphone) ; trajet sans péage : avoid=tolls.
+  const v = new URL(lienMaps({ de: null, a, passages: p.slice(0, 1), sansPeage: true }));
+  assert.equal(v.searchParams.has('origin'), false);
+  assert.equal(v.searchParams.get('avoid'), 'tolls');
+  assert.equal(v.searchParams.get('waypoints'), '43.90000,2.10000');
 });

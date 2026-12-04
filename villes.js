@@ -1,0 +1,92 @@
+// Villes repères traversées par un trajet (« par Le Mans · Laval »), sans requête réseau.
+import { VILLES } from './villes-data.js';
+import { dkm, dSegment, reechantillonne } from './mixtes.js';
+
+/**
+ * Les `max` plus grandes villes à moins de `rayon` km du tracé, dans l'ordre du trajet.
+ * Les villes à moins de `marge` km du départ ou de l'arrivée sont ignorées (on les connaît déjà),
+ * et deux villes retenues sont espacées d'au moins `ecart` km le long du trajet (par défaut 25 % de sa longueur),
+ * pour qu'elles soient réparties sur tout le parcours.
+ * `villes` : [[nom, lat, lon, population], …] (par défaut, la liste intégrée).
+ */
+export function villesTraversees(pts, { rayon = 5, marge = 15, max = 3, ecart = null, villes = VILLES } = {}) {
+  if (pts.length < 2) return [];
+  const R = reechantillonne(pts, 2), A = pts[0], B = pts.at(-1);
+  // Boîte englobante élargie (≈ 0,1° ≈ 8 à 11 km) pour écarter vite les villes lointaines.
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+  for (const [la, lo] of R) { la0 = Math.min(la0, la); la1 = Math.max(la1, la); lo0 = Math.min(lo0, lo); lo1 = Math.max(lo1, lo); }
+  const cum = [0];
+  for (let j = 1; j < R.length; j++) cum.push(cum[j - 1] + dkm(R[j - 1], R[j]));
+  const trouvees = [];
+  for (const [nom, la, lo, pop] of villes) {
+    if (la < la0 - 0.1 || la > la1 + 0.1 || lo < lo0 - 0.15 || lo > lo1 + 0.15) continue;
+    const v = [la, lo];
+    if (dkm(v, A) < marge || dkm(v, B) < marge) continue;
+    let best = Infinity, at = 0;
+    for (let j = 1; j < R.length; j++) {
+      const d = dSegment(v, R[j - 1], R[j]);
+      if (d < best) { best = d; at = cum[j - 1] + Math.sqrt(Math.max(0, dkm(R[j - 1], v) ** 2 - d * d)); }   // position du point le plus proche
+    }
+    if (best <= rayon) trouvees.push({ nom, pop, at });
+  }
+  const mini = ecart ?? 0.25 * cum.at(-1);
+  const choisies = [];
+  for (const v of trouvees.sort((x, y) => y.pop - x.pop)) {
+    if (choisies.length < max && choisies.every(c => Math.abs(c.at - v.at) >= mini)) choisies.push(v);
+  }
+  return choisies.sort((x, y) => x.at - y.at).map(x => x.nom);
+}
+
+/**
+ * Villes étapes pour couper le trajet en deux : grandes villes (au moins `popMin` habitants) traversées
+ * par l'un des trajets déjà trouvés, entre `de` et `a` de sa longueur (30 % à 80 % par défaut).
+ * On garde les `n` plus peuplées, espacées d'au moins 50 km. Renvoie [{nom, lat, lon}].
+ */
+export function villesEtapes(routes, { n = 2, popMin = 50000, de = 0.3, a = 0.8, rayon = 5, villes = VILLES } = {}) {
+  const vues = new Map();
+  for (const r of routes) {
+    const R = reechantillonne(r.pts, 2), cum = [0];
+    for (let j = 1; j < R.length; j++) cum.push(cum[j - 1] + dkm(R[j - 1], R[j]));
+    const L = cum.at(-1) || 1;
+    for (const [nom, la, lo, pop] of villes) {
+      if (pop < popMin || vues.has(nom)) continue;
+      let best = Infinity, at = 0;
+      for (let j = 1; j < R.length; j++) {
+        const d = dSegment([la, lo], R[j - 1], R[j]);
+        if (d < best) { best = d; at = cum[j - 1] + Math.sqrt(Math.max(0, dkm(R[j - 1], [la, lo]) ** 2 - d * d)); }
+      }
+      if (best <= rayon && at / L >= de && at / L <= a) vues.set(nom, { nom, lat: la, lon: lo, pop });
+    }
+  }
+  const out = [];
+  for (const v of [...vues.values()].sort((x, y) => y.pop - x.pop)) {
+    if (out.length < n && out.every(o => dkm([o.lat, o.lon], [v.lat, v.lon]) >= 50)) out.push(v);
+  }
+  return out.map(({ nom, lat, lon }) => ({ nom, lat, lon }));
+}
+
+/**
+ * Un nom court par trajet, tiré de ses villes repères (voir villesTraversees) : « par Saumur ». Pour chaque trajet,
+ * on prend la ville que le moins d'autres trajets traversent ; si deux trajets restent homonymes, on ajoute
+ * leur 2e ville la plus rare, puis un numéro en dernier recours. `listes` : les villes de chaque trajet
+ * ([[nom, …], …]). Renvoie un nom par trajet, '' pour un trajet sans ville repère.
+ */
+export function nomsTrajets(listes, routes = []) {
+  const freq = new Map();
+  for (const l of listes) for (const v of new Set(l)) freq.set(v, (freq.get(v) || 0) + 1);
+  const rares = listes.map(l => [...new Set(l)].sort((a, b) => freq.get(a) - freq.get(b)));
+  let noms = rares.map(r => (r.length ? `par ${r[0]}` : ''));
+  const doublons = () => noms.map((n, i) => !!n && noms.some((m, j) => j !== i && m === n));
+  noms = noms.map((n, i) => (doublons()[i] && rares[i].length > 1 ? `par ${rares[i][0]} · ${rares[i][1]}` : n));
+  // Encore pareils (mêmes villes, autres routes) : la route qui fait la différence, la plus longue d'abord
+  // (`routes[i]` : ses numéros de route, du plus long au plus court) : « par la D952 », « par l'A85 ».
+  const d0 = doublons();
+  noms = noms.map((n, i) => {
+    if (!d0[i]) return n;
+    const autres = new Set(noms.flatMap((m, j) => (j !== i && m === n ? routes[j] || [] : [])));
+    const r = (routes[i] || []).find(x => !autres.has(x));
+    return r ? `par ${/^[AEIOU]/.test(r) ? "l'" : 'la '}${r}` : n;
+  });
+  const d = doublons(), vus = new Map();
+  return noms.map((n, i) => { if (!d[i]) return n; const k = (vus.get(n) || 0) + 1; vus.set(n, k); return k > 1 ? `${n} (${k})` : n; });
+}

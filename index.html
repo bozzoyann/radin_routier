@@ -3,77 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Radin routier</title>
+<title>Routier radin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c3f94">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Routier radin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
+<script>
+/* Thème « luxe » déjà choisi : appliqué avant l'affichage ; ses polices ne se chargent que dans ce cas (voir app.js). */
+try {
+  if (JSON.parse(localStorage.getItem('vpt-luxe'))) {
+    document.documentElement.classList.add('luxe');
+    document.querySelector('meta[name=theme-color]').content = '#0b1124';
+    const l = document.createElement('link');
+    l.id = 'polices-luxe'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300..700&display=swap';
+    document.head.appendChild(l);
+  }
+} catch (e) { /* stockage indisponible : thème classique */ }
+</script>
 </head>
 <body>
-<header class="band top"><div>
-<div style="flex:1 1 320px"><h1>Radin routier</h1>
-<p>Parce qu'une minute ne vaut pas 15 € de péage. Temps, carburant, usure et péage : une ligne par itinéraire, triée comme tu veux.</p></div>
-<span class="sign" aria-hidden="true">Toutes directions →</span>
-</div></header>
-<main class="band">
+<main>
+<div class="haut">
+<header class="tete">
+<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom" data-mot="Routier radin">Routier radin</span><span class="ver" id="ver" title="Version chargée par le navigateur"></span></span></span>
+<button type="button" class="installer" id="installer" hidden>Installer l'application</button>
+<button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Voyage pro : péage remboursé" data-mot="Voyage pro">Voyage pro</button>
+<button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
+</header>
 <form id="f">
-<div class="od">
-<div class="ac"><label for="from">Départ</label><input id="from" placeholder="ex. : Toulouse" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-l"><ul class="sugg" id="from-l" role="listbox" hidden></ul></div>
-<button type="button" class="swap" id="swap" aria-label="Inverser départ et arrivée">⇄</button>
-<div class="ac"><label for="to">Arrivée</label><input id="to" placeholder="ex. : Lyon" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-l"><ul class="sugg" id="to-l" role="listbox" hidden></ul></div>
+<!-- Après la recherche : départ et arrivée repliés en plaque, avec un crayon pour les modifier -->
+<div class="plaque" id="plaque">
+<div class="plaque-noms"><span id="pDep"></span><span id="pArr"></span></div>
+<button type="button" class="icone" id="edit" aria-label="Modifier le trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+<button type="button" class="icone" id="reglbtn" aria-label="Réglages" aria-controls="regl" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
 </div>
+<div class="od" id="od">
+<div class="ac"><label for="from">Départ</label><div class="champ"><input id="from" placeholder="ex. : Toulouse" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-l"><button type="button" class="ici" id="ici" aria-label="Partir de ma position"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div><ul class="sugg" id="from-l" role="listbox" hidden></ul></div>
+<button type="button" class="icone swap" id="swap" aria-label="Inverser départ et arrivée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M8 4L4 8M8 4l4 4M16 20V4M16 20l-4-4M16 20l4-4"/></svg></button>
+<div class="ac"><label for="to" data-mot="Arrivée">Arrivée</label><input id="to" placeholder="ex. : Lyon" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-l"><ul class="sugg" id="to-l" role="listbox" hidden></ul></div>
+</div>
+<button class="go" id="go" data-mot="Comparer les itinéraires">Comparer les itinéraires</button>
 <details class="regl" id="regl">
-<summary><span>Réglages</span> <span class="sum" id="sum"></span></summary>
-<fieldset class="set">
-<legend>Ta voiture</legend>
+<summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre" data-mot="Réglages">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="regl-corps">
+<!-- Mode simple : ouvert avant de lancer la recherche, il ne montre que le véhicule ; le reste est dans « Plus de réglages » -->
 <div class="prof">
-<label>Profil<select id="prof"></select></label>
-<label>Nom<input id="pnom" maxlength="40" autocomplete="off"></label>
-<div class="pbtn"><button type="button" id="padd">+ Nouveau</button><button type="button" id="pdel">Supprimer</button></div>
+<label><span data-mot="Véhicule">Véhicule</span><select id="prof"></select></label>
+<button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
-<label>Carburant<select id="carbu"><option>SP95-E10</option><option>SP98</option><option>Gazole</option><option>E85</option><option>GPL</option></select></label>
-<label><span id="prixl">Prix du SP95-E10</span><span class="u"><input id="prix" type="number" step="0.01" min="0" inputmode="decimal"><span>€/L</span></span></label>
-<label>Usure et entretien<span class="u"><input id="usure" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label>
-<label>Conso en ville<span class="u"><input id="cville" type="number" step="0.1" min="0" inputmode="decimal"><span>L/100</span></span></label>
-<label>Conso sur route<span class="u"><input id="croute" type="number" step="0.1" min="0" inputmode="decimal"><span>L/100</span></span></label>
-<label>Conso sur autoroute<span class="u"><input id="cauto" type="number" step="0.1" min="0" inputmode="decimal"><span>L/100</span></span></label>
+<details class="plus-regl" id="plusregl">
+<summary><span data-mot="Plus de réglages">Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="plus-corps">
+<fieldset>
+<legend>Profil du véhicule</legend>
+<label>Nom du profil<input id="pnom" maxlength="40" autocomplete="off"></label>
+<div class="deux">
+<label>Carburant<select id="carbu"><option>SP95-E10</option><option>SP98</option><option>Gazole</option><option>E85</option><option>GPL</option><option value="Électrique">Électrique (essai)</option></select></label>
+<label><span id="prixl">Prix du SP95-E10</span><span class="u"><input id="prix" type="number" step="0.001" min="0" inputmode="decimal"><span id="prixu">€/L</span></span></label>
+</div>
+<div class="prixauto"><label class="chk"><input type="checkbox" id="prixauto" checked> Prix du jour</label><small id="prixinfo"></small></div>
+<div class="conso"><span class="conso-titre" id="consot">Consommation (L/100 km)</span>
+<div class="trois">
+<label>Ville<input id="cville" type="number" step="0.1" min="0" inputmode="decimal"></label>
+<label>Route<input id="croute" type="number" step="0.1" min="0" inputmode="decimal"></label>
+<label>Autoroute<input id="cauto" type="number" step="0.1" min="0" inputmode="decimal"></label>
+</div></div>
+<div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Estimer</button></div>
 </fieldset>
 <details class="wiz" id="wiz">
-<summary>Calculer l'usure de ta voiture</summary>
-<p class="hint">Ne compte que ce qui s'use avec les kilomètres. Remplace les exemples par tes vraies factures.</p>
+<summary>Estimer l'usure du véhicule</summary>
+<p class="hint">Ne compte que ce qui s'use avec les kilomètres. Remplacer les exemples par les montants réels.</p>
 <table class="wt">
-<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée (km)</th><th scope="col">c€/km</th></tr></thead>
+<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée de vie (km)</th><th scope="col">c€/km</th></tr></thead>
 <tbody id="wbody"></tbody>
 </table>
 <fieldset class="dec">
 <legend>Décote liée aux kilomètres</legend>
 <label>Valeur actuelle<span class="u"><input id="dva" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
-<label>Valeur estimée plus tard<span class="u"><input id="dvf" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
-<label>Dans<span class="u"><input id="dkm" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label>
+<label>Valeur estimée<span class="u"><input id="dvf" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
+<label>Après<span class="u"><input id="dkm" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label>
 <p class="wline">Décote : <b id="dout"></b></p>
 </fieldset>
-<label class="chk"><input type="checkbox" id="rev"> Je roule plus de 20 000 km par an (la révision devient un coût au km)</label>
+<label class="chk"><input type="checkbox" id="rev"> Plus de 20 000 km par an : révision comptée au km</label>
 <div class="revp" id="revp"><label>Prix de la révision<span class="u"><input id="rvp" type="number" min="0" step="10" inputmode="numeric"><span>€</span></span></label><label>Tous les<span class="u"><input id="rvk" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label></div>
-<p class="wtot">Total : <b id="wtot"></b> <button type="button" id="wapp">Appliquer au profil</button></p>
+<p class="wtot">Total : <b id="wtot"></b> <button type="button" class="secondaire" id="wapp">Appliquer au profil</button></p>
 </details>
-<fieldset class="set">
-<legend>Tes critères</legend>
-<label>Péage estimé<span class="u"><input id="peage" type="number" step="0.01" min="0" inputmode="decimal"><span>€/km</span></span></label>
-<label class="vhl">Pour 1 h de route en plus, il faut m'économiser au moins<span class="u"><input id="vh" type="number" step="1" min="0" inputmode="numeric"><span>€</span></span></label>
+<fieldset>
+<legend>Péage</legend>
+<label>Autres autoroutes<span class="u court"><input id="peage" type="number" step="0.01" min="0" inputmode="decimal"><span>€/km</span></span></label>
+<label class="chk"><input type="checkbox" id="rembourse"> Péage remboursé (déplacement pro)</label>
+<div class="pro" id="pro" hidden><label>Indemnités km remboursées<span class="u court"><input id="ik" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label>
+<p class="hint">Barème 2026, inchangé depuis 2023 : 6 CV 0,665 €/km, 5 CV 0,636 €/km (jusqu'à 5 000 km par an). Comptées sur la distance du trajet le plus rapide.</p></div>
+<p class="hint">Tarif réel sur 40 autoroutes et 10 ponts et tunnels.</p>
 </fieldset>
+</div>
 </details>
-<button class="go" id="go">Comparer les itinéraires</button>
+</div>
+</details>
 </form>
 <p id="st" role="status"></p>
+</div>
+<div class="feuille">
 <section id="res" hidden>
-<div class="fig"><svg id="map" role="img" aria-label="Carte schématique des itinéraires"></svg></div>
 <ul id="list"></ul>
 </section>
-<footer>
-<p>Euros = carburant + usure + péage. Les trajets sont rangés du plus rapide au moins cher : chaque marche dit combien de minutes tu ajoutes et combien d'euros tu économises. « Meilleur choix pour toi » tient compte de ce que tu demandes pour 1 h de route en plus. La consommation est calculée tronçon par tronçon : autoroute, ville (moins de 50 km/h de moyenne) ou route. Prix du carburant indicatif (moyenne E10 début novembre 2026), à ajuster. Les durées sont calculées sans trafic. Le péage est estimé au kilomètre sur les tronçons payants : c'est une approximation, pas le tarif exact de la barrière.</p>
-<p>Itinéraires : <a href="https://valhalla.github.io/valhalla/">Valhalla</a> (serveur FOSSGIS). Adresses : <a href="https://photon.komoot.io">Photon</a>. Données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
-</footer>
+<details class="calcul">
+<summary><span data-mot="Méthode de calcul">Méthode de calcul</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<dl>
+<dt>Carburant</dt><dd>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50 km/h de moyenne), au prix du jour des stations autour du départ, ou au prix saisi. Voiture électrique (essai) : consommation en kWh/100 km et prix du kWh saisis à la main.</dd>
+<dt>Usure</dt><dd>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, pièces, décote. 7 c€/km par défaut, réglable.</dd>
+<dt>Péage</dt><dd>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…), tarifs 2026. Ailleurs, 0,09 €/km. C'est une approximation, pas le tarif exact de la barrière. « Péage remboursé » (déplacement pro) le retire des prix et du classement ; il reste indiqué dans le détail.</dd>
+<dt>Voyage pro</dt><dd>Péage remboursé, retiré des prix. Marge : les indemnités km (sur la distance du trajet le plus rapide) moins le coût du trajet (conso et usure). Les IK étant fixes, le trajet le moins cher est aussi celui qui dégage la plus forte marge.</dd>
+<dt>Temps</dt><dd>Durées sans trafic. Le serveur d'itinéraires compte trop lentement l'autoroute (temps × 0,90) et la route ouverte (× 0,71, sans dépasser 110 km/h de moyenne), et un peu trop vite les traversées de villes et de villages (× 1,18). Calé sur 23 comparaisons avec Waze et Google Maps : environ 8 % d'écart en moyenne.</dd>
+<dt>Anneau</dt><dd>Coût du trajet recommandé : carburant, usure et péage, chacun avec la couleur de sa légende, et en gris l'économie par rapport au plus rapide. L'usure ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant, la différence se joue sur la conso et le péage. Le même anneau est dans « Détail du prix » de chaque trajet.</dd>
+<dt>Escalier</dt><dd>Les trajets vont du plus rapide au moins cher ; une marche doit faire gagner au moins 12 %, ou 5 € à 1 €/min. « Recommandé » : le moins cher dans le détour acceptable (temps en plus par rapport au plus rapide), si chaque pas fait gagner au moins 2 €, et au moins 1 € toutes les 4 min perdues.</dd>
+</dl>
+<p class="sources">Itinéraires <a href="https://valhalla.github.io/valhalla/">Valhalla</a> (serveur FOSSGIS) · adresses <a href="https://photon.komoot.io">Photon</a> · carte <a href="https://leafletjs.com">Leaflet</a> · données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · prix des carburants : ministère de l'Économie (Licence Ouverte) · tarifs VINCI Autoroutes publiés par la société ; tarifs APRR et AREA (<a href="https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr">Licence Ouverte</a>) et gares de péage (<a href="https://www.data.gouv.fr/datasets/gares-de-peage-du-reseau-routier-national-concede">ODC-BY</a>) : data.gouv.fr · villes : Insee (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>) et <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC-BY 4.0</a>).</p>
+</details>
+<footer class="pied">Itinéraires Valhalla · adresses Photon · © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><br>© 2026 bozzoyann · <a href="https://github.com/bozzoyann/radin_routier/blob/ccr-4f3708af-f996lk/LICENSE">licence AGPL-3.0</a> · <a href="https://github.com/bozzoyann/radin_routier">code source</a></footer>
+</div>
 </main>
+<div class="fig" id="fond" hidden><div id="carte" role="region" aria-label="Carte des itinéraires"></div></div>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro } from './cost.js';
+import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.39.3';
+export const VERSION = '1.39.4';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -552,8 +552,12 @@ function chargerReglages() {
   profils = store.get(PKEY);
   if (!profils || !Array.isArray(profils.list)) profils = { list: [], actif: null };
   // Profils types (cost.js) : tous à la première visite ; ensuite, seulement ceux d'un catalogue plus récent, sans doublon.
-  for (const t of profilsAAjouter(profils.list.map(p => p.nom), profils.types || 0)) profils.list.push(nouveauProfil(t.nom, { ...t }));
+  const vu = profils.types || 0, ajouts = profilsAAjouter(profils.list.map(p => p.nom), vu);
+  for (const t of ajouts) profils.list.push(nouveauProfil(t.nom, { ...t }));
+  // Profils types dont le catalogue a changé : les valeurs que l'utilisateur n'a pas modifiées suivent.
+  const majs = majProfilsTypes(profils.list, vu);
   profils.types = PROFILS_TYPES_VERSION;
+  if (ajouts.length || majs || vu !== PROFILS_TYPES_VERSION) store.set(PKEY, profils);
   if (!profils.list.some(p => p.id === profils.actif)) profils.actif = (profils.list.find(p => p.nom === 'Compacte essence') || profils.list[0]).id;
   $('regl').open = true;   // avant de lancer la recherche, les réglages simples (le véhicule) sont sous les yeux
   // Taux d'IK resté sur l'ancien défaut (0,636, 5 CV) sans avoir été touché : il passe au nouveau défaut.

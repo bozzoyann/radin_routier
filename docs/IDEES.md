@@ -21,6 +21,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - conso réelle sans vent, à 10 °C : 4,8 L/100 à 90 ; 6,1 à 110 ; 7,6 à 130. **130 au lieu de 110 : environ +26 %** (les +42 % relevés bruts venaient en partie d'un vent de face et d'un air plus froid au retour) ;
   - modèle qui colle aux mesures (écart ≤ 0,2 L/100) : conso = a + b × densité de l'air × (vitesse air)² ; à 130, les trois quarts du carburant servent à pousser l'air ;
   - sur ce trajet : 110 coûte 16 min de plus et fait économiser environ 4 L, soit 7 €. Un euro pour à peine 2 min : bien en dessous du seuil de l'appli (1 € pour 4 min), donc 110 l'emporte.
+- **Fait (v1.39.4)** : le profil type « Compacte turbo 115 ch » reprend ces mesures (ville 7, route 6, autoroute à 130 : 7,6 L/100).
 - **Prête à étudier** : appliquer ce rapport (−20 % de conso autoroute entre 130 et 110) au profil, et le temps en plus aux seuls kilomètres d'autoroute.
 
 ### Mieux accompagner l'estimation (conso et usure) : un prompt à copier dans son propre assistant
@@ -28,7 +29,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Conso mesurée sur un vrai trajet** : pour le trajet choisi, l'appli propose les points de relevé (péages, sorties d'autoroute, arrivée), les heures estimées et quoi noter sur l'ordinateur de bord (heure, km, conso moyenne). La conso de chaque portion se retrouve par différence. L'appli peut porter seule la liste des points ; l'accompagnement pas à pas passe par l'assistant.
 - **Usure** : questionnaire guidé selon la gamme de la voiture et son kilométrage (un même poste coûte très différemment d'une citadine à un SUV), les factures et l'entretien dont on se souvient, et les « bobos » d'usure souvent oubliés : silentblocs, amortisseurs, pédale ou câble d'embrayage, optiques de phares ternies, batterie. Les accidents restent hors du calcul.
 - À dire dans l'accompagnement : l'ordinateur de bord est souvent optimiste (mesuré : environ −9 % par rapport à un plein à plein), et le compteur kilométrique compte un peu trop (+2 % mesuré au GPS). Le plein à plein reste la référence.
-- Retour déjà fait, pas encore intégré : il manque les **amortisseurs** (environ 0,5 c€/km) dans les postes par défaut de l'assistant usure (`cost.js` USURE_DEF). Les profils types sont déjà à 7,5 c€/km pour une compacte turbo.
+- **Fait (v1.39.4)** : les **amortisseurs** (environ 0,5 c€/km) ont leur ligne dans l'assistant usure, pris sur « Autres pièces et imprévus » (total par défaut inchangé).
 - Dans l'appli, garder l'écran actuel très simple et ajouter un bouton « Préparer les questions pour mon assistant ».
 
 ### Seuil de radinerie réglable (et des règles de calcul plus faciles à comprendre)

@@ -150,32 +150,56 @@ export const USURE_DEF = {
     { nom: 'Pneus', prix: 480, km: 40000 },
     { nom: 'Freins', prix: 800, km: 80000 },
     { nom: 'Embrayage', prix: 800, km: 160000 },
-    { nom: 'Autres pièces et imprévus', prix: 1500, km: 100000 }
+    { nom: 'Amortisseurs', prix: 400, km: 80000 },
+    { nom: 'Autres pièces et imprévus', prix: 1000, km: 100000 }
   ],
   decote: { actuelle: 6000, future: 3500, km: 100000 },
   revision: { actif: false, prix: 150, km: 20000 }
 };
 
 /** Profils types proposés d'office : consommations réelles moyennes (L ou kWh/100 km, pas les chiffres constructeur),
- *  usure en €/km. « Compacte essence » reprend DEF ; « Compacte turbo 115 ch » est calée sur un petit turbo essence
- *  (ville et autoroute à 130 km/h plus gourmandes). */
+ *  usure en €/km. « Compacte essence » reprend DEF. « Compacte turbo 115 ch » est mesurée (décembre 2026, petit turbo
+ *  essence à fort kilométrage) : plein à plein, ordinateur de bord corrigé de son optimisme (≈ 9 %), autoroute à 130
+ *  ramenée à un temps sans vent à 10 °C ; ville entre départ à froid (≈ 7,5) et moteur chaud (≈ 6,5).
+ *  `depuis` : version du catalogue qui a introduit le profil. */
 export const PROFILS_TYPES = [
-  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.055 },
-  { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure },
-  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 },
-  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.075 },
-  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.09 },
-  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.06 },
-  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.05 }
+  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.055, depuis: 1 },
+  { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure, depuis: 1 },
+  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.075, depuis: 1 },
+  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.075, depuis: 1 },
+  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.09, depuis: 1 },
+  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.06, depuis: 1 },
+  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.05, depuis: 1 }
 ];
-export const PROFILS_TYPES_VERSION = 1;
+export const PROFILS_TYPES_VERSION = 2;
 
-/** Profils types à ajouter à une liste existante : seulement si le catalogue est plus récent que celui déjà vu
- *  (`vu`), et sans doublon de nom. Un profil type supprimé ne revient donc pas. */
+/** Valeurs remplacées dans le catalogue : `version` est celle qui les a changées. Sert à mettre à jour les copies
+ *  enregistrées dans le navigateur, champ par champ, tant que l'utilisateur ne les a pas modifiées. */
+export const PROFILS_TYPES_ANCIENS = [
+  { version: 2, nom: 'Compacte turbo 115 ch', avant: { cville: 8, croute: 5.5, cauto: 7.2 } }
+];
+
+/** Profils types à ajouter à une liste existante : ceux introduits par un catalogue plus récent que celui déjà vu
+ *  (`vu`), sans doublon de nom. Un profil type supprimé ne revient donc pas. */
 export function profilsAAjouter(noms, vu = 0) {
   if (vu >= PROFILS_TYPES_VERSION) return [];
   const pris = new Set(noms.map(n => String(n).trim().toLowerCase()));
-  return PROFILS_TYPES.filter(t => !pris.has(t.nom.toLowerCase()));
+  return PROFILS_TYPES.filter(t => (t.depuis || 1) > vu && !pris.has(t.nom.toLowerCase()));
+}
+
+/** Met à jour, dans `profils` (modifiés sur place), les champs des profils types restés à une ancienne valeur du
+ *  catalogue. Un champ modifié par l'utilisateur n'est pas touché. Renvoie le nombre de champs changés. */
+export function majProfilsTypes(profils, vu = 0) {
+  let n = 0;
+  for (const { version, nom, avant } of PROFILS_TYPES_ANCIENS) {
+    if (version <= vu) continue;
+    const neuf = PROFILS_TYPES.find(t => t.nom === nom);
+    for (const p of profils) {
+      if (!neuf || String(p.nom).trim().toLowerCase() !== nom.toLowerCase()) continue;
+      for (const [k, v] of Object.entries(avant)) if (p[k] === v) { p[k] = neuf[k]; n++; }
+    }
+  }
+  return n;
 }
 
 const parKm = (prix, km) => (prix > 0 && km > 0 ? prix / km : 0);

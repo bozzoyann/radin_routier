@@ -104,7 +104,7 @@ import { usureParKm, USURE_DEF } from '../cost.js';
 
 test('usureParKm : exemple par défaut, vérifiable à la main', () => {
   const u = usureParKm(USURE_DEF);
-  // 480/40000 + 800/80000 + 800/160000 + 1500/100000 = 0,012 + 0,010 + 0,005 + 0,015
+  // 480/40000 + 800/80000 + 800/160000 + 400/80000 + 1000/100000 = 0,012 + 0,010 + 0,005 + 0,005 + 0,010
   near(u.postes.reduce((a, b) => a + b), 0.042);
   near(u.decote, 2500 / 100000);        // 0,025 €/km
   near(u.revision, 0);                  // moins de 20 000 km/an : coût fixe, exclu
@@ -365,4 +365,23 @@ test('profils types : valeurs plausibles, ajout sans doublon et une seule fois',
   assert.equal(profilsAAjouter([]).length, PROFILS_TYPES.length);
   assert.deepEqual(profilsAAjouter(['Ma voiture', 'compacte essence']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
   assert.deepEqual(profilsAAjouter(['Ma voiture'], PROFILS_TYPES_VERSION), []);
+  // Catalogue v1 déjà vu : un profil type supprimé depuis ne revient pas avec la v2.
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], 1), []);
+});
+
+test('profils types : les copies enregistrées suivent le catalogue, sauf les champs modifiés', async () => {
+  const { PROFILS_TYPES, majProfilsTypes } = await import('../cost.js');
+  const turbo = PROFILS_TYPES.find(t => t.nom === 'Compacte turbo 115 ch');
+  assert.deepEqual([turbo.cville, turbo.croute, turbo.cauto, turbo.usure], [7, 6, 7.6, 0.075]);
+  const list = [
+    { nom: 'Compacte turbo 115 ch', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 },   // jamais touché
+    { nom: 'compacte turbo 115 ch', cville: 8, croute: 5.2, cauto: 7.2, usure: 0.067 },   // route et usure modifiées
+    { nom: 'Ma voiture', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 }               // homonyme de valeurs, autre nom
+  ];
+  assert.equal(majProfilsTypes(list, 1), 5);
+  assert.deepEqual(list.map(p => [p.cville, p.croute, p.cauto, p.usure]), [[7, 6, 7.6, 0.075], [7, 5.2, 7.6, 0.067], [8, 5.5, 7.2, 0.075]]);
+  // Une seule fois : catalogue déjà vu, ou deuxième passage.
+  const copie = [{ nom: 'Compacte turbo 115 ch', cville: 8, croute: 5.5, cauto: 7.2 }];
+  assert.equal(majProfilsTypes(copie, 2), 0);
+  assert.equal(majProfilsTypes(list, 1), 0);
 });

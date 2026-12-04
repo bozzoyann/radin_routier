@@ -26,7 +26,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - Modèle : temps de l'autoroute × 130/110 et conso de l'autoroute −20 %, sur les portions dont la moyenne corrigée atteint 120 km/h ; rien sous 110 de moyenne (autoroute limitée à 110, ralentissements) ; en proportion entre les deux.
   - La maquette supposait « 110 de moyenne au plus » : sur le trajet mesuré, cela donnait environ 9 min de plus au lieu des 16 mesurées. Le rapport 130/110 retombe sur la mesure (environ 17 min).
   - Sur un long trajet d'essai (Toulouse → Lyon) : environ 1 € pour 3,2 min, sous le seuil de 1 € pour 4 min. Les jumeaux des trajets tout autoroute sont souvent battus par un trajet moins cher par la nationale, mais celui d'un trajet mixte peut devenir le moins cher.
-- **Constat du 4 décembre 2026, premier essai réel** : aucun panneau 110 visible. Les règles de l'escalier cachent souvent le jumeau : une marche demande 12 % d'économie, ou 5 € à 1 €/min au moins, alors que ralentir rapporte environ 1 € pour 3 min ; et un détour qui rapporte plus par minute le fait passer « au-dessus de la ligne » (trajet écarté). **En attente** d'une décision : une ligne « même tracé à 110 » sous le trajet recommandé, et/ou un seuil plus bas pour les jumeaux (même tracé : aucun détour à suivre).
+- **Constat du 4 décembre 2026, premier essai réel** : aucun panneau 110 visible. Les règles de l'escalier cachent souvent le jumeau : une marche demande 12 % d'économie, ou 5 € à 1 €/min au moins, alors que ralentir rapporte environ 1 € pour 3 min ; et un détour qui rapporte plus par minute le fait passer « au-dessus de la ligne » (trajet écarté). **Décision du 4 décembre 2026 : on ne force rien.** Le jumeau n'est montré que s'il bat les détours selon les mêmes règles que les autres trajets ; s'il est caché, c'est qu'un détour rapporte plus.
 - **À suivre** : le gain dépend de la voiture (mesuré sur une seule) ; une voiture plus lourde ou moins profilée gagnerait plus, une électrique aussi (pas mesuré).
 
 ### Mieux accompagner l'estimation (conso et usure) : un prompt à copier dans son propre assistant
@@ -106,6 +106,7 @@ Constat du 3 décembre 2026 : sur certaines départementales de campagne, Valhal
 
 - **Correction des temps par type de route** (catégorie Valhalla de chaque tronçon), 3 décembre 2026 : pas de gain hors calage (9,5 à 11,5 % contre environ 9 %), et une requête de plus par trajet.
 - **Détour acceptable en pourcentage**, 30 novembre 2026 : abstrait, et moins bon sur les trajets courts.
+- **Forcer l'affichage du jumeau « à 110 »** (ligne fixe sous le trajet recommandé, ou seuil plus bas pour les jumeaux), 4 décembre 2026 : non, le 110 n'est proposé que s'il est plus intéressant que le détour.
 - **Lier le thème luxe au mode pro**, 29 novembre 2026 : les deux restent séparés.
 - **Guidage dans l'appli**, novembre 2026 : on force les applis GPS avec des points de passage.
 - **Favoris et aller-retour**, novembre 2026 : non.

@@ -60,7 +60,7 @@ import { nomsTrajets } from '../villes.js';
 test('nomsTrajets : la ville la plus distinctive, puis une 2e ville, puis un numéro', () => {
   assert.deepEqual(nomsTrajets([['Carcassonne', 'Montpellier', 'Valence'], ['Albi', 'Clermont-Ferrand'], ['Albi', 'Mende', 'Saint-Étienne']]),
     ['par Carcassonne', 'par Clermont-Ferrand', 'par Mende']);
-  assert.deepEqual(nomsTrajets([['Tours', 'Saumur'], ['Tours'], []]), ['par Saumur', 'par Tours', '']);
+  assert.deepEqual(nomsTrajets([['Nîmes', 'Millau'], ['Nîmes'], []]), ['par Millau', 'par Nîmes', '']);
   // Même ville la plus rare pour deux trajets : on ajoute leur 2e ville.
   assert.deepEqual(nomsTrajets([['Albi', 'Rodez'], ['Albi', 'Rodez', 'Millau'], ['Albi', 'Millau']]), ['par Rodez · Albi', 'par Rodez · Millau', 'par Millau']);
   // Mêmes villes dans un autre ordre : la ville prise suit l'ordre du trajet, les noms restent distincts.
@@ -71,8 +71,8 @@ test('nomsTrajets : la ville la plus distinctive, puis une 2e ville, puis un num
 
 test('nomsTrajets : mêmes villes, routes différentes : la route qui fait la différence', () => {
   // Le plus rapide et un trajet sans péage passent par les mêmes villes : on les nomme par leur route propre.
-  assert.deepEqual(nomsTrajets([['Tours', 'Saumur'], ['Tours', 'Saumur'], ['Blois']], [['A10', 'A85', 'D960'], ['D952', 'D960'], ['N10']]),
-    ['par l\'A10', 'par la D952', 'par Blois']);
+  assert.deepEqual(nomsTrajets([['Rodez', 'Millau'], ['Rodez', 'Millau'], ['Mende']], [['A75', 'N88', 'D911'], ['D999', 'D911'], ['N106']]),
+    ['par l\'A75', 'par la D999', 'par Mende']);
   // Mêmes routes aussi : on garde le numéro.
   assert.deepEqual(nomsTrajets([['Albi'], ['Albi']], [['N88'], ['N88']]), ['par Albi', 'par Albi (2)']);
 });

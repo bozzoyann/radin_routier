@@ -399,3 +399,35 @@ test('profils types : les copies enregistrées suivent le catalogue, sauf les ch
   assert.equal(majProfilsTypes(copie, 2), 0);
   assert.equal(majProfilsTypes(list, 1), 0);
 });
+
+import { jumeau110, part130, V_110, V_130, V_MOY_130, CONSO_110, MIN_KM_110, PAS_PANNEAU } from '../cost.js';
+
+test('jumeau « à 110 » : même tracé, temps × 130/110 et conso −20 % sur l\'autoroute roulée à 130', () => {
+  assert.deepEqual([V_110, V_130, V_MOY_130, CONSO_110, MIN_KM_110, PAS_PANNEAU], [110, 130, 120, 0.80, 30, 80]);
+  // 120 km d'autoroute en 4 000 s brutes : × 0,90 → 60 min, 120 km/h de moyenne, roulée à 130. Puis 40 km de route.
+  const shape = encode([[45, 0], [45, 1.5], [45, 2]]);
+  const r = analyse(trip([
+    { length: 120, time: 4000, highway: true, toll: true, begin_shape_index: 0, end_shape_index: 1 },
+    { length: 40, time: 2400, begin_shape_index: 1, end_shape_index: 2 }
+  ], { length: 160, time: 6400, has_toll: true }, shape));
+  near(r.a110.km, 120); near(r.a110.eco, 24);
+  assert.equal(r.a110.p.length, 1);   // un panneau 110 au km 40 de l'autoroute (puis tous les 80 km)
+  const j = jumeau110(r);
+  near(j.min - r.min, 60 * (130 / 110 - 1), 1e-9);   // ≈ +10,9 min
+  assert.ok(j.jumeau && !r.jumeau); assert.equal(j.src, r);
+  assert.equal(j.km, r.km); assert.equal(j.tollKm, r.tollKm); assert.equal(j.pts, r.pts);
+  const c = cost(r, DEF), cj = cost(j, DEF);
+  near(c.litres - cj.litres, 120 * 0.2 * DEF.cauto / 100, 1e-9);   // −20 % sur les 120 km d'autoroute
+  near(cj.wear, c.wear); near(cj.toll, c.toll);
+});
+
+test('jumeau « à 110 » : rien sur une autoroute déjà à 110, en proportion entre 110 et 120 de moyenne, pas sous 30 km', () => {
+  near(part130(105), 0); near(part130(110), 0); near(part130(115), 0.5); near(part130(120), 1); near(part130(140), 1);
+  // Autoroute de `km` km roulée à `kmh` km/h de moyenne corrigée.
+  const auto = (km, kmh) => { const t = km / kmh * 3600 / K_AUTOROUTE; return analyse(trip([{ length: km, time: t, highway: true }], { length: km, time: t })); };
+  assert.equal(jumeau110(auto(200, 108)), null);   // autoroute limitée à 110 : le jumeau serait le même trajet
+  const mi = auto(200, 115);                        // à moitié roulée à 130
+  near(mi.a110.eco, 200 * 0.2 * 0.5, 1e-9); near(mi.a110.s, 200 / 115 * 3600 * (130 / 110 - 1) * 0.5, 1e-6);
+  assert.equal(jumeau110(auto(25, 125)), null);    // moins de 30 km d'autoroute ralentie
+  assert.ok(jumeau110(auto(35, 125)));
+});

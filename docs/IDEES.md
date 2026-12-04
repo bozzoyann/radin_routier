@@ -10,19 +10,23 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Montrer seulement les **grands changements** : entrer sur l'autoroute, en sortir, prendre une nationale ou une départementale, la quitter. Pas chaque changement de rue.
 - Utile au-delà de 50 à 100 km hors ville ; inutile sur un trajet court.
 - Pistes à comparer en maquette :
-  - une **feuille de route** de 3 à 8 lignes sous le trajet recommandé (« A10 sur 115 km », « A85 jusqu'à la sortie Saumur », « D960 sur 70 km ») ; toucher une ligne centre la carte sur ce passage ;
+  - une **feuille de route** de 3 à 8 lignes sous le trajet recommandé (« A9 sur 115 km », « A75 jusqu'à la sortie Millau », « N88 sur 70 km ») ; toucher une ligne centre la carte sur ce passage ;
   - des **repères numérotés** sur la carte aux mêmes endroits ;
   - un bouton **« Voir le trajet »** qui agrandit la carte en plein écran avec le seul trajet retenu.
 - Matière déjà disponible : numéros de route et entrées et sorties d'autoroute (`cost.js` analyse : `refs`, `ech`).
 
-### Ligne « À 110 sur autoroute »
-*Idée du 3 décembre 2026.* Dans la carte du trajet recommandé, si plus de 30 km d'autoroute : « À 110 sur autoroute : −5 € et −2 L pour +15 min ». Montre que réduire la vitesse rapporte souvent plus que changer de route.
+### Trajet « à 110 » sur autoroute
+*Idée du 3 décembre 2026 : une ligne « À 110 sur autoroute : −5 € et −2 L pour +15 min » sous le trajet recommandé. Montre que réduire la vitesse rapporte souvent plus que changer de route.*
 - **Mesuré les 3 et 4 décembre 2026** (compacte turbo essence, trajet de 270 km dont 200 d'autoroute, aller à 110, retour à 130, vitesses réelles au GPS, vent et température corrigés avec Open-Meteo) :
   - conso réelle sans vent, à 10 °C : 4,8 L/100 à 90 ; 6,1 à 110 ; 7,6 à 130. **130 au lieu de 110 : environ +26 %** (les +42 % relevés bruts venaient en partie d'un vent de face et d'un air plus froid au retour) ;
   - modèle qui colle aux mesures (écart ≤ 0,2 L/100) : conso = a + b × densité de l'air × (vitesse air)² ; à 130, les trois quarts du carburant servent à pousser l'air ;
   - sur ce trajet : 110 coûte 16 min de plus et fait économiser environ 4 L, soit 7 €. Un euro pour à peine 2 min : bien en dessous du seuil de l'appli (1 € pour 4 min), donc 110 l'emporte.
 - **Fait (v1.39.4)** : le profil type « Compacte turbo 115 ch » reprend ces mesures (ville 7, route 6, autoroute à 130 : 7,6 L/100).
-- **Prête à étudier** : appliquer ce rapport (−20 % de conso autoroute entre 130 et 110) au profil, et le temps en plus aux seuls kilomètres d'autoroute.
+- **Fait (v1.40.0)** : plutôt qu'une ligne d'information, un **trajet concurrent à part entière** (décision du 4 décembre 2026, après maquette) : chaque trajet avec au moins 30 km d'autoroute roulée à 130 a un jumeau « à 110 », même tracé et même péage, classé par les mêmes règles que les autres. Panneau 110 devant les numéros de route et dans le nom (« par … · à 110 »), marche « même tracé à 110 », consigne sous « Ouvrir dans Maps » (« Régulateur à 110 sur l'autoroute : 335 km » ; Maps ne sait pas imposer une vitesse), panneaux 110 le long de l'autoroute sur la carte. Luxe : « allure apaisée », « Croisière à 110 ». Option « Comparer aussi à 110 km/h » dans les réglages (active par défaut).
+  - Modèle : temps de l'autoroute × 130/110 et conso de l'autoroute −20 %, sur les portions dont la moyenne corrigée atteint 120 km/h ; rien sous 110 de moyenne (autoroute limitée à 110, ralentissements) ; en proportion entre les deux.
+  - La maquette supposait « 110 de moyenne au plus » : sur le trajet mesuré, cela donnait environ 9 min de plus au lieu des 16 mesurées. Le rapport 130/110 retombe sur la mesure (environ 17 min).
+  - Sur un long trajet d'essai (Toulouse → Lyon) : environ 1 € pour 3,2 min, sous le seuil de 1 € pour 4 min. Les jumeaux des trajets tout autoroute sont souvent battus par un trajet moins cher par la nationale, mais celui d'un trajet mixte peut devenir le moins cher.
+- **À suivre** : le gain dépend de la voiture (mesuré sur une seule) ; une voiture plus lourde ou moins profilée gagnerait plus, une électrique aussi (pas mesuré).
 
 ### Mieux accompagner l'estimation (conso et usure) : un prompt à copier dans son propre assistant
 *Idée du 3 décembre 2026.* Les tableaux de réglages sont simples, mais encore faut-il les remplir avec de bonnes valeurs. Pas de modèle de langage hébergé dans l'appli (coût, clé d'API, données) : l'appli **génère un texte tout prêt** que l'utilisateur colle dans son propre assistant (Claude ou autre), qui lui pose les bonnes questions.

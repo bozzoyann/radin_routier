@@ -43,6 +43,27 @@ const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?
  */
 export const K_AUTOROUTE = 0.90, K_ROUTE = 0.74, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
 
+/**
+ * Jumeau « à 110 » : le même trajet, régulateur à 110 km/h sur l'autoroute au lieu de 130. Mesures de décembre 2026
+ * (aller à 110 et retour à 130 sur un long trajet par l'A10, mêmes péages) : 16 min de plus à 110 pour environ 200 km
+ * d'autoroute, soit le rapport 130/110 des vitesses ; consommation réelle, sans vent et à 10 °C, de 6,1 L/100 à 110
+ * contre 7,6 à 130, soit −20 %. Une portion d'autoroute compte comme roulée à 130 quand sa moyenne corrigée atteint
+ * V_MOY_130 (120 km/h, l'allure moyenne du modèle sur autoroute à 130) ; à 110 km/h de moyenne ou moins (autoroute
+ * limitée à 110, ralentissements), rien ne change ; entre les deux, en proportion (part130).
+ * Un jumeau n'existe que si l'autoroute ralentie fait au moins MIN_KM_110 km. Sur la carte, un panneau 110 tous les
+ * PAS_PANNEAU km d'autoroute ralentie.
+ */
+export const V_110 = 110, V_130 = 130, V_MOY_130 = 120, CONSO_110 = 0.80, MIN_KM_110 = 30, PAS_PANNEAU = 80;
+export const part130 = v => Math.min(1, Math.max(0, (v - V_110) / (V_MOY_130 - V_110)));
+
+/** Le jumeau « à 110 » d'un trajet analysé (même tracé, même péage, temps et conso de l'autoroute revus), ou null. */
+export function jumeau110(r) {
+  const a = r.a110;
+  if (!a || a.km < MIN_KM_110 || a.s < 60) return null;
+  const { id, j110, passage, ...base } = r;
+  return { ...base, min: r.min + a.s / 60, jumeau: true, src: r };
+}
+
 /** Classe une manœuvre (temps brut de Valhalla) : 'autoroute', 'ville' (moins de 50 km/h) ou 'route'. */
 export function classe(m) {
   if (estAutoroute(m)) return 'autoroute';
@@ -78,11 +99,25 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   const ech = [];   // entrées et sorties d'autoroute : {p: [lat, lon], type: 'entree'|'sortie', at: km}
   const peages = [];   // tronçons payants : {km, i0, i1, ref} (indices dans pts, numéro d'autoroute)
   let gain = 0;   // secondes retirées par la correction (négatif si les villes ralentissent plus qu'on ne gagne)
+  // Jumeau « à 110 » (jumeau110) : secondes en plus, km d'autoroute ralentie, km d'autoroute « économisés » en
+  // carburant (km × 20 % × part roulée à 130), panneaux 110 pour la carte.
+  const a110 = { s: 0, km: 0, eco: 0, p: [] };
+  let prochain = PAS_PANNEAU / 2;   // km d'autoroute ralentie avant le prochain panneau
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
     const hw = c === 'autoroute';
     const t = m.time || 0;
-    if (hw) gain += t * (1 - kAuto);
+    if (hw) {
+      gain += t * (1 - kAuto);
+      const tc = t * kAuto, part = tc > 0 ? part130(L / tc * 3600) : 0;
+      if (part > 0) {
+        a110.s += tc * (V_130 / V_110 - 1) * part;
+        a110.km += L; a110.eco += L * (1 - CONSO_110) * part;
+        const sous = pts.slice(m.begin_shape_index || 0, (m.end_shape_index || 0) + 1);
+        for (; prochain < L; prochain += PAS_PANNEAU) if (sous.length > 1) a110.p.push(along(sous, [prochain / L])[0]);
+        prochain -= L;
+      }
+    }
     else if (c === 'route') gain += t - Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
     else {
       // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
@@ -106,7 +141,8 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   return {
     km: total, min: (trip.summary.time - gain) / 60,
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
-    refs: refsOf(man), pts, ech, peages: peages.map(p => ({ ...p, km: p.km * f }))
+    refs: refsOf(man), pts, ech, peages: peages.map(p => ({ ...p, km: p.km * f })),
+    a110: { ...a110, km: a110.km * f, eco: a110.eco * f }
   };
 }
 
@@ -122,7 +158,9 @@ export function dedupe(list, tol = 0.01) {
 /** Coût d'un trajet analysé avec les réglages `s` (voir DEF), en euros, poste par poste.
  *  `s.rembourse` (déplacement pro) : le péage est remboursé, il reste calculé (`toll`) mais sort du prix (`eur`). */
 export function cost(r, s, tarifs = TARIFS_KM) {
-  const litres = (r.villeKm * s.cville + r.routeKm * s.croute + r.hwKm * s.cauto) / 100;
+  // Jumeau « à 110 » : une partie de l'autoroute consomme 20 % de moins (a110.eco : km d'autoroute « économisés »).
+  const hwConso = r.jumeau ? r.hwKm - r.a110.eco : r.hwKm;
+  const litres = (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100;
   // Péage : chaque tronçon payant au tarif réel de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
   const ouv = r.ouvrages || [], surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();

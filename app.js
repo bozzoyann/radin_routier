@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.42.0';
+export const VERSION = '1.42.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -327,8 +327,22 @@ function creerCarte() {
   L.tileLayer(TUILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', className: 'tuiles' }).addTo(carte);
   calque = L.layerGroup().addTo(carte);
   carte.on('click', () => { if (hot !== -1) { hot = -1; render(); } });   // toucher le fond désélectionne
-  new ResizeObserver(() => carte.invalidateSize()).observe($('carte'));
+  // Pliage, dépliage ou rotation : la carte change de largeur, on recadre sur les trajets, sauf si la carte a été
+  // déplacée ou zoomée à la main. La hauteur seule ne compte pas : elle bouge quand la barre d'adresse se replie.
+  carte.on('movestart', () => { if (!cadrageAuto) cadrageLibre = true; });
+  let largeur = $('carte').clientWidth, attente = 0;
+  new ResizeObserver(() => {
+    auto(() => carte.invalidateSize());
+    const l = $('carte').clientWidth;
+    if (l === largeur) return;
+    largeur = l;
+    clearTimeout(attente);
+    attente = setTimeout(() => { if (dernierCadrage && !cadrageLibre) auto(() => carte.fitBounds(dernierCadrage.zone, { ...marges(dernierCadrage.etiq), animate: false })); }, 150);
+  }).observe($('carte'));
 }
+// Mouvement de la carte fait par l'appli (cadrage, redimensionnement) : ne compte pas comme un geste de l'utilisateur.
+let cadrageAuto = false, cadrageLibre = false, dernierCadrage = null;
+function auto(f) { cadrageAuto = true; try { f(); } finally { cadrageAuto = false; } }
 
 // Tracé allégé (800 points au plus) : bien assez pour l'écran, et plus fluide sur téléphone.
 const allege = pts => { const step = Math.max(1, Math.ceil(pts.length / 800)); return pts.filter((_, j) => j % step === 0 || j === pts.length - 1); };
@@ -398,7 +412,8 @@ function draw() {
   const dessines = voirDomines ? routes : visibles;
   const tous = L.latLngBounds(dessines.flatMap(r => [r.pts[0], r.pts.at(-1), ...allege(r.pts).filter((_, j) => j % 20 === 0)]));
   const cle = tous.toBBoxString();
-  if (cle !== cadrage) { cadrage = cle; carte.fitBounds(tous, marges(etiq)); }
+  dernierCadrage = { zone: tous, etiq };
+  if (cle !== cadrage) { cadrage = cle; cadrageLibre = false; auto(() => carte.fitBounds(tous, marges(etiq))); }
 }
 
 // Placement des repères : chacun essaie ses emplacements le long de sa route (etapes.js `ps`), étiquette à droite,

@@ -82,11 +82,11 @@ Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l
 ### Heures de pointe
 Ralentir les traversées de grandes villes selon l'heure de départ. Pas de données pour le caler.
 
-### Temps en ville aux deux bouts du trajet (priorité)
-*Diagnostic du 4 décembre 2026, trace GPS rejouée dans Valhalla (`trace_route`) puis passée dans `analyse`.* Sur un trajet de 270 km (départementale puis autoroute) :
-- **Hors ville, l'appli est juste** : 252 km calculés en 153 min, contre 151 min réelles (−7 % sur la départementale, +7 % sur l'autoroute à 130 ; les deux se compensent).
-- **Toute l'erreur vient des deux traversées urbaines** : 8,6 km de sortie de ville comptés 18 min et 6,7 km d'arrivée comptés 21 min (19 km/h). Valhalla est déjà très lent en ville (22 à 34 km/h bruts) et l'appli ralentit encore (× 1,18). Résultat : 3 h 12 annoncées contre environ 2 h 42 de référence.
-- Pistes à tester sur les comparaisons de référence (validation croisée, comme les essais précédents) : supprimer ou réduire le × 1,18 ; vitesse plancher en ville (25 à 30 km/h) ; correction qui dépend de la vitesse brute (plus Valhalla est lent, moins on ralentit).
+### Temps en ville aux deux bouts du trajet
+**Fait (v1.39.5).** *Diagnostic du 4 décembre 2026 : trace GPS rejouée dans Valhalla (`trace_route`) puis passée dans `analyse`, sur un trajet de 270 km (départementale puis autoroute).*
+- Hors ville, l'appli tombait juste (252 km : 153 min calculées, 151 réelles) ; l'erreur venait des deux traversées urbaines (15 km comptés 39 min).
+- Essais en validation croisée sur 24 comparaisons : supprimer le × 1,18, vitesse plancher en ville ou correction selon la vitesse brute n'apportent rien (8,7 à 9,5 %). **Séparer les bouts du trajet (10 premiers et derniers km, × 1,20) des passages lents en cours de route (villages, ronds-points, × 0,60)** : 8,7 % → 6,8 %, pire cas 35 % → 19 %, stable de 5 à 20 km de bout.
+- Restent mal prédits : quelques trajets à fort trafic chez Google (jusqu'à ±19 %), dont un centre-ville à centre-ville de 270 km encore à +13 % (arrivée par un centre-ville très lent dans Valhalla).
 - Mesure utile : chronométrer de temps en temps une entrée ou une sortie de grande ville (heure, km, temps).
 
 ## En attente
@@ -94,7 +94,7 @@ Ralentir les traversées de grandes villes selon l'heure de départ. Pas de donn
 ### Mieux reconnaître les traversées de villages (temps)
 Constat du 3 décembre 2026 : sur certaines départementales de campagne, Valhalla compte environ 50 km/h quand Waze compte environ 75 km/h, et la règle « moins de 50 km/h = ville » les ralentit encore.
 - Essai du 3 décembre 2026 (« lent **et** près d'une ville repère ») : 8,7 % → 8,0 % d'écart hors calage sur 24 trajets. Gain trop faible, non publié.
-- Trace GPS du 4 décembre 2026 sur 73 km de départementale avec ronds-points et villages : 80 km/h réels, 71 km/h bruts dans Valhalla, 86 km/h après correction. Ici, l'appli est un peu **trop rapide** (−7 %), pas trop lente : le problème ne touche que certaines départementales.
+- Trace GPS du 4 décembre 2026 sur 73 km de départementale avec ronds-points et villages : 80 km/h réels, 71 km/h bruts dans Valhalla, 86 km/h après correction. Ici, l'appli est un peu **trop rapide** (−7 %), pas trop lente : le problème ne touche que certaines départementales. La v1.39.5 accélère les traversées de villages en cours de route (× 0,60), ce qui traite une partie de ce constat.
 - **En attente** : d'autres traces ou comparaisons Waze sur des départementales lentes dans Valhalla.
 
 ## Écartées

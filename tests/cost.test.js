@@ -313,26 +313,40 @@ test('margePro : note de frais (IK sur la distance de référence + péage) moin
   assert.equal(margePro({ fuel: 60, wear: 32, toll: 0 }, 0.636, 541).marge, 252);
 });
 
-import { K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE } from '../cost.js';
+import { K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from '../cost.js';
 
-test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes plus lentes)', () => {
+test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes aux bouts plus lentes)', () => {
   const t = trip([
     { length: 100, time: 3600, highway: true },   // autoroute : 60 min × 0,90 = 54 min
-    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,71 = 42,6 min
-    { length: 30, time: 2400 }                    // ville (45 km/h) : 40 min × 1,18 = 47,2 min
+    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,74 = 44,4 min
+    { length: 30, time: 2400 }                    // ville (45 km/h) à l'arrivée : 40 min × 1,20 = 48 min
   ], { length: 180, time: 9600 });
-  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE], [0.90, 0.71, 1.18, 110]);
+  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM], [0.90, 0.74, 1.20, 0.60, 110, 10]);
   const r = analyse(t);
-  near(r.min, 54 + 42.6 + 47.2);                // 143,8 min au lieu de 160
+  near(r.min, 54 + 44.4 + 48);                  // 146,4 min au lieu de 160
   near(r.villeKm, 30); near(r.routeKm, 50);     // le classement (et donc la conso) reste celui de Valhalla
-  near(analyse(t, { kAuto: 1, kRoute: 1, kVille: 1 }).min, 160);
+  near(analyse(t, { kAuto: 1, kRoute: 1, kVille: 1, kVillage: 1 }).min, 160);
+});
+
+test('analyse : passages lents aux bouts (× 1,20) ou en cours de route (villages, × 0,60)', () => {
+  const t = trip([
+    { length: 4, time: 480 },                     // sortie de ville (30 km/h) : 8 min × 1,20
+    { length: 60, time: 3600 },                   // route (60 km/h) : 60 min × 0,74
+    { length: 2, time: 240 },                     // village au km 64 (30 km/h) : 4 min × 0,60
+    { length: 60, time: 3600 },                   // route
+    { length: 3, time: 360 }                      // arrivée en ville (30 km/h) : 6 min × 1,20
+  ], { length: 129, time: 8280 });
+  near(analyse(t).min, 8 * 1.2 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 1.2);
+  // Morceau assemblé par l'exploration : ni vrai départ ni vraie arrivée, ses bouts lents comptent comme des villages.
+  near(analyse(t, { debut: false, fin: false }).min, 8 * 0.6 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 0.6);
+  near(analyse(t, { fin: false }).min, 8 * 1.2 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 0.6);
 });
 
 test('analyse : sur la route, jamais plus de 110 km/h de moyenne (voies express 2×2 qui passaient devant l\'autoroute)', () => {
-  // 100 km en 1 h brute (100 km/h) : × 0,71 donnerait 42,6 min (141 km/h) ; plafonné à 110 km/h : 54,5 min.
+  // 100 km en 1 h brute (100 km/h) : × 0,74 donnerait 44,4 min (135 km/h) ; plafonné à 110 km/h : 54,5 min.
   near(analyse(trip([{ length: 100, time: 3600 }], { length: 100, time: 3600 })).min, 100 / 110 * 60);
-  // Une départementale à 60 km/h brut garde la correction entière (× 0,71 : 85 km/h).
-  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.71);
+  // Une départementale à 60 km/h brut garde la correction entière (× 0,74 : 81 km/h).
+  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.74);
 });
 
 test('analyse : appelée par liste.map(analyse), l\'indice ne change rien (bug de la v1.24.0 : « 0 min »)', () => {

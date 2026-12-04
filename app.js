@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.39.4';
+export const VERSION = '1.39.5';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -419,6 +419,9 @@ function majAvancement() {
   for (const [id, f] of [['avancement', blocAvancement], ['bilan', blocBilan]]) { const el = $(id); if (el) el.outerHTML = f(); }
 }
 
+/** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
+const memePoint = (p, q) => !!p && !!q && p.lat === q.lat && p.lon === q.lon;
+
 async function explorer() {
   const moi = expl = { etat: 'encours', fait: 0, testes: 0, total: 0, stop: false };
   const plan = planExploration(trouves, ends.a, ends.b);
@@ -429,7 +432,7 @@ async function explorer() {
     if (!cache.has(k)) {
       await sleep(DELAI_VALHALLA);
       let res = [];
-      try { res = (await route(de, vers, prof)).map(analyse); } catch (err) { /* morceau impossible : ignoré */ }
+      try { res = (await route(de, vers, prof)).map(r => analyse(r, { debut: memePoint(de, ends.a), fin: memePoint(vers, ends.b) })); } catch (err) { /* morceau impossible : ignoré */ }
       cache.set(k, res); moi.fait++; majAvancement();
     }
     return cache.get(k);
@@ -500,8 +503,8 @@ async function run(e) {
       rech.libelle = `Recherche de combinaisons ${k + 1}/${pts.length}…`; majAvancement();
       const c = pts[k], P = { lat: c.p[0], lon: c.p[1] }, [r1, r2] = reglagesMixte(c.sens, RAPIDE, LIBRE);
       try {
-        await sleep(DELAI_VALHALLA); const m1 = analyse((await calcul(a, P, r1))[0]);
-        await sleep(DELAI_VALHALLA); const m2 = analyse((await calcul(P, b, r2))[0]);
+        await sleep(DELAI_VALHALLA); const m1 = analyse((await calcul(a, P, r1))[0], { fin: false });
+        await sleep(DELAI_VALHALLA); const m2 = analyse((await calcul(P, b, r2))[0], { debut: false });
         found.push(joindre(m1, m2, c));
         routes = dedupe(found).sort((x, y) => x.min - y.min);
         render();
@@ -518,9 +521,9 @@ async function run(e) {
       try {
         const debuts = [];
         for (const p of [PROFILES[0], PROFILES[4]]) {   // rapide avec variantes, puis péage modéré
-          await sleep(DELAI_VALHALLA); debuts.push(...(await calcul(a, V, p)).map(analyse));
+          await sleep(DELAI_VALHALLA); debuts.push(...(await calcul(a, V, p)).map(r => analyse(r, { fin: false })));
         }
-        await sleep(DELAI_VALHALLA); const fin = analyse((await calcul(V, b, RAPIDE))[0]);
+        await sleep(DELAI_VALHALLA); const fin = analyse((await calcul(V, b, RAPIDE))[0], { debut: false });
         for (const d of dedupe(debuts)) found.push(joindre(d, fin, { sens: 'etape', p: [v.lat, v.lon], texte: `Variante jusqu'à ${v.nom}, puis le plus rapide` }));
         routes = dedupe(found).sort((x, y) => x.min - y.min);
         render();

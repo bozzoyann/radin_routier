@@ -104,7 +104,7 @@ import { usureParKm, USURE_DEF } from '../cost.js';
 
 test('usureParKm : exemple par défaut, vérifiable à la main', () => {
   const u = usureParKm(USURE_DEF);
-  // 480/40000 + 800/80000 + 800/160000 + 1500/100000 = 0,012 + 0,010 + 0,005 + 0,015
+  // 480/40000 + 800/80000 + 800/160000 + 400/80000 + 1000/100000 = 0,012 + 0,010 + 0,005 + 0,005 + 0,010
   near(u.postes.reduce((a, b) => a + b), 0.042);
   near(u.decote, 2500 / 100000);        // 0,025 €/km
   near(u.revision, 0);                  // moins de 20 000 km/an : coût fixe, exclu
@@ -313,26 +313,40 @@ test('margePro : note de frais (IK sur la distance de référence + péage) moin
   assert.equal(margePro({ fuel: 60, wear: 32, toll: 0 }, 0.636, 541).marge, 252);
 });
 
-import { K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE } from '../cost.js';
+import { K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from '../cost.js';
 
-test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes plus lentes)', () => {
+test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes aux bouts plus lentes)', () => {
   const t = trip([
     { length: 100, time: 3600, highway: true },   // autoroute : 60 min × 0,90 = 54 min
-    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,71 = 42,6 min
-    { length: 30, time: 2400 }                    // ville (45 km/h) : 40 min × 1,18 = 47,2 min
+    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,74 = 44,4 min
+    { length: 30, time: 2400 }                    // ville (45 km/h) à l'arrivée : 40 min × 1,20 = 48 min
   ], { length: 180, time: 9600 });
-  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, V_MAX_ROUTE], [0.90, 0.71, 1.18, 110]);
+  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM], [0.90, 0.74, 1.20, 0.60, 110, 10]);
   const r = analyse(t);
-  near(r.min, 54 + 42.6 + 47.2);                // 143,8 min au lieu de 160
+  near(r.min, 54 + 44.4 + 48);                  // 146,4 min au lieu de 160
   near(r.villeKm, 30); near(r.routeKm, 50);     // le classement (et donc la conso) reste celui de Valhalla
-  near(analyse(t, { kAuto: 1, kRoute: 1, kVille: 1 }).min, 160);
+  near(analyse(t, { kAuto: 1, kRoute: 1, kVille: 1, kVillage: 1 }).min, 160);
+});
+
+test('analyse : passages lents aux bouts (× 1,20) ou en cours de route (villages, × 0,60)', () => {
+  const t = trip([
+    { length: 4, time: 480 },                     // sortie de ville (30 km/h) : 8 min × 1,20
+    { length: 60, time: 3600 },                   // route (60 km/h) : 60 min × 0,74
+    { length: 2, time: 240 },                     // village au km 64 (30 km/h) : 4 min × 0,60
+    { length: 60, time: 3600 },                   // route
+    { length: 3, time: 360 }                      // arrivée en ville (30 km/h) : 6 min × 1,20
+  ], { length: 129, time: 8280 });
+  near(analyse(t).min, 8 * 1.2 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 1.2);
+  // Morceau assemblé par l'exploration : ni vrai départ ni vraie arrivée, ses bouts lents comptent comme des villages.
+  near(analyse(t, { debut: false, fin: false }).min, 8 * 0.6 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 0.6);
+  near(analyse(t, { fin: false }).min, 8 * 1.2 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 0.6);
 });
 
 test('analyse : sur la route, jamais plus de 110 km/h de moyenne (voies express 2×2 qui passaient devant l\'autoroute)', () => {
-  // 100 km en 1 h brute (100 km/h) : × 0,71 donnerait 42,6 min (141 km/h) ; plafonné à 110 km/h : 54,5 min.
+  // 100 km en 1 h brute (100 km/h) : × 0,74 donnerait 44,4 min (135 km/h) ; plafonné à 110 km/h : 54,5 min.
   near(analyse(trip([{ length: 100, time: 3600 }], { length: 100, time: 3600 })).min, 100 / 110 * 60);
-  // Une départementale à 60 km/h brut garde la correction entière (× 0,71 : 85 km/h).
-  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.71);
+  // Une départementale à 60 km/h brut garde la correction entière (× 0,74 : 81 km/h).
+  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.74);
 });
 
 test('analyse : appelée par liste.map(analyse), l\'indice ne change rien (bug de la v1.24.0 : « 0 min »)', () => {
@@ -365,4 +379,64 @@ test('profils types : valeurs plausibles, ajout sans doublon et une seule fois',
   assert.equal(profilsAAjouter([]).length, PROFILS_TYPES.length);
   assert.deepEqual(profilsAAjouter(['Ma voiture', 'compacte essence']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
   assert.deepEqual(profilsAAjouter(['Ma voiture'], PROFILS_TYPES_VERSION), []);
+  // Catalogue v1 déjà vu : un profil type supprimé depuis ne revient pas avec la v2.
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], 1), []);
+});
+
+test('profils types : les copies enregistrées suivent le catalogue, sauf les champs modifiés', async () => {
+  const { PROFILS_TYPES, majProfilsTypes } = await import('../cost.js');
+  const turbo = PROFILS_TYPES.find(t => t.nom === 'Compacte turbo 115 ch');
+  assert.deepEqual([turbo.cville, turbo.croute, turbo.cauto, turbo.usure], [7, 6, 7.6, 0.075]);
+  const list = [
+    { nom: 'Compacte turbo 115 ch', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 },   // jamais touché
+    { nom: 'compacte turbo 115 ch', cville: 8, croute: 5.2, cauto: 7.2, usure: 0.067 },   // route et usure modifiées
+    { nom: 'Ma voiture', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 }               // homonyme de valeurs, autre nom
+  ];
+  assert.equal(majProfilsTypes(list, 1), 5);
+  assert.deepEqual(list.map(p => [p.cville, p.croute, p.cauto, p.usure]), [[7, 6, 7.6, 0.075], [7, 5.2, 7.6, 0.067], [8, 5.5, 7.2, 0.075]]);
+  // Une seule fois : catalogue déjà vu, ou deuxième passage.
+  const copie = [{ nom: 'Compacte turbo 115 ch', cville: 8, croute: 5.5, cauto: 7.2 }];
+  assert.equal(majProfilsTypes(copie, 2), 0);
+  assert.equal(majProfilsTypes(list, 1), 0);
+});
+
+import { jumeau110, part130, V_110, V_130, V_MOY_130, CONSO_110, MIN_KM_110, PAS_PANNEAU } from '../cost.js';
+
+test('jumeau « à 110 » : même tracé, temps × 130/110 et conso −20 % sur l\'autoroute roulée à 130', () => {
+  assert.deepEqual([V_110, V_130, V_MOY_130, CONSO_110, MIN_KM_110, PAS_PANNEAU], [110, 130, 120, 0.80, 30, 80]);
+  // 120 km d'autoroute en 4 000 s brutes : × 0,90 → 60 min, 120 km/h de moyenne, roulée à 130. Puis 40 km de route.
+  const shape = encode([[45, 0], [45, 1.5], [45, 2]]);
+  const r = analyse(trip([
+    { length: 120, time: 4000, highway: true, toll: true, begin_shape_index: 0, end_shape_index: 1 },
+    { length: 40, time: 2400, begin_shape_index: 1, end_shape_index: 2 }
+  ], { length: 160, time: 6400, has_toll: true }, shape));
+  near(r.a110.km, 120); near(r.a110.eco, 24);
+  assert.equal(r.a110.p.length, 1);   // un panneau 110 au km 40 de l'autoroute (puis tous les 80 km)
+  const j = jumeau110(r);
+  near(j.min - r.min, 60 * (130 / 110 - 1), 1e-9);   // ≈ +10,9 min
+  assert.ok(j.jumeau && !r.jumeau); assert.equal(j.src, r);
+  assert.equal(j.km, r.km); assert.equal(j.tollKm, r.tollKm); assert.equal(j.pts, r.pts);
+  const c = cost(r, DEF), cj = cost(j, DEF);
+  near(c.litres - cj.litres, 120 * 0.2 * DEF.cauto / 100, 1e-9);   // −20 % sur les 120 km d'autoroute
+  near(cj.wear, c.wear); near(cj.toll, c.toll);
+});
+
+test('jumeau « à 110 » : rien sur une autoroute déjà à 110, en proportion entre 110 et 120 de moyenne, pas sous 30 km', () => {
+  near(part130(105), 0); near(part130(110), 0); near(part130(115), 0.5); near(part130(120), 1); near(part130(140), 1);
+  // Autoroute de `km` km roulée à `kmh` km/h de moyenne corrigée.
+  const auto = (km, kmh) => { const t = km / kmh * 3600 / K_AUTOROUTE; return analyse(trip([{ length: km, time: t, highway: true }], { length: km, time: t })); };
+  assert.equal(jumeau110(auto(200, 108)), null);   // autoroute limitée à 110 : le jumeau serait le même trajet
+  const mi = auto(200, 115);                        // à moitié roulée à 130
+  near(mi.a110.eco, 200 * 0.2 * 0.5, 1e-9); near(mi.a110.s, 200 / 115 * 3600 * (130 / 110 - 1) * 0.5, 1e-6);
+  assert.equal(jumeau110(auto(25, 125)), null);    // moins de 30 km d'autoroute ralentie
+  assert.ok(jumeau110(auto(35, 125)));
+});
+
+test('profils types manquants : ceux absents de la liste, même supprimés après coup (bouton « Remettre »)', async () => {
+  const { PROFILS_TYPES, profilsManquants } = await import('../cost.js');
+  const noms = PROFILS_TYPES.map(t => t.nom);
+  assert.deepEqual(profilsManquants(noms), []);
+  assert.deepEqual(profilsManquants(['Ma voiture', ' COMPACTE ESSENCE ']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
+  const turbo = profilsManquants(noms.filter(n => !n.startsWith('Compacte turbo')));
+  assert.equal(turbo.length, 1); assert.equal(turbo[0].cauto, 7.6);   // revient avec les valeurs du catalogue
 });

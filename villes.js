@@ -66,7 +66,7 @@ export function villesEtapes(routes, { n = 2, popMin = 50000, de = 0.3, a = 0.8,
 }
 
 /**
- * Un nom court par trajet, tiré de ses villes repères (voir villesTraversees) : « par Saumur ». Pour chaque trajet,
+ * Un nom court par trajet, tiré de ses villes repères (voir villesTraversees) : « par Albi ». Pour chaque trajet,
  * on prend la ville que le moins d'autres trajets traversent ; si deux trajets restent homonymes, on ajoute
  * leur 2e ville la plus rare, puis un numéro en dernier recours. `listes` : les villes de chaque trajet
  * ([[nom, …], …]). Renvoie un nom par trajet, '' pour un trajet sans ville repère.
@@ -79,7 +79,7 @@ export function nomsTrajets(listes, routes = []) {
   const doublons = () => noms.map((n, i) => !!n && noms.some((m, j) => j !== i && m === n));
   noms = noms.map((n, i) => (doublons()[i] && rares[i].length > 1 ? `par ${rares[i][0]} · ${rares[i][1]}` : n));
   // Encore pareils (mêmes villes, autres routes) : la route qui fait la différence, la plus longue d'abord
-  // (`routes[i]` : ses numéros de route, du plus long au plus court) : « par la D952 », « par l'A85 ».
+  // (`routes[i]` : ses numéros de route, du plus long au plus court) : « par la D999 », « par l'A75 ».
   const d0 = doublons();
   noms = noms.map((n, i) => {
     if (!d0[i]) return n;

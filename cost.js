@@ -28,16 +28,41 @@ export function decode(str, prec = 6) {
 const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));
 
 /**
- * Correction des temps de Valhalla (serveur FOSSGIS), recalée le 30 novembre 2026 sur 23 comparaisons avec Waze et
+ * Correction des temps de Valhalla (serveur FOSSGIS), recalée le 4 décembre 2026 sur 24 comparaisons avec Waze et
  * Google Maps en circulation normale, mêmes départs et arrivées (plaine, voies express, départementales, villages,
  * Massif central, Alpes, long trajet par l'A10) : Valhalla est trop lent sur autoroute (× 0,90) et sur la route ouverte
- * (× 0,71), mais sans dépasser 110 km/h de moyenne sur la route : sinon les voies express 2×2 (N10, N141…) devenaient
- * plus rapides que l'autoroute, et le trajet le plus rapide n'était plus celui de Google. Dans les traversées de villes
- * et de villages (moins de 50 km/h), il est un peu trop rapide (× 1,18 : feux, ronds-points).
- * Écart moyen sur un trajet laissé hors du calage : 8,3 %, contre 9,0 % avec l'ancien réglage (route × 0,75,
- * villes × 1,10, autoroute telle quelle) et 12,8 % sans correction.
+ * (× 0,74), mais sans dépasser 110 km/h de moyenne sur la route : sinon les voies express 2×2 (N10, N141…) devenaient
+ * plus rapides que l'autoroute, et le trajet le plus rapide n'était plus celui de Google.
+ * Les passages lents (moins de 50 km/h bruts) se traitent selon leur place dans le trajet :
+ *  - dans les 10 premiers et les 10 derniers km (sortie et arrivée en ville : feux, carrefours), Valhalla est un peu
+ *    trop rapide (× 1,20) ;
+ *  - en cours de route (traversées de villages, ronds-points), il est bien trop lent (× 0,60).
+ * Une trace GPS rejouée (décembre 2026) a montré que hors ville l'appli tombait juste, et que l'erreur venait des deux
+ * bouts : d'où cette séparation. Écart moyen sur un trajet laissé hors du calage : 6,8 %, contre 8,7 % avec le réglage
+ * précédent (une seule correction des villes, × 1,18) et 12,8 % sans correction ; pire écart : 19 % au lieu de 35 %.
  */
-export const K_AUTOROUTE = 0.90, K_ROUTE = 0.71, K_VILLE = 1.18, V_MAX_ROUTE = 110;
+export const K_AUTOROUTE = 0.90, K_ROUTE = 0.74, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
+
+/**
+ * Jumeau « à 110 » : le même trajet, régulateur à 110 km/h sur l'autoroute au lieu de 130. Mesures de décembre 2026
+ * (aller à 110 et retour à 130 sur un long trajet par l'A10, mêmes péages) : 16 min de plus à 110 pour environ 200 km
+ * d'autoroute, soit le rapport 130/110 des vitesses ; consommation réelle, sans vent et à 10 °C, de 6,1 L/100 à 110
+ * contre 7,6 à 130, soit −20 %. Une portion d'autoroute compte comme roulée à 130 quand sa moyenne corrigée atteint
+ * V_MOY_130 (120 km/h, l'allure moyenne du modèle sur autoroute à 130) ; à 110 km/h de moyenne ou moins (autoroute
+ * limitée à 110, ralentissements), rien ne change ; entre les deux, en proportion (part130).
+ * Un jumeau n'existe que si l'autoroute ralentie fait au moins MIN_KM_110 km. Sur la carte, un panneau 110 tous les
+ * PAS_PANNEAU km d'autoroute ralentie.
+ */
+export const V_110 = 110, V_130 = 130, V_MOY_130 = 120, CONSO_110 = 0.80, MIN_KM_110 = 30, PAS_PANNEAU = 80;
+export const part130 = v => Math.min(1, Math.max(0, (v - V_110) / (V_MOY_130 - V_110)));
+
+/** Le jumeau « à 110 » d'un trajet analysé (même tracé, même péage, temps et conso de l'autoroute revus), ou null. */
+export function jumeau110(r) {
+  const a = r.a110;
+  if (!a || a.km < MIN_KM_110 || a.s < 60) return null;
+  const { id, j110, passage, ...base } = r;
+  return { ...base, min: r.min + a.s / 60, jumeau: true, src: r };
+}
 
 /** Classe une manœuvre (temps brut de Valhalla) : 'autoroute', 'ville' (moins de 50 km/h) ou 'route'. */
 export function classe(m) {
@@ -97,22 +122,44 @@ export function troncons(man) {
 }
 
 /** Résume un trajet Valhalla : distances par type de route, péage, durée, tracé, entrées et sorties d'autoroute.
- *  Les temps sont corrigés (voir K_AUTOROUTE, K_ROUTE, V_MAX_ROUTE et K_VILLE ; {kAuto: 1, kRoute: 1, kVille: 1} : temps brut).
+ *  Les temps sont corrigés (voir K_AUTOROUTE ; {kAuto: 1, kRoute: 1, kVille: 1, kVillage: 1} : temps brut).
+ *  `debut` / `fin` : faux quand le morceau ne part pas du vrai départ, ou n'arrive pas à la vraie arrivée (trajets
+ *  assemblés par l'exploration) ; ses premiers ou derniers km ne comptent alors pas comme une sortie ou une arrivée en ville.
  *  Réglages passés dans un objet : `liste.map(analyse)` passe l'indice en 2e argument, qui doit être sans effet. */
-export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, vMax = V_MAX_ROUTE } = {}) {
+export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, kVillage = K_VILLAGE, vMax = V_MAX_ROUTE,
+  boutKm = BOUT_KM, debut = true, fin = true } = {}) {
   const leg = trip.legs[0], man = leg.maneuvers || [], pts = decode(leg.shape);
+  const long = man.reduce((s, m) => s + (m.length || 0), 0);
   const km = { autoroute: 0, ville: 0, route: 0 };
   let tollKm = 0, sum = 0, avant = null;
   const ech = [];   // entrées et sorties d'autoroute : {p: [lat, lon], type: 'entree'|'sortie', at: km}
   const peages = [];   // tronçons payants : {km, i0, i1, ref} (indices dans pts, numéro d'autoroute)
   let gain = 0;   // secondes retirées par la correction (négatif si les villes ralentissent plus qu'on ne gagne)
+  // Jumeau « à 110 » (jumeau110) : secondes en plus, km d'autoroute ralentie, km d'autoroute « économisés » en
+  // carburant (km × 20 % × part roulée à 130), panneaux 110 pour la carte.
+  const a110 = { s: 0, km: 0, eco: 0, p: [] };
+  let prochain = PAS_PANNEAU / 2;   // km d'autoroute ralentie avant le prochain panneau
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
     const hw = c === 'autoroute';
     const t = m.time || 0;
-    if (hw) gain += t * (1 - kAuto);
+    if (hw) {
+      gain += t * (1 - kAuto);
+      const tc = t * kAuto, part = tc > 0 ? part130(L / tc * 3600) : 0;
+      if (part > 0) {
+        a110.s += tc * (V_130 / V_110 - 1) * part;
+        a110.km += L; a110.eco += L * (1 - CONSO_110) * part;
+        const sous = pts.slice(m.begin_shape_index || 0, (m.end_shape_index || 0) + 1);
+        for (; prochain < L; prochain += PAS_PANNEAU) if (sous.length > 1) a110.p.push(along(sous, [prochain / L])[0]);
+        prochain -= L;
+      }
+    }
     else if (c === 'route') gain += t - Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
-    else gain += t * (1 - kVille);
+    else {
+      // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
+      const bout = (debut && sum < boutKm) || (fin && long - sum - L < boutKm);
+      gain += t * (1 - (bout ? kVille : kVillage));
+    }
     if (avant !== null && hw !== avant && pts[m.begin_shape_index]) ech.push({ p: pts[m.begin_shape_index], type: hw ? 'entree' : 'sortie', at: sum });
     avant = hw; sum += L;
     km[c] += L;
@@ -130,7 +177,8 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   return {
     km: total, min: (trip.summary.time - gain) / 60,
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
-    refs: refsOf(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f }))
+    refs: refsOf(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
+    a110: { ...a110, km: a110.km * f, eco: a110.eco * f }
   };
 }
 
@@ -146,7 +194,9 @@ export function dedupe(list, tol = 0.01) {
 /** Coût d'un trajet analysé avec les réglages `s` (voir DEF), en euros, poste par poste.
  *  `s.rembourse` (déplacement pro) : le péage est remboursé, il reste calculé (`toll`) mais sort du prix (`eur`). */
 export function cost(r, s, tarifs = TARIFS_KM) {
-  const litres = (r.villeKm * s.cville + r.routeKm * s.croute + r.hwKm * s.cauto) / 100;
+  // Jumeau « à 110 » : une partie de l'autoroute consomme 20 % de moins (a110.eco : km d'autoroute « économisés »).
+  const hwConso = r.jumeau ? r.hwKm - r.a110.eco : r.hwKm;
+  const litres = (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100;
   // Péage : chaque tronçon payant au tarif réel de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
   const ouv = r.ouvrages || [], surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();
@@ -186,32 +236,61 @@ export const USURE_DEF = {
     { nom: 'Pneus', prix: 480, km: 40000 },
     { nom: 'Freins', prix: 800, km: 80000 },
     { nom: 'Embrayage', prix: 800, km: 160000 },
-    { nom: 'Autres pièces et imprévus', prix: 1500, km: 100000 }
+    { nom: 'Amortisseurs', prix: 400, km: 80000 },
+    { nom: 'Autres pièces et imprévus', prix: 1000, km: 100000 }
   ],
   decote: { actuelle: 6000, future: 3500, km: 100000 },
   revision: { actif: false, prix: 150, km: 20000 }
 };
 
 /** Profils types proposés d'office : consommations réelles moyennes (L ou kWh/100 km, pas les chiffres constructeur),
- *  usure en €/km. « Compacte essence » reprend DEF ; « Compacte turbo 115 ch » est calée sur un petit turbo essence
- *  (ville et autoroute à 130 km/h plus gourmandes). */
+ *  usure en €/km. « Compacte essence » reprend DEF. « Compacte turbo 115 ch » est mesurée (décembre 2026, petit turbo
+ *  essence à fort kilométrage) : plein à plein, ordinateur de bord corrigé de son optimisme (≈ 9 %), autoroute à 130
+ *  ramenée à un temps sans vent à 10 °C ; ville entre départ à froid (≈ 7,5) et moteur chaud (≈ 6,5).
+ *  `depuis` : version du catalogue qui a introduit le profil. */
 export const PROFILS_TYPES = [
-  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.055 },
-  { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure },
-  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 },
-  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.075 },
-  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.09 },
-  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.06 },
-  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.05 }
+  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.055, depuis: 1 },
+  { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure, depuis: 1 },
+  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.075, depuis: 1 },
+  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.075, depuis: 1 },
+  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.09, depuis: 1 },
+  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.06, depuis: 1 },
+  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.05, depuis: 1 }
 ];
-export const PROFILS_TYPES_VERSION = 1;
+export const PROFILS_TYPES_VERSION = 2;
 
-/** Profils types à ajouter à une liste existante : seulement si le catalogue est plus récent que celui déjà vu
- *  (`vu`), et sans doublon de nom. Un profil type supprimé ne revient donc pas. */
+/** Valeurs remplacées dans le catalogue : `version` est celle qui les a changées. Sert à mettre à jour les copies
+ *  enregistrées dans le navigateur, champ par champ, tant que l'utilisateur ne les a pas modifiées. */
+export const PROFILS_TYPES_ANCIENS = [
+  { version: 2, nom: 'Compacte turbo 115 ch', avant: { cville: 8, croute: 5.5, cauto: 7.2 } }
+];
+
+/** Profils types à ajouter à une liste existante : ceux introduits par un catalogue plus récent que celui déjà vu
+ *  (`vu`), sans doublon de nom. Un profil type supprimé ne revient donc pas. */
 export function profilsAAjouter(noms, vu = 0) {
   if (vu >= PROFILS_TYPES_VERSION) return [];
+  return profilsManquants(noms).filter(t => (t.depuis || 1) > vu);
+}
+
+/** Profils types absents de la liste `noms` (casse et espaces ignorés) : bouton « Remettre les profils types ». */
+export function profilsManquants(noms) {
   const pris = new Set(noms.map(n => String(n).trim().toLowerCase()));
   return PROFILS_TYPES.filter(t => !pris.has(t.nom.toLowerCase()));
+}
+
+/** Met à jour, dans `profils` (modifiés sur place), les champs des profils types restés à une ancienne valeur du
+ *  catalogue. Un champ modifié par l'utilisateur n'est pas touché. Renvoie le nombre de champs changés. */
+export function majProfilsTypes(profils, vu = 0) {
+  let n = 0;
+  for (const { version, nom, avant } of PROFILS_TYPES_ANCIENS) {
+    if (version <= vu) continue;
+    const neuf = PROFILS_TYPES.find(t => t.nom === nom);
+    for (const p of profils) {
+      if (!neuf || String(p.nom).trim().toLowerCase() !== nom.toLowerCase()) continue;
+      for (const [k, v] of Object.entries(avant)) if (p[k] === v) { p[k] = neuf[k]; n++; }
+    }
+  }
+  return n;
 }
 
 const parKm = (prix, km) => (prix > 0 && km > 0 ? prix / km : 0);

@@ -431,3 +431,12 @@ test('jumeau « à 110 » : rien sur une autoroute déjà à 110, en proportion 
   assert.equal(jumeau110(auto(25, 125)), null);    // moins de 30 km d'autoroute ralentie
   assert.ok(jumeau110(auto(35, 125)));
 });
+
+test('profils types manquants : ceux absents de la liste, même supprimés après coup (bouton « Remettre »)', async () => {
+  const { PROFILS_TYPES, profilsManquants } = await import('../cost.js');
+  const noms = PROFILS_TYPES.map(t => t.nom);
+  assert.deepEqual(profilsManquants(noms), []);
+  assert.deepEqual(profilsManquants(['Ma voiture', ' COMPACTE ESSENCE ']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
+  const turbo = profilsManquants(noms.filter(n => !n.startsWith('Compacte turbo')));
+  assert.equal(turbo.length, 1); assert.equal(turbo[0].cauto, 7.6);   // revient avec les valeurs du catalogue
+});

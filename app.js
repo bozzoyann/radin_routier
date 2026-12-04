@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
+import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.40.0';
+export const VERSION = '1.40.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -371,20 +371,36 @@ function draw() {
     L.circleMarker(p, { radius: 7, color: lisere, weight: 3, fillColor: '#14181f', fillOpacity: 1, interactive: false })
       .bindTooltip(esc(nom), { permanent: true, direction: 'top', offset: [0, -8], className: 'etiquette' }).addTo(calque);
   }
+  // Place des étiquettes de départ et d'arrivée (centrées au-dessus du point), pour que le cadrage la leur laisse.
+  // Mesurée sur le texte : au premier cadrage, la carte n'a pas encore dessiné les étiquettes.
+  const etiq = { demi: Math.max(...[ends.a.name, ends.b.name].map(largeurEtiquette)) / 2 + 6, haut: 42 };
   // On recadre quand de nouveaux trajets élargissent la zone, pas à chaque sélection (pour garder ton zoom).
   // Cadrage sur les trajets dessinés : ceux qu'on cache ne doivent pas faire dézoomer.
   const dessines = voirDomines ? routes : visibles;
   const tous = L.latLngBounds(dessines.flatMap(r => [r.pts[0], r.pts.at(-1), ...allege(r.pts).filter((_, j) => j % 20 === 0)]));
   const cle = tous.toBBoxString();
-  if (cle !== cadrage) { cadrage = cle; carte.fitBounds(tous, marges()); }
+  if (cle !== cadrage) { cadrage = cle; carte.fitBounds(tous, marges(etiq)); }
 }
 
-// Marges du cadrage : la carte est sous la barre de recherche et le panneau des trajets.
-function marges() {
+// Largeur d'une étiquette de la carte (texte en 600 13 px, 8 px de marge de chaque côté ; espacé en luxe).
+const regle = document.createElement('canvas').getContext('2d');
+function largeurEtiquette(t) {
+  const e = getComputedStyle(document.body);
+  regle.font = `600 13px ${e.fontFamily}`;
+  return regle.measureText(String(t)).width * (enLuxe() ? 1.1 : 1) + 16;
+}
+// Marges du cadrage : la carte est sous la barre de recherche et le panneau des trajets, et les étiquettes de départ
+// et d'arrivée (`etiq` : demi-largeur et hauteur, en px) ne doivent passer ni sous le panneau ni hors de l'écran.
+// Écran large : la colonne des boutons de zoom (en haut à droite) est réservée.
+function marges({ demi = 0, haut = 0 } = {}) {
   const large = matchMedia('(min-width: 720px)').matches;
-  if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24, 24], paddingBottomRight: [24, 24] };
+  if (large) {
+    const d = Math.min(demi, 140);
+    return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + d, 24 + haut], paddingBottomRight: [64 + d, 24] };
+  }
+  const d = Math.min(demi, 80);
   const h = $('carte').clientHeight, bas = Math.max($('f').getBoundingClientRect().bottom, $('st').getBoundingClientRect().bottom) + scrollY;
-  return { paddingTopLeft: [16, Math.min(Math.max(16, bas + 8), h * 0.5)], paddingBottomRight: [16, 40] };
+  return { paddingTopLeft: [16 + d, Math.min(Math.max(16, bas + 8) + haut, h * 0.5)], paddingBottomRight: [16 + d, 40] };
 }
 
 function choisirSurCarte(id) {
@@ -636,6 +652,7 @@ function afficherProfil() {
   if ($('prixauto').checked) majPrixDuJour();
   for (const k of PROF_KEYS) $(k).value = p[k] != null ? p[k] : DEF[k];
   $('pdel').disabled = profils.list.length < 2;
+  majTypes();
   afficherAssistant();
   render();
 }
@@ -645,7 +662,19 @@ $('prof').addEventListener('change', () => { profils.actif = $('prof').value; af
 $('proRapide').addEventListener('click', () => { $('rembourse').checked = !$('rembourse').checked; render(); });
 $('pnom').addEventListener('input', () => {
   actif().nom = $('pnom').value.trim() || 'Sans nom';
-  $('prof').selectedOptions[0].textContent = actif().nom; save();
+  $('prof').selectedOptions[0].textContent = actif().nom; save(); majTypes();
+});
+// « Remettre les profils types » : les profils types supprimés (ou renommés) reviennent, aux valeurs du catalogue.
+// Le bouton n'apparaît que s'il en manque.
+const manquants = () => profilsManquants(profils.list.map(p => p.nom));
+function majTypes() {
+  const n = manquants().length;
+  $('ptypes').hidden = !n;
+  $('ptypes').textContent = n > 1 ? `Remettre ${n} profils types` : 'Remettre 1 profil type';
+}
+$('ptypes').addEventListener('click', () => {
+  for (const t of manquants()) profils.list.push(nouveauProfil(t.nom, { ...t }));
+  afficherProfil();   // garde le profil actif ; la liste s'allonge
 });
 $('padd').addEventListener('click', () => {
   const p = nouveauProfil(`Voiture ${profils.list.length + 1}`);

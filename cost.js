@@ -233,8 +233,13 @@ export const PROFILS_TYPES_ANCIENS = [
  *  (`vu`), sans doublon de nom. Un profil type supprimé ne revient donc pas. */
 export function profilsAAjouter(noms, vu = 0) {
   if (vu >= PROFILS_TYPES_VERSION) return [];
+  return profilsManquants(noms).filter(t => (t.depuis || 1) > vu);
+}
+
+/** Profils types absents de la liste `noms` (casse et espaces ignorés) : bouton « Remettre les profils types ». */
+export function profilsManquants(noms) {
   const pris = new Set(noms.map(n => String(n).trim().toLowerCase()));
-  return PROFILS_TYPES.filter(t => (t.depuis || 1) > vu && !pris.has(t.nom.toLowerCase()));
+  return PROFILS_TYPES.filter(t => !pris.has(t.nom.toLowerCase()));
 }
 
 /** Met à jour, dans `profils` (modifiés sur place), les champs des profils types restés à une ancienne valeur du

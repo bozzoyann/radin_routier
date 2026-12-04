@@ -10,25 +10,31 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Montrer seulement les **grands changements** : entrer sur l'autoroute, en sortir, prendre une nationale ou une départementale, la quitter. Pas chaque changement de rue.
 - Utile au-delà de 50 à 100 km hors ville ; inutile sur un trajet court.
 - Pistes à comparer en maquette :
-  - une **feuille de route** de 3 à 8 lignes sous le trajet recommandé (« A10 sur 115 km », « A85 jusqu'à la sortie Saumur », « D960 sur 70 km ») ; toucher une ligne centre la carte sur ce passage ;
+  - une **feuille de route** de 3 à 8 lignes sous le trajet recommandé (« A9 sur 115 km », « A75 jusqu'à la sortie Millau », « N88 sur 70 km ») ; toucher une ligne centre la carte sur ce passage ;
   - des **repères numérotés** sur la carte aux mêmes endroits ;
   - un bouton **« Voir le trajet »** qui agrandit la carte en plein écran avec le seul trajet retenu.
 - Matière déjà disponible : numéros de route et entrées et sorties d'autoroute (`cost.js` analyse : `refs`, `ech`).
 
-### Ligne « À 110 sur autoroute »
-*Idée du 3 décembre 2026.* Dans la carte du trajet recommandé, si plus de 30 km d'autoroute : « À 110 sur autoroute : −5 € et −2 L pour +15 min ». Montre que réduire la vitesse rapporte souvent plus que changer de route.
+### Trajet « à 110 » sur autoroute
+*Idée du 3 décembre 2026 : une ligne « À 110 sur autoroute : −5 € et −2 L pour +15 min » sous le trajet recommandé. Montre que réduire la vitesse rapporte souvent plus que changer de route.*
 - **Mesuré les 3 et 4 décembre 2026** (compacte turbo essence, trajet de 270 km dont 200 d'autoroute, aller à 110, retour à 130, vitesses réelles au GPS, vent et température corrigés avec Open-Meteo) :
   - conso réelle sans vent, à 10 °C : 4,8 L/100 à 90 ; 6,1 à 110 ; 7,6 à 130. **130 au lieu de 110 : environ +26 %** (les +42 % relevés bruts venaient en partie d'un vent de face et d'un air plus froid au retour) ;
   - modèle qui colle aux mesures (écart ≤ 0,2 L/100) : conso = a + b × densité de l'air × (vitesse air)² ; à 130, les trois quarts du carburant servent à pousser l'air ;
   - sur ce trajet : 110 coûte 16 min de plus et fait économiser environ 4 L, soit 7 €. Un euro pour à peine 2 min : bien en dessous du seuil de l'appli (1 € pour 4 min), donc 110 l'emporte.
-- **Prête à étudier** : appliquer ce rapport (−20 % de conso autoroute entre 130 et 110) au profil, et le temps en plus aux seuls kilomètres d'autoroute.
+- **Fait (v1.39.4)** : le profil type « Compacte turbo 115 ch » reprend ces mesures (ville 7, route 6, autoroute à 130 : 7,6 L/100).
+- **Fait (v1.40.0)** : plutôt qu'une ligne d'information, un **trajet concurrent à part entière** (décision du 4 décembre 2026, après maquette) : chaque trajet avec au moins 30 km d'autoroute roulée à 130 a un jumeau « à 110 », même tracé et même péage, classé par les mêmes règles que les autres. Panneau 110 devant les numéros de route et dans le nom (« par … · à 110 »), marche « même tracé à 110 », consigne sous « Ouvrir dans Maps » (« Régulateur à 110 sur l'autoroute : 335 km » ; Maps ne sait pas imposer une vitesse), panneaux 110 le long de l'autoroute sur la carte. Luxe : « allure apaisée », « Croisière à 110 ». Option « Comparer aussi à 110 km/h » dans les réglages (active par défaut).
+  - Modèle : temps de l'autoroute × 130/110 et conso de l'autoroute −20 %, sur les portions dont la moyenne corrigée atteint 120 km/h ; rien sous 110 de moyenne (autoroute limitée à 110, ralentissements) ; en proportion entre les deux.
+  - La maquette supposait « 110 de moyenne au plus » : sur le trajet mesuré, cela donnait environ 9 min de plus au lieu des 16 mesurées. Le rapport 130/110 retombe sur la mesure (environ 17 min).
+  - Sur un long trajet d'essai (Toulouse → Lyon) : environ 1 € pour 3,2 min, sous le seuil de 1 € pour 4 min. Les jumeaux des trajets tout autoroute sont souvent battus par un trajet moins cher par la nationale, mais celui d'un trajet mixte peut devenir le moins cher.
+- **Constat du 4 décembre 2026, premier essai réel** : aucun panneau 110 visible. Les règles de l'escalier cachent souvent le jumeau : une marche demande 12 % d'économie, ou 5 € à 1 €/min au moins, alors que ralentir rapporte environ 1 € pour 3 min ; et un détour qui rapporte plus par minute le fait passer « au-dessus de la ligne » (trajet écarté). **Décision du 4 décembre 2026 : on ne force rien.** Le jumeau n'est montré que s'il bat les détours selon les mêmes règles que les autres trajets ; s'il est caché, c'est qu'un détour rapporte plus.
+- **À suivre** : le gain dépend de la voiture (mesuré sur une seule) ; une voiture plus lourde ou moins profilée gagnerait plus, une électrique aussi (pas mesuré).
 
 ### Mieux accompagner l'estimation (conso et usure) : un prompt à copier dans son propre assistant
 *Idée du 3 décembre 2026.* Les tableaux de réglages sont simples, mais encore faut-il les remplir avec de bonnes valeurs. Pas de modèle de langage hébergé dans l'appli (coût, clé d'API, données) : l'appli **génère un texte tout prêt** que l'utilisateur colle dans son propre assistant (Claude ou autre), qui lui pose les bonnes questions.
 - **Conso mesurée sur un vrai trajet** : pour le trajet choisi, l'appli propose les points de relevé (péages, sorties d'autoroute, arrivée), les heures estimées et quoi noter sur l'ordinateur de bord (heure, km, conso moyenne). La conso de chaque portion se retrouve par différence. L'appli peut porter seule la liste des points ; l'accompagnement pas à pas passe par l'assistant.
 - **Usure** : questionnaire guidé selon la gamme de la voiture et son kilométrage (un même poste coûte très différemment d'une citadine à un SUV), les factures et l'entretien dont on se souvient, et les « bobos » d'usure souvent oubliés : silentblocs, amortisseurs, pédale ou câble d'embrayage, optiques de phares ternies, batterie. Les accidents restent hors du calcul.
 - À dire dans l'accompagnement : l'ordinateur de bord est souvent optimiste (mesuré : environ −9 % par rapport à un plein à plein), et le compteur kilométrique compte un peu trop (+2 % mesuré au GPS). Le plein à plein reste la référence.
-- Retour déjà fait, pas encore intégré : il manque les **amortisseurs** (environ 0,5 c€/km) dans les postes par défaut de l'assistant usure (`cost.js` USURE_DEF). Les profils types sont déjà à 7,5 c€/km pour une compacte turbo.
+- **Fait (v1.39.4)** : les **amortisseurs** (environ 0,5 c€/km) ont leur ligne dans l'assistant usure, pris sur « Autres pièces et imprévus » (total par défaut inchangé).
 - Dans l'appli, garder l'écran actuel très simple et ajouter un bouton « Préparer les questions pour mon assistant ».
 
 ### Seuil de radinerie réglable (et des règles de calcul plus faciles à comprendre)
@@ -81,18 +87,26 @@ Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l
 ### Heures de pointe
 Ralentir les traversées de grandes villes selon l'heure de départ. Pas de données pour le caler.
 
+### Temps en ville aux deux bouts du trajet
+**Fait (v1.39.5).** *Diagnostic du 4 décembre 2026 : trace GPS rejouée dans Valhalla (`trace_route`) puis passée dans `analyse`, sur un trajet de 270 km (départementale puis autoroute).*
+- Hors ville, l'appli tombait juste (252 km : 153 min calculées, 151 réelles) ; l'erreur venait des deux traversées urbaines (15 km comptés 39 min).
+- Essais en validation croisée sur 24 comparaisons : supprimer le × 1,18, vitesse plancher en ville ou correction selon la vitesse brute n'apportent rien (8,7 à 9,5 %). **Séparer les bouts du trajet (10 premiers et derniers km, × 1,20) des passages lents en cours de route (villages, ronds-points, × 0,60)** : 8,7 % → 6,8 %, pire cas 35 % → 19 %, stable de 5 à 20 km de bout.
+- Restent mal prédits : quelques trajets à fort trafic chez Google (jusqu'à ±19 %), dont un centre-ville à centre-ville de 270 km encore à +13 % (arrivée par un centre-ville très lent dans Valhalla).
+- Mesure utile : chronométrer de temps en temps une entrée ou une sortie de grande ville (heure, km, temps).
+
 ## En attente
 
 ### Mieux reconnaître les traversées de villages (temps)
-Valhalla fait rouler certaines départementales de campagne vers 50 km/h, quand Waze compte environ 75 km/h. La règle « moins de 50 km/h = ville » les ralentit encore.
+Constat du 3 décembre 2026 : sur certaines départementales de campagne, Valhalla compte environ 50 km/h quand Waze compte environ 75 km/h, et la règle « moins de 50 km/h = ville » les ralentit encore.
 - Essai du 3 décembre 2026 (« lent **et** près d'une ville repère ») : 8,7 % → 8,0 % d'écart hors calage sur 24 trajets. Gain trop faible, non publié.
-- Trace GPS du 4 décembre 2026 : 80 km/h de moyenne réelle sur 73 km de départementale avec ronds-points et villages, là où Valhalla compte environ 50 km/h. Sur ce trajet de 270 km, l'appli annonçait 3 h 11 ; réel : 2 h 32 à 130, 2 h 48 à 110. **C'est la plus grosse source d'erreur sur les temps.**
-- **En attente** : une dizaine de comparaisons Waze de plus sur des départementales (ou d'autres traces GPS), pour caler une correction sans surapprendre sur un seul trajet.
+- Trace GPS du 4 décembre 2026 sur 73 km de départementale avec ronds-points et villages : 80 km/h réels, 71 km/h bruts dans Valhalla, 86 km/h après correction. Ici, l'appli est un peu **trop rapide** (−7 %), pas trop lente : le problème ne touche que certaines départementales. La v1.39.5 accélère les traversées de villages en cours de route (× 0,60), ce qui traite une partie de ce constat.
+- **En attente** : d'autres traces ou comparaisons Waze sur des départementales lentes dans Valhalla.
 
 ## Écartées
 
 - **Correction des temps par type de route** (catégorie Valhalla de chaque tronçon), 3 décembre 2026 : pas de gain hors calage (9,5 à 11,5 % contre environ 9 %), et une requête de plus par trajet.
 - **Détour acceptable en pourcentage**, 30 novembre 2026 : abstrait, et moins bon sur les trajets courts.
+- **Forcer l'affichage du jumeau « à 110 »** (ligne fixe sous le trajet recommandé, ou seuil plus bas pour les jumeaux), 4 décembre 2026 : non, le 110 n'est proposé que s'il est plus intéressant que le détour.
 - **Lier le thème luxe au mode pro**, 29 novembre 2026 : les deux restent séparés.
 - **Guidage dans l'appli**, novembre 2026 : on force les applis GPS avec des points de passage.
 - **Favoris et aller-retour**, novembre 2026 : non.

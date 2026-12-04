@@ -85,3 +85,11 @@ test('pointsDePassage : dans le détour, pas sur la portion commune avec le plus
   assert.equal(r.length, 3); assert.ok(Math.abs(r[1][1] - 0.5) < 0.02);
   assert.equal(pointsDePassage(choisi, ref, { n: 1 }).length, 1);
 });
+
+test('joindre : jumeau « à 110 », sommes des deux morceaux (morceau sans donnée : zéro)', () => {
+  const m = (s, km, p) => ({ km, min: 0, hwKm: km, routeKm: 0, villeKm: 0, tollKm: 0, refs: [], pts: [[0, 0]], a110: { s, km, eco: km / 5, p } });
+  const j = joindre(m(100, 50, [[1, 1]]), m(200, 80, [[2, 2]]), { sens: 'etape', p: [0, 0] });
+  assert.deepEqual(j.a110, { s: 300, km: 130, eco: 26, p: [[1, 1], [2, 2]] });
+  const { a110, ...vieux } = m(100, 50, []);
+  assert.deepEqual(joindre(vieux, m(200, 80, [[2, 2]]), { sens: 'etape', p: [0, 0] }).a110, { s: 200, km: 80, eco: 16, p: [[2, 2]] });
+});

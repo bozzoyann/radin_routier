@@ -16,7 +16,9 @@
   --haut-carte:46dvh;
   /* Polices et couleurs reprises par le thème « luxe » (fin de fichier) ; liseré et pointillés lus par la carte (app.js couleurCSS) */
   --police:Inter,system-ui,sans-serif;--chiffres:"Barlow Semi Condensed",sans-serif;
-  --lisere:#ffffff;--trace-ecarte:light-dark(#4b5563,#b4bac4)}
+  --lisere:#ffffff;--trace-ecarte:light-dark(#4b5563,#b4bac4);
+  /* Panneau 110 (jumeau « à 110 ») : rond rouge sur fond blanc, comme le vrai, en clair comme en sombre */
+  --panneau:#d4202a;--panneau-fond:#ffffff;--panneau-txt:#111827}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--police);overflow-x:clip}
@@ -283,6 +285,14 @@ body.resultats .leaflet-bottom{bottom:24px}
 .tr.variante .corps{background:transparent;border:1.5px dashed var(--pointille)}
 .tr[hidden]{display:none}
 /* Marche entre deux trajets : une pastille */
+/* Jumeau « à 110 » : panneau devant les numéros de route et dans le nom, consigne sous « Ouvrir dans Maps », jalons sur la carte */
+.p110{flex:none;display:inline-block;vertical-align:middle}
+.p110 circle{fill:var(--panneau-fond);stroke:var(--panneau);stroke-width:2.6}
+.p110 text{text-anchor:middle;font:800 8.6px var(--police);fill:var(--panneau-txt)}
+.sel .p110{margin:-3px 6px 0 0}
+.note110{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--mut);background:var(--champ);border-radius:12px;padding:8px 10px}
+.note110 b{color:var(--ink);font-weight:600}
+.panneau110{background:none;border:0}.panneau110 svg{display:block;filter:drop-shadow(0 1px 2px rgb(0 0 0/.35))}
 .marche{display:flex;justify-content:center}
 .marche .ecart{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--vert);background:var(--vert-pale);border-radius:12px;padding:4px 12px}
 .marche.m .ecart{color:var(--orange);background:var(--orange-pale)}
@@ -360,6 +370,7 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
   --ombre:0 0 0 1px rgb(201 164 92/.45),0 10px 30px rgb(11 17 36/.16);--ombre-pt:0 0 0 1px rgb(201 164 92/.45);
   --or:light-dark(#b08a43,#c9a45c);--or-plein:#c9a45c;--or-clair:#ead7a4;--laque:#0b1124;
   --lisere:#e2c27e;--trace-ecarte:light-dark(#8a7a5a,#8f95ab);
+  --panneau:#c9a45c;--panneau-fond:#0b1124;--panneau-txt:#ead7a4;
   --police:"Jost","Futura","Avenir Next",system-ui,sans-serif;--chiffres:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif}
 /* Typographie : chiffres en Bodoni, étiquettes et boutons en capitales espacées */
 :root.luxe .marque{font:500 14px var(--chiffres);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:var(--ink)}
@@ -410,3 +421,5 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .note-frais{border:1px dashed var(--or)}
 :root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
 :root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+:root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
+:root.luxe .note110{border-radius:2px}

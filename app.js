@@ -9,7 +9,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.40.1';
+export const VERSION = '1.40.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -371,9 +371,11 @@ function draw() {
     L.circleMarker(p, { radius: 7, color: lisere, weight: 3, fillColor: '#14181f', fillOpacity: 1, interactive: false })
       .bindTooltip(esc(nom), { permanent: true, direction: 'top', offset: [0, -8], className: 'etiquette' }).addTo(calque);
   }
-  // Place des étiquettes de départ et d'arrivée (centrées au-dessus du point), pour que le cadrage la leur laisse.
+  // Place des étiquettes de départ et d'arrivée (centrées au-dessus du point), pour que le cadrage la leur laisse :
+  // à gauche pour le point le plus à l'ouest, à droite pour l'autre (pas des deux côtés : la carte dézoomerait trop).
   // Mesurée sur le texte : au premier cadrage, la carte n'a pas encore dessiné les étiquettes.
-  const etiq = { demi: Math.max(...[ends.a.name, ends.b.name].map(largeurEtiquette)) / 2 + 6, haut: 42 };
+  const [ouest, est] = A[1] <= B[1] ? [ends.a.name, ends.b.name] : [ends.b.name, ends.a.name];
+  const etiq = { gauche: largeurEtiquette(ouest) / 2 + 6, droite: largeurEtiquette(est) / 2 + 6, haut: 42 };
   // On recadre quand de nouveaux trajets élargissent la zone, pas à chaque sélection (pour garder ton zoom).
   // Cadrage sur les trajets dessinés : ceux qu'on cache ne doivent pas faire dézoomer.
   const dessines = voirDomines ? routes : visibles;
@@ -390,17 +392,14 @@ function largeurEtiquette(t) {
   return regle.measureText(String(t)).width * (enLuxe() ? 1.1 : 1) + 16;
 }
 // Marges du cadrage : la carte est sous la barre de recherche et le panneau des trajets, et les étiquettes de départ
-// et d'arrivée (`etiq` : demi-largeur et hauteur, en px) ne doivent passer ni sous le panneau ni hors de l'écran.
-// Écran large : la colonne des boutons de zoom (en haut à droite) est réservée.
-function marges({ demi = 0, haut = 0 } = {}) {
-  const large = matchMedia('(min-width: 720px)').matches;
-  if (large) {
-    const d = Math.min(demi, 140);
-    return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + d, 24 + haut], paddingBottomRight: [64 + d, 24] };
-  }
-  const d = Math.min(demi, 80);
+// et d'arrivée (`etiq` : place à gauche, à droite et au-dessus, en px) ne doivent passer ni sous le panneau ni hors
+// de l'écran.
+function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
+  const large = matchMedia('(min-width: 720px)').matches, max = large ? 140 : 80;
+  const g = Math.min(gauche, max), d = Math.min(droite, max);
+  if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + g, 24 + haut], paddingBottomRight: [24 + d, 24] };
   const h = $('carte').clientHeight, bas = Math.max($('f').getBoundingClientRect().bottom, $('st').getBoundingClientRect().bottom) + scrollY;
-  return { paddingTopLeft: [16 + d, Math.min(Math.max(16, bas + 8) + haut, h * 0.5)], paddingBottomRight: [16 + d, 40] };
+  return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.5)], paddingBottomRight: [16 + d, 40] };
 }
 
 function choisirSurCarte(id) {

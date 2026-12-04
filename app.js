@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.41.0';
+export const VERSION = '1.41.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -187,7 +187,6 @@ function render() {
   domMap = new Set(autres.map(x => x.id));
   const rapide = rows[k.rapide], best = rows[k.choix], sugg = k.suggestion >= 0 ? rows[k.suggestion] : null, t0 = rapide.r.min;
   choixId = best.id;
-  bulles = new Map(rows.map(x => [x.id, `${parts(x.c).tot} € · ${fmtT(x.r.min)}`]));   // étiquette sur la carte
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
   const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
   // Les trajets montrés se nomment par leur ville repère la plus distinctive (« par Albi ») ; « Trajet N » sinon.
@@ -314,7 +313,6 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
 let domMap = new Set();     // identifiants des variantes intermédiaires
 let masques = new Set();   // identifiants des trajets sans intérêt : hors de la liste, en pointillés sur la carte
-let bulles = new Map();   // prix et durée de chaque trajet, pour l'étiquette du trajet mis en avant
 let choixId = -1;          // identifiant de « ton choix »
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
 let carte = null, calque = null, cadrage = '';
@@ -355,9 +353,6 @@ function draw() {
     const ids = parTrace.get(r), enAvant = ids.includes(focus);
     const pts = allege(r.pts), opacite = enAvant ? 1 : hot !== -1 ? 0.25 : 0.6;
     if (enAvant) L.polyline(pts, { color: lisere, weight: 10, opacity: 0.9, interactive: false }).addTo(calque);   // liseré blanc (doré en luxe)
-    // Encadré sur le trajet mis en avant : son prix et sa durée, pour le repérer au milieu des autres.
-    if (enAvant && bulles.has(focus)) L.tooltip({ permanent: true, direction: 'center', className: 'bulle', interactive: false })
-      .setLatLng(along(r.pts, [0.5])[0]).setContent(esc(bulles.get(focus))).addTo(calque);
     L.polyline(pts, { color: COLORS[r.id % COLORS.length], weight: enAvant ? 6 : 4, opacity: opacite, interactive: false, lineJoin: 'round' }).addTo(calque);
     // Jumeau « à 110 » mis en avant : des panneaux 110 jalonnent son autoroute.
     const j = enAvant && focus >= J110 ? r.j110 : null;
@@ -368,14 +363,14 @@ function draw() {
     L.polyline(pts, { color: '#000', weight: 22, opacity: 0, className: 'touche' })
       .on('click', ev => { L.DomEvent.stopPropagation(ev); choisirSurCarte(cible); }).addTo(calque);
   }
-  // Grands changements d'itinéraire du trajet mis en avant : repères numérotés (« A10 → Bordeaux », « Sortie 24, D960 »).
+  // Grands changements d'itinéraire du trajet mis en avant : étiquettes accrochées au tracé par un point (« A10 → Bordeaux », « Sortie 24, D960 »).
   // Un jumeau « à 110 » suit le même tracé que son trajet : mêmes repères.
   const suivi = routes.find(r => r.id === focus || r.id + J110 === focus);
   if (suivi) {
     suivi.etapes ??= etapes(suivi);
     for (const e of suivi.etapes) {
-      e.m = L.marker(e.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etape', iconSize: [26, 26],
-        html: `<span class="etape-n">${e.n}</span><span class="etape-t">${esc(e.texte)}</span>` }) }).addTo(calque);
+      e.m = L.marker(e.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etape', iconSize: [10, 10],
+        html: `<span class="etape-p"></span><span class="etape-t">${esc(e.texte)}</span>` }) }).addTo(calque);
     }
   }
   reperes = suivi ? suivi.etapes : [];
@@ -399,21 +394,21 @@ function draw() {
 }
 
 // Placement des repères : chacun essaie ses emplacements le long de sa route (etapes.js `ps`), étiquette à droite,
-// à gauche, au-dessus puis au-dessous du numéro, et garde le premier qui ne recouvre ni un autre repère, ni le prix du trajet, ni le départ
-// et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le numéro seul. Refait à chaque zoom et déplacement.
+// à gauche, au-dessus puis au-dessous du point, et garde le premier qui ne recouvre ni un autre repère, ni le départ
+// et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le repère est caché. Refait à chaque zoom et déplacement.
 let reperes = [];   // repères du trajet mis en avant : {ps, m (marqueur Leaflet)}
 function placerEtapes() {
   if (!carte) return;
   const zone = document.getElementById('carte'), boite = el => el.getBoundingClientRect();
   const touche = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  // Obstacles : prix, départ et arrivée, panneaux 110, attribution et zoom, ce qui recouvre la carte (en-tête, recherche, panneau des trajets), puis chaque repère placé.
-  const pris = [...zone.querySelectorAll('.bulle, .etiquette, .panneau110, .leaflet-control'), ...document.querySelectorAll('.tete, #f, body.resultats .feuille')].map(boite);
+  // Obstacles : départ et arrivée, panneaux 110, attribution et zoom, ce qui recouvre la carte (en-tête, recherche, panneau des trajets), puis chaque repère placé.
+  const pris = [...zone.querySelectorAll('.etiquette, .panneau110, .leaflet-control'), ...document.querySelectorAll('.tete, #f, body.resultats .feuille')].map(boite);
   const cadre = boite(zone), dedans = r => r.left >= cadre.left && r.right <= cadre.right && r.top >= cadre.top && r.bottom <= cadre.bottom;
   const libre = r => dedans(r) && !pris.some(p => touche(r, p));
   for (const e of reperes) {
     const el = e.m.getElement();
     if (!el) continue;
-    const n = el.querySelector('.etape-n'), t = el.querySelector('.etape-t');
+    const n = el.querySelector('.etape-p'), t = el.querySelector('.etape-t');
     let repli = null, ok = false;
     for (const p of e.ps) {
       e.m.setLatLng(p);

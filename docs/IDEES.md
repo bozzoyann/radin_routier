@@ -5,12 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
-### Voir les grands changements d'itinéraire du trajet retenu : **faite (v1.41.0)**
+### Voir les grands changements d'itinéraire du trajet retenu : **faite (v1.41.1)**
 *Retour d'utilisateurs, 3 décembre 2026.* Une fois le trajet choisi, ils n'ont pas assez confiance pour « Ouvrir dans Maps », et le GPX ne leur parle pas. Sur un petit téléphone, la carte est peu visible.
-- **Retenu** : des repères numérotés **sur la carte seulement**, sur le trajet mis en avant (ils suivent la sélection), 5 au plus, pour rendre le résultat explicite, pas pour guider. Étiquettes courtes et toujours visibles, sans kilomètres : « A10 → Bordeaux » (direction des panneaux), « Sortie 24, D960 par Cholet » (numéro de sortie, ville repère traversée, sinon direction).
+- **Retenu** : des repères **sur la carte seulement** (un point sur le tracé et son étiquette ; les numéros, jugés inutiles au premier essai sur téléphone pliant, ont été retirés, comme la bulle prix et durée, déjà dans le panneau), sur le trajet mis en avant (ils suivent la sélection), 5 au plus, pour rendre le résultat explicite, pas pour guider. Étiquettes courtes et toujours visibles, sans kilomètres : « A10 → Bordeaux » (direction des panneaux), « Sortie 24, D960 par Cholet » (numéro de sortie, ville repère traversée, sinon direction).
 - `cost.js` `troncons()` découpe les manœuvres Valhalla par numéro de route (panneaux `exit_toward_elements`, `exit_number_elements`) ; `etapes.js` garde les grands tronçons (au moins 3 km et 6 % du trajet, les plus courts écartés d'abord) et écrit les étiquettes.
 - **Nationales déclassées** : l'ex-N89 renumérotée D389, D489, D1089, D2089 par chaque département prenait 4 repères sur 5 ; deux départementales voisines de même numéro d'origine forment un seul repère « ex-N89 ».
-- **Carte minuscule sur téléphone** (environ 390 × 180 px visibles) : chaque repère essaie 5 emplacements le long de sa route, étiquette à droite, à gauche, au-dessus puis au-dessous, sans recouvrir le prix, le départ, l'arrivée ni le panneau ; sinon le numéro seul. Sur un trajet entier vu de loin, souvent 1 ou 2 étiquettes sur 3 ; toutes en zoomant.
+- **Carte minuscule sur téléphone** (environ 390 × 180 px visibles) : chaque repère essaie 5 emplacements le long de sa route, étiquette à droite, à gauche, au-dessus puis au-dessous, sans recouvrir le prix, le départ, l'arrivée ni le panneau ; sinon le repère est caché. Sans les numéros ni la bulle, les étiquettes tiennent bien mieux, même sur un écran étroit.
 - **Écartés pour l'instant** : la feuille de route en liste sous le trajet (choix : tout sur la carte) et le bouton « Voir le trajet » en plein écran. À reprendre si les étiquettes restent trop souvent masquées sur petit téléphone.
 
 ### Trajet « à 110 » sur autoroute

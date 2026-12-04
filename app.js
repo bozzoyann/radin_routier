@@ -3,13 +3,14 @@ import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquant
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
+import { etapes, villesDePassage } from './etapes.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau, RAPIDE, LIBRE } from './explore.js';
 import { ouvragesTraverses } from './ouvrages.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.40.2';
+export const VERSION = '1.42.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -186,7 +187,6 @@ function render() {
   domMap = new Set(autres.map(x => x.id));
   const rapide = rows[k.rapide], best = rows[k.choix], sugg = k.suggestion >= 0 ? rows[k.suggestion] : null, t0 = rapide.r.min;
   choixId = best.id;
-  bulles = new Map(rows.map(x => [x.id, `${parts(x.c).tot} € · ${fmtT(x.r.min)}`]));   // étiquette sur la carte
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
   const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
   // Les trajets montrés se nomment par leur ville repère la plus distinctive (« par Albi ») ; « Trajet N » sinon.
@@ -313,7 +313,6 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
 let domMap = new Set();     // identifiants des variantes intermédiaires
 let masques = new Set();   // identifiants des trajets sans intérêt : hors de la liste, en pointillés sur la carte
-let bulles = new Map();   // prix et durée de chaque trajet, pour l'étiquette du trajet mis en avant
 let choixId = -1;          // identifiant de « ton choix »
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
 let carte = null, calque = null, cadrage = '';
@@ -323,6 +322,7 @@ const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 function creerCarte() {
   carte = L.map('carte', { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false });
+  carte.on('moveend', placerEtapes);
   L.control.zoom({ position: 'topright' }).addTo(carte);
   L.tileLayer(TUILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', className: 'tuiles' }).addTo(carte);
   calque = L.layerGroup().addTo(carte);
@@ -353,9 +353,6 @@ function draw() {
     const ids = parTrace.get(r), enAvant = ids.includes(focus);
     const pts = allege(r.pts), opacite = enAvant ? 1 : hot !== -1 ? 0.25 : 0.6;
     if (enAvant) L.polyline(pts, { color: lisere, weight: 10, opacity: 0.9, interactive: false }).addTo(calque);   // liseré blanc (doré en luxe)
-    // Encadré sur le trajet mis en avant : son prix et sa durée, pour le repérer au milieu des autres.
-    if (enAvant && bulles.has(focus)) L.tooltip({ permanent: true, direction: 'center', className: 'bulle', interactive: false })
-      .setLatLng(along(r.pts, [0.5])[0]).setContent(esc(bulles.get(focus))).addTo(calque);
     L.polyline(pts, { color: COLORS[r.id % COLORS.length], weight: enAvant ? 6 : 4, opacity: opacite, interactive: false, lineJoin: 'round' }).addTo(calque);
     // Jumeau « à 110 » mis en avant : des panneaux 110 jalonnent son autoroute.
     const j = enAvant && focus >= J110 ? r.j110 : null;
@@ -366,6 +363,26 @@ function draw() {
     L.polyline(pts, { color: '#000', weight: 22, opacity: 0, className: 'touche' })
       .on('click', ev => { L.DomEvent.stopPropagation(ev); choisirSurCarte(cible); }).addTo(calque);
   }
+  // Grands changements d'itinéraire du trajet mis en avant : étiquettes accrochées au tracé par un point (« A10 → Bordeaux », « Sortie 24, D960 »).
+  // Un jumeau « à 110 » suit le même tracé que son trajet : mêmes repères.
+  const suivi = routes.find(r => r.id === focus || r.id + J110 === focus);
+  if (suivi) {
+    suivi.etapes ??= etapes(suivi);
+    for (const e of suivi.etapes) {
+      e.m = L.marker(e.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etape', iconSize: [10, 10],
+        html: `<span class="etape-p"></span><span class="etape-t">${esc(e.texte)}</span>` }) }).addTo(calque);
+    }
+  }
+  // Grandes villes de passage (les 4 plus peuplées), sauf celles qu'une étiquette de route nomme déjà : leur nom, sans cadre.
+  if (suivi) {
+    suivi.villesPassage ??= villesDePassage(suivi, { max: VILLES_CARTE, popMin: POP_VILLE_CARTE, deja: suivi.etapes.map(e => (/ par (.+)$/.exec(e.texte) || [])[1]).filter(Boolean) });
+    for (const v of suivi.villesPassage) {
+      v.m = L.marker(v.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'ville-carte', iconSize: null, html: `<span>${esc(v.nom)}</span>` }) }).addTo(calque);
+    }
+  }
+  reperes = suivi ? suivi.etapes : [];
+  villesCarte = suivi ? suivi.villesPassage : [];
+  requestAnimationFrame(placerEtapes);
   const A = routes[0].pts[0], B = routes[0].pts.at(-1);
   for (const [p, nom] of [[A, ends.a.name], [B, ends.b.name]]) {
     L.circleMarker(p, { radius: 7, color: lisere, weight: 3, fillColor: '#14181f', fillOpacity: 1, interactive: false })
@@ -382,6 +399,52 @@ function draw() {
   const tous = L.latLngBounds(dessines.flatMap(r => [r.pts[0], r.pts.at(-1), ...allege(r.pts).filter((_, j) => j % 20 === 0)]));
   const cle = tous.toBBoxString();
   if (cle !== cadrage) { cadrage = cle; carte.fitBounds(tous, marges(etiq)); }
+}
+
+// Placement des repères : chacun essaie ses emplacements le long de sa route (etapes.js `ps`), étiquette à droite,
+// à gauche, au-dessus puis au-dessous du point, et garde le premier qui ne recouvre ni un autre repère, ni le départ
+// et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le repère est caché. Les villes de passage viennent
+// après, là où il reste de la place. Refait à chaque zoom et déplacement.
+let reperes = [];   // repères du trajet mis en avant : {ps, m (marqueur Leaflet)}
+let villesCarte = [];   // grandes villes de passage du trajet mis en avant : {nom, p, m}
+const VILLES_CARTE = 4, POP_VILLE_CARTE = 0;   // essai : les 4 plus grandes ; piste suivante : 50 000 habitants et plus
+function placerEtapes() {
+  if (!carte) return;
+  const zone = document.getElementById('carte'), boite = el => el.getBoundingClientRect();
+  const touche = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  // Obstacles : départ et arrivée, panneaux 110, attribution et zoom, ce qui recouvre la carte (en-tête, recherche, panneau des trajets), puis chaque repère placé.
+  const pris = [...zone.querySelectorAll('.etiquette, .panneau110, .leaflet-control'), ...document.querySelectorAll('.tete, #f, body.resultats .feuille')].map(boite);
+  const cadre = boite(zone), dedans = r => r.left >= cadre.left && r.right <= cadre.right && r.top >= cadre.top && r.bottom <= cadre.bottom;
+  const libre = r => dedans(r) && !pris.some(p => touche(r, p));
+  for (const e of reperes) {
+    const el = e.m.getElement();
+    if (!el) continue;
+    const n = el.querySelector('.etape-p'), t = el.querySelector('.etape-t');
+    let repli = null, ok = false;
+    for (const p of e.ps) {
+      e.m.setLatLng(p);
+      el.classList.remove('gauche', 'haut', 'bas', 'muet');
+      if (!libre(boite(n))) continue;
+      repli ??= p;
+      for (const cote of ['droite', 'gauche', 'haut', 'bas']) {
+        el.classList.remove('gauche', 'haut', 'bas');
+        if (cote !== 'droite') el.classList.add(cote);
+        if (libre(boite(t))) { ok = true; break; }
+      }
+      if (ok) break;
+    }
+    if (!ok) { e.m.setLatLng(repli || e.ps[0]); el.classList.remove('gauche', 'haut', 'bas'); el.classList.add('muet'); }
+    pris.push(boite(n));
+    if (ok) pris.push(boite(t));
+  }
+  // Puis les villes, centrées sur leur position : cachées si elles gênent une étiquette de route ou une autre ville.
+  for (const v of villesCarte) {
+    const el = v.m.getElement();
+    if (!el) continue;
+    el.classList.remove('muet');
+    const r = boite(el.firstElementChild);
+    if (libre(r)) pris.push(r); else el.classList.add('muet');
+  }
 }
 
 // Largeur d'une étiquette de la carte (texte en 600 13 px, 8 px de marge de chaque côté ; espacé en luxe).

@@ -8,8 +8,9 @@ import { dkm, dSegment, reechantillonne } from './mixtes.js';
  * et deux villes retenues sont espacées d'au moins `ecart` km le long du trajet (par défaut 25 % de sa longueur),
  * pour qu'elles soient réparties sur tout le parcours.
  * `villes` : [[nom, lat, lon, population], …] (par défaut, la liste intégrée).
+ * `detail` : renvoie [{nom, pop, p: [lat, lon], at (km depuis le départ)}] au lieu des seuls noms.
  */
-export function villesTraversees(pts, { rayon = 5, marge = 15, max = 3, ecart = null, villes = VILLES } = {}) {
+export function villesTraversees(pts, { rayon = 5, marge = 15, max = 3, ecart = null, villes = VILLES, detail = false } = {}) {
   if (pts.length < 2) return [];
   const R = reechantillonne(pts, 2), A = pts[0], B = pts.at(-1);
   // Boîte englobante élargie (≈ 0,1° ≈ 8 à 11 km) pour écarter vite les villes lointaines.
@@ -27,14 +28,14 @@ export function villesTraversees(pts, { rayon = 5, marge = 15, max = 3, ecart = 
       const d = dSegment(v, R[j - 1], R[j]);
       if (d < best) { best = d; at = cum[j - 1] + Math.sqrt(Math.max(0, dkm(R[j - 1], v) ** 2 - d * d)); }   // position du point le plus proche
     }
-    if (best <= rayon) trouvees.push({ nom, pop, at });
+    if (best <= rayon) trouvees.push({ nom, pop, at, p: v });
   }
   const mini = ecart ?? 0.25 * cum.at(-1);
   const choisies = [];
   for (const v of trouvees.sort((x, y) => y.pop - x.pop)) {
     if (choisies.length < max && choisies.every(c => Math.abs(c.at - v.at) >= mini)) choisies.push(v);
   }
-  return choisies.sort((x, y) => x.at - y.at).map(x => x.nom);
+  return choisies.sort((x, y) => x.at - y.at).map(x => (detail ? { nom: x.nom, pop: x.pop, p: x.p, at: x.at } : x.nom));
 }
 
 /**

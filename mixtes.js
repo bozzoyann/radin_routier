@@ -91,6 +91,7 @@ export function joindre(a, b, c) {
     hwKm: a.hwKm + b.hwKm, routeKm: a.routeKm + b.routeKm, villeKm: a.villeKm + b.villeKm, tollKm: a.tollKm + b.tollKm,
     refs: [...new Set([...a.refs, ...b.refs])].slice(0, 6),
     pts: [...a.pts, ...b.pts],
+    troncons: [...(a.troncons || []), ...(b.troncons || []).map(t => ({ ...t, i0: t.i0 + a.pts.length, i1: t.i1 + a.pts.length }))],
     peages: [...(a.peages || []), ...(b.peages || []).map(p => ({ ...p, i0: p.i0 + a.pts.length, i1: p.i1 + a.pts.length }))],
     a110: { s: a1.s + b1.s, km: a1.km + b1.km, eco: a1.eco + b1.eco, p: [...a1.p, ...b1.p] },
     mixte: {

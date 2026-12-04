@@ -315,7 +315,13 @@ body.resultats .leaflet-bottom{bottom:24px}
 /* Carte Leaflet */
 #carte{background:var(--line);font:14px var(--police)}
 .leaflet-container a{color:var(--bleu-txt)}
-.bulle{font:700 14px var(--police);padding:5px 10px;border-radius:10px;border:2px solid #fff;background:var(--bleu);color:#fff;box-shadow:0 3px 10px rgb(0 0 0/.3);white-space:nowrap}.bulle::before{display:none}
+/* Repères des grands changements d'itinéraire (etapes.js) : un point sur le tracé, puis une étiquette courte. */
+.etape{pointer-events:none}.etape.muet{visibility:hidden}   /* sans place pour l'étiquette, le point seul ne dirait rien */
+.etape.gauche .etape-t{left:auto;right:16px}
+.etape.haut .etape-t{top:auto;bottom:16px;left:50%;transform:translateX(-50%)}.etape.bas .etape-t{top:16px;left:50%;transform:translateX(-50%)}
+.ville-carte{pointer-events:none}.ville-carte span{position:absolute;transform:translate(-50%,-50%);font:700 11px var(--police);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--ink);text-shadow:0 0 3px var(--surf),0 0 3px var(--surf),0 0 6px var(--surf)}.ville-carte.muet{visibility:hidden}
+.etape-p{display:block;width:10px;height:10px;border-radius:50%;background:var(--bleu);border:2px solid var(--lisere);box-sizing:border-box;box-shadow:var(--ombre-pt)}
+.etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);font:600 12px var(--police);padding:3px 9px;border-radius:12px;background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
 .etiquette{font:600 13px var(--police);padding:3px 8px;border-radius:8px;border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}
 .leaflet-bar{border:0!important;border-radius:12px!important;overflow:hidden;box-shadow:var(--ombre-pt)!important}
 .leaflet-bar a{width:40px;height:40px;line-height:40px}
@@ -381,14 +387,14 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 @media(max-width:439px){:root.luxe .pro-bascule{white-space:normal;line-height:1.15;max-width:108px;padding:0 10px;font-size:12px;letter-spacing:.06em;text-align:center}}
 :root.luxe :is(.synth .prix,.tr .prix,.synth .duree,.tr .duree,.trois input,.wtot b,.note-frais b){font-weight:500;font-variant-numeric:lining-nums tabular-nums}
 /* Lisibilité : sous 30 px, le Bodoni prend sa coupe « petit texte » (axe opsz bas : déliés plus épais) et un poids plus franc */
-:root.luxe :is(.tr .prix,.tr .duree,.synth .duree,.trois input,.wtot b,.note-frais b,.bulle,.anneau text){font-variation-settings:"opsz" 9}
+:root.luxe :is(.tr .prix,.tr .duree,.synth .duree,.trois input,.wtot b,.note-frais b,.anneau text){font-variation-settings:"opsz" 9}
 :root.luxe :is(.tr .prix,.trois input,.wtot b,.note-frais b){font-weight:600}
 :root.luxe .synth .sel.titre{font:600 15px var(--police);letter-spacing:.02em}
 :root.luxe :is(.tr .role,.temps-tit,.ac>label,.conso-titre,.trois label,.regl-titre,legend,.calcul summary,.tr .dt>summary,.wt th,.synth .tag,.synth .neuf){text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
 :root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.secondaire,.contour,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.1em;font-size:13px}
 :root.luxe .go{font-size:14px;letter-spacing:.14em}
 /* Formes : angles presque vifs, filets dorés au lieu des ombres */
-:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.contour,.plus button,.marche .ecart,.c,.barre span,.route-barre,.bulle,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .ver,body.resultats .theme){border-radius:2px}
+:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.contour,.plus button,.marche .ecart,.c,.barre span,.route-barre,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .ver,body.resultats .theme){border-radius:2px}
 :root.luxe .leaflet-bar{border-radius:2px!important}
 :root.luxe :is(.go,.actions .maps,.tr .act .maps,.tr.choisi .act .maps,.installer,.pilule[aria-pressed=true],.temps button[aria-pressed=true],.synth .neuf){background:var(--or-plein);color:var(--laque);box-shadow:none}
 :root.luxe .chk input:checked{background:var(--or-plein)}
@@ -406,7 +412,8 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .anneau :is(.a-gain,.a-tot){font:600 16px var(--chiffres);font-variation-settings:"opsz" 9}
 :root.luxe .anneau .a-leg{font:400 8.5px var(--police)}
 /* Carte : fond teinté bleu nuit en sombre, étiquettes serties d'or */
-:root.luxe .bulle{border-color:var(--or-plein);color:var(--or-clair);font:600 15px var(--chiffres)}
+:root.luxe .etape-p{background:var(--laque)}
+:root.luxe .etape-t{border-radius:2px;letter-spacing:.04em;box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25)}
 :root.luxe .etiquette{box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25);letter-spacing:.04em}
 :root.luxe .tuiles{filter:grayscale(1) sepia(.12) brightness(1.03) contrast(.88)}
 /* En sombre : le fond anthracite habituel, posé à 55 % sur du bleu nuit */

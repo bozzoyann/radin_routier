@@ -3,14 +3,14 @@ import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquant
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
-import { etapes } from './etapes.js';
+import { etapes, villesDePassage } from './etapes.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau, RAPIDE, LIBRE } from './explore.js';
 import { ouvragesTraverses } from './ouvrages.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.41.1';
+export const VERSION = '1.42.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -373,7 +373,15 @@ function draw() {
         html: `<span class="etape-p"></span><span class="etape-t">${esc(e.texte)}</span>` }) }).addTo(calque);
     }
   }
+  // Grandes villes de passage (les 4 plus peuplées), sauf celles qu'une étiquette de route nomme déjà : leur nom, sans cadre.
+  if (suivi) {
+    suivi.villesPassage ??= villesDePassage(suivi, { max: VILLES_CARTE, popMin: POP_VILLE_CARTE, deja: suivi.etapes.map(e => (/ par (.+)$/.exec(e.texte) || [])[1]).filter(Boolean) });
+    for (const v of suivi.villesPassage) {
+      v.m = L.marker(v.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'ville-carte', iconSize: null, html: `<span>${esc(v.nom)}</span>` }) }).addTo(calque);
+    }
+  }
   reperes = suivi ? suivi.etapes : [];
+  villesCarte = suivi ? suivi.villesPassage : [];
   requestAnimationFrame(placerEtapes);
   const A = routes[0].pts[0], B = routes[0].pts.at(-1);
   for (const [p, nom] of [[A, ends.a.name], [B, ends.b.name]]) {
@@ -395,8 +403,11 @@ function draw() {
 
 // Placement des repères : chacun essaie ses emplacements le long de sa route (etapes.js `ps`), étiquette à droite,
 // à gauche, au-dessus puis au-dessous du point, et garde le premier qui ne recouvre ni un autre repère, ni le départ
-// et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le repère est caché. Refait à chaque zoom et déplacement.
+// et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le repère est caché. Les villes de passage viennent
+// après, là où il reste de la place. Refait à chaque zoom et déplacement.
 let reperes = [];   // repères du trajet mis en avant : {ps, m (marqueur Leaflet)}
+let villesCarte = [];   // grandes villes de passage du trajet mis en avant : {nom, p, m}
+const VILLES_CARTE = 4, POP_VILLE_CARTE = 0;   // essai : les 4 plus grandes ; piste suivante : 50 000 habitants et plus
 function placerEtapes() {
   if (!carte) return;
   const zone = document.getElementById('carte'), boite = el => el.getBoundingClientRect();
@@ -425,6 +436,14 @@ function placerEtapes() {
     if (!ok) { e.m.setLatLng(repli || e.ps[0]); el.classList.remove('gauche', 'haut', 'bas'); el.classList.add('muet'); }
     pris.push(boite(n));
     if (ok) pris.push(boite(t));
+  }
+  // Puis les villes, centrées sur leur position : cachées si elles gênent une étiquette de route ou une autre ville.
+  for (const v of villesCarte) {
+    const el = v.m.getElement();
+    if (!el) continue;
+    el.classList.remove('muet');
+    const r = boite(el.firstElementChild);
+    if (libre(r)) pris.push(r); else el.classList.add('muet');
   }
 }
 

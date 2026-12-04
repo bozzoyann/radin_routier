@@ -56,10 +56,10 @@ export function grandsTroncons(troncons, { max = 5, minKm = 3, part = 0.06 } = {
   return s.map((t, j) => ({ ...t, avant: j > 0 && s[j - 1].auto }));
 }
 
-/** Texte d'un repère : autoroute « A10 → Bordeaux » ; sinon « Sortie 24, D960 par Cholet » (ville traversée, sinon direction). */
+/** Texte d'un repère : route et ville traversée (« A10 par Tours », « Sortie 24, D960 par Cholet ») ; sans ville, la
+ *  direction des panneaux (« A10 → Bordeaux »), qui peut nommer une ville bien au-delà de l'arrivée. */
 export function libelle(t, ville = null) {
   const sortie = t.avant && !t.auto && t.sortieAvant ? `Sortie ${t.sortieAvant}, ` : '';
-  if (t.auto) return t.vers ? `${t.ref} → ${t.vers}` : t.ref;
   return `${sortie}${t.ref}${ville ? ` par ${ville}` : t.vers ? ` → ${t.vers}` : ''}`;
 }
 
@@ -79,15 +79,42 @@ export function pointApres(pts, i0, i1, d) {
  * `ps` : emplacements possibles le long de la route nommée, du meilleur au moins bon (`p` = le premier).
  * Au plus `max`. Aucun repère si le trajet n'a qu'un tronçon de rues sans numéro.
  */
+const longueur = pts => pts.reduce((x, p, j) => (j ? x + dkm(pts[j - 1], p) : 0), 0);
+/** Distance aux bouts sous laquelle une ville ne compte pas comme ville de passage : 8 % du trajet, au moins 15 km
+ *  (sinon, sur un départ de Paris, les villes de passage seraient Massy, Palaiseau et Versailles). */
+const margeBouts = pts => Math.max(15, 0.08 * longueur(pts));
+
 export function etapes(r, { max = 5, villes } = {}) {
   const s = grandsTroncons(r.troncons || [], { max });
+  const marge = r.pts && r.pts.length > 1 ? margeBouts(r.pts) : 15, A = r.pts?.[0], B = r.pts?.at(-1);
+  const loinDesBouts = v => dkm(v.p, A) >= marge && dkm(v.p, B) >= marge;
   return s.map((t, j) => {
     const sortieAvant = j > 0 ? s[j - 1].sortie : null;
     if (j > 0 && t.vers === s[j - 1].vers) t = { ...t, vers: null };   // même direction que le repère précédent : inutile de la répéter
-    // Ville repère traversée par une route hors autoroute (au moins 15 km, pour ne pas nommer le village voisin).
+    // Ville repère traversée (tronçon d'au moins 15 km, pour ne pas nommer le village voisin) : la plus peuplée,
+    // à 6 km au plus d'une autoroute ou d'une nationale (elles contournent les villes), 3 km d'une départementale,
+    // loin du départ et de l'arrivée.
     const seg = r.pts.slice(t.i0, t.i1 + 1);
-    const ville = !t.auto && t.km >= 15 && seg.length > 1 ? villesTraversees(seg, { rayon: 3, marge: 5, max: 1, ...(villes ? { villes } : {}) })[0] : null;
+    const ville = t.km >= 15 && seg.length > 1 ? villesTraversees(seg, { rayon: t.auto || t.ref[0] === 'N' ? 6 : 3, marge: 5, max: 50, ecart: 0, detail: true, ...(villes ? { villes } : {}) })
+      .filter(loinDesBouts).sort((a, b) => b.pop - a.pop)[0]?.nom ?? null : null;
     const ps = [0.4, 0.25, 0.6, 0.15, 0.8].map(f => pointApres(r.pts, t.i0, t.i1, f * t.km));
     return { n: j + 1, p: ps[0], ps, texte: libelle({ ...t, sortieAvant }, ville) };
   });
+}
+
+/**
+ * Grandes villes de passage du trajet `r`, à nommer sur la carte : les `max` plus peuplées à moins de `rayon` km du
+ * tracé, d'au moins `popMin` habitants, loin du départ et de l'arrivée (voir margeBouts), espacées d'au moins `ecart`
+ * du trajet (10 %), sans celles que les étiquettes de route nomment déjà (`deja`, qui comptent pour l'espacement).
+ * Renvoie [{nom, p: [lat, lon]}], dans l'ordre du trajet.
+ */
+export function villesDePassage(r, { max = 4, popMin = 0, rayon = 5, ecart = 0.1, deja = [], villes } = {}) {
+  if (!r.pts || r.pts.length < 2) return [];
+  const L = longueur(r.pts);
+  const toutes = villesTraversees(r.pts, { rayon, marge: margeBouts(r.pts), max: 100, ecart: 0, detail: true, ...(villes ? { villes } : {}) });
+  const prises = toutes.filter(v => deja.includes(v.nom)), gardees = [];
+  for (const v of toutes.filter(v => v.pop >= popMin && !deja.includes(v.nom)).sort((a, b) => b.pop - a.pop)) {
+    if (gardees.length < max && [...prises, ...gardees].every(x => Math.abs(x.at - v.at) >= ecart * L)) gardees.push(v);
+  }
+  return gardees.sort((a, b) => a.at - b.at).map(v => ({ nom: v.nom, p: v.p }));
 }

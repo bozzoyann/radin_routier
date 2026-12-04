@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { refDe, troncons } from '../cost.js';
-import { grandsTroncons, libelle, etapes, pointApres, exNationales } from '../etapes.js';
+import { grandsTroncons, libelle, etapes, pointApres, exNationales, villesDePassage } from '../etapes.js';
 import { joindre } from '../mixtes.js';
 
 // Manœuvre fictive : longueur en km, noms, indices dans le tracé, panneau éventuel.
@@ -70,6 +70,7 @@ test('grandsTroncons : trajet en ville, sans route numérotée : aucun repère',
 test('libelle : autoroute avec direction, sortie puis route et ville', () => {
   assert.equal(libelle({ ref: 'A10', auto: true, vers: 'Bordeaux' }), 'A10 → Bordeaux');
   assert.equal(libelle({ ref: 'A10', auto: true, vers: null }), 'A10');
+  assert.equal(libelle({ ref: 'A10', auto: true, vers: 'Bordeaux' }, 'Poitiers'), 'A10 par Poitiers');   // la ville traversée l'emporte sur le panneau
   assert.equal(libelle({ ref: 'D960', auto: false, vers: 'Cholet', avant: true, sortieAvant: '24' }, 'Cholet'), 'Sortie 24, D960 par Cholet');
   assert.equal(libelle({ ref: 'D960', auto: false, vers: 'Cholet', avant: true, sortieAvant: null }), 'D960 → Cholet');
   assert.equal(libelle({ ref: 'N7', auto: false, vers: null, avant: false, sortieAvant: '3' }), 'N7');   // pas de sortie hors autoroute
@@ -122,4 +123,19 @@ test('grandsTroncons : seuil relatif sur un long trajet ; direction identique au
   assert.deepEqual(grandsTroncons(t).map(x => x.ref), ['A89', 'A711']);              // 6 % de 156 km ≈ 9 km : la N89 s'efface
   assert.deepEqual(grandsTroncons(t, { part: 0.1 }).map(x => x.ref), ['A89']);
   assert.equal(grandsTroncons(t)[1].vers, null);
+});
+
+test('villesDePassage : les plus peuplées dans l\'ordre du trajet, espacées, loin des bouts, sans celles déjà nommées', () => {
+  const loin = Array.from({ length: 22 }, (_, j) => [0, j * 0.1]);   // 0° à 2,1° de longitude, environ 233 km
+  const villes = [
+    ['Depart', 0, 0.01, 900000],      // au départ : ignorée
+    ['Banlieue', 0.01, 0.15, 500000], // à 17 km du départ, moins de 8 % du trajet : ignorée
+    ['Voisine', 0.01, 0.85, 250000],  // à 6 km de Beta, plus peuplée : écartée (villes espacées de 10 % du trajet)
+    ['Alpha', 0.01, 0.4, 60000], ['Beta', 0.01, 0.8, 300000], ['Gamma', 0.02, 1.2, 40000],
+    ['Delta', 0.01, 1.5, 120000], ['Epsilon', 0.01, 1.8, 20000], ['Loin', 1, 1, 2000000]
+  ];
+  assert.deepEqual(villesDePassage({ pts: loin }, { villes }).map(v => v.nom), ['Alpha', 'Beta', 'Gamma', 'Delta']);
+  assert.deepEqual(villesDePassage({ pts: loin }, { villes, deja: ['Beta'] }).map(v => v.nom), ['Alpha', 'Gamma', 'Delta', 'Epsilon']);
+  assert.deepEqual(villesDePassage({ pts: loin }, { villes, popMin: 50000 }).map(v => v.nom), ['Alpha', 'Beta', 'Delta']);
+  assert.deepEqual(villesDePassage({ pts: loin }, { villes, max: 2 })[0], { nom: 'Beta', p: [0.01, 0.8] });
 });

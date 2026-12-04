@@ -319,6 +319,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 .etape{pointer-events:none}.etape.muet{visibility:hidden}   /* sans place pour l'étiquette, le point seul ne dirait rien */
 .etape.gauche .etape-t{left:auto;right:16px}
 .etape.haut .etape-t{top:auto;bottom:16px;left:50%;transform:translateX(-50%)}.etape.bas .etape-t{top:16px;left:50%;transform:translateX(-50%)}
+.ville-carte{pointer-events:none}.ville-carte span{position:absolute;transform:translate(-50%,-50%);font:700 11px var(--police);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--ink);text-shadow:0 0 3px var(--surf),0 0 3px var(--surf),0 0 6px var(--surf)}.ville-carte.muet{visibility:hidden}
 .etape-p{display:block;width:10px;height:10px;border-radius:50%;background:var(--bleu);border:2px solid var(--lisere);box-sizing:border-box;box-shadow:var(--ombre-pt)}
 .etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);font:600 12px var(--police);padding:3px 9px;border-radius:12px;background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
 .etiquette{font:600 13px var(--police);padding:3px 8px;border-radius:8px;border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}

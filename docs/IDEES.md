@@ -51,6 +51,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - « Méthode de calcul » : sous 460 px, l'intitulé passe au-dessus de son texte (la colonne ne faisait que 220 px de large) : 1 905 → 1 566 px de haut à 360 (−18 %) ;
   - « Escalier » (comment « Recommandé » est choisi) passe en tête de la méthode : c'est la première question d'un utilisateur ; la rubrique Péage mentionne la note de frais ;
   - gardé tel quel : la rubrique Temps et ses coefficients (décision du 7 décembre 2026 : la transparence d'abord).
+- **Bulles entre les trajets, variantes dépliées (v1.44.4)** : retour d'essai. Dépliée, une variante portait son écart en bout de ligne (« +2 min · −1 € »), alors que les marches ont une bulle entre les cartes ; et la bulle de la marche suivante, placée sous la variante, comparait encore le trajet d'au-dessus (« +32 min · −5 € » du recommandé au moins cher). Désormais, dépliées, les variantes s'intercalent par durée et chaque bulle compare les deux cartes entre lesquelles elle se trouve (« même tracé à 110 » d'un trajet à son jumeau, « même prix » sous 1 € d'écart). Repliées : inchangé. Dans le détail, les parts nulles ne s'affichent plus (« autoroute 534 · ville 6 », sans « route 0 »).
 - **Écartés** : resserrer la synthèse sur les écrans peu hauts (inutile à 680 px de haut) ; abaisser le seuil de 720 px de la mise en page large (pliant ouvert en portrait, environ 680 px : la carte au-dessus reste plus lisible qu'une carte de 280 px à côté du panneau).
 
 ### Trajet « à 110 » sur autoroute

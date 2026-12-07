@@ -282,7 +282,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .tr .via{font-size:13px;color:var(--mut);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tr.on .via{white-space:normal}   /* trajet déplié : toutes les villes */
 .tr .fin{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;padding-left:6px}
-.tr .ecart-v{font-size:12px;color:var(--mut);white-space:nowrap}
 .tr .chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .15s}
 .tr.on .chev{transform:rotate(180deg)}
 .c{font:700 11px var(--police);padding:2px 6px;border-radius:6px;background:var(--rouge);color:#fff;white-space:nowrap;flex:none}
@@ -300,8 +299,8 @@ body.resultats .leaflet-bottom{bottom:24px}
 .tr.choisi .corps{background:var(--bleu);color:#fff;box-shadow:0 6px 18px rgb(28 63 148/.35)}
 .tr.choisi .point{box-shadow:0 0 0 2px #fff}
 .tr.choisi .duree,.tr.choisi .role,.tr.choisi .via,.tr.choisi .note,.tr.choisi .dt>summary,.tr.choisi .dt p,.tr.choisi .dt p b{color:#fff}
-.tr.choisi .duree,.tr.choisi .via,.tr.choisi .note,.tr.choisi .km,.tr.choisi .ecart-v{opacity:.88}
-.tr.choisi .km,.tr.choisi .ecart-v{color:#fff}
+.tr.choisi .duree,.tr.choisi .via,.tr.choisi .note,.tr.choisi .km{opacity:.88}
+.tr.choisi .km{color:#fff}
 .tr.choisi .role{font-weight:600}
 .tr.choisi .c{background:#fff;color:var(--bleu)}
 .tr.choisi .act .maps{background:#fff;color:var(--bleu)}

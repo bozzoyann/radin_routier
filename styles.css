@@ -208,7 +208,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 .repart{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
 .repart b{color:var(--ink);font-weight:600}
 .pt{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
-.pt-conso{background:var(--conso)}.pt-usure{background:var(--usure)}.pt-peage{background:var(--peage)}.pt-eco{background:var(--eco)}
+.pt-conso{background:var(--conso)}.pt-usure{background:var(--usure)}.pt-peage{background:var(--peage)}
 /* L'anneau des dépenses (app.js anneau) */
 .anneau{flex:none;display:block}
 .anneau .a-conso{stroke:var(--conso)}.anneau .a-usure{stroke:var(--usure)}.anneau .a-peage{stroke:var(--peage)}.anneau .a-eco{stroke:var(--eco)}

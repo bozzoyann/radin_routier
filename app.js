@@ -292,6 +292,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   const mp = s.rembourse ? margePro(best.c, s.ik, rapide.r.km) : null;   // déplacement pro : note de frais − coût réel
   // Mode pro : la note de frais comme un ticket (sur téléphone, en une seule ligne, intitulés courts : « IK », « Coût »). Le péage, remboursé, est hors du coût (pb.tot) : marge = IK − coût.
   // Son montant s'affiche en tampon sur le bord du ticket, à la place de « Péage remboursé » dans la légende (plus clair, et une ligne de moins).
+  // La légende ne reprend pas l'économie : elle est déjà au centre de l'anneau et dans la pastille.
   const remb = s.rembourse && best.c.toll >= 0.5;
   const ticket = mp ? `<div class="note-frais" role="group" aria-label="Note de frais">${remb ? `<span class="tampon">Péage <b>${fmtE(best.c.toll)}</b> remboursé, hors coût</span>` : ''}<span><small><span class="long">Indemnités km</span><span class="court">IK</span></small><b>${mp.ik} €</b></span><i aria-hidden="true">−</i>`
     + `<span><small><span class="long">Coût du trajet</span><span class="court">Coût</span></small><b>${pb.tot} €</b></span><i aria-hidden="true">=</i>`
@@ -301,7 +302,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
 <div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${best.r.jumeau ? PANNEAU(22) : ''}${esc(best === rapide ? `${mot('Le plus rapide')}${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
 <div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}</div></div>
 ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
-<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>${mot('Carburant')} <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>${mot('Usure')} <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}${eco >= 1 && !mp ? `<span><i class="pt pt-eco"></i>${mot('Économie')} <b>${eco} €</b></span>` : ''}</div>${ticket}${barreTemps()}`;
+<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>${mot('Carburant')} <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>${mot('Usure')} <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}${barreTemps()}`;
   synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
   // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton.
   if (best.r.jumeau) synth += `<div class="note110">${PANNEAU(22)}<span>${mot('Régulateur à')} <b>110</b> sur l'autoroute : <b>${Math.round(best.r.a110.km)} km</b></span></div>`;

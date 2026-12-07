@@ -82,10 +82,10 @@ test('cost : totaux vérifiables à la main', () => {
   // litres = (10×7,5 + 70×5,5 + 120×6,5)/100 = (75 + 385 + 780)/100 = 12,4 L
   near(c.litres, 12.4);
   near(c.fuel, 12.4 * 2.05);   // 25,42 €
-  near(c.wear, 200 * 0.07);    // 14 €
+  near(c.wear, 200 * 0.085);   // 17 €
   near(c.toll, 100 * 0.09);    // 9 €
   near(c.eur, c.fuel + c.wear + c.toll);
-  near(c.eur, 48.42);
+  near(c.eur, 51.42);
 });
 
 test('dedupe : moins de 1 % d\'écart en distance ET en temps', () => {
@@ -100,22 +100,61 @@ test('along : points de passage à 25, 50 et 75 %', () => {
   assert.deepEqual(along(pts, [0, 0.25, 0.5, 0.75, 1]), [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]);
 });
 
-import { usureParKm, USURE_DEF } from '../cost.js';
+import { usureParKm, USURE_DEF, USURE_TURBO, USURE_ANCIEN, PROFILS_TYPES, assistantPour, majAssistants } from '../cost.js';
 
 test('usureParKm : exemple par défaut, vérifiable à la main', () => {
   const u = usureParKm(USURE_DEF);
-  // 480/40000 + 800/80000 + 800/160000 + 400/80000 + 1000/100000 = 0,012 + 0,010 + 0,005 + 0,005 + 0,010
-  near(u.postes.reduce((a, b) => a + b), 0.042);
+  // pneus 480/40000 + géométrie 80/40000 + freins 900/80000 + embrayage 900/160000 + amortisseurs 900/100000
+  // + distribution 750/150000 + huile 12/4000 + bougies et courroie 250/80000 + autres 800/100000
+  // = 0,012 + 0,002 + 0,01125 + 0,005625 + 0,009 + 0,005 + 0,003 + 0,003125 + 0,008
+  near(u.postes.reduce((a, b) => a + b), 0.059);
   near(u.decote, 2500 / 100000);        // 0,025 €/km
   near(u.revision, 0);                  // moins de 20 000 km/an : coût fixe, exclu
-  near(u.total, 0.067);                 // ≈ 7 c€/km, comme le brief
+  near(u.total, 0.084);                 // ≈ 8,5 c€/km, comme le brief et DEF
+  assert.ok(Math.abs(u.total - DEF.usure) < 0.0025);
+});
+
+test('usureParKm : détail du profil turbo, cohérent avec son usure', () => {
+  const u = usureParKm(USURE_TURBO), turbo = PROFILS_TYPES.find(t => t.nom === 'Compacte turbo 115 ch');
+  near(u.decote, 1500 / 50000);         // 0,03 €/km
+  near(u.postes[6], 12 / 2000);         // appoint d'huile : 0,5 L/1000 km à 12 €/L
+  assert.ok(Math.abs(u.total - turbo.usure) < 0.0025, String(u.total));
+  assert.equal(turbo.wiz, USURE_TURBO);
+  // Mêmes lignes, dans le même ordre, que l'exemple commun.
+  assert.deepEqual(USURE_TURBO.postes.map(p => p.nom), USURE_DEF.postes.map(p => p.nom));
 });
 
 test('usureParKm : révision au km et valeurs absurdes ignorées', () => {
   const u = usureParKm({ ...USURE_DEF, revision: { actif: true, prix: 150, km: 20000 } });
-  near(u.revision, 0.0075); near(u.total, 0.0745);
+  near(u.revision, 0.0075); near(u.total, 0.0915);
   const z = usureParKm({ postes: [{ prix: 500, km: 0 }, { prix: -3, km: 1000 }], decote: { actuelle: 3000, future: 5000, km: 1000 }, revision: { actif: true, prix: 100, km: 0 } });
   near(z.total, 0); // durée nulle, prix négatif, voiture qui prend de la valeur : rien
+});
+
+test('assistantPour : détail du profil type (copie), sinon exemple commun', () => {
+  const a = assistantPour(' compacte TURBO 115 ch ');
+  assert.deepEqual(a, USURE_TURBO); assert.notEqual(a, USURE_TURBO);
+  a.postes[0].prix = 1; assert.equal(USURE_TURBO.postes[0].prix, 400);   // le catalogue reste intact
+  assert.deepEqual(assistantPour('Ma voiture'), USURE_DEF);
+});
+
+test('majAssistants : ancien exemple remplacé, copie modifiée complétée, une seule fois', () => {
+  const modifie = structuredClone(USURE_ANCIEN); modifie.postes[0].prix = 520;
+  const list = [
+    { nom: 'Compacte turbo 115 ch', wiz: structuredClone(USURE_ANCIEN) },   // jamais touché : détail du turbo
+    { nom: 'Ma voiture', wiz: structuredClone(USURE_ANCIEN) },              // jamais touché : exemple commun
+    { nom: 'Autre', wiz: modifie },                                          // modifié : lignes nouvelles ajoutées
+    { nom: 'Sans assistant' }
+  ];
+  assert.equal(majAssistants(list, 2), 4);
+  assert.deepEqual(list[0].wiz, USURE_TURBO);
+  assert.deepEqual(list[1].wiz, USURE_DEF);
+  assert.deepEqual(list[2].wiz.postes.map(p => p.nom), ['Pneus', 'Freins', 'Embrayage', 'Amortisseurs', 'Autres pièces et imprévus',
+    'Géométrie', 'Distribution et pompe à eau', "Appoint d'huile (1 L)", "Bougies et courroie d'accessoires"]);
+  assert.equal(list[2].wiz.postes[0].prix, 520);
+  assert.deepEqual(list[3].wiz, USURE_DEF);
+  assert.equal(majAssistants(list, 2), 0);      // deuxième passage : plus rien à ajouter
+  assert.equal(majAssistants([{ nom: 'X', wiz: structuredClone(USURE_ANCIEN) }], 3), 0);   // catalogue déjà vu
 });
 
 import { domines } from '../cost.js';
@@ -395,17 +434,18 @@ test('profils types : valeurs plausibles, ajout sans doublon et une seule fois',
 test('profils types : les copies enregistrées suivent le catalogue, sauf les champs modifiés', async () => {
   const { PROFILS_TYPES, majProfilsTypes } = await import('../cost.js');
   const turbo = PROFILS_TYPES.find(t => t.nom === 'Compacte turbo 115 ch');
-  assert.deepEqual([turbo.cville, turbo.croute, turbo.cauto, turbo.usure], [7, 6, 7.6, 0.075]);
+  assert.deepEqual([turbo.cville, turbo.croute, turbo.cauto, turbo.usure], [7, 6, 7.6, 0.09]);
   const list = [
     { nom: 'Compacte turbo 115 ch', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 },   // jamais touché
     { nom: 'compacte turbo 115 ch', cville: 8, croute: 5.2, cauto: 7.2, usure: 0.067 },   // route et usure modifiées
     { nom: 'Ma voiture', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 }               // homonyme de valeurs, autre nom
   ];
-  assert.equal(majProfilsTypes(list, 1), 5);
-  assert.deepEqual(list.map(p => [p.cville, p.croute, p.cauto, p.usure]), [[7, 6, 7.6, 0.075], [7, 5.2, 7.6, 0.067], [8, 5.5, 7.2, 0.075]]);
+  assert.equal(majProfilsTypes(list, 1), 6);
+  assert.deepEqual(list.map(p => [p.cville, p.croute, p.cauto, p.usure]), [[7, 6, 7.6, 0.09], [7, 5.2, 7.6, 0.067], [8, 5.5, 7.2, 0.075]]);
   // Une seule fois : catalogue déjà vu, ou deuxième passage.
-  const copie = [{ nom: 'Compacte turbo 115 ch', cville: 8, croute: 5.5, cauto: 7.2 }];
-  assert.equal(majProfilsTypes(copie, 2), 0);
+  const copie = [{ nom: 'Compacte turbo 115 ch', cville: 8, croute: 5.5, cauto: 7.2, usure: 0.075 }];
+  assert.equal(majProfilsTypes(copie, 3), 0);
+  assert.equal(majProfilsTypes(copie, 2), 1);   // catalogue v2 vu : seule l'usure (v3) suit
   assert.equal(majProfilsTypes(list, 1), 0);
 });
 

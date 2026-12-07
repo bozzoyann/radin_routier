@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
+import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.44.7';
+export const VERSION = '1.45.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -683,7 +683,7 @@ async function run(e) {
 const nouveauProfil = (nom, base = {}) => ({
   id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nom, carbu: 'SP95-E10',
   usure: DEF.usure, cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto,
-  wiz: structuredClone(USURE_DEF), ...base
+  ...base, wiz: base.wiz ? structuredClone(base.wiz) : assistantPour(nom)   // copie : le catalogue reste intact
 });
 
 function chargerReglages() {
@@ -694,7 +694,7 @@ function chargerReglages() {
   const vu = profils.types || 0, ajouts = profilsAAjouter(profils.list.map(p => p.nom), vu);
   for (const t of ajouts) profils.list.push(nouveauProfil(t.nom, { ...t }));
   // Profils types dont le catalogue a changé : les valeurs que l'utilisateur n'a pas modifiées suivent.
-  const majs = majProfilsTypes(profils.list, vu);
+  const majs = majProfilsTypes(profils.list, vu) + majAssistants(profils.list, vu);
   profils.types = PROFILS_TYPES_VERSION;
   if (ajouts.length || majs || vu !== PROFILS_TYPES_VERSION) store.set(PKEY, profils);
   if (!profils.list.some(p => p.id === profils.actif)) profils.actif = (profils.list.find(p => p.nom === 'Compacte essence') || profils.list[0]).id;
@@ -811,7 +811,7 @@ $('list').addEventListener('click', e => {
 // ---------- Assistant usure ----------
 const cts = v => `${(v * 100).toFixed(2).replace('.', ',')} c€`;
 function afficherAssistant() {
-  const w = actif().wiz || (actif().wiz = structuredClone(USURE_DEF));
+  const w = actif().wiz || (actif().wiz = assistantPour(actif().nom));
   $('wbody').innerHTML = w.postes.map((p, i) => `<tr>
 <td>${esc(p.nom)}</td>
 <td><input type="number" min="0" step="10" inputmode="numeric" data-w="${i}" data-f="prix" value="${p.prix}" aria-label="${esc(p.nom)} : prix en euros"></td>

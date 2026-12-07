@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.42.3';
+export const VERSION = '1.43.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -306,7 +306,8 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${sugg.r.jumeau ? PANNEAU(18) : ''}${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(sugg.r.min - best.r.min)}</button></div>`;
   compte = rows.length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
-  $('list').innerHTML = `<li class="explo-li">${blocAvancement(neufs.length)}</li><li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
+  $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
+  majAvancement();
   draw();
 }
 
@@ -330,15 +331,18 @@ function creerCarte() {
   // Pliage, dépliage ou rotation : la carte change de largeur, on recadre sur les trajets, sauf si la carte a été
   // déplacée ou zoomée à la main. La hauteur seule ne compte pas : elle bouge quand la barre d'adresse se replie.
   carte.on('movestart', () => { if (!cadrageAuto) cadrageLibre = true; });
-  let largeur = $('carte').clientWidth, attente = 0;
+  let largeur = $('carte').clientWidth, hPlaque = $('plaque').offsetHeight, attente = 0;
+  const recadrer = () => {
+    clearTimeout(attente);
+    attente = setTimeout(() => { if (dernierCadrage && !cadrageLibre) auto(() => carte.fitBounds(dernierCadrage.zone, { ...marges(dernierCadrage.etiq), animate: false })); }, 150);
+  };
   new ResizeObserver(() => {
     auto(() => carte.invalidateSize());
     const l = $('carte').clientWidth;
-    if (l === largeur) return;
-    largeur = l;
-    clearTimeout(attente);
-    attente = setTimeout(() => { if (dernierCadrage && !cadrageLibre) auto(() => carte.fitBounds(dernierCadrage.zone, { ...marges(dernierCadrage.etiq), animate: false })); }, 150);
+    if (l !== largeur) { largeur = l; recadrer(); }
   }).observe($('carte'));
+  // La plaque grandit pendant la recherche (avancement) et reprend sa taille ensuite : le tracé reste sous elle.
+  new ResizeObserver(() => { const h = $('plaque').offsetHeight; if (h !== hPlaque) { hPlaque = h; recadrer(); } }).observe($('plaque'));
 }
 // Mouvement de la carte fait par l'appli (cadrage, redimensionnement) : ne compte pas comme un geste de l'utilisateur.
 let cadrageAuto = false, cadrageLibre = false, dernierCadrage = null;
@@ -477,7 +481,7 @@ function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
   const g = Math.min(gauche, max), d = Math.min(droite, max);
   if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + g, 24 + haut], paddingBottomRight: [24 + d, 24] };
   const h = $('carte').clientHeight, bas = Math.max($('f').getBoundingClientRect().bottom, $('st').getBoundingClientRect().bottom) + scrollY;
-  return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.5)], paddingBottomRight: [16 + d, 40] };
+  return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.6)], paddingBottomRight: [16 + d, 40] };
 }
 
 function choisirSurCarte(id) {
@@ -506,9 +510,11 @@ function pluieDeBillets() {
 }
 
 // ---------- Exploration approfondie (bouton « Explorer encore ») ----------
-// Avancement de la recherche puis de l'exploration : un seul bloc, en bas de la synthèse, avec barre.
-const barre = (pc, txt, bouton = '') => `<div class="avance-txt"><span>${txt}</span><span class="pc">${pc} %</span></div>
-<div class="route-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span class="trace" style="width:${pc}%"></span><span class="voiture" style="left:${pc}%"></span></div>${bouton}`;
+// Avancement de la recherche puis de l'exploration : texte et barre dans la plaque du trajet, en haut ; pendant
+// l'exploration, « Arrêter » est l'icône ■ de la plaque. Le panneau des résultats ne bouge donc pas : « Ouvrir dans
+// Maps » reste à l'écran sur un petit téléphone, et ne se dérobe pas sous le doigt quand l'avancement disparaît.
+const barre = (pc, txt) => `<div class="avance-txt"><span>${txt}</span><span class="pc">${pc} %</span></div>
+<div class="route-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span class="trace" style="width:${pc}%"></span><span class="voiture" style="left:${pc}%"></span></div>`;
 let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancement
 const LOUPE = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>';
 function blocAvancement(nouveaux = derniersNeufs) {
@@ -517,9 +523,9 @@ function blocAvancement(nouveaux = derniersNeufs) {
     h = barre(Math.min(99, Math.round(100 * rech.fait / Math.max(1, rech.total))), esc(rech.libelle));
   } else if (expl.etat === 'encours') {
     const pc = Math.round(100 * expl.fait / Math.max(1, expl.total));
-    h = barre(pc, `Exploration · ${expl.testes} trajets testés${nouveaux ? ` · ${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''} trajet${nouveaux > 1 ? 's' : ''}` : ''}`, '<button type="button" class="contour" id="stopx">Arrêter</button>');
+    h = barre(pc, `Exploration · ${expl.testes} trajets testés${nouveaux ? ` · ${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''} trajet${nouveaux > 1 ? 's' : ''}` : ''}`);
   }
-  return `<div id="avancement">${h}</div>`;
+  return h;
 }
 // Bilan, en bas de la liste après l'escalier : combien de trajets comparés, et « Explorer encore » si on n'a pas exploré.
 // « · 34 écartés (plus lents et pas moins chers, en pointillés) » : les trajets qui ne sont ni dans l'escalier ni en variante.
@@ -538,7 +544,9 @@ function blocBilan(nouveaux = derniersNeufs) {
   return `<div id="bilan" class="avance-txt">${h}</div>`;
 }
 function majAvancement() {
-  for (const [id, f] of [['avancement', blocAvancement], ['bilan', blocBilan]]) { const el = $(id); if (el) el.outerHTML = f(); }
+  $('avancement').innerHTML = blocAvancement();
+  $('stopx').hidden = expl.etat !== 'encours';
+  const el = $('bilan'); if (el) el.outerHTML = blocBilan();
 }
 
 /** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
@@ -891,11 +899,11 @@ if (lien) {
   $('st').className = ''; $('st').textContent = 'Trajet reçu. Vérifier le véhicule et le mode, puis « Comparer ».';
 }
 $('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; });
+$('stopx').addEventListener('click', () => { expl.stop = true; });
 $('list').addEventListener('click', e => {
   if (e.target.closest('#vdom')) { voirDomines = !voirDomines; render(); return; }
   if (e.target.closest('#explo')) { explorer(); return; }
   if (e.target.closest('#partage')) { partager(); return; }
-  if (e.target.closest('#stopx')) { expl.stop = true; return; }
   const sel = e.target.closest('[data-sel]');
   if (sel) {
     hot = +sel.dataset.sel; render();

@@ -41,8 +41,11 @@ try {
 <!-- Après la recherche : départ et arrivée repliés en plaque, avec un crayon pour les modifier -->
 <div class="plaque" id="plaque">
 <div class="plaque-noms"><span id="pDep"></span><span id="pArr"></span></div>
+<button type="button" class="icone" id="stopx" aria-label="Arrêter l'exploration" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>
 <button type="button" class="icone" id="edit" aria-label="Modifier le trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
 <button type="button" class="icone" id="reglbtn" aria-label="Réglages" aria-controls="regl" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+<!-- Avancement du calcul et de l'exploration : dans la plaque, pour ne pas repousser « Ouvrir dans Maps » -->
+<div id="avancement"></div>
 </div>
 <div class="od" id="od">
 <div class="ac"><label for="from">Départ</label><div class="champ"><input id="from" placeholder="ex. : Toulouse" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-l"><button type="button" class="ici" id="ici" aria-label="Partir de ma position"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div><ul class="sugg" id="from-l" role="listbox" hidden></ul></div>

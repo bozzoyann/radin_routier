@@ -250,11 +250,11 @@ test('choixLimite : le moins cher dans la limite, chaque pas rapportant au moins
   assert.deepEqual(cs([{ min: 0, eur: 300 }, { min: 5, eur: 295 }], 30).choix, 1);
 });
 
-test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois la limite si vrai gain (20 %)', () => {
+test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois la limite', () => {
   // +8 min pour −24 €, puis +1 h 21 pour −27 € de plus (1 € toutes les 3 min).
   const t = [{ min: 230, eur: 115 }, { min: 238, eur: 91 }, { min: 319, eur: 64 }];
   assert.deepEqual(cs(t, 90), { choix: 2, suggestion: -1 });
-  // Limite 30 : rien jusqu'à 60 min ; jusqu'à 90 min, 64 € fait −30 % sur 91 € : suggéré.
+  // Limite 30 : +89 min, dans les 3 fois 30 min : suggéré.
   assert.deepEqual(cs(t, 30), { choix: 1, suggestion: 2 });
   // Un pas qui rapporte gros (3 € en 1 min), puis 7 € pour 29 min de plus : pas assez (il en faudrait 8), on s'arrête.
   assert.deepEqual(cs([{ min: 0, eur: 100 }, { min: 1, eur: 97 }, { min: 30, eur: 90 }], 60).choix, 1);
@@ -264,16 +264,15 @@ test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois l
   assert.equal(cs([{ min: 100, eur: 50 }, { min: 160, eur: 43 }], 60).choix, 0);
 });
 
-test('choixLimite : entre 2 et 3 fois la limite, un petit gain ne suffit pas', () => {
-  const t = [{ min: 200, eur: 100 }, { min: 225, eur: 80 }, { min: 275, eur: 70 }];
-  // Limite 30 : choix +25 min (80 €). +75 min est entre 60 et 90 min, −12,5 % seulement : pas de suggestion.
-  assert.deepEqual(cs(t, 30), { choix: 1, suggestion: -1 });
-  // Même trajet à 55 € (−31 %) : vrai gain, suggéré.
-  assert.deepEqual(cs([t[0], t[1], { min: 275, eur: 55 }], 30), { choix: 1, suggestion: 2 });
-  // Cas réel rencontré : 28 € de moins sur 111 € (≈ 25 %), entre 2 et 3 fois la limite : suggéré.
-  assert.deepEqual(cs([{ min: 285, eur: 130 }, { min: 317, eur: 111.4 }, { min: 384, eur: 83.6 }], 45), { choix: 1, suggestion: 2 });
-  // 18 % de gain ne suffit toujours pas.
-  assert.deepEqual(cs([t[0], t[1], { min: 275, eur: 65.6 }], 30), { choix: 1, suggestion: -1 });
+test('choixLimite : jusqu\'à 3 fois la limite, sans condition de gain (plus de règle des 20 %)', () => {
+  const t = [{ min: 200, eur: 100 }, { min: 225, eur: 80 }];
+  // Limite 30 : choix +25 min (80 €). −14,40 € pour 50 min de plus (1 € toutes les 3,5 min), à +75 min : suggéré.
+  assert.deepEqual(cs([...t, { min: 275, eur: 65.6 }], 30), { choix: 1, suggestion: 2 });
+  // −10 € pour 50 min (1 € toutes les 5 min) : pas rentable, pas de suggestion.
+  assert.deepEqual(cs([...t, { min: 275, eur: 70 }], 30), { choix: 1, suggestion: -1 });
+  // Au-delà de 3 fois la limite (+95 min pour 30 min acceptées) : pas suggéré, mais l'escalier continue.
+  const r = choixLimite([...t, { min: 295, eur: 50 }], 30);
+  assert.deepEqual([r.choix, r.suggestion, r.marches], [1, -1, [0, 1, 2]]);
 });
 
 test('cost : tarif réel au km de l\'autoroute du tronçon (peages-data.js), sinon tarif estimé', () => {

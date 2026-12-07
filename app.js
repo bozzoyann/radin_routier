@@ -1,6 +1,6 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110 } from './cost.js';
-import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
+import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, limitesParSegment, encode, MIN_KM_110 } from './cost.js';
+import { PROFILES, DELAI_VALHALLA, traceLimites, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
 import { etapes, villesDePassage } from './etapes.js';
@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.47.1';
+export const VERSION = '1.48.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -646,7 +646,37 @@ async function explorer() {
     routes = dedupe(trouves).sort((x, y) => x.min - y.min);
     render();
   }
+  // Limitations de vitesse des nouveaux trajets (le plus souvent déjà connues : mêmes autoroutes).
+  const enCours = () => expl === moi && !moi.stop;
+  if (enCours()) await lireLimites(enCours, (k, n) => { if (!k) moi.total += n; else moi.fait++; majAvancement(); });
   if (expl === moi) { moi.etat = 'fini'; render(); }
+}
+
+// Limitations de vitesse réelles (OpenStreetMap, lues par le serveur d'itinéraires) pour le jumeau « à 110 » (cost.js
+// a110Limites) : une requête par trajet dont un segment d'autoroute n'est pas encore connu ; les trajets qui partagent
+// une autoroute partagent le cache (même tracé, mêmes points). En cas d'échec, l'estimation par la vitesse reste.
+let limites = new Map();   // segment du tracé (« lat,lon>lat,lon ») → limitation en km/h (0 : inconnue)
+const cleSeg = (pts, i) => `${pts[i]}>${pts[i + 1]}`;
+const segsAutoroute = r => (r.hw || []).flatMap(h => Array.from({ length: Math.max(0, h.i1 - h.i0) }, (_, k) => h.i0 + k));
+const manque = r => segsAutoroute(r).some(i => !limites.has(cleSeg(r.pts, i)));
+async function lireLimites(actif, avance) {
+  const aFaire = routes.filter(r => !r.limites && r.hwKm >= MIN_KM_110 && manque(r));
+  avance(0, aFaire.length);
+  for (const [k, r] of aFaire.entries()) {
+    if (!actif()) return;
+    if (manque(r)) {   // un trajet précédent a pu tout couvrir
+      await sleep(DELAI_VALHALLA);
+      try { limitesParSegment(await traceLimites(encode(r.pts)), r.pts).forEach((v, i) => limites.set(cleSeg(r.pts, i), v)); }
+      catch (err) { /* limitations indisponibles : l'estimation reste pour ce trajet */ }
+    }
+    avance(k + 1, aFaire.length);
+  }
+  if (!actif()) return;
+  for (const r of routes) if (!r.limites && r.hw && r.hw.length && !manque(r)) {
+    r.a110 = a110Limites(r, i => limites.get(cleSeg(r.pts, i)) || 0);
+    r.limites = true; delete r.j110;   // le jumeau sera refait au prochain affichage
+  }
+  render();
 }
 
 const HORS_LIGNE = 'hors ligne';
@@ -667,7 +697,7 @@ async function run(e) {
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
-    ends = { a, b }; hot = -1; routes = []; seq = 0;
+    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; limites = new Map();
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; dejaFete = 0;
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
@@ -728,6 +758,13 @@ async function run(e) {
         render();
       } catch (err) { /* une étape ratée n'empêche pas les autres */ }
     }
+    // Phase 4 : limitations de vitesse réelles, pour le jumeau « à 110 ».
+    let base = 0;
+    await lireLimites(() => ends === lieux, (k, n) => {
+      if (!k) { base = rech.fait; rech.total = base + n; }
+      rech.fait = base + k; rech.libelle = `Limitations de vitesse ${k}/${n}…`; majAvancement();
+    });
+    if (ends !== lieux) return;   // une autre recherche a pris la main
     const sec = Math.round((performance.now() - t0) / 1000);
     rech = { etat: 'fini', sec, echecs: fails };
     expl = { etat: 'pret' }; render();

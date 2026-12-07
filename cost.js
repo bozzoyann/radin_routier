@@ -9,6 +9,15 @@ export const DEF = {prix: 2.05, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6
 /** Sous ce seuil de vitesse moyenne (km/h), une manœuvre hors autoroute compte comme « ville ». */
 export const SEUIL_VILLE = 50;
 
+/** Encode [[lat, lon], …] en polyline (précision 6), l'inverse de decode : pour renvoyer un tracé au serveur. */
+export function encode(pts, prec = 6) {
+  const f = Math.pow(10, prec);
+  let out = '', plat = 0, plon = 0;
+  const num = v => { let n = v < 0 ? ~(v << 1) : v << 1; while (n >= 0x20) { out += String.fromCharCode((0x20 | (n & 0x1f)) + 63); n >>= 5; } out += String.fromCharCode(n + 63); };
+  for (const [la, lo] of pts) { const a = Math.round(la * f), b = Math.round(lo * f); num(a - plat); num(b - plon); plat = a; plon = b; }
+  return out;
+}
+
 /** Décode une polyline encodée (Valhalla : précision 6). Renvoie [[lat, lon], …]. */
 export function decode(str, prec = 6) {
   let i = 0, lat = 0, lon = 0;
@@ -55,6 +64,52 @@ export const K_AUTOROUTE = 0.90, K_ROUTE = 0.74, K_VILLE = 1.20, K_VILLAGE = 0.6
  */
 export const V_110 = 110, V_130 = 130, V_MOY_130 = 120, CONSO_110 = 0.80, MIN_KM_110 = 30, PAS_PANNEAU = 80;
 export const part130 = v => Math.min(1, Math.max(0, (v - V_110) / (V_MOY_130 - V_110)));
+
+/**
+ * Limitation de vitesse de chaque segment du tracé `pts` (segment i : de pts[i] à pts[i + 1]), en km/h, d'après la
+ * réponse du serveur à trace_attributes (attributs edge.speed_limit et matched.edge_index) ; 0 si inconnue.
+ */
+export function limitesParSegment(rep, pts) {
+  const e = rep.edges || [], mp = rep.matched_points || [];
+  return pts.slice(0, -1).map((_, i) => {
+    const l = e[mp[i]?.edge_index]?.speed_limit;
+    return l > 0 && l < 200 ? l : 0;
+  });
+}
+
+const dkm = (a, b) => {   // distance en km (formule de haversine)
+  const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2), y = Math.sin((b[1] - a[1]) * r / 2);
+  return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * r) * Math.cos(b[0] * r) * y * y));
+};
+
+/**
+ * Jumeau « à 110 » d'après les limitations de vitesse réelles (OpenStreetMap, lues par le serveur d'itinéraires) :
+ * sur l'autoroute, chaque segment limité à 130 est ralenti à 110 : temps + km × (1/110 − 1/130) (environ 8,4 min
+ * pour 100 km : la mesure donnait 16 min pour 200 km), conso −20 % ; limité à 110 ou moins : rien ; limitation
+ * inconnue : l'estimation par la vitesse moyenne (part130), comme dans analyse. Le serveur compte les autoroutes à
+ * 130 bien trop lentement (100 km/h brut sur l'A13), d'où l'erreur de l'estimation seule (décembre 2026).
+ * `limite(i)` : limitation du segment i du tracé (0 si inconnue). Renvoie un nouvel a110 {s, km, eco, p}.
+ */
+export function a110Limites(r, limite) {
+  const a = { s: 0, km: 0, eco: 0, p: [] };
+  let prochain = PAS_PANNEAU / 2;
+  for (const h of r.hw || []) {
+    const d = [];
+    for (let i = h.i0; i < h.i1; i++) d.push(dkm(r.pts[i], r.pts[i + 1]));
+    const D = d.reduce((x, y) => x + y, 0);
+    if (!(D > 0)) continue;
+    const estime = h.tc > 0 ? part130(h.L / h.tc * 3600) : 0;
+    d.forEach((x, k) => {
+      const L = x * h.L / D, lim = limite(h.i0 + k);
+      const p = lim > 0 ? Math.min(1, Math.max(0, (lim - V_110) / (V_130 - V_110))) : estime;
+      if (p <= 0) return;
+      a.s += lim > 0 ? L * p * (1 / V_110 - 1 / V_130) * 3600 : h.tc * (L / h.L) * (V_130 / V_110 - 1) * p;
+      a.km += L; a.eco += L * (1 - CONSO_110) * p;
+      if ((prochain -= L) <= 0) { a.p.push(r.pts[h.i0 + k]); prochain += PAS_PANNEAU; }
+    });
+  }
+  return a;
+}
 
 /** Le jumeau « à 110 » d'un trajet analysé (même tracé, même péage, temps et conso de l'autoroute revus), ou null. */
 export function jumeau110(r) {
@@ -140,6 +195,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   // Jumeau « à 110 » (jumeau110) : secondes en plus, km d'autoroute ralentie, km d'autoroute « économisés » en
   // carburant (km × 20 % × part roulée à 130), panneaux 110 pour la carte.
   const a110 = { s: 0, km: 0, eco: 0, p: [] };
+  const hwm = [];   // manœuvres d'autoroute : indices dans pts, km, temps corrigé (s), pour a110Limites
   let prochain = PAS_PANNEAU / 2;   // km d'autoroute ralentie avant le prochain panneau
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
@@ -148,6 +204,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     if (hw) {
       gain += t * (1 - kAuto);
       const tc = t * kAuto, part = tc > 0 ? part130(L / tc * 3600) : 0;
+      hwm.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc });
       if (part > 0) {
         a110.s += tc * (V_130 / V_110 - 1) * part;
         a110.km += L; a110.eco += L * (1 - CONSO_110) * part;
@@ -180,7 +237,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     km: total, min: (trip.summary.time - gain) / 60,
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
     refs: refsOf(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
-    a110: { ...a110, km: a110.km * f, eco: a110.eco * f }
+    a110: { ...a110, km: a110.km * f, eco: a110.eco * f }, hw: hwm.map(h => ({ ...h, L: h.L * f }))
   };
 }
 

@@ -94,6 +94,7 @@ export function joindre(a, b, c) {
     troncons: [...(a.troncons || []), ...(b.troncons || []).map(t => ({ ...t, i0: t.i0 + a.pts.length, i1: t.i1 + a.pts.length }))],
     peages: [...(a.peages || []), ...(b.peages || []).map(p => ({ ...p, i0: p.i0 + a.pts.length, i1: p.i1 + a.pts.length }))],
     a110: { s: a1.s + b1.s, km: a1.km + b1.km, eco: a1.eco + b1.eco, p: [...a1.p, ...b1.p] },
+    hw: [...(a.hw || []), ...(b.hw || []).map(h => ({ ...h, i0: h.i0 + a.pts.length, i1: h.i1 + a.pts.length }))],
     mixte: {
       sens: c.sens, via: c.p, kmVia: a.km,
       // ex. « Sans autoroute sur 156 km, puis A81 » ou « A10 sur 128 km, puis sans autoroute »

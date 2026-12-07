@@ -93,3 +93,10 @@ test('joindre : jumeau « à 110 », sommes des deux morceaux (morceau sans donn
   const { a110, ...vieux } = m(100, 50, []);
   assert.deepEqual(joindre(vieux, m(200, 80, [[2, 2]]), { sens: 'etape', p: [0, 0] }).a110, { s: 200, km: 80, eco: 16, p: [[2, 2]] });
 });
+
+test('joindre : manœuvres d\'autoroute (pour les limitations), indices décalés sur le tracé assemblé', () => {
+  const m = (n, hw) => ({ km: 1, min: 0, hwKm: 1, routeKm: 0, villeKm: 0, tollKm: 0, refs: [], pts: Array.from({ length: n }, () => [0, 0]), hw });
+  const j = joindre(m(5, [{ i0: 1, i1: 3, L: 2, tc: 60 }]), m(4, [{ i0: 0, i1: 2, L: 1, tc: 30 }]), { sens: 'etape', p: [0, 0] });
+  assert.deepEqual(j.hw, [{ i0: 1, i1: 3, L: 2, tc: 60 }, { i0: 5, i1: 7, L: 1, tc: 30 }]);
+  assert.deepEqual(joindre(m(2), m(2), { sens: 'etape', p: [0, 0] }).hw, []);
+});

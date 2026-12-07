@@ -6,6 +6,21 @@ export const PHOTON = PHOTON_BASE + '&limit=1&q=';
 
 /** Délai minimal entre deux requêtes Valhalla (serveur public partagé). */
 export const DELAI_VALHALLA = 1100;
+export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
+
+/** Corps de la requête trace_attributes : limitations de vitesse le long d'un tracé (polyline encodée, précision 6). */
+export function traceCorps(shape) {
+  return JSON.stringify({ encoded_polyline: shape, shape_match: 'walk_or_snap', costing: 'auto',
+    filters: { attributes: ['edge.speed_limit', 'matched.edge_index'], action: 'include' } });
+}
+
+/** Limitations de vitesse le long d'un tracé. POST en text/plain : pas de requête préalable CORS (le tracé ne tient
+ *  pas dans une URL : 7,7 Ko pour 135 km). */
+export async function traceLimites(shape, fetchFn = fetch) {
+  const r = await fetchFn(VALHALLA_TRACE, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: traceCorps(shape) });
+  if (!r.ok) throw new Error('limitations indisponibles');
+  return r.json();
+}
 
 /** 10 réglages pour obtenir des trajets variés. Les plus contrastés d'abord, pour afficher vite des choix différents. */
 export const PROFILES = [

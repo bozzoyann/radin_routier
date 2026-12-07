@@ -526,3 +526,49 @@ test('formulaire : aucun champ numérique à pas fixe (un champ caché hors pas 
     assert.deepEqual(src.match(/step="(?!any")[^"]*"/g) || [], [], f);
   }
 });
+
+import { encode as encodeTrace, a110Limites, limitesParSegment } from '../cost.js';
+
+test('encode : inverse de decode, identique au tracé du serveur', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const pts = decode(j.trip.legs[0].shape);
+  assert.equal(encodeTrace(pts), j.trip.legs[0].shape);
+  assert.deepEqual(decode(encodeTrace([[43.6, 1.44], [-45.76, -4.84]])), [[43.6, 1.44], [-45.76, -4.84]]);
+});
+
+test('a110Limites : ralentir seulement là où la limitation est 130', () => {
+  // 100 km d'autoroute en une manœuvre (10 segments), comptés par le serveur à 100 km/h brut (90 corrigé... estimé : rien).
+  const pts = Array.from({ length: 11 }, (_, k) => [45 + k * 0.08993, 2]);   // ≈ 10 km par segment
+  const r = { pts, hw: [{ i0: 0, i1: 10, L: 100, tc: 3600 }] };
+  const tout130 = a110Limites(r, () => 130);
+  near(tout130.s, 100 * (1 / 110 - 1 / 130) * 3600, 1);   // ≈ 503 s, soit 8,4 min pour 100 km
+  near(tout130.km, 100, 1e-6); near(tout130.eco, 20, 1e-6);
+  assert.equal(tout130.p.length, 1);                      // un panneau 110 (au km 40, puis tous les 80 km)
+  assert.deepEqual(a110Limites(r, () => 110), { s: 0, km: 0, eco: 0, p: [] });
+  const moitie = a110Limites(r, i => (i < 5 ? 130 : 90));
+  near(moitie.km, 50, 1e-6); near(moitie.s, tout130.s / 2, 1);
+  // Limitation inconnue : l'estimation par la vitesse moyenne (100 km/h corrigé : sous 110, rien).
+  assert.equal(a110Limites(r, () => 0).s, 0);
+  const vite = { pts, hw: [{ i0: 0, i1: 10, L: 100, tc: 3000 }] };   // 120 km/h corrigé : tout à 130
+  near(a110Limites(vite, () => 0).s, 3000 * (130 / 110 - 1), 1e-6);
+});
+
+test('a110Limites : Paris → Rouen, l\'estimation seule ne voyait pas les 76 km à 130', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-limites.json', import.meta.url), 'utf8'));
+  const r = analyse(j.trip);
+  assert.equal(jumeau110(r), null);                       // le serveur compte l'A13 à 100 km/h : pas de jumeau
+  const lim = limitesParSegment(t, r.pts);
+  assert.equal(lim.length, r.pts.length - 1);
+  r.a110 = a110Limites(r, i => lim[i]);
+  near(r.a110.km, 76, 1); near(r.a110.s / 60, 6.4, 0.2);
+  const tw = jumeau110(r), s = { ...DEF, cauto: 7.6 };
+  near(tw.min - r.min, 6.4, 0.2);
+  near(cost(r, s).eur - cost(tw, s).eur, 2.36, 0.05);      // −2,36 € pour +6,4 min : 1 € toutes les 2,7 min
+});
+
+test('limitesParSegment : point sans arête ou limitation absente : 0', () => {
+  const rep = { edges: [{ speed_limit: 130 }, {}, { speed_limit: 255 }], matched_points: [{ edge_index: 0 }, { edge_index: 1 }, {}, { edge_index: 2 }, { edge_index: 0 }] };
+  assert.deepEqual(limitesParSegment(rep, [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]), [130, 0, 0, 0]);
+});
+

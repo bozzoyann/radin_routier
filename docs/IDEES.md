@@ -31,6 +31,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - note de frais un peu plus serrée.
   - Résultat (recherche réelle, mode pro) : bouton entier à 344 × 780, 360 × 710, 360 × 780 et 411 × 860, en classique comme en luxe (19 px de marge au plus juste) ; écran plié de 525 px inchangé.
   - Reste : à 320 px de large, la carte et le panneau sont trop petits pour tout montrer ; à 344 px, la note de frais passe parfois sur deux lignes (sans couper le bouton).
+- **Péage remboursé lisible (v1.44.0)** : en mode pro, la légende affichait « Péage remboursé » seul sur sa ligne, sans montant ni lien avec la note de frais. Quatre maquettes comparées (aujourd'hui, « Économie » retirée, ligne sous la note, tampon sur la note) ; retenu : le tampon.
+  - « Péage 51 € remboursé, hors coût » posé sur le bord pointillé de la note de frais (« hors coût » plutôt que « à part » : dit que le péage n'est pas dans le « Coût » juste dessous) ;
+  - en mode pro, la légende perd « Péage remboursé » et « Économie » (déjà dans l'anneau et la pastille) ; le mode perso ne change pas ;
+  - lecteur d'écran : l'anneau disait « sans péage » quand le péage était remboursé, il dit maintenant « péage 51 € remboursé, hors du total » ;
+  - Résultat (recherche réelle) : « Ouvrir dans Maps » remonte de 15 px à 360 × 710 (34 px de marge en classique, 42 en luxe) ; écran plié de 525 px : 8 px de plus, 50 px de marge.
+  - Écartés : la ligne sous la note (+21 px à 525 px pour un gain nul à 360) ; retirer « Économie » seul (rien gagné, « Péage remboursé » gardait sa ligne).
 - **Écartés** : resserrer la synthèse sur les écrans peu hauts (inutile à 680 px de haut) ; abaisser le seuil de 720 px de la mise en page large (pliant ouvert en portrait, environ 680 px : la carte au-dessus reste plus lisible qu'une carte de 280 px à côté du panneau).
 
 ### Trajet « à 110 » sur autoroute

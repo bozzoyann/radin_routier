@@ -229,7 +229,11 @@ body.resultats .leaflet-bottom{bottom:24px}
 .actions{display:flex;gap:10px}
 .actions .partage{width:48px;height:48px;border-radius:14px}
 /* Mode pro : « Pro » à côté du nom, et la note de frais dans la synthèse, comme un ticket */
-.note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:12px;text-align:center}
+.note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:12px;text-align:center;position:relative}
+/* Péage remboursé : un tampon posé sur le bord pointillé du ticket (fond de la carte pour couper le pointillé). */
+.note-frais:has(.tampon){margin-top:8px}
+.note-frais .tampon{display:block;position:absolute;top:-8px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:14px;padding:0 8px;background:var(--surf);color:var(--mut)}
+.note-frais .tampon b{font:600 11px/14px var(--police);color:var(--ink)}
 .note-frais>span{display:flex;flex-direction:column;gap:3px;min-width:0}
 .note-frais .court{display:none}
 /* Téléphone (panneau sous la carte) : une seule ligne, pour garder « Ouvrir dans Maps » à l'écran */
@@ -445,6 +449,7 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .fete b{color:var(--or-clair);font-family:var(--chiffres);font-weight:500}
 :root.luxe .note-frais{border:1px dashed var(--or)}
 :root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
+:root.luxe .note-frais .tampon{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}:root.luxe .synth .note-frais .tampon b{font:600 10.5px/14px var(--police);font-variation-settings:normal}
 @media(max-width:719px){:root.luxe .note-frais small{letter-spacing:.02em}:root.luxe .note-frais b{font-size:16px}}
 :root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 @media(max-width:419px){:root.luxe .temps button{letter-spacing:0;font-size:11px}:root.luxe .synth .prix{font-size:38px}}

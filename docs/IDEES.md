@@ -46,6 +46,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - sur les résultats, choisir un autre véhicule dans les réglages simples les referme (sur l'écran plié, le nouveau prix tombait sous les réglages) ; avec « Plus de réglages » ouvert, ils restent ouverts ;
   - « Estimer l'usure du véhicule », fermé, faisait un titre orphelin sous « Estimer » : il n'apparaît plus qu'ouvert (par « Estimer »), avec un chevron pour le refermer.
   - Vérifié sur le téléphone : les champs affichent la virgule (« 1,934 »). Écarté : séparer les milliers dans l'assistant d'usure (« 160000 ») : un champ numérique ne peut pas afficher d'espaces.
+- **Trajet déplié et méthode (v1.44.3)** : audit de 344 à 1020 px, classique et luxe : aucune cible sous 44 px, rien ne déborde (les liens des crédits, dans une phrase, sont l'exception admise). Retouches :
+  - trajet déplié : toutes les villes s'affichent (elles restaient coupées, « Albi · Mende · Sain… ») ; « Détail du prix » a un chevron comme les autres volets ;
+  - « Méthode de calcul » : sous 460 px, l'intitulé passe au-dessus de son texte (la colonne ne faisait que 220 px de large) : 1 905 → 1 566 px de haut à 360 (−18 %) ;
+  - « Escalier » (comment « Recommandé » est choisi) passe en tête de la méthode : c'est la première question d'un utilisateur ; la rubrique Péage mentionne la note de frais ;
+  - gardé tel quel : la rubrique Temps et ses coefficients (décision du 7 décembre 2026 : la transparence d'abord).
 - **Écartés** : resserrer la synthèse sur les écrans peu hauts (inutile à 680 px de haut) ; abaisser le seuil de 720 px de la mise en page large (pliant ouvert en portrait, environ 680 px : la carte au-dessus reste plus lisible qu'une carte de 280 px à côté du panneau).
 
 ### Trajet « à 110 » sur autoroute

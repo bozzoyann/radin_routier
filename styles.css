@@ -280,6 +280,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 .tr .km{font-size:13px;color:var(--mut)}
 .tr .refs{display:flex;gap:4px;align-items:center;min-width:0;overflow:hidden}
 .tr .via{font-size:13px;color:var(--mut);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tr.on .via{white-space:normal}   /* trajet déplié : toutes les villes */
 .tr .fin{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;padding-left:6px}
 .tr .ecart-v{font-size:12px;color:var(--mut);white-space:nowrap}
 .tr .chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .15s}
@@ -291,7 +292,8 @@ body.resultats .leaflet-bottom{bottom:24px}
 .tr.on .act{display:flex}
 .tr .act .maps{min-height:44px;padding:0 16px;flex-grow:1;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--bleu);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
 .tr .dt{flex-basis:100%}
-.tr .dt>summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-size:14px;color:var(--mut)}
+.tr .dt>summary{min-height:44px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--mut);list-style:none}
+.tr .dt>summary::-webkit-details-marker{display:none}
 .tr .dt p{margin:4px 0;font-size:14px;color:var(--mut)}.tr .dt p b{color:var(--ink)}
 .tr .dt .gpx{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--champ);color:var(--ink);font:600 14px var(--police);cursor:pointer}
 /* Le trajet choisi : une carte bleue */
@@ -334,6 +336,8 @@ body.resultats .leaflet-bottom{bottom:24px}
 .calcul dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;margin:4px 0 10px;font-size:14px;line-height:1.45}
 .calcul dt{font-weight:600;font-size:13px}
 .calcul dd{margin:0;color:var(--mut)}
+/* Téléphone étroit : l'intitulé au-dessus de son texte, qui prend toute la largeur (−18 % de hauteur à 360 px) */
+@media(max-width:459px){.calcul dl{grid-template-columns:minmax(0,1fr);gap:2px}.calcul dt{margin-top:12px}.calcul dt:first-child{margin-top:0}}
 .sources{font-size:12px;color:var(--mut);margin:0}
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
 

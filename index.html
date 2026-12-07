@@ -71,16 +71,16 @@ try {
 <button type="button" class="secondaire" id="ptypes" hidden>Remettre les profils types</button>
 <div class="deux">
 <label>Carburant<select id="carbu"><option>SP95-E10</option><option>SP98</option><option>Gazole</option><option>E85</option><option>GPL</option><option value="Électrique">Électrique (essai)</option></select></label>
-<label><span id="prixl">Prix du SP95-E10</span><span class="u"><input id="prix" type="number" step="0.001" min="0" inputmode="decimal"><span id="prixu">€/L</span></span></label>
+<label><span id="prixl">Prix du SP95-E10</span><span class="u"><input id="prix" type="number" step="any" min="0" inputmode="decimal"><span id="prixu">€/L</span></span></label>
 </div>
 <div class="prixauto"><label class="chk"><input type="checkbox" id="prixauto" checked> Prix du jour</label><small id="prixinfo"></small></div>
 <div class="conso"><span class="conso-titre" id="consot">Consommation (<span class="unite">L/100 km</span>)</span>
 <div class="trois">
-<label>Ville<input id="cville" type="number" step="0.1" min="0" inputmode="decimal"></label>
-<label>Route<input id="croute" type="number" step="0.1" min="0" inputmode="decimal"></label>
-<label>Autoroute<input id="cauto" type="number" step="0.1" min="0" inputmode="decimal"></label>
+<label>Ville<input id="cville" type="number" step="any" min="0" inputmode="decimal"></label>
+<label>Route<input id="croute" type="number" step="any" min="0" inputmode="decimal"></label>
+<label>Autoroute<input id="cauto" type="number" step="any" min="0" inputmode="decimal"></label>
 </div></div>
-<div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Estimer</button></div>
+<div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Estimer</button></div>
 </fieldset>
 <details class="wiz" id="wiz">
 <summary>Estimer l'usure du véhicule<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
@@ -91,20 +91,20 @@ try {
 </table>
 <fieldset class="dec">
 <legend>Décote liée aux kilomètres</legend>
-<label>Valeur actuelle<span class="u"><input id="dva" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
-<label>Valeur estimée<span class="u"><input id="dvf" type="number" min="0" step="100" inputmode="numeric"><span>€</span></span></label>
-<label>Après<span class="u"><input id="dkm" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label>
+<label>Valeur actuelle<span class="u"><input id="dva" type="number" min="0" step="any" inputmode="numeric"><span>€</span></span></label>
+<label>Valeur estimée<span class="u"><input id="dvf" type="number" min="0" step="any" inputmode="numeric"><span>€</span></span></label>
+<label>Après<span class="u"><input id="dkm" type="number" min="0" step="any" inputmode="numeric"><span>km</span></span></label>
 <p class="wline">Décote : <b id="dout"></b></p>
 </fieldset>
 <label class="chk"><input type="checkbox" id="rev"> Plus de 20 000 km par an : révision comptée au km</label>
-<div class="revp" id="revp"><label>Prix de la révision<span class="u"><input id="rvp" type="number" min="0" step="10" inputmode="numeric"><span>€</span></span></label><label>Tous les<span class="u"><input id="rvk" type="number" min="0" step="1000" inputmode="numeric"><span>km</span></span></label></div>
+<div class="revp" id="revp"><label>Prix de la révision<span class="u"><input id="rvp" type="number" min="0" step="any" inputmode="numeric"><span>€</span></span></label><label>Tous les<span class="u"><input id="rvk" type="number" min="0" step="any" inputmode="numeric"><span>km</span></span></label></div>
 <p class="wtot">Total : <b id="wtot"></b> <button type="button" class="secondaire" id="wapp">Appliquer au profil</button></p>
 </details>
 <fieldset>
 <legend>Péage</legend>
-<label>Autres autoroutes<span class="u court"><input id="peage" type="number" step="0.01" min="0" inputmode="decimal"><span>€/km</span></span></label>
+<label>Autres autoroutes<span class="u court"><input id="peage" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <label class="chk"><input type="checkbox" id="rembourse"> <span><span data-mot="Voyage pro">Voyage pro</span> (péage remboursé)</span></label>
-<div class="pro" id="pro" hidden><label>Indemnités km remboursées<span class="u court"><input id="ik" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label>
+<div class="pro" id="pro" hidden><label>Indemnités km remboursées<span class="u court"><input id="ik" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <p class="hint">Barème 2026, inchangé depuis 2023 : 6 CV 0,665 €/km, 5 CV 0,636 €/km (jusqu'à 5 000 km par an). Comptées sur la distance du trajet le plus rapide.</p></div>
 <p class="hint">Tarif réel sur 40 autoroutes et 10 ponts et tunnels.</p>
 </fieldset>

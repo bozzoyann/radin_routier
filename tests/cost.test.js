@@ -489,3 +489,14 @@ test('profils types manquants : ceux absents de la liste, même supprimés aprè
   const turbo = profilsManquants(noms.filter(n => !n.startsWith('Compacte turbo')));
   assert.equal(turbo.length, 1); assert.equal(turbo[0].cauto, 7.6);   // revient avec les valeurs du catalogue
 });
+
+import { readFileSync } from 'node:fs';
+
+test('formulaire : aucun champ numérique à pas fixe (un champ caché hors pas bloquait « Comparer », v1.45.1)', () => {
+  // Un pas fixe rend invalide toute valeur hors pas (12 € avec un pas de 10) : le navigateur refuse alors d'envoyer
+  // le formulaire, sans message quand le champ est replié. Tous les champs numériques prennent step="any".
+  for (const f of ['../index.html', '../app.js']) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.deepEqual(src.match(/step="(?!any")[^"]*"/g) || [], [], f);
+  }
+});

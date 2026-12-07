@@ -336,6 +336,49 @@ body.resultats .leaflet-bottom{bottom:24px}
 .calcul dd{margin:0;color:var(--mut)}
 /* Téléphone étroit : l'intitulé au-dessus de son texte, qui prend toute la largeur (−18 % de hauteur à 360 px) */
 @media(max-width:459px){.calcul dl{grid-template-columns:minmax(0,1fr);gap:2px}.calcul dt{margin-top:12px}.calcul dt:first-child{margin-top:0}}
+/* Classement (« Méthode de calcul ») : schéma, seuil de radinerie, nuage de points. Couleurs : jetons seulement. */
+.classement{margin:6px 0 16px}
+.calc-tit{margin:4px 0 10px;font-size:13px;font-weight:600}
+.flux{list-style:none;margin:0;padding:0;display:grid;gap:20px;line-height:1.35}
+.etape{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.boite,.sortie{position:relative;display:grid;gap:2px;padding:8px 10px;border-radius:12px;font-size:13px}
+.boite small,.sortie small{color:var(--mut);font-size:12px}
+.boite{background:var(--carte);box-shadow:inset 0 0 0 1.5px var(--line)}
+.b-esc{background:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu-txt)}
+.b-choix{background:var(--vert-pale);box-shadow:inset 0 0 0 2px var(--vert)}
+.sortie{border:1.5px dashed var(--pointille)}
+.s-var{border-color:var(--orange);background:var(--orange-pale)}
+/* Flèches : vers le bas d'une étape à la suivante, vers la droite vers la sortie */
+.etape{position:relative}.boite{z-index:1}
+.etape:not(:last-child)::before{content:"";position:absolute;left:calc((100% - 18px) * .2619 - 1px);top:20px;bottom:-14px;border-left:2px solid var(--mut)}
+.etape+.etape .boite::before{content:"";position:absolute;left:calc(50% - 5px);top:-7px;border:5px solid transparent;border-bottom:0;border-top:7px solid var(--mut)}
+.sortie::before{content:"";position:absolute;right:calc(100% + 6px);top:16px;width:10px;border-top:2px solid var(--mut)}
+.sortie::after{content:"";position:absolute;right:calc(100% + 1px);top:12px;border:5px solid transparent;border-right:0;border-left:7px solid var(--mut)}
+.seuil-bloc{border-top:0;margin-top:14px;padding-top:0}
+.classement .hint{margin-top:4px;font-size:12px}
+.nuage{margin:12px 0 0}
+.nuage svg{display:block;width:100%;height:auto;max-width:520px;font:11px var(--police)}
+.n-zone{fill:var(--vert-pale)}
+.n-grille{stroke:var(--line);stroke-width:1}
+.n-axe{fill:var(--mut);font-size:10px;font-variant-numeric:tabular-nums}
+.n-seuil{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:4 3}
+.n-esc{fill:none;stroke:var(--bleu-txt);stroke-width:2;stroke-linejoin:round}
+.n-marche{fill:var(--bleu-txt);stroke:var(--surf);stroke-width:2}
+.n-choix{fill:var(--vert);stroke:var(--surf);stroke-width:2}
+.n-var{fill:var(--surf);stroke:var(--orange);stroke-width:2}
+.n-ecarte{fill:var(--pointille)}
+.n-cible{fill:transparent}
+.n-pt{cursor:pointer;outline:none}
+.n-pt.n-on circle:not(.n-cible){stroke:var(--ink);stroke-width:2.5}
+.n-pt:focus-visible .n-cible{stroke:var(--bleu-txt);stroke-width:2}
+.n-etiq{fill:var(--ink);font-size:11px;font-weight:600}
+.n-leg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut)}
+.n-leg li{display:flex;align-items:center;gap:6px}
+.n-leg i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.n-l-marche{background:var(--bleu-txt)}.n-l-choix{background:var(--vert)}.n-l-var{box-shadow:inset 0 0 0 2px var(--orange)}
+.n-l-ecarte{background:var(--pointille);transform:scale(.7)}
+.n-leg .n-l-seuil{width:16px;height:0;border-radius:0;border-top:2px dashed var(--mut)}
+.n-leg .n-l-zone{border-radius:2px;background:var(--vert-pale);box-shadow:inset 0 0 0 1px var(--line)}
 .sources{font-size:12px;color:var(--mut);margin:0}
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
 
@@ -462,3 +505,5 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 @media(max-width:419px){:root.luxe .temps button{letter-spacing:0;font-size:11px}:root.luxe .synth .prix{font-size:38px}}
 :root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
 :root.luxe .note110{border-radius:2px}
+:root.luxe :is(.boite,.sortie){border-radius:2px}:root.luxe .calc-tit{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
+:root.luxe .n-choix{fill:var(--or-plein);stroke:var(--ink);stroke-width:1.5}:root.luxe .n-leg .n-l-choix{background:var(--or-plein);box-shadow:inset 0 0 0 1.5px var(--ink)}

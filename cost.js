@@ -409,36 +409,8 @@ export function marche(haut, bas) {
  */
 export const ecartT = (a, b) => Math.round(b) - Math.round(a);
 
-/** Une marche doit faire économiser au moins cette part du prix du trajet d'où elle part. */
-export const MARCHE_MIN = 0.12;
-/** …ou être une bonne affaire en absolu : au moins 5 €, à au moins 1 € par minute perdue. */
-export const AFFAIRE_EUR = 5, AFFAIRE_PAR_MIN = 1;
-/** En dessous de 2 min d'écart, deux trajets prennent « le même temps » : le moins cher l'emporte. */
+/** En dessous de 2 min d'écart, deux trajets prennent « le même temps » : le moins cher l'emporte (quasi-jumeaux). */
 export const MEME_TEMPS = 2;
-
-/**
- * L'escalier : parmi les trajets `items` ([{min, eur}]), ceux qu'on montre, du plus rapide au moins cher.
- * On part du plus rapide ; un trajet plus lent n'est retenu que s'il fait économiser au moins
- * `seuil` (12 %) du prix du dernier trajet retenu, ou au moins 5 € à 1 €/min ou plus (bonne affaire).
- * Un trajet presque aussi rapide (moins de 2 min) et moins cher remplace le dernier retenu (sauf le plus
- * rapide, qui reste la référence). Les trajets dominés sont exclus d'office.
- * Renvoie les indices retenus, dans l'ordre de l'escalier.
- */
-export function escalier(items, seuil = MARCHE_MIN) {
-  const dom = domines(items);
-  const ordre = items.map((x, i) => i).filter(i => !dom.has(i)).sort((a, b) => items[a].min - items[b].min);
-  const out = [];
-  for (const i of ordre) {
-    const dernier = out.length ? items[out.at(-1)] : null, x = items[i];
-    if (!dernier) { out.push(i); continue; }
-    const de = dernier.eur - x.eur, dt = x.min - dernier.min;
-    // Presque le même temps (moins de 2 min de plus) et moins cher : il remplace le précédent.
-    if (dt < MEME_TEMPS && de > 0 && out.length > 1) { out[out.length - 1] = i; continue; }
-    // Marche retenue : 12 % d'économie, ou bonne affaire en absolu (5 € au moins, à 1 €/min au moins).
-    if (de >= seuil * dernier.eur || (de >= AFFAIRE_EUR && de / Math.max(dt, 0.5) >= AFFAIRE_PAR_MIN)) out.push(i);
-  }
-  return out;
-}
 
 /** Temps en plus accepté par défaut (minutes), par rapport au trajet le plus rapide. */
 export const LIMITE_DEF = 30;
@@ -446,99 +418,100 @@ export const LIMITE_DEF = 30;
 /** Au-delà de 2 fois la limite (et jusqu'à 3 fois), une suggestion doit faire économiser au moins 20 % de plus. */
 export const VRAI_GAIN = 0.20;
 
-/** Garde-fou du choix (radin, mais pas trop) : chaque pas doit faire gagner au moins 2 €, quel que soit
- *  le prix du trajet (l'erreur sur l'écart vient de la partie des trajets qui diffère, pas du prix total)… */
+/** Chaque marche doit faire gagner au moins 2 €, quel que soit le prix du trajet (l'erreur sur l'écart vient
+ *  de la partie des trajets qui diffère, pas du prix total)… */
 export const PAS_EUR = 2;
-/** …et au moins 1 € toutes les 4 minutes perdues (soit 15 € de l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). */
+/** …et au moins 1 € toutes les N minutes perdues : le « seuil de radinerie », réglable (4 par défaut, soit 15 € de
+ *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés dans « Méthode de calcul » : SEUILS. */
 export const MIN_PAR_EURO = 4;
+export const SEUILS = [2, 3, 4, 6, 10];
 
-/** Vrai si passer du trajet `a` au trajet `b`, plus lent, rapporte assez (voir PAS_EUR et MIN_PAR_EURO). */
-export function rentable(a, b) {
+/** Vrai si passer du trajet `a` au trajet `b`, plus lent, rapporte assez : au moins 2 €, et 1 € toutes les `n` min. */
+export function rentable(a, b, n = MIN_PAR_EURO) {
   const de = a.eur - b.eur, dt = b.min - a.min;
-  return de >= PAS_EUR && de * MIN_PAR_EURO >= dt;
+  return de >= PAS_EUR && de * n >= dt;
 }
 
-// Depuis le trajet `depart`, on avance tant qu'un trajet plus lent (jusqu'à `maxMin`) est rentable ;
-// à chaque pas, on prend celui qui rapporte le plus par minute, puis on repart de lui.
-function avancer(items, depart, maxMin) {
-  let cur = depart;
-  for (;;) {
+// Depuis le trajet `depart`, on descend tant qu'un trajet plus lent (jusqu'à `maxMin`) est rentable ; à chaque pas,
+// on prend celui qui rapporte le plus par minute, puis on repart de lui. Renvoie les trajets atteints, dans l'ordre.
+function chemin(items, depart, maxMin, n) {
+  const out = [];
+  for (let cur = depart; ;) {
     let next = -1, mieux = -Infinity;
+    const c = items[cur];
     items.forEach((x, i) => {
-      const c = items[cur];
-      if (x.min <= c.min || x.min > maxMin || !rentable(c, x)) return;
+      if (x.min <= c.min || x.min > maxMin || !rentable(c, x, n)) return;
       const taux = (c.eur - x.eur) / Math.max(x.min - c.min, 0.5);
       if (taux > mieux) { mieux = taux; next = i; }
     });
-    if (next < 0) return cur;
-    cur = next;
+    if (next < 0) return out;
+    out.push(next); cur = next;
   }
 }
 
 /**
- * Le choix dans la limite de temps de l'utilisateur, et une suggestion au-delà.
- * `items` : les trajets gardés ([{min, eur}]), triés du plus rapide au plus lent ; `limite` : minutes en plus
- * acceptées (Infinity : peu importe). Le choix est le trajet le moins cher qu'on atteint dans la limite en
- * partant du plus rapide, chaque pas rapportant au moins 2 € et 1 € toutes les 4 min (voir rentable).
- * La suggestion continue de la même façon jusqu'à 2 fois la limite ; jusqu'à 3 fois seulement si elle fait
- * économiser au moins 20 % (VRAI_GAIN) du prix du choix. -1 s'il n'y en a pas.
+ * L'escalier, le recommandé et la suggestion, d'une seule règle (voir rentable).
+ * `items` : [{min, eur}], triés du plus rapide au plus lent (le premier est le plus rapide) ; `limite` : minutes en
+ * plus acceptées (Infinity : peu importe) ; `n` : seuil de radinerie (1 € toutes les `n` min).
+ * Depuis le plus rapide, on descend marche par marche, d'abord dans la limite : la dernière marche atteinte est
+ * le choix (« Recommandé »). On continue jusqu'à 2 fois la limite : la suggestion (« Avec plus de détour ») ;
+ * à défaut, jusqu'à 3 fois si elle fait économiser au moins 20 % (VRAI_GAIN) du prix du choix. Puis sans limite :
+ * la dernière marche est « le moins cher rentable ».
+ * Renvoie {choix, suggestion (-1 s'il n'y en a pas), marches (indices de l'escalier, le plus rapide en tête)}.
  */
-export function choixLimite(items, limite) {
-  if (!items.length) return { choix: -1, suggestion: -1 };
+export function choixLimite(items, limite, n = MIN_PAR_EURO) {
+  if (!items.length) return { choix: -1, suggestion: -1, marches: [] };
   const t0 = items[0].min;
-  const choix = avancer(items, 0, t0 + limite);
-  let suggestion = avancer(items, choix, t0 + 2 * limite);
-  if (suggestion === choix) {
-    const loin = avancer(items, choix, t0 + 3 * limite);
-    suggestion = items[choix].eur - items[loin].eur >= VRAI_GAIN * items[choix].eur ? loin : choix;
+  const p1 = chemin(items, 0, t0 + limite, n);
+  const choix = p1.length ? p1.at(-1) : 0;
+  let p2 = chemin(items, choix, t0 + 2 * limite, n);
+  if (!p2.length) {
+    const loin = chemin(items, choix, t0 + 3 * limite, n);
+    if (loin.length && items[choix].eur - items[loin.at(-1)].eur >= VRAI_GAIN * items[choix].eur) p2 = loin;
   }
-  return { choix, suggestion: suggestion === choix ? -1 : suggestion };
+  const suggestion = p2.length ? p2.at(-1) : -1;
+  const p3 = chemin(items, suggestion >= 0 ? suggestion : choix, Infinity, n);
+  return { choix, suggestion, marches: [0, ...p1, ...p2, ...p3] };
+}
+
+/** L'escalier sans limite de temps, parmi les trajets non dominés : indices de `items`, du plus rapide au moins cher. */
+export function escalier(items, n = MIN_PAR_EURO) {
+  const dom = domines(items);
+  const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort((a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur);
+  return choixLimite(front.map(i => items[i]), Infinity, n).marches.map(j => front[j]);
 }
 
 /**
- * Vrai si `x` ({min, eur}) est au-dessus de la ligne droite qui relie `p` et `n` dans le plan temps → prix :
- * il est alors moins bon que l'un ou l'autre, quelle que soit la valeur donnée au temps.
- */
-export function auDessusLigne(p, n, x) {
-  if (!n || n.min <= p.min) return false;
-  return x.eur > p.eur + (n.eur - p.eur) * (x.min - p.min) / (n.min - p.min);
-}
-
-/**
- * Range les trajets pour l'affichage. `items` : [{min, eur}] ; `limite` : minutes en plus acceptées.
- *  - l'escalier (voir escalier) ;
- *  - les variantes intermédiaires, montrées à la demande ;
- *  - les trajets sans intérêt, seulement en pointillés sur la carte : plus chers que le plus rapide,
- *    dominés, dérisoires (moins de 1 € gagné pour plus de 5 min perdues par rapport au trajet de l'escalier
- *    juste plus rapide), doublons (moins de 2 min d'écart avec un trajet de l'escalier pas plus cher)
- *    ou au-dessus de la ligne qui relie leurs deux voisins de l'escalier (voir auDessusLigne) ;
- *  - le choix et la suggestion (voir choixLimite), variantes comprises : une variante retenue
- *    « monte » dans l'escalier (`promus`).
+ * Range les trajets pour l'affichage. `items` : [{min, eur}] ; `limite` : minutes en plus acceptées ;
+ * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
+ *  - écartés (seulement en pointillés sur la carte) : les trajets dominés (un autre est au moins aussi rapide et
+ *    au moins aussi bon marché), ceux qui ne sont pas moins chers que le plus rapide, et les quasi-jumeaux
+ *    (moins de 2 min d'écart avec une marche pas plus chère) ;
+ *  - l'escalier : du plus rapide, marche par marche, chacune rapportant au moins 2 € et 1 € toutes les `n` min ;
+ *    le choix et la suggestion en sont des marches ;
+ *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
+ * `marchesMax` : l'escalier sans limite de temps (ne change pas avec la pilule).
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de pilule
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
  */
-export function classer(items, limite = LIMITE_DEF) {
-  const parTemps = (a, b) => items[a].min - items[b].min;
+export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {
+  const parTemps = (a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur;
   const dom = domines(items);
-  const esc = escalier(items).sort(parTemps);
-  const autres = items.map((_, i) => i).filter(i => !esc.includes(i)).sort(parTemps);
-  const avant = i => [...esc].reverse().find(j => items[j].min <= items[i].min) ?? esc[0];
+  const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
+  const pts = front.map(i => items[i]);
+  const cl = choixLimite(pts, limite, n);
+  const esc = cl.marches.map(j => front[j]);
+  const marchesMax = choixLimite(pts, Infinity, n).marches.map(j => front[j]);
   const prixRapide = items[esc[0]].eur;
-  const derisoire = i => { const r = avant(i); return items[r].eur - items[i].eur < 1 && items[i].min - items[r].min > 5; };
-  const doublon = i => esc.some(j => Math.abs(items[j].min - items[i].min) < 2 && items[j].eur <= items[i].eur);
-  const auDessus = i => { const p = avant(i), n = esc[esc.indexOf(p) + 1]; return auDessusLigne(items[p], n == null ? null : items[n], items[i]); };
-  const masques = autres.filter(i => items[i].eur >= prixRapide || dom.has(i) || derisoire(i) || doublon(i) || auDessus(i));
-  const variantes = autres.filter(i => !masques.includes(i));
-  const numeros = new Map([...esc, ...variantes, ...masques].map((i, k) => [i, k + 1]));
-  const cands = [...esc, ...variantes].sort(parTemps);
-  const cl = choixLimite(cands.map(i => items[i]), limite);
-  const choix = cands[cl.choix], suggestion = cl.suggestion >= 0 ? cands[cl.suggestion] : -1;
-  const promus = [choix, suggestion].filter(i => i >= 0 && variantes.includes(i));
+  const doublon = i => esc.some(j => Math.abs(items[j].min - items[i].min) < MEME_TEMPS && items[j].eur <= items[i].eur);
+  const autres = front.filter(i => !esc.includes(i));
+  const variantes = autres.filter(i => items[i].eur < prixRapide && !doublon(i));
+  const masques = items.map((_, i) => i).filter(i => !esc.includes(i) && !variantes.includes(i)).sort(parTemps);
+  const fixes = [...marchesMax, ...front.filter(i => !marchesMax.includes(i))];
+  const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
-    rapide: esc[0],
-    escalier: [...esc, ...promus].sort(parTemps),
-    variantes: variantes.filter(i => !promus.includes(i)),
-    masques, choix, suggestion, promus, numeros
+    rapide: esc[0], escalier: esc, variantes, masques, marchesMax,
+    choix: front[cl.choix], suggestion: cl.suggestion >= 0 ? front[cl.suggestion] : -1, numeros
   };
 }
 

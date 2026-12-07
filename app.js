@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
+import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110 } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.45.1';
+export const VERSION = '1.46.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -25,7 +25,8 @@ const MOTS_LUXE = {
   'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher rentable': 'Économie avisée', 'Ouvrir dans Maps': 'Prendre la route',
   'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Détour acceptable': 'Détour accordé',
   'trajets comparés': 'itinéraires examinés', 'Explorer encore': 'Approfondir',
-  'à 110': 'allure apaisée', 'Régulateur à': 'Croisière à', 'même tracé à 110': 'même tracé, allure apaisée'
+  'à 110': 'allure apaisée', 'Régulateur à': 'Croisière à', 'même tracé à 110': 'même tracé, allure apaisée',
+  'Seuil de radinerie': 'Taux de change du temps', 'Classement': 'Le classement'
 };
 const enLuxe = () => document.documentElement.classList.contains('luxe');
 const mot = m => (enLuxe() && MOTS_LUXE[m]) || m;
@@ -60,6 +61,7 @@ let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libell
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
 let dejaFete = 0;                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
+let seuil = MIN_PAR_EURO;  // seuil de radinerie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
 const J110 = 100000;       // identifiant d'un jumeau « à 110 » : celui de son trajet + J110
 // Panneau 110 du jumeau « à 110 » : rond rouge sur blanc, or sur bleu nuit en luxe (jetons --panneau, styles.css).
@@ -87,7 +89,7 @@ function save() {
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
   $('proRapide').setAttribute('aria-pressed', String(s.rembourse));
-  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
+  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(Math.round(s.usure * 1000) / 10)} c€/km${s.rembourse ? ' · péage remboursé' : ''}`;
 }
@@ -167,7 +169,8 @@ function barreTemps() {
 }
 function render() {
   save();
-  if (!routes.length) return;
+  majSeuil();
+  if (!routes.length) { $('nuage').hidden = true; return; }
   const s = settings();
   const auj = new Date();
   for (const r of routes) {
@@ -179,8 +182,8 @@ function render() {
   affiches = $('a110').checked ? routes.flatMap(r => (r.j110 ? [r, r.j110] : [r])) : routes;
   if (hot !== -1 && !affiches.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
   const rows = affiches.map(r => ({ r, id: r.id, c: cost(r, s) }));
-  // Le rangement (escalier, variantes, trajets sans intérêt, choix) : cost.js classer, testé sous Node.
-  const k = classer(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), limite);
+  // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
+  const k = classer(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), limite, seuil);
   const utiles = k.escalier.map(j => rows[j]), autres = k.variantes.map(j => rows[j]);
   for (const x of autres) x.dom = true;
   masques = new Set(k.masques.map(j => rows[j].id));
@@ -275,9 +278,9 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   const pli = autres.length ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}">${PIC('M6 9l6 6 6-6')}${voirDomines ? (autres.length > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : autres.length > 1 ? `Voir ${autres.length} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
 
   // Synthèse : en tête du panneau. Ton choix, au-delà, avancement et exploration, compteur.
-  // Les trouvailles de l'exploration se comptent sans les variantes montées pour la pilule : changer de pilule
+  // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps : changer de pilule
   // ne relance pas la pluie de billets.
-  const neufs = k.escalier.filter(j => !k.promus.includes(j)).map(j => rows[j]).filter(x => x.r.explore);
+  const neufs = k.marchesMax.map(j => rows[j]).filter(x => x.r.explore);
   derniersNeufs = neufs.length;
   let synth = '';
   if (neufs.length) {
@@ -311,7 +314,55 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
   majAvancement();
+  nuage(rows, k, nom);
   draw();
+}
+
+// « Méthode de calcul » : le seuil de radinerie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
+function majSeuil() {
+  $('seuil').innerHTML = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${v} <span class="unite">min</span></button>`).join('');
+  for (const e of document.querySelectorAll('.seuil-n')) e.textContent = seuil;
+}
+
+// Nuage de points de « Méthode de calcul » : chaque trajet selon son temps en plus (→) et son prix (↑), l'escalier,
+// la zone du détour acceptable et la ligne du seuil depuis le plus rapide. Toucher un point sélectionne le trajet.
+function nuage(rows, k, nom) {
+  const W = 340, H = 200, G = 36, D = 14, HT = 14, B = 26;   // taille et marges (gauche, droite, haut, bas)
+  const rapide = rows[k.rapide], t0 = rapide.r.min, p0 = rapide.c.eur;
+  const montres = [...k.escalier, ...k.variantes];
+  const xmax = Math.max(10, ...montres.map(j => rows[j].r.min - t0), isFinite(limite) ? limite : 0) * 1.08;
+  const ys = montres.map(j => rows[j].c.eur), marge = Math.max((p0 - Math.min(...ys)) * 0.12, 2);
+  const ymin = Math.min(...ys) - marge, ymax = p0 + marge;
+  const X = m => G + m / xmax * (W - G - D), Y = e => HT + (ymax - e) / (ymax - ymin) * (H - HT - B);
+  const pas = (etendue, choix) => choix.find(v => etendue / v <= 4) || choix.at(-1);
+  const px = pas(xmax, [5, 10, 15, 30, 60, 120, 240]), py = pas(ymax - ymin, [1, 2, 5, 10, 20, 50, 100]);
+  const fx = v => (v ? `+${fmtT(v).replace(' h 00', ' h')}` : '0');
+  let svg = '';
+  if (isFinite(limite) && limite > 0) svg += `<rect class="n-zone" x="${X(0)}" y="${HT}" width="${X(Math.min(limite, xmax)) - X(0)}" height="${H - HT - B}"/>`;
+  for (let v = 0; v <= xmax; v += px) svg += `<line class="n-grille" x1="${X(v)}" x2="${X(v)}" y1="${HT}" y2="${H - B}"/><text class="n-axe" x="${X(v)}" y="${H - B + 15}" text-anchor="${v ? 'middle' : 'start'}">${fx(v)}</text>`;
+  for (let v = Math.ceil(ymin / py) * py; v <= ymax; v += py) svg += `<line class="n-grille" x1="${G}" x2="${W - D}" y1="${Y(v)}" y2="${Y(v)}"/><text class="n-axe" x="${G - 5}" y="${Y(v) + 4}" text-anchor="end">${v} €</text>`;
+  // Ligne du seuil depuis le plus rapide : 1 € de moins toutes les `seuil` min ; en dessous, le détour rapporte assez.
+  const xs = Math.min(xmax, (p0 - ymin) * seuil);
+  svg += `<line class="n-seuil" x1="${X(0)}" y1="${Y(p0)}" x2="${X(xs)}" y2="${Y(p0 - xs / seuil)}"/>`;
+  svg += `<polyline class="n-esc" points="${k.escalier.map(j => `${X(rows[j].r.min - t0)},${Y(rows[j].c.eur)}`).join(' ')}"/>`;
+  const point = (j, cls, r) => {
+    const x = rows[j], m = x.r.min - t0;
+    if (m > xmax || x.c.eur > ymax || x.c.eur < ymin) return '';
+    const titre = `${nom(x)} · ${fmtE(x.c.eur)} · ${fmtT(x.r.min)}`;
+    const on = hot === x.id ? ' n-on' : '';
+    return cls === 'n-ecarte' ? `<circle class="${cls}" cx="${X(m)}" cy="${Y(x.c.eur)}" r="${r}"><title>${esc(titre)}</title></circle>`
+      : `<g class="n-pt${on}" data-n="${x.id}" role="button" tabindex="0" aria-label="${esc(titre)}"><title>${esc(titre)}</title><circle class="n-cible" cx="${X(m)}" cy="${Y(x.c.eur)}" r="12"/><circle class="${cls}" cx="${X(m)}" cy="${Y(x.c.eur)}" r="${r}"/></g>`;
+  };
+  svg += k.masques.map(j => point(j, 'n-ecarte', 3)).join('');
+  svg += k.variantes.map(j => point(j, 'n-var', 4.5)).join('');
+  svg += k.escalier.filter(j => j !== k.choix).map(j => point(j, 'n-marche', 5)).join('');
+  svg += point(k.choix, 'n-choix', 7);
+  const c = rows[k.choix], cx = X(c.r.min - t0), droite = cx > W / 2;
+  svg += `<text class="n-etiq" x="${cx + (droite ? -11 : 11)}" y="${Y(c.c.eur) - 9}" text-anchor="${droite ? 'end' : 'start'}">${mot('Recommandé')}</text>`;
+  const n = (q, un, plusieurs) => `${q} ${q > 1 ? plusieurs : un}`;
+  $('nuage').hidden = false;
+  $('nuage').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajets selon le temps en plus et le prix : ${n(k.escalier.length, 'marche', 'marches')}, ${n(k.variantes.length, 'autre trajet', 'autres trajets')}, ${n(k.masques.length, 'écarté', 'écartés')}">${svg}</svg>
+<ul class="n-leg"><li><i class="n-l-marche"></i>Escalier</li><li><i class="n-l-choix"></i>${mot('Recommandé')}</li><li><i class="n-l-var"></i>Autres trajets</li><li><i class="n-l-ecarte"></i>Écartés</li><li><i class="n-l-seuil"></i>1 € toutes les ${seuil} min depuis le plus rapide</li>${isFinite(limite) && limite > 0 ? `<li><i class="n-l-zone"></i>${mot('Détour acceptable')}</li>` : ''}</ul>`;
 }
 
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
@@ -704,6 +755,8 @@ function chargerReglages() {
   prices = c.prices || {};
   for (const k of CRIT_KEYS) $(k).value = c[k] != null ? c[k] : DEF[k];
   limite = 'limite' in c ? (c.limite === null ? Infinity : c.limite) : LIMITE_DEF;
+  seuil = SEUILS.includes(c.seuil) ? c.seuil : MIN_PAR_EURO;
+  majSeuil();
   $('prixauto').checked = c.prixAuto !== false;   // prix du jour par défaut
   $('rembourse').checked = c.rembourse === true;
   $('a110').checked = c.a110 !== false;   // jumeaux « à 110 » montrés par défaut
@@ -807,6 +860,20 @@ $('list').addEventListener('click', e => {
   const b = e.target.closest('.temps button[data-l]'); if (!b) return;
   limite = b.dataset.l === 'inf' ? Infinity : +b.dataset.l; render();
 });
+$('seuil').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  seuil = +b.dataset.s; render();
+});
+// Nuage de points : toucher un point sélectionne le trajet (une variante repliée se déplie).
+function choisirDansNuage(e) {
+  const p = e.target.closest('[data-n]'); if (!p) return;
+  if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); }
+  hot = +p.dataset.n;
+  if (domMap.has(hot)) voirDomines = true;
+  render();
+}
+$('nuage').addEventListener('click', choisirDansNuage);
+$('nuage').addEventListener('keydown', choisirDansNuage);
 
 // ---------- Assistant usure ----------
 const cts = v => `${(v * 100).toFixed(2).replace('.', ',')} c€`;

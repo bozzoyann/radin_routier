@@ -188,7 +188,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 14px var(--police);cursor:pointer;text-align:left;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lien{margin-left:auto;min-height:44px;border:0;background:none;padding:0 0 0 8px;color:var(--bleu-txt);font:600 14px var(--police);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}.lien small{font-weight:400;color:var(--mut)}
-.info-autres{font-size:13px;color:var(--mut);padding:0 4px}
 .synth .compte{font-size:13px;color:var(--mut)}
 .synth .neuf{font-size:12px;font-weight:700;background:var(--jaune);color:#111827;border-radius:8px;padding:3px 8px}
 .synth.bravo .prix{color:var(--vert)}
@@ -423,7 +422,7 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.secondaire,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.1em;font-size:13px}
 :root.luxe .go{font-size:14px;letter-spacing:.14em}
 /* Formes : angles presque vifs, filets dorés au lieu des ombres */
-:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.plus button,.marche .ecart,.c,.barre span,.route-barre,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .ver,body.resultats .theme){border-radius:2px}
+:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.plus button,.marche .ecart,.c,.barre span,.route-barre,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .theme){border-radius:2px}
 :root.luxe .leaflet-bar{border-radius:2px!important}
 :root.luxe :is(.go,.actions .maps,.tr .act .maps,.tr.choisi .act .maps,.installer,.pilule[aria-pressed=true],.temps button[aria-pressed=true],.synth .neuf){background:var(--or-plein);color:var(--laque);box-shadow:none}
 :root.luxe .chk input:checked{background:var(--or-plein)}

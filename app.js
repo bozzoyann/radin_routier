@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.52.0';
+export const VERSION = '1.53.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -89,7 +89,7 @@ function save() {
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
   $('proRapide').setAttribute('aria-pressed', String(s.rembourse));
-  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
+  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, seuil, vignette: vignetteOuverte, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(Math.round(s.usure * 1000) / 10)} c€/km${s.rembourse ? ' · péage remboursé' : ''}`;
 }
@@ -170,7 +170,7 @@ function barreTemps() {
 function render() {
   save();
   majSeuil();
-  if (!routes.length) { nuageArgs = null; return; }
+  if (!routes.length) { nuageArgs = null; $('vignette').hidden = true; return; }
   const s = settings();
   const auj = new Date();
   for (const r of routes) {
@@ -324,10 +324,11 @@ function majSeuil() {
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = seuil;
 }
 
-// Nuage de points, toujours visible dans le panneau, sous la synthèse (décision du 7 décembre 2026) : chaque trajet
-// selon son temps en plus (→) et son prix (↑), l'escalier, la zone du détour acceptable et, depuis chaque marche, la
-// ligne du seuil. Toucher un point sélectionne le trajet et l'écrit sous le graphique. Dessiné à la taille de sa place
-// (texte à taille fixe), redessiné au redimensionnement.
+// Nuage de points, toujours visible (décisions du 7 décembre 2026) : sur téléphone dans le panneau, sous la synthèse ;
+// en écran large (pliant ouvert), en vignette sur la carte, réductible en pilule « Graphique ». Chaque trajet selon son
+// temps en plus (→) et son prix (↑), l'escalier, la zone du détour acceptable et, depuis chaque marche, la ligne du
+// seuil. Toucher un point sélectionne le trajet et l'écrit sous le graphique. Dessiné à la taille de sa place (texte à
+// taille fixe), redessiné au redimensionnement.
 let nuageArgs = null;
 function svgNuage(rows, k, nom, W, H) {
   const G = 36, D = 14, HT = 14, B = 26;   // marges (gauche, droite, haut, bas)
@@ -378,17 +379,24 @@ function svgNuage(rows, k, nom, W, H) {
 }
 function nuage(rows, k, nom) {
   nuageArgs = [rows, k, nom];
-  if (!$('nuage')) return;
-  const W = Math.max(260, Math.round($('nuage').clientWidth || 340));
-  const H = Math.round(Math.min(Math.max(W * 0.56, 180), 260));
+  const large = ecranLarge(), v = $('vignette'), cible = large ? $('v-graph') : $('nuage'), autre = large ? $('nuage') : $('v-graph');
+  if (autre) autre.innerHTML = '';   // un seul graphique à la fois (points touchables)
+  v.hidden = !large;
+  v.classList.toggle('reduite', !vignetteOuverte);
+  $('v-ouvrir').setAttribute('aria-expanded', vignetteOuverte);
+  if (!cible || (large && !vignetteOuverte)) { if (cible) cible.innerHTML = ''; return; }
+  const W = Math.max(260, Math.round(cible.clientWidth || 340));
+  const H = Math.round(large ? Math.min(Math.max(W * 0.56, 160), 210) : Math.min(Math.max(W * 0.56, 180), 260));
   const rapide = rows[k.rapide], t0 = rapide.r.min, p0 = rapide.c.eur;
   // Le trajet touché, en clair sous le graphique (au doigt, pas de bulle au survol).
   const sel = [...k.escalier, ...k.variantes].map(j => rows[j]).find(x => x.id === hot);
   const role = sel ? (sel.id === rows[k.choix].id ? mot('Recommandé') : sel.id === rapide.id ? mot('Le plus rapide') : k.escalier.includes(rows.indexOf(sel)) ? 'Marche' : 'Autre trajet') : '';
   const info = sel ? `<p class="n-info"><b>${esc(nom(sel))}</b> · ${role} · ${fmtE(sel.c.eur)} · ${fmtT(sel.r.min)}${sel === rapide ? '' : ` · ${ecartE(p0, sel.c.eur) >= 1 ? `−${ecartE(p0, sel.c.eur)} €` : 'même prix'} pour +${fmtT(ecartT(t0, sel.r.min))}`}</p>` : '<p class="n-info">Toucher un point pour voir le trajet.</p>';
-  $('nuage').innerHTML = svgNuage(rows, k, nom, W, H)
+  cible.innerHTML = svgNuage(rows, k, nom, W, H)
     + `<ul class="n-leg"><li><i class="n-l-marche"></i>Escalier</li><li><i class="n-l-choix"></i>${mot('Recommandé')}</li><li><i class="n-l-var"></i>Autres trajets</li><li><i class="n-l-ecarte"></i>Écartés</li><li><i class="n-l-seuil"></i>1 € toutes les ${seuil} min depuis chaque marche</li>${isFinite(limite) && limite > 0 ? `<li><i class="n-l-zone"></i>${mot('Détour acceptable')}</li>` : ''}</ul>${info}`;
 }
+let vignetteOuverte = true;
+const ecranLarge = () => matchMedia('(min-width: 720px)').matches;
 const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); };
 
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
@@ -397,6 +405,7 @@ let masques = new Set();   // identifiants des trajets sans intérêt : hors de 
 let choixId = -1;          // identifiant de « ton choix »
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
 let carte = null, calque = null, cadrage = '';
+let recadrerCarte = () => {};   // recadre sur les trajets (sauf carte déplacée à la main) : voir creerCarte
 // Fond OpenStreetMap, gratuit et sans clé (attribution visible, usage modéré), passé en gris dans styles.css
 // pour que la couleur reste aux tracés. (CARTO, plus sobre, demande désormais une clé nominative : écarté.)
 const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -412,7 +421,7 @@ function creerCarte() {
   // déplacée ou zoomée à la main. La hauteur seule ne compte pas : elle bouge quand la barre d'adresse se replie.
   carte.on('movestart', () => { if (!cadrageAuto) cadrageLibre = true; });
   let largeur = $('carte').clientWidth, hPlaque = $('plaque').offsetHeight, attente = 0;
-  const recadrer = () => {
+  const recadrer = recadrerCarte = () => {
     clearTimeout(attente);
     attente = setTimeout(() => { if (dernierCadrage && !cadrageLibre) auto(() => carte.fitBounds(dernierCadrage.zone, { ...marges(dernierCadrage.etiq), animate: false })); }, 150);
   };
@@ -559,7 +568,9 @@ function largeurEtiquette(t) {
 function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
   const large = matchMedia('(min-width: 720px)').matches, max = large ? 140 : 80;
   const g = Math.min(gauche, max), d = Math.min(droite, max);
-  if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + g, 24 + haut], paddingBottomRight: [24 + d, 24] };
+  // Écran large : la vignette du graphique occupe le coin en bas à droite ; les trajets passent au-dessus.
+  const vig = $('vignette').hidden ? 0 : $('vignette').getBoundingClientRect().height + 12;
+  if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + g, 24 + haut], paddingBottomRight: [24 + d, 24 + vig] };
   const h = $('carte').clientHeight, bas = Math.max($('f').getBoundingClientRect().bottom, $('st').getBoundingClientRect().bottom) + scrollY;
   return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.6)], paddingBottomRight: [16 + d, 40] };
 }
@@ -827,6 +838,7 @@ function chargerReglages() {
   for (const k of CRIT_KEYS) $(k).value = c[k] != null ? c[k] : DEF[k];
   limite = 'limite' in c ? (c.limite === null ? Infinity : c.limite) : LIMITE_DEF;
   seuil = SEUILS.includes(c.seuil) ? c.seuil : MIN_PAR_EURO;
+  vignetteOuverte = c.vignette !== false;
   majSeuil();
   $('prixauto').checked = c.prixAuto !== false;   // prix du jour par défaut
   $('rembourse').checked = c.rembourse === true;
@@ -945,6 +957,9 @@ function choisirDansNuage(e) {
 }
 $('list').addEventListener('click', choisirDansNuage);
 $('list').addEventListener('keydown', choisirDansNuage);
+$('v-graph').addEventListener('click', choisirDansNuage);
+$('v-graph').addEventListener('keydown', choisirDansNuage);
+$('v-ouvrir').addEventListener('click', () => { vignetteOuverte = !vignetteOuverte; save(); redessinerNuage(); recadrerCarte(); });
 addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(redessinerNuage, 150); });
 // « Méthode de calcul » : plein écran une fois ouverte (styles.css) ; Échap la referme.
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('calcul').open) $('calcul').open = false; });

@@ -416,6 +416,24 @@ body:has(.calcul[open]){overflow:hidden}
 }
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
 
+/* Écran large (pliant ouvert, ordinateur) : le graphique quitte le panneau pour une vignette sur la carte, en bas à
+   droite, au-dessus de l'attribution ; réductible en pilule « Graphique ». Sur téléphone, il reste dans le panneau. */
+.vignette{display:none}
+@media(min-width:720px){
+  .nuage-li{display:none}
+  .vignette:not([hidden]){display:block;position:absolute;right:12px;bottom:30px;z-index:1000;width:clamp(280px,34vw,400px);background:var(--surf);border-radius:18px;box-shadow:var(--ombre);padding:0 10px 10px 4px}
+  .vignette.reduite{width:auto;padding:0;border-radius:22px}
+}
+.v-ouvrir{min-height:44px;display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:600 14px var(--police);padding:0 10px;border-radius:12px;cursor:pointer}
+.v-ouvrir svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.v-ouvrir svg:first-child{color:var(--bleu-txt)}
+.v-ouvrir .v-chev{width:16px;height:16px;color:var(--mut)}
+.vignette.reduite .v-chev{transform:rotate(180deg)}
+.vignette.reduite .v-ouvrir{padding:0 16px}
+.vignette.reduite .v-graph{display:none}
+.v-graph{padding-left:6px}
+.v-graph .n-leg{font-size:11px;gap:2px 12px}.v-graph .n-info{font-size:12px;margin-top:4px}
+
 /* Carte Leaflet */
 #carte{background:var(--line);font:14px var(--police)}
 .leaflet-container a{color:var(--bleu-txt)}
@@ -542,3 +560,4 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe :is(.boite,.sortie){border-radius:2px}:root.luxe .calc-tit{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
 :root.luxe .n-choix{fill:var(--or-plein);stroke:var(--ink);stroke-width:1.5}:root.luxe .n-leg .n-l-choix{background:var(--or-plein);box-shadow:inset 0 0 0 1.5px var(--ink)}
 :root.luxe .calcul[open] .fermer{border-radius:2px}
+:root.luxe .vignette,:root.luxe .vignette.reduite{border-radius:2px}

@@ -144,6 +144,15 @@ test('marche : minutes en plus, euros économisés, euros par minute', () => {
   assert.equal(marche({ min: 100, eur: 50 }, { min: 100.2, eur: 40 }).parMin, Infinity); // même durée
 });
 
+import { ecartT } from '../cost.js';
+
+test('ecartT : écart de temps lu sur les durées affichées (arrondies)', () => {
+  assert.equal(ecartT(89.4, 91.6), 3);     // « 1 h 29 → 1 h 32 » : +3 min (l'écart exact, 2,2, aurait donné « +2 min »)
+  assert.equal(ecartT(91.6, 120.6), 29);   // « 1 h 32 → 2 h 01 »
+  assert.equal(ecartT(89.4, 91.6) + ecartT(91.6, 120.6), ecartT(89.4, 120.6));   // les marches s'additionnent
+  assert.equal(ecartT(60.2, 60.4), 0);     // même durée affichée
+});
+
 import { escalier } from '../cost.js';
 
 test('escalier : les marches trop petites (moins de 12 %) sautent', () => {

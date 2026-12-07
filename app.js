@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
+import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.43.0';
+export const VERSION = '1.44.6';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -22,7 +22,7 @@ const MOTS_LUXE = {
   'Routier radin': 'Voyageur économe',   // le nom, pour rire : seulement à l'écran, pas l'appli installée
   'Comparer les itinéraires': "Composer l'itinéraire", 'Arrivée': 'Destination', 'Réglages': 'Préférences',
   'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Voyage pro': "Voyage d'affaires", 'Méthode de calcul': 'La méthode',
-  'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher': 'Meilleur prix', 'Ouvrir dans Maps': 'Prendre la route',
+  'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher rentable': 'Économie avisée', 'Ouvrir dans Maps': 'Prendre la route',
   'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Détour acceptable': 'Détour accordé',
   'trajets comparés': 'itinéraires examinés', 'Explorer encore': 'Approfondir',
   'à 110': 'allure apaisée', 'Régulateur à': 'Croisière à', 'même tracé à 110': 'même tracé, allure apaisée'
@@ -43,7 +43,7 @@ const unite = c => (c === ELEC ? 'kWh' : 'L');
 function majLibelles(c) {
   $('prixl').textContent = c === ELEC ? 'Prix du kWh' : `Prix du ${c}`;
   $('prixu').textContent = `€/${unite(c)}`;
-  $('consot').textContent = `Consommation (${unite(c)}/100 km)`;
+  $('consot').innerHTML = `Consommation (<span class="unite">${unite(c)}/100 km</span>)`;   // unité en minuscules, même en luxe
 }
 const PKEY = 'rr-profils', CKEY = 'rr-reglages';
 const KEYS = Object.keys(DEF);   // champs du formulaire
@@ -161,8 +161,8 @@ const tauxTxt = (dt, de) => {
 const LIMITES = [['15', '15 min'], ['30', '30 min'], ['60', '1 h'], ['120', '2 h'], ['inf', 'Max']];
 function barreTemps() {
   const cle = isFinite(limite) ? String(limite) : 'inf';
-  return `<div class="temps" role="group" aria-label="Détour acceptable"><span class="temps-tit">${mot('Détour acceptable')}</span><div class="seg">`
-    + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t}</button>`).join('')
+  return `<div class="temps" role="group" aria-label="Détour acceptable"><span class="temps-tit"><span class="long">${mot('Détour acceptable')}</span><span class="court">Détour</span></span><div class="seg">`
+    + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t.replace(/ (min|h)$/, ' <span class="unite">$1</span>')}</button>`).join('')
     + '</div></div>';
 }
 function render() {
@@ -203,13 +203,7 @@ function render() {
   // Un trajet : une carte avec sa pastille de couleur, prix puis durée, routes et villes, actions au toucher.
   const carte = x => {
     const { r, id, c, dom: estDomine } = x;
-    const role = best.id === id ? mot('Recommandé') : id === rapide.id ? mot('Le plus rapide') : id === utiles.at(-1).id ? mot('Le moins cher') : '';
-    // Variante intermédiaire : son écart avec le trajet de l'escalier juste avant, en bout de 2e ligne.
-    let ecartV = '';
-    if (estDomine) {
-      const prec = avant({ r }), de = ecartE(prec.c.eur, c.eur);
-      ecartV = `<span class="ecart-v">+${fmtT(r.min - prec.r.min)} · ${de >= 1 ? `−${de} €` : 'même prix'}</span>`;
-    }
+    const role = best.id === id ? mot('Recommandé') : id === rapide.id ? mot('Le plus rapide') : id === utiles.at(-1).id ? mot('Le moins cher rentable') : '';   // la dernière marche : une variante dépliée peut coûter moins, sans valoir le temps perdu
     const via = r.villes.length ? `<span class="via">${r.villes.map(esc).join(' · ')}</span>` : '';
     const refs = r.refs.slice(0, 3).map(x => `<span class="c${x[0] === 'D' ? ' cD' : ''}">${esc(x)}</span>`).join('');
     const payants = r.ouvrages.filter(o => !o.gratuit);
@@ -230,15 +224,15 @@ function render() {
 <div class="corps">
 <div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><span class="role">${role || nom(x)}</span></div>
 ${jauge(c, rapide.c.eur)}
-<div class="refs">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin">${ecartV}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+<div class="refs">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a>`}
-<details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix</summary>${r.explore ? '<p>Trouvé par l\'exploration.</p>' : ''}
+<details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix${PIC('M6 9l6 6 6-6', 'pic chevron')}</summary>${r.explore ? '<p>Trouvé par l\'exploration.</p>' : ''}
 ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
 <p><i class="pt pt-conso"></i>${mot('Carburant')} <b>${p.conso} €</b></p>
 <p><i class="pt pt-usure"></i>${mot('Usure')} <b>${p.usure} €</b> <small>(${Math.round(r.km)} km)</small></p>
 <p>${peage}</p>
 <p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${eco} € de moins que le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
-<p>${Math.round(r.km)} km : autoroute ${Math.round(r.hwKm)} · route ${Math.round(r.routeKm)} · ville ${Math.round(r.villeKm)}</p>
+<p>${Math.round(r.km)} km : ${[['autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)}`).join(' · ')}</p>
 <button type="button" class="gpx" data-gpx="${id}" data-n="${numero.get(id)}">Télécharger le GPX</button>
 </details></div>
 </div>
@@ -248,21 +242,27 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   // Jumeau « à 110 », dans le détail : « À 110 sur 335 km d'autoroute : +28 min et −5,1 L par rapport à 130 ».
   const a110Txt = (r, c) => {
     const l = String(Math.round((cost(r.src, s).litres - c.litres) * 10) / 10).replace('.', ',');
-    return `${mot('Régulateur à')} 110 sur ${Math.round(r.a110.km)} km d'autoroute : +${fmtT(r.min - r.src.min)} et −${l} ${unite($('carbu').value)} par rapport à 130`;
+    return `${mot('Régulateur à')} 110 sur ${Math.round(r.a110.km)} km d'autoroute : +${fmtT(ecartT(r.src.min, r.min))} et −${l} ${unite($('carbu').value)} par rapport à 130`;
   };
   // Une marche entre deux trajets de l'escalier : vert jusqu'à ton choix, orange jusqu'à « au-delà », gris ensuite.
   // D'un trajet à son jumeau « à 110 » : « même tracé à 110 » plutôt que le taux.
   const pas = (haut, bas) => {
-    const m = marche({ min: haut.r.min, eur: haut.c.eur }, { min: bas.r.min, eur: bas.c.eur });
+    // Écarts lus sur les valeurs affichées (minutes et euros arrondis) : la bulle tombe juste avec les deux cartes, taux compris.
+    const dt = ecartT(haut.r.min, bas.r.min), de = ecartE(haut.c.eur, bas.c.eur);
     const cls = bas.r.min <= best.r.min ? 'y' : sugg && bas.r.min <= sugg.r.min ? 'm' : 'n';
-    const temps = m.dt > 0.5 ? `+${fmtT(m.dt)}` : 'même durée';
-    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${temps} · −${ecartE(haut.c.eur, bas.c.eur)} €<span>${bas.r.src === haut.r ? mot('même tracé à 110') : tauxTxt(m.dt, m.de)}</span></span></li>`;
+    const temps = dt >= 1 ? `+${fmtT(dt)}` : 'même durée';
+    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${temps} · ${de >= 1 ? `−${de} €` : 'même prix'}<span>${bas.r.src === haut.r ? mot('même tracé à 110') : tauxTxt(dt, de)}</span></span></li>`;
   };
 
   // L'escalier, avec les variantes intermédiaires en retrait à leur place (si dépliées).
   let html = '';
   const versSuivant = v => { const p = avant(v), n = utiles[utiles.indexOf(p) + 1]; return !!n && n.r.min - v.r.min < v.r.min - p.r.min; };
-  utiles.forEach((x, j) => {
+  if (voirDomines && autres.length) {
+    // Dépliées, les variantes prennent leur place dans la suite (par durée) et chaque bulle compare les deux
+    // trajets entre lesquels elle se trouve : « +2 min · −1 € » sous le recommandé, puis de la variante au suivant.
+    const suite = [...utiles, ...autres].sort((a, b) => a.r.min - b.r.min);
+    suite.forEach((x, j) => { if (j) html += pas(suite[j - 1], x); html += carte(x); });
+  } else utiles.forEach((x, j) => {
     if (j) {
       html += pas(utiles[j - 1], x);
       html += autres.filter(v => avant(v) === utiles[j - 1] && versSuivant(v)).map(v => carte(v)).join('');
@@ -287,23 +287,26 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   }
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const ecart = best === rapide
-    ? `<div class="ecart">${limite === 0 ? 'Aucune minute de plus acceptée' : `Aucun détour rentable${isFinite(limite) ? ` en ${fmtT(limite)} de plus` : ''}`}</div>`
-    : `<div class="ecart">−${eco} € pour +${fmtT(best.r.min - t0)}</div>`;
+    ? `<div class="ecart">${limite === 0 ? 'Aucune minute de plus acceptée' : `Aucun détour rentable${isFinite(limite) ? `<span class="long"> en ${fmtT(limite)} de plus</span>` : ''}`}</div>`
+    : `<div class="ecart">−${eco} € pour +${fmtT(ecartT(t0, best.r.min))}</div>`;
   const mp = s.rembourse ? margePro(best.c, s.ik, rapide.r.km) : null;   // déplacement pro : note de frais − coût réel
   // Mode pro : la note de frais comme un ticket (sur téléphone, en une seule ligne, intitulés courts : « IK », « Coût »). Le péage, remboursé, est hors du coût (pb.tot) : marge = IK − coût.
-  const ticket = mp ? `<div class="note-frais" role="group" aria-label="Note de frais"><span><small><span class="long">Indemnités km</span><span class="court">IK</span></small><b>${mp.ik} €</b></span><i aria-hidden="true">−</i>`
+  // Son montant s'affiche en tampon sur le bord du ticket, à la place de « Péage remboursé » dans la légende (plus clair, et une ligne de moins).
+  // La légende ne reprend pas l'économie : elle est déjà au centre de l'anneau et dans la pastille.
+  const remb = s.rembourse && best.c.toll >= 0.5;
+  const ticket = mp ? `<div class="note-frais" role="group" aria-label="Note de frais">${remb ? `<span class="tampon">Péage <b>${fmtE(best.c.toll)}</b> remboursé, hors coût</span>` : ''}<span><small><span class="long">Indemnités km</span><span class="court">IK</span></small><b>${mp.ik} €</b></span><i aria-hidden="true">−</i>`
     + `<span><small><span class="long">Coût du trajet</span><span class="court">Coût</span></small><b>${pb.tot} €</b></span><i aria-hidden="true">=</i>`
     + `<span class="m"><small>Marge</small><b>${mp.marge >= 0 ? '+' : '−'}${Math.abs(mp.marge)} €</b></span></div>` : '';
-  const etiquette = `Trajet recommandé : ${pb.tot} € : carburant ${pb.conso} €, usure ${pb.usure} €, ${pb.peage >= 1 ? `péage ${pb.peage} €` : 'sans péage'}${eco >= 1 ? `, soit ${eco} € de moins que le plus rapide` : ''}.`;
+  const etiquette = `Trajet recommandé : ${pb.tot} € : carburant ${pb.conso} €, usure ${pb.usure} €, ${pb.peage >= 1 ? `péage ${pb.peage} €` : remb ? `péage ${fmtE(best.c.toll)} remboursé, hors du total` : 'sans péage'}${eco >= 1 ? `, soit ${eco} € de moins que le plus rapide` : ''}.`;
   synth += `<div class="choix-tete"><div class="choix-g">
 <div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${best.r.jumeau ? PANNEAU(22) : ''}${esc(best === rapide ? `${mot('Le plus rapide')}${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
 <div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}</div></div>
 ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
-<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>${mot('Carburant')} <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>${mot('Usure')} <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : `<span>${s.rembourse && best.c.toll >= 0.5 ? 'Péage remboursé' : 'Sans péage'}</span>`}${eco >= 1 ? `<span><i class="pt pt-eco"></i>${mot('Économie')} <b>${eco} €</b></span>` : ''}</div>${ticket}${barreTemps()}`;
+<div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>${mot('Carburant')} <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>${mot('Usure')} <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}${barreTemps()}`;
   synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
   // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton.
   if (best.r.jumeau) synth += `<div class="note110">${PANNEAU(22)}<span>${mot('Régulateur à')} <b>110</b> sur l'autoroute : <b>${Math.round(best.r.a110.km)} km</b></span></div>`;
-  if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${sugg.r.jumeau ? PANNEAU(18) : ''}${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(sugg.r.min - best.r.min)}</button></div>`;
+  if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${sugg.r.jumeau ? PANNEAU(18) : ''}${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(ecartT(best.r.min, sugg.r.min))}</button></div>`;
   compte = rows.length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
@@ -523,7 +526,10 @@ function blocAvancement(nouveaux = derniersNeufs) {
     h = barre(Math.min(99, Math.round(100 * rech.fait / Math.max(1, rech.total))), esc(rech.libelle));
   } else if (expl.etat === 'encours') {
     const pc = Math.round(100 * expl.fait / Math.max(1, expl.total));
-    h = barre(pc, `Exploration · ${expl.testes} trajets testés${nouveaux ? ` · ${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''} trajet${nouveaux > 1 ? 's' : ''}` : ''}`);
+    // Court, pour tenir sur une ligne à 344 px : « Exploration · 12 testés · 2 nouveaux ». Pas de « 0 testé » : le compteur
+    // ne compte que les trajets terminés (il peut rester à zéro un moment) ; le pourcentage montre déjà que ça avance.
+    const n = expl.testes;
+    h = barre(pc, `Exploration${n ? ` · ${n} testé${n > 1 ? 's' : ''}` : ''}${nouveaux ? ` · ${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''}` : ''}`);
   }
   return h;
 }
@@ -742,7 +748,12 @@ function afficherProfil() {
   render();
 }
 
-$('prof').addEventListener('change', () => { profils.actif = $('prof').value; afficherProfil(); });
+$('prof').addEventListener('change', () => {
+  profils.actif = $('prof').value; afficherProfil();
+  // Sur les résultats, choisir un autre véhicule dans les réglages simples les referme : le nouveau prix est aussitôt
+  // sous les yeux (sur l'écran plié, la synthèse passait sous les réglages). « Plus de réglages » ouvert : on règle, on reste.
+  if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
+});
 // Bouton « Pro » de l'en-tête : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
 $('proRapide').addEventListener('click', () => { $('rembourse').checked = !$('rembourse').checked; render(); });
 $('pnom').addEventListener('input', () => {

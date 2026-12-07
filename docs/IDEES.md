@@ -19,6 +19,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 *Audit du 5 décembre 2026* (Playwright, de 320 à 1020 px de large ; pliant ouvert en largeur, environ 1020 × 680 px CSS une fois installé).
 - Format 21:9 (360 à 411 px de large), pliant fermé ou ouvert : aucun débordement, boutons d'au moins 44 px, synthèse et deux trajets visibles ouvert.
 - **Corrigé (v1.42.1)** : plier, déplier ou tourner le téléphone avec les résultats affichés ne recadrait pas la carte (tracé sous le panneau ou hors écran). La carte se recadre désormais quand sa largeur change, sauf si elle a été déplacée ou zoomée à la main. La hauteur seule ne déclenche rien (barre d'adresse qui se replie).
+- **Note de frais compacte (v1.42.3)** : en mode pro, sur l'écran plié, le cadre « Indemnités km − Coût du trajet = Marge » repoussait « Ouvrir dans Maps » à moitié hors de l'écran. Sur téléphone (moins de 720 px de large), le cadre tient désormais sur une ligne avec des intitulés courts (« IK 360 € − Coût 105 € = Marge +255 € ») : 38 px de haut au lieu de 57. Il repasse sur deux lignes sous 360 px de large. Écran large inchangé.
 - **Écartés** : resserrer la synthèse sur les écrans peu hauts (inutile à 680 px de haut) ; abaisser le seuil de 720 px de la mise en page large (pliant ouvert en portrait, environ 680 px : la carte au-dessus reste plus lisible qu'une carte de 280 px à côté du panneau).
 
 ### Trajet « à 110 » sur autoroute

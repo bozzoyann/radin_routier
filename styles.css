@@ -221,7 +221,15 @@ body.resultats .leaflet-bottom{bottom:24px}
 .actions .partage{width:48px;height:48px;border-radius:14px}
 /* Mode pro : « Pro » à côté du nom, et la note de frais dans la synthèse, comme un ticket */
 .note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:12px;text-align:center}
-.note-frais span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.note-frais>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.note-frais .court{display:none}
+/* Téléphone (panneau sous la carte) : une seule ligne, pour garder « Ouvrir dans Maps » à l'écran */
+@media(max-width:719px){
+  .note-frais{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 6px;padding:6px 8px}
+  .note-frais>span{flex-direction:row;align-items:baseline;gap:4px}
+  .note-frais .long{display:none}.note-frais .court{display:inline}
+  .note-frais b{font-size:17px}
+}
 .note-frais small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note-frais b{font:700 20px/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .note-frais .m b{color:var(--vert)}
@@ -427,6 +435,7 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .fete b{color:var(--or-clair);font-family:var(--chiffres);font-weight:500}
 :root.luxe .note-frais{border:1px dashed var(--or)}
 :root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
+@media(max-width:719px){:root.luxe .note-frais small{letter-spacing:.02em}:root.luxe .note-frais b{font-size:16px}}
 :root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 :root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
 :root.luxe .note110{border-radius:2px}

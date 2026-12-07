@@ -193,10 +193,18 @@ body.resultats .leaflet-bottom{bottom:24px}
 .choix-g{display:flex;flex-direction:column;gap:6px}
 /* « Détour acceptable » : une barre segmentée dans la synthèse ; le titre passe au-dessus si la place manque */
 .temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:8px;border-top:1px solid var(--line)}
-.temps-tit{font-size:13px;color:var(--mut);white-space:nowrap}
+.temps-tit{font-size:13px;color:var(--mut);white-space:nowrap}.temps-tit .court{display:none}
 .temps .seg{flex:1 1 230px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--champ);border-radius:12px}
 .temps button{min-height:44px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 13px var(--police);white-space:nowrap;cursor:pointer;padding:0 2px;font-variant-numeric:tabular-nums}
 .temps button[aria-pressed=true]{background:var(--bleu);color:#fff;font-weight:600}.synth .sel.titre{font-size:15px;min-height:44px;margin:-8px 0}
+/* Téléphone étroit (21:9 de 360 px, écran extérieur de pliant) : intitulés courts, pour que « Détour » et ses pilules,
+   la pastille et la note de frais tiennent chacun sur une ligne, et que « Ouvrir dans Maps » reste à l'écran.
+   La durée choisie se lit sur la pilule allumée, d'où « Aucun détour rentable » sans « en 30 min de plus ». */
+@media(max-width:419px){
+  .temps-tit .long,.synth .ecart .long{display:none}.temps-tit .court{display:inline}
+  .temps .seg{flex-basis:200px;min-width:0}.temps button{font-size:12px}
+  .choix-tete .anneau{width:76px;height:76px}
+}
 .repart{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
 .repart b{color:var(--ink);font-weight:600}
 .pt{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
@@ -231,6 +239,7 @@ body.resultats .leaflet-bottom{bottom:24px}
   .note-frais .long{display:none}.note-frais .court{display:inline}
   .note-frais b{font-size:17px}
 }
+@media(max-width:419px){.note-frais{gap:2px 4px;padding:6px}.note-frais b{font-size:16px}}
 .note-frais small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note-frais b{font:700 20px/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .note-frais .m b{color:var(--vert)}
@@ -438,5 +447,6 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
 @media(max-width:719px){:root.luxe .note-frais small{letter-spacing:.02em}:root.luxe .note-frais b{font-size:16px}}
 :root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+@media(max-width:419px){:root.luxe .temps button{letter-spacing:0;font-size:11px}:root.luxe .synth .prix{font-size:38px}}
 :root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
 :root.luxe .note110{border-radius:2px}

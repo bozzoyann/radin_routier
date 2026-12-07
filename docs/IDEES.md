@@ -24,7 +24,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - Retour d'utilisateurs : l'avancement doit rester visible. Il passe donc dans la plaque Départ/Arrivée, en haut, sur toute la largeur (texte, pourcentage, barre), et « Arrêter » devient une icône ■ à côté du crayon.
   - Résultat sur l'écran plié : « Ouvrir dans Maps » au même endroit dans les trois phases, à 58 px du bas de l'écran. La plaque grandit de 35 px pendant la recherche ; la carte se recadre quand la plaque change de hauteur, pour qu'aucune étiquette ne passe dessous.
   - Écarté : mettre l'avancement sous « Ouvrir dans Maps » (moins visible) ; resserrer le bloc dans le panneau (bouton encore coupé d'environ 15 px).
-- **À étudier : format 21:9 étroit (360 px de large)** : « Ouvrir dans Maps » reste coupé d'environ 8 px en mode pro, même sans avancement. À cette largeur, le titre du trajet et la pastille « Aucun détour rentable en 30 min de plus » passent sur deux lignes, et « Détour acceptable » sur sa propre ligne. Pistes : anneau plus petit sous 400 px, pastille plus courte. À 320 px, la carte et le panneau sont trop petits pour tout montrer, comme avant.
+- **Format 21:9 étroit (v1.43.1)** : en mode pro, à 360 px de large dans le navigateur (≈ 360 × 710 px), « Ouvrir dans Maps » était coupé de 4 à 24 px selon le trajet, et de 13 px en luxe. En mode perso, rien à signaler. Sous 420 px de large :
+  - « Détour acceptable » devient « Détour », sur la même ligne que ses pilules (texte des pilules en 12 px) : −23 px ;
+  - la pastille devient « Aucun détour rentable » (la durée choisie se lit sur la pilule allumée) : −21 px quand elle passait sur deux lignes ;
+  - anneau de 76 px au lieu de 88 ; en luxe, prix en 38 px et pilules sans espacement des capitales (le prix et la durée tiennent sur une ligne) ;
+  - note de frais un peu plus serrée.
+  - Résultat (recherche réelle, mode pro) : bouton entier à 344 × 780, 360 × 710, 360 × 780 et 411 × 860, en classique comme en luxe (19 px de marge au plus juste) ; écran plié de 525 px inchangé.
+  - Reste : à 320 px de large, la carte et le panneau sont trop petits pour tout montrer ; à 344 px, la note de frais passe parfois sur deux lignes (sans couper le bouton).
 - **Écartés** : resserrer la synthèse sur les écrans peu hauts (inutile à 680 px de haut) ; abaisser le seuil de 720 px de la mise en page large (pliant ouvert en portrait, environ 680 px : la carte au-dessus reste plus lisible qu'une carte de 280 px à côté du panneau).
 
 ### Trajet « à 110 » sur autoroute

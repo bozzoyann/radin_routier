@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { refDe, troncons } from '../cost.js';
+import { refDe, troncons, texteSigne } from '../cost.js';
 import { grandsTroncons, libelle, etapes, pointApres, exNationales, villesDePassage } from '../etapes.js';
 import { joindre } from '../mixtes.js';
 
@@ -39,6 +39,20 @@ test('troncons : regroupe par numéro, retient la direction et la sortie', () =>
   assert.equal(a10.sortie, '24');
   assert.equal(t[2].vers, 'Cholet');           // panneau de la bretelle de sortie
   assert.equal(t[3].km, 71.5);                 // rues de l'arrivée rattachées
+});
+
+test('texteSigne : saute les directions qui ne nomment aucun lieu', () => {
+  assert.equal(texteSigne([{ text: 'Toutes Directions' }, { text: 'Cholet' }]), 'Cholet');
+  for (const g of ['Toutes directions', 'Autres Directions', 'Centre-Ville', 'Centre', 'Gare SNCF', 'Hôpital', 'Z.I. Nord', 'ZA des Landes', "Zone d'activités"])
+    assert.equal(texteSigne([{ text: g }]), null, g);
+  assert.equal(texteSigne([{ text: 'Centre-Bretagne' }]), 'Centre-Bretagne');   // un vrai nom qui commence pareil
+  assert.equal(texteSigne([{ text: 'Zanzibar' }]), 'Zanzibar');
+  assert.equal(texteSigne([{ text: 'A 75' }]), 'A75');
+});
+
+test('troncons : un panneau « Toutes directions » ne donne pas de direction', () => {
+  const t = troncons([m(2, ['Rue A'], 0, 1), m(0.5, [], 1, 2, panneau('Toutes Directions')), m(40, ['D 960'], 2, 9)]);
+  assert.equal(t.at(-1).vers, null);
 });
 
 test('grandsTroncons : écarte les tronçons courts et les rues du départ', () => {

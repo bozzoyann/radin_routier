@@ -93,8 +93,10 @@ export function refDe(m) {
   return ['A', 'N', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
 }
 
-// Premier texte d'un panneau, numéros de route resserrés (« A 75 » → A75).
-const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([AND]) (\d)/, '$1$2')).find(Boolean) || null;
+// Premier texte utile d'un panneau, numéros de route resserrés (« A 75 » → A75). Les mentions qui ne nomment aucun
+// lieu (« Toutes directions », « Centre-ville », « Gare »…) sont sautées : « D960 → Toutes Directions » n'apprend rien.
+const GENERIQUE = /^(toutes|autres) directions?$|^centre([ -]ville)?$|^gare( sncf)?$|^h[ôo]pital$|^(z\.? ?(ac|[aic])\.?|zone (industrielle|artisanale|commerciale|d'activit[ée]s?))( .*)?$/i;
+export const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([AND]) (\d)/, '$1$2')).find(s => s && !GENERIQUE.test(s)) || null;
 
 /**
  * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :

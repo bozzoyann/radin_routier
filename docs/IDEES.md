@@ -14,6 +14,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Villes de passage (v1.42.0)** : la ville traversée prend le pas sur la direction des panneaux, autoroute comprise (« A10 par Tours » plutôt que « A10 → Toulouse », ville lointaine qui inquiète). En plus, les 4 plus grandes villes de passage sont nommées sur la carte (petites capitales, sans cadre), sauf celles déjà dans une étiquette. Villes à moins de 8 % du trajet (15 km au moins) du départ ou de l'arrivée ignorées : sinon, au départ d'une grande ville, ce sont ses banlieues qui sortent. Espacées de 10 % du trajet. Essai : « les 4 plus grandes » ; piste suivante si c'est trop chargé : 50 000 habitants et plus (`POP_VILLE_CARTE` dans `app.js`).
 - **Écartés pour l'instant** : la feuille de route en liste sous le trajet (choix : tout sur la carte) et le bouton « Voir le trajet » en plein écran. À reprendre si les étiquettes restent trop souvent masquées sur petit téléphone.
 
+### Ergonomie sur téléphone pliant et format 21:9 : **faite (v1.42.1)**
+*Audit du 5 décembre 2026* (Playwright, de 320 à 1020 px de large ; pliant ouvert en largeur, environ 1020 × 680 px CSS une fois installé).
+- Format 21:9 (360 à 411 px de large), pliant fermé ou ouvert : aucun débordement, boutons d'au moins 44 px, synthèse et deux trajets visibles ouvert.
+- **Corrigé (v1.42.1)** : plier, déplier ou tourner le téléphone avec les résultats affichés ne recadrait pas la carte (tracé sous le panneau ou hors écran). La carte se recadre désormais quand sa largeur change, sauf si elle a été déplacée ou zoomée à la main. La hauteur seule ne déclenche rien (barre d'adresse qui se replie).
+- **Écartés** : resserrer la synthèse sur les écrans peu hauts (inutile à 680 px de haut) ; abaisser le seuil de 720 px de la mise en page large (pliant ouvert en portrait, environ 680 px : la carte au-dessus reste plus lisible qu'une carte de 280 px à côté du panneau).
+
 ### Trajet « à 110 » sur autoroute
 *Idée du 3 décembre 2026 : une ligne « À 110 sur autoroute : −5 € et −2 L pour +15 min » sous le trajet recommandé. Montre que réduire la vitesse rapporte souvent plus que changer de route.*
 - **Mesuré les 3 et 4 décembre 2026** (compacte turbo essence, trajet de 270 km dont 200 d'autoroute, aller à 110, retour à 130, vitesses réelles au GPS, vent et température corrigés avec Open-Meteo) :

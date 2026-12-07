@@ -309,14 +309,14 @@ test('classer : écartés, escalier, variantes et choix', () => {
     { min: 354, eur: 104 },   // 2 : −10 € pour +71 min depuis le 1 : trop lent, variante
     { min: 300, eur: 125 },   // 3 : plus cher que le plus rapide (dominé)
     { min: 360, eur: 110 },   // 4 : dominé par le 2
-    { min: 361, eur: 103.5 }, // 5 : 0,50 € de moins que le 2 pour 7 min : variante (moins cher que le plus rapide)
+    { min: 361, eur: 103.5 }, // 5 : 0,50 € de moins que le 2 pour 7 min : même prix, écarté
     { min: 355, eur: 104.5 }, // 6 : dominé par le 2
     { min: 330, eur: 112 }    // 7 : trop lent depuis le 1 : variante (l'ancienne « ligne » le cachait)
   ];
   const k = classer(t, 0);   // pressé : le plus rapide recommandé, l'escalier continue
   assert.deepEqual(k.escalier, [0, 1]);
-  assert.deepEqual(k.variantes, [7, 2, 5]);
-  assert.deepEqual(k.masques, [3, 6, 4]);
+  assert.deepEqual(k.variantes, [7, 2]);
+  assert.deepEqual(k.masques, [3, 6, 4, 5]);
   assert.equal(k.rapide, 0); assert.equal(k.choix, 0); assert.equal(k.suggestion, -1);
   const q = classer(t, 15);   // +19 min : au-delà de 15, suggéré
   assert.equal(q.choix, 0); assert.equal(q.suggestion, 1);
@@ -329,6 +329,20 @@ test('classer : quasi-jumeau d\'une marche moins chère, écarté', () => {
   // Le 2 : 1 min plus rapide que la marche 1, mais 3 € plus cher.
   const k = classer([{ min: 100, eur: 60 }, { min: 120, eur: 50 }, { min: 119, eur: 53 }], 30);
   assert.deepEqual(k.escalier, [0, 1]); assert.deepEqual(k.variantes, []); assert.deepEqual(k.masques, [2]);
+});
+
+test('classer : plus lent pour le même prix (moins de 1 €) qu\'un trajet montré, écarté', () => {
+  const t = [
+    { min: 89, eur: 40 },     // 0 : le plus rapide
+    { min: 92, eur: 39.8 },   // 1 : son double à 110, +3 min pour 0,20 € : même prix
+    { min: 121, eur: 24 },    // 2 : −16 € pour +32 min : marche (recommandé)
+    { min: 137, eur: 23.6 },  // 3 : +16 min pour 0,40 € : même prix
+    { min: 139, eur: 23.3 },  // 4 : 0,70 € de moins que le 2 (le 3 est écarté) : même prix
+    { min: 200, eur: 22.5 }   // 5 : 1,50 € de moins que le 2 pour 1 h 19 : montré (pas rentable, mais moins cher)
+  ];
+  const k = classer(t, 60);
+  assert.deepEqual(k.escalier, [0, 2]); assert.equal(k.choix, 2);
+  assert.deepEqual(k.variantes, [5]); assert.deepEqual(k.masques, [1, 3, 4]);
 });
 
 test('classer : un trajet rentable dans la limite n\'est plus caché par une marche plus lointaine', () => {

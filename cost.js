@@ -411,6 +411,8 @@ export const ecartT = (a, b) => Math.round(b) - Math.round(a);
 
 /** En dessous de 2 min d'écart, deux trajets prennent « le même temps » : le moins cher l'emporte (quasi-jumeaux). */
 export const MEME_TEMPS = 2;
+/** Moins de 1 € d'écart : « même prix ». Un trajet plus lent pour le même prix qu'un trajet montré n'apporte rien. */
+export const MEME_PRIX = 1;
 
 /** Temps en plus accepté par défaut (minutes), par rapport au trajet le plus rapide. */
 export const LIMITE_DEF = 30;
@@ -481,8 +483,9 @@ export function escalier(items, n = MIN_PAR_EURO) {
  * Range les trajets pour l'affichage. `items` : [{min, eur}] ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - écartés (seulement en pointillés sur la carte) : les trajets dominés (un autre est au moins aussi rapide et
- *    au moins aussi bon marché), ceux qui ne sont pas moins chers que le plus rapide, et les quasi-jumeaux
- *    (moins de 2 min d'écart avec une marche pas plus chère) ;
+ *    au moins aussi bon marché), ceux qui ne sont pas moins chers que le plus rapide, les quasi-jumeaux
+ *    (moins de 2 min d'écart avec une marche pas plus chère) et les « même prix » (moins de 1 € de moins que
+ *    le trajet montré juste plus rapide) ;
  *  - l'escalier : du plus rapide, marche par marche, chacune rapportant au moins 2 € et 1 € toutes les `n` min ;
  *    le choix et la suggestion en sont des marches ;
  *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
@@ -501,7 +504,15 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {
   const prixRapide = items[esc[0]].eur;
   const doublon = i => esc.some(j => Math.abs(items[j].min - items[i].min) < MEME_TEMPS && items[j].eur <= items[i].eur);
   const autres = front.filter(i => !esc.includes(i));
-  const variantes = autres.filter(i => items[i].eur < prixRapide && !doublon(i));
+  // Les autres trajets, du plus rapide au plus lent : montrés s'ils font gagner au moins 1 € par rapport au trajet
+  // montré juste plus rapide (le moins cher des trajets montrés plus rapides : le front est trié par prix décroissant).
+  const variantes = [], montres = [...esc];
+  for (const i of autres) {
+    if (items[i].eur >= prixRapide || doublon(i)) continue;
+    const ref = Math.min(...montres.filter(j => items[j].min <= items[i].min).map(j => items[j].eur));
+    if (ref - items[i].eur < MEME_PRIX) continue;
+    variantes.push(i); montres.push(i);
+  }
   const masques = items.map((_, i) => i).filter(i => !esc.includes(i) && !variantes.includes(i)).sort(parTemps);
   const fixes = [...marchesMax, ...front.filter(i => !marchesMax.includes(i))];
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));

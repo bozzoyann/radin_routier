@@ -560,18 +560,22 @@ export function rentable(a, b, n = MIN_PAR_EURO) {
 }
 
 // Depuis le trajet `depart`, on descend tant qu'un trajet plus lent (jusqu'à `maxMin`) est rentable ; à chaque pas,
-// on prend le premier qui rapporte assez (le plus rapide), à 2 min près le moins cher (MEME_TEMPS, comme pour les
-// quasi-jumeaux), puis on repart de lui. Renvoie les trajets atteints, dans l'ordre. Avant la v1.51.0, on prenait celui
-// qui rapportait le plus par minute : un trajet rentable pouvait être sauté pour quelques centimes (doublon à 110 à
-// 28 centimes de la ligne, décembre 2026).
+// on prend le premier qui rapporte assez (le plus rapide), puis on repart de lui. Un trajet rentable moins cher, à
+// 2 min (MEME_TEMPS, comme pour les quasi-jumeaux) ou 2 € (PAS_EUR) près de ce premier, prend sa place s'il vaut son
+// temps par rapport à lui (1 € toutes les n min) ; le moins cher de ceux-là. Sinon, à moins de 2 € du premier, il ne
+// pourrait pas le suivre (marche trop petite) : on laisserait de l'argent sur la table (v1.52.0).
+// Renvoie les trajets atteints, dans l'ordre. Avant la v1.51.0, on prenait celui qui rapportait le plus par minute :
+// un trajet rentable pouvait être sauté pour quelques centimes (doublon à 110 à 28 centimes de la ligne, déc. 2026).
 function chemin(items, depart, maxMin, n) {
   const out = [];
   for (let cur = depart; ;) {
     const c = items[cur];
     const ok = items.map((_, i) => i).filter(i => items[i].min > c.min && items[i].min <= maxMin && rentable(c, items[i], n));
     if (!ok.length) return out;
-    const t1 = Math.min(...ok.map(i => items[i].min));
-    const next = ok.filter(i => items[i].min < t1 + MEME_TEMPS).reduce((a, b) => (items[b].eur < items[a].eur ? b : a));
+    const p = ok.reduce((a, b) => (items[b].min < items[a].min || (items[b].min === items[a].min && items[b].eur < items[a].eur) ? b : a));
+    const P = items[p], pres = x => x.min < P.min + MEME_TEMPS || x.eur > P.eur - PAS_EUR;
+    const vaut = x => x.eur < P.eur && (P.eur - x.eur) * n >= x.min - P.min;   // 1 € toutes les n min de plus que P
+    const next = ok.filter(i => pres(items[i]) && vaut(items[i])).reduce((a, b) => (items[b].eur < items[a].eur ? b : a), p);
     out.push(next); cur = next;
   }
 }

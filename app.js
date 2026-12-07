@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.51.0';
+export const VERSION = '1.52.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -89,7 +89,7 @@ function save() {
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
   $('proRapide').setAttribute('aria-pressed', String(s.rembourse));
-  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, seuil, vignette: vignetteOuverte, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
+  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(Math.round(s.usure * 1000) / 10)} c€/km${s.rembourse ? ' · péage remboursé' : ''}`;
 }
@@ -170,7 +170,7 @@ function barreTemps() {
 function render() {
   save();
   majSeuil();
-  if (!routes.length) { $('nuage').hidden = true; nuageArgs = null; vignette(); return; }
+  if (!routes.length) { nuageArgs = null; return; }
   const s = settings();
   const auj = new Date();
   for (const r of routes) {
@@ -312,7 +312,7 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${sugg.r.jumeau ? PANNEAU(18) : ''}${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(ecartT(best.r.min, sugg.r.min))}</button></div>`;
   compte = rows.length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
-  $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
+  $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li><li class="nuage-li"><figure class="nuage" id="nuage"></figure></li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;
   majAvancement();
   nuage(rows, k, nom);
   draw();
@@ -324,10 +324,10 @@ function majSeuil() {
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = seuil;
 }
 
-// Nuage de points : chaque trajet selon son temps en plus (→) et son prix (↑), l'escalier, la zone du détour
-// acceptable et, depuis chaque marche, la ligne du seuil. Toucher un point sélectionne le trajet. Dessiné à la taille
-// de sa place (texte à taille fixe), à deux endroits : dans « Méthode de calcul » (plein écran ; colonne de droite en
-// écran large), avec légende et trajet touché écrit dessous ; et en écran large, en vignette sur la carte (svgNuage).
+// Nuage de points, toujours visible dans le panneau, sous la synthèse (décision du 7 décembre 2026) : chaque trajet
+// selon son temps en plus (→) et son prix (↑), l'escalier, la zone du détour acceptable et, depuis chaque marche, la
+// ligne du seuil. Toucher un point sélectionne le trajet et l'écrit sous le graphique. Dessiné à la taille de sa place
+// (texte à taille fixe), redessiné au redimensionnement.
 let nuageArgs = null;
 function svgNuage(rows, k, nom, W, H) {
   const G = 36, D = 14, HT = 14, B = 26;   // marges (gauche, droite, haut, bas)
@@ -367,17 +367,20 @@ function svgNuage(rows, k, nom, W, H) {
   svg += k.variantes.map(j => point(j, 'n-var', 4.5)).join('');
   svg += k.escalier.filter(j => j !== k.choix).map(j => point(j, 'n-marche', 5)).join('');
   svg += point(k.choix, 'n-choix', 7);
-  const c = rows[k.choix], cx = X(c.r.min - t0), droite = cx > W / 2;
-  svg += `<text class="n-etiq" x="${cx + (droite ? -11 : 11)}" y="${Y(c.c.eur) - 9}" text-anchor="${droite ? 'end' : 'start'}">${mot('Recommandé')}</text>`;
+  // Étiquette du recommandé : en bas à gauche du point, coin toujours vide (un trajet placé là serait plus rapide et
+  // moins cher : ce serait lui, le recommandé ; l'escalier et les lignes du seuil arrivent par le haut) ; sinon à
+  // gauche, à la même hauteur ; sinon (le plus rapide) au-dessus à droite.
+  const c = rows[k.choix], cx = X(c.r.min - t0), cy = Y(c.c.eur), etiq = mot('Recommandé'), lw = etiq.length * 6.8;
+  const [ex, ey, ancre] = cx - 9 - lw >= G ? (cy + 17 <= H - B - 3 ? [cx - 9, cy + 17, 'end'] : [cx - 12, cy + 4, 'end']) : [cx + 11, cy - 9, 'start'];
+  svg += `<text class="n-etiq" x="${ex}" y="${ey}" text-anchor="${ancre}">${etiq}</text>`;
   const n = (q, un, plusieurs) => `${q} ${q > 1 ? plusieurs : un}`;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajets selon le temps en plus et le prix : ${n(k.escalier.length, 'marche', 'marches')}, ${n(k.variantes.length, 'autre trajet', 'autres trajets')}, ${n(k.masques.length, 'écarté', 'écartés')}">${svg}</svg>`;
 }
 function nuage(rows, k, nom) {
   nuageArgs = [rows, k, nom];
-  vignette();
-  $('nuage').hidden = false;
-  const W = Math.max(300, Math.round($('nuage').clientWidth || 340));
-  const H = Math.round(Math.min(Math.max(W * 0.58, 200), Math.max(240, innerHeight - 200), 460));
+  if (!$('nuage')) return;
+  const W = Math.max(260, Math.round($('nuage').clientWidth || 340));
+  const H = Math.round(Math.min(Math.max(W * 0.56, 180), 260));
   const rapide = rows[k.rapide], t0 = rapide.r.min, p0 = rapide.c.eur;
   // Le trajet touché, en clair sous le graphique (au doigt, pas de bulle au survol).
   const sel = [...k.escalier, ...k.variantes].map(j => rows[j]).find(x => x.id === hot);
@@ -386,22 +389,7 @@ function nuage(rows, k, nom) {
   $('nuage').innerHTML = svgNuage(rows, k, nom, W, H)
     + `<ul class="n-leg"><li><i class="n-l-marche"></i>Escalier</li><li><i class="n-l-choix"></i>${mot('Recommandé')}</li><li><i class="n-l-var"></i>Autres trajets</li><li><i class="n-l-ecarte"></i>Écartés</li><li><i class="n-l-seuil"></i>1 € toutes les ${seuil} min depuis chaque marche</li>${isFinite(limite) && limite > 0 ? `<li><i class="n-l-zone"></i>${mot('Détour acceptable')}</li>` : ''}</ul>${info}`;
 }
-// Vignette sur la carte, en écran large seulement (pliant ouvert, ordinateur) : le graphique reste à côté de la carte,
-// toucher un point allume le trajet. Un bouton la réduit en pilule « Graphique » (choix retenu), un autre ouvre
-// « Méthode de calcul » en plein écran.
-let vignetteOuverte = true;
-const ecranLarge = () => matchMedia('(min-width: 720px)').matches;
-function vignette() {
-  const v = $('vignette'), ok = !!nuageArgs && ecranLarge();
-  v.hidden = !ok;
-  if (!ok) return;
-  v.classList.toggle('reduite', !vignetteOuverte);
-  $('v-ouvrir').setAttribute('aria-expanded', vignetteOuverte);
-  if (!vignetteOuverte) { $('v-graph').innerHTML = ''; return; }
-  const W = Math.round($('v-graph').clientWidth || 320);
-  $('v-graph').innerHTML = svgNuage(...nuageArgs, W, Math.round(Math.min(Math.max(W * 0.56, 160), 220)));
-}
-const redessinerNuage = () => { if (nuageArgs && $('calcul').open) nuage(...nuageArgs); else vignette(); };
+const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); };
 
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
 let domMap = new Set();     // identifiants des variantes intermédiaires
@@ -409,7 +397,6 @@ let masques = new Set();   // identifiants des trajets sans intérêt : hors de 
 let choixId = -1;          // identifiant de « ton choix »
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
 let carte = null, calque = null, cadrage = '';
-let recadrerCarte = () => {};   // recadre sur les trajets (sauf carte déplacée à la main) : voir creerCarte
 // Fond OpenStreetMap, gratuit et sans clé (attribution visible, usage modéré), passé en gris dans styles.css
 // pour que la couleur reste aux tracés. (CARTO, plus sobre, demande désormais une clé nominative : écarté.)
 const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -425,7 +412,7 @@ function creerCarte() {
   // déplacée ou zoomée à la main. La hauteur seule ne compte pas : elle bouge quand la barre d'adresse se replie.
   carte.on('movestart', () => { if (!cadrageAuto) cadrageLibre = true; });
   let largeur = $('carte').clientWidth, hPlaque = $('plaque').offsetHeight, attente = 0;
-  const recadrer = recadrerCarte = () => {
+  const recadrer = () => {
     clearTimeout(attente);
     attente = setTimeout(() => { if (dernierCadrage && !cadrageLibre) auto(() => carte.fitBounds(dernierCadrage.zone, { ...marges(dernierCadrage.etiq), animate: false })); }, 150);
   };
@@ -572,9 +559,7 @@ function largeurEtiquette(t) {
 function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
   const large = matchMedia('(min-width: 720px)').matches, max = large ? 140 : 80;
   const g = Math.min(gauche, max), d = Math.min(droite, max);
-  // Écran large : la vignette du graphique occupe le coin en bas à droite ; les trajets passent au-dessus.
-  const vig = $('vignette').hidden ? 0 : $('vignette').getBoundingClientRect().height + 12;
-  if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + g, 24 + haut], paddingBottomRight: [24 + d, 24 + vig] };
+  if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + g, 24 + haut], paddingBottomRight: [24 + d, 24] };
   const h = $('carte').clientHeight, bas = Math.max($('f').getBoundingClientRect().bottom, $('st').getBoundingClientRect().bottom) + scrollY;
   return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.6)], paddingBottomRight: [16 + d, 40] };
 }
@@ -842,7 +827,6 @@ function chargerReglages() {
   for (const k of CRIT_KEYS) $(k).value = c[k] != null ? c[k] : DEF[k];
   limite = 'limite' in c ? (c.limite === null ? Infinity : c.limite) : LIMITE_DEF;
   seuil = SEUILS.includes(c.seuil) ? c.seuil : MIN_PAR_EURO;
-  vignetteOuverte = c.vignette !== false;
   majSeuil();
   $('prixauto').checked = c.prixAuto !== false;   // prix du jour par défaut
   $('rembourse').checked = c.rembourse === true;
@@ -959,16 +943,11 @@ function choisirDansNuage(e) {
   if (domMap.has(hot)) voirDomines = true;
   render();
 }
-$('nuage').addEventListener('click', choisirDansNuage);
-$('v-graph').addEventListener('click', choisirDansNuage);
-$('v-graph').addEventListener('keydown', choisirDansNuage);
-$('v-ouvrir').addEventListener('click', () => { vignetteOuverte = !vignetteOuverte; save(); vignette(); recadrerCarte(); });
-$('v-agrandir').addEventListener('click', () => { $('calcul').open = true; $('nuage').scrollIntoView({ block: 'start' }); });
-// « Méthode de calcul » : plein écran une fois ouverte (styles.css) ; Échap la referme.
-$('calcul').addEventListener('toggle', redessinerNuage);
+$('list').addEventListener('click', choisirDansNuage);
+$('list').addEventListener('keydown', choisirDansNuage);
 addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(redessinerNuage, 150); });
+// « Méthode de calcul » : plein écran une fois ouverte (styles.css) ; Échap la referme.
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('calcul').open) $('calcul').open = false; });
-$('nuage').addEventListener('keydown', choisirDansNuage);
 
 // ---------- Assistant usure ----------
 const cts = v => `${(v * 100).toFixed(2).replace('.', ',')} c€`;

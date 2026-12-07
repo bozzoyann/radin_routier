@@ -79,6 +79,7 @@ input:focus,select:focus{border-color:var(--bleu-txt);outline:0}
 .regl>summary::-webkit-details-marker{display:none}
 .regl-titre{font-weight:600;font-size:15px;flex:none}
 .sum{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.regl[open]>summary .sum{display:none}   /* ouvert, le véhicule est juste dessous */
 .chevron{margin-left:auto;transition:transform .15s}
 details[open]>summary .chevron{transform:rotate(180deg)}
 .regl-corps{padding:4px 16px 16px;display:flex;flex-direction:column;gap:20px}
@@ -114,7 +115,9 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 
 /* Assistant usure */
 .wiz{border-top:1px solid var(--line);padding-top:6px}
-.wiz>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:15px}
+.wiz>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:15px;list-style:none}
+.wiz>summary::-webkit-details-marker{display:none}
+.wiz:not([open]){display:none}   /* fermé, il ne s'ouvre que par « Estimer » : pas de titre orphelin */
 .wt{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;margin-top:6px}
 .wt th{text-align:left;font-weight:500;color:var(--mut);padding:2px 4px}
 .wt th:nth-child(1){width:31%}.wt th:nth-child(2){width:22%}.wt th:nth-child(3){width:30%}.wt th:nth-child(4){width:17%}
@@ -453,6 +456,7 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .note-frais .tampon{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}:root.luxe .synth .note-frais .tampon b{font:600 10.5px/14px var(--police);font-variation-settings:normal}
 @media(max-width:719px){:root.luxe .note-frais small{letter-spacing:.02em}:root.luxe .note-frais b{font-size:16px}}
 :root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+:root.luxe .unite{text-transform:none}   /* km, min, h : des unités, en minuscules même en capitales */
 @media(max-width:419px){:root.luxe .temps button{letter-spacing:0;font-size:11px}:root.luxe .synth .prix{font-size:38px}}
 :root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
 :root.luxe .note110{border-radius:2px}

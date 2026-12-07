@@ -74,7 +74,7 @@ try {
 <label><span id="prixl">Prix du SP95-E10</span><span class="u"><input id="prix" type="number" step="0.001" min="0" inputmode="decimal"><span id="prixu">€/L</span></span></label>
 </div>
 <div class="prixauto"><label class="chk"><input type="checkbox" id="prixauto" checked> Prix du jour</label><small id="prixinfo"></small></div>
-<div class="conso"><span class="conso-titre" id="consot">Consommation (L/100 km)</span>
+<div class="conso"><span class="conso-titre" id="consot">Consommation (<span class="unite">L/100 km</span>)</span>
 <div class="trois">
 <label>Ville<input id="cville" type="number" step="0.1" min="0" inputmode="decimal"></label>
 <label>Route<input id="croute" type="number" step="0.1" min="0" inputmode="decimal"></label>
@@ -83,10 +83,10 @@ try {
 <div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Estimer</button></div>
 </fieldset>
 <details class="wiz" id="wiz">
-<summary>Estimer l'usure du véhicule</summary>
+<summary>Estimer l'usure du véhicule<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <p class="hint">Ne compte que ce qui s'use avec les kilomètres. Remplacer les exemples par les montants réels.</p>
 <table class="wt">
-<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée de vie (km)</th><th scope="col">c€/km</th></tr></thead>
+<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée de vie (<span class="unite">km</span>)</th><th scope="col"><span class="unite">c€/km</span></th></tr></thead>
 <tbody id="wbody"></tbody>
 </table>
 <fieldset class="dec">
@@ -103,7 +103,7 @@ try {
 <fieldset>
 <legend>Péage</legend>
 <label>Autres autoroutes<span class="u court"><input id="peage" type="number" step="0.01" min="0" inputmode="decimal"><span>€/km</span></span></label>
-<label class="chk"><input type="checkbox" id="rembourse"> Péage remboursé (déplacement pro)</label>
+<label class="chk"><input type="checkbox" id="rembourse"> <span><span data-mot="Voyage pro">Voyage pro</span> (péage remboursé)</span></label>
 <div class="pro" id="pro" hidden><label>Indemnités km remboursées<span class="u court"><input id="ik" type="number" step="0.001" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <p class="hint">Barème 2026, inchangé depuis 2023 : 6 CV 0,665 €/km, 5 CV 0,636 €/km (jusqu'à 5 000 km par an). Comptées sur la distance du trajet le plus rapide.</p></div>
 <p class="hint">Tarif réel sur 40 autoroutes et 10 ponts et tunnels.</p>
@@ -129,7 +129,7 @@ try {
 <dl>
 <dt>Carburant</dt><dd>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50 km/h de moyenne), au prix du jour des stations autour du départ, ou au prix saisi. Voiture électrique (essai) : consommation en kWh/100 km et prix du kWh saisis à la main.</dd>
 <dt>Usure</dt><dd>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, pièces, décote. 7 c€/km par défaut, réglable.</dd>
-<dt>Péage</dt><dd>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…), tarifs 2026. Ailleurs, 0,09 €/km. C'est une approximation, pas le tarif exact de la barrière. « Péage remboursé » (déplacement pro) le retire des prix et du classement ; il reste indiqué dans le détail.</dd>
+<dt>Péage</dt><dd>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…), tarifs 2026. Ailleurs, 0,09 €/km. C'est une approximation, pas le tarif exact de la barrière. « Voyage pro » (péage remboursé) le retire des prix et du classement ; il reste indiqué dans le détail.</dd>
 <dt>Voyage pro</dt><dd>Péage remboursé, retiré des prix. Marge : les indemnités km (sur la distance du trajet le plus rapide) moins le coût du trajet (conso et usure). Les IK étant fixes, le trajet le moins cher est aussi celui qui dégage la plus forte marge.</dd>
 <dt>Temps</dt><dd>Durées sans trafic. Le serveur d'itinéraires compte trop lentement l'autoroute (temps × 0,90), la route ouverte (× 0,74, sans dépasser 110 km/h de moyenne) et les traversées de villages en cours de route (× 0,60), et un peu trop vite la sortie et l'arrivée en ville, dans les 10 premiers et derniers km (× 1,20). Calé sur 24 comparaisons avec Waze et Google Maps : environ 7 % d'écart en moyenne.</dd>
 <dt>À 110</dt><dd>Chaque trajet avec au moins 30 km d'autoroute roulée à 130 a un double : même tracé et même péage, régulateur à 110 sur l'autoroute. Temps de l'autoroute × 130/110 (environ +18 %), consommation de l'autoroute −20 % ; pas de changement là où la moyenne est déjà de 110 ou moins. Mesuré sur un long trajet par autoroute, aller à 110 et retour à 130. Il est classé comme les autres trajets ; option à couper dans les réglages.</dd>

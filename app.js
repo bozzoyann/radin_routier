@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.44.1';
+export const VERSION = '1.44.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -43,7 +43,7 @@ const unite = c => (c === ELEC ? 'kWh' : 'L');
 function majLibelles(c) {
   $('prixl').textContent = c === ELEC ? 'Prix du kWh' : `Prix du ${c}`;
   $('prixu').textContent = `€/${unite(c)}`;
-  $('consot').textContent = `Consommation (${unite(c)}/100 km)`;
+  $('consot').innerHTML = `Consommation (<span class="unite">${unite(c)}/100 km</span>)`;   // unité en minuscules, même en luxe
 }
 const PKEY = 'rr-profils', CKEY = 'rr-reglages';
 const KEYS = Object.keys(DEF);   // champs du formulaire
@@ -162,7 +162,7 @@ const LIMITES = [['15', '15 min'], ['30', '30 min'], ['60', '1 h'], ['120', '2 h
 function barreTemps() {
   const cle = isFinite(limite) ? String(limite) : 'inf';
   return `<div class="temps" role="group" aria-label="Détour acceptable"><span class="temps-tit"><span class="long">${mot('Détour acceptable')}</span><span class="court">Détour</span></span><div class="seg">`
-    + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t}</button>`).join('')
+    + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t.replace(/ (min|h)$/, ' <span class="unite">$1</span>')}</button>`).join('')
     + '</div></div>';
 }
 function render() {
@@ -748,7 +748,12 @@ function afficherProfil() {
   render();
 }
 
-$('prof').addEventListener('change', () => { profils.actif = $('prof').value; afficherProfil(); });
+$('prof').addEventListener('change', () => {
+  profils.actif = $('prof').value; afficherProfil();
+  // Sur les résultats, choisir un autre véhicule dans les réglages simples les referme : le nouveau prix est aussitôt
+  // sous les yeux (sur l'écran plié, la synthèse passait sous les réglages). « Plus de réglages » ouvert : on règle, on reste.
+  if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
+});
 // Bouton « Pro » de l'en-tête : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
 $('proRapide').addEventListener('click', () => { $('rembourse').checked = !$('rembourse').checked; render(); });
 $('pnom').addEventListener('input', () => {

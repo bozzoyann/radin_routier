@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.44.4';
+export const VERSION = '1.44.5';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -22,7 +22,7 @@ const MOTS_LUXE = {
   'Routier radin': 'Voyageur économe',   // le nom, pour rire : seulement à l'écran, pas l'appli installée
   'Comparer les itinéraires': "Composer l'itinéraire", 'Arrivée': 'Destination', 'Réglages': 'Préférences',
   'Plus de réglages': 'Toutes les préférences', 'Véhicule': 'Automobile', 'Voyage pro': "Voyage d'affaires", 'Méthode de calcul': 'La méthode',
-  'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher': 'Meilleur prix', 'Ouvrir dans Maps': 'Prendre la route',
+  'Recommandé': 'Sélection', 'Le plus rapide': 'Express', 'Le moins cher rentable': 'Économie avisée', 'Ouvrir dans Maps': 'Prendre la route',
   'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Détour acceptable': 'Détour accordé',
   'trajets comparés': 'itinéraires examinés', 'Explorer encore': 'Approfondir',
   'à 110': 'allure apaisée', 'Régulateur à': 'Croisière à', 'même tracé à 110': 'même tracé, allure apaisée'
@@ -203,7 +203,7 @@ function render() {
   // Un trajet : une carte avec sa pastille de couleur, prix puis durée, routes et villes, actions au toucher.
   const carte = x => {
     const { r, id, c, dom: estDomine } = x;
-    const role = best.id === id ? mot('Recommandé') : id === rapide.id ? mot('Le plus rapide') : id === utiles.at(-1).id ? mot('Le moins cher') : '';
+    const role = best.id === id ? mot('Recommandé') : id === rapide.id ? mot('Le plus rapide') : id === utiles.at(-1).id ? mot('Le moins cher rentable') : '';   // la dernière marche : une variante dépliée peut coûter moins, sans valoir le temps perdu
     const via = r.villes.length ? `<span class="via">${r.villes.map(esc).join(' · ')}</span>` : '';
     const refs = r.refs.slice(0, 3).map(x => `<span class="c${x[0] === 'D' ? ' cD' : ''}">${esc(x)}</span>`).join('');
     const payants = r.ouvrages.filter(o => !o.gratuit);

@@ -2,7 +2,7 @@
 import { TARIFS_KM } from './peages-data.js';
 
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
-export const DEF = {prix: 2.05, usure: 0.07, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
+export const DEF = {prix: 2.05, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
 
 /** Indemnités kilométriques par défaut : 6 CV, 0,665 €/km (barème fiscal 2026, gelé depuis 2023, jusqu'à 5 000 km par an ; 5 CV : 0,636). */
 
@@ -231,9 +231,27 @@ export function along(pts, fracs) {
 
 /**
  * Exemple de départ de l'assistant usure : compacte essence d'une dizaine d'années
- * à fort kilométrage (voir le tableau de docs/BRIEF.md). Prix en €, durée de vie en km.
+ * à fort kilométrage, prix garage main-d'œuvre comprise (voir le tableau de docs/BRIEF.md).
+ * Prix en €, durée de vie en km. « Appoint d'huile » : prix d'un litre, km entre deux appoints d'un litre.
  */
 export const USURE_DEF = {
+  postes: [
+    { nom: 'Pneus', prix: 480, km: 40000 },
+    { nom: 'Géométrie', prix: 80, km: 40000 },
+    { nom: 'Freins', prix: 900, km: 80000 },
+    { nom: 'Embrayage et volant moteur', prix: 900, km: 160000 },
+    { nom: 'Amortisseurs', prix: 900, km: 100000 },
+    { nom: 'Distribution et pompe à eau', prix: 750, km: 150000 },
+    { nom: "Appoint d'huile (1 L)", prix: 12, km: 4000 },
+    { nom: "Bougies et courroie d'accessoires", prix: 250, km: 80000 },
+    { nom: 'Autres pièces et imprévus', prix: 800, km: 100000 }
+  ],
+  decote: { actuelle: 6000, future: 3500, km: 100000 },
+  revision: { actif: false, prix: 150, km: 20000 }
+};
+
+/** Exemple de l'assistant avant la v1.45.0 : une copie enregistrée restée identique est remplacée par le nouveau. */
+export const USURE_ANCIEN = {
   postes: [
     { nom: 'Pneus', prix: 480, km: 40000 },
     { nom: 'Freins', prix: 800, km: 80000 },
@@ -245,27 +263,83 @@ export const USURE_DEF = {
   revision: { actif: false, prix: 150, km: 20000 }
 };
 
+/**
+ * Détail de l'assistant pour « Compacte turbo 115 ch » (petit turbo essence 1.2 à chaîne, fin de vie, devis garage
+ * relevés en décembre 2026) : pneus 16 pouces, freins avant et arrière plus un jeu de plaquettes avant, volant bimasse,
+ * amortisseurs avant et arrière, chaîne et pompe à eau, appoint d'huile d'un moteur réputé gourmand (≈ 0,5 L/1000 km,
+ * le double de la normale), décote de fin de vie. Total ≈ 9 c€/km.
+ */
+export const USURE_TURBO = {
+  postes: [
+    { nom: 'Pneus', prix: 400, km: 40000 },
+    { nom: 'Géométrie', prix: 80, km: 40000 },
+    { nom: 'Freins', prix: 920, km: 80000 },
+    { nom: 'Embrayage et volant moteur', prix: 880, km: 160000 },
+    { nom: 'Amortisseurs', prix: 940, km: 100000 },
+    { nom: 'Distribution et pompe à eau', prix: 800, km: 180000 },
+    { nom: "Appoint d'huile (1 L)", prix: 12, km: 2000 },
+    { nom: "Bougies et courroie d'accessoires", prix: 280, km: 80000 },
+    { nom: 'Autres pièces et imprévus', prix: 800, km: 100000 }
+  ],
+  decote: { actuelle: 4000, future: 2500, km: 50000 },
+  revision: { actif: false, prix: 150, km: 20000 }
+};
+
 /** Profils types proposés d'office : consommations réelles moyennes (L ou kWh/100 km, pas les chiffres constructeur),
  *  usure en €/km. « Compacte essence » reprend DEF. « Compacte turbo 115 ch » est mesurée (décembre 2026, petit turbo
  *  essence à fort kilométrage) : plein à plein, ordinateur de bord corrigé de son optimisme (≈ 9 %), autoroute à 130
- *  ramenée à un temps sans vent à 10 °C ; ville entre départ à froid (≈ 7,5) et moteur chaud (≈ 6,5).
- *  `depuis` : version du catalogue qui a introduit le profil. */
+ *  ramenée à un temps sans vent à 10 °C ; ville entre départ à froid (≈ 7,5) et moteur chaud (≈ 6,5). Son usure a son
+ *  propre détail (`wiz`). Les autres usures suivent l'écart de la compacte (+1,5 c€/km en v1.45.0 : distribution,
+ *  appoint d'huile, bougies, géométrie, amortisseurs au prix garage), un peu moins pour l'électrique (ni distribution,
+ *  ni huile, ni embrayage). `depuis` : version du catalogue qui a introduit le profil. */
 export const PROFILS_TYPES = [
-  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.055, depuis: 1 },
+  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.07, depuis: 1 },
   { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure, depuis: 1 },
-  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.075, depuis: 1 },
-  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.075, depuis: 1 },
-  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.09, depuis: 1 },
-  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.06, depuis: 1 },
-  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.05, depuis: 1 }
+  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.09, wiz: USURE_TURBO, depuis: 1 },
+  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.09, depuis: 1 },
+  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105, depuis: 1 },
+  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.075, depuis: 1 },
+  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055, depuis: 1 }
 ];
-export const PROFILS_TYPES_VERSION = 2;
+export const PROFILS_TYPES_VERSION = 3;
 
 /** Valeurs remplacées dans le catalogue : `version` est celle qui les a changées. Sert à mettre à jour les copies
  *  enregistrées dans le navigateur, champ par champ, tant que l'utilisateur ne les a pas modifiées. */
 export const PROFILS_TYPES_ANCIENS = [
-  { version: 2, nom: 'Compacte turbo 115 ch', avant: { cville: 8, croute: 5.5, cauto: 7.2 } }
+  { version: 2, nom: 'Compacte turbo 115 ch', avant: { cville: 8, croute: 5.5, cauto: 7.2 } },
+  { version: 3, nom: 'Citadine essence', avant: { usure: 0.055 } },
+  { version: 3, nom: 'Compacte essence', avant: { usure: 0.07 } },
+  { version: 3, nom: 'Compacte turbo 115 ch', avant: { usure: 0.075 } },
+  { version: 3, nom: 'Compacte diesel', avant: { usure: 0.075 } },
+  { version: 3, nom: 'SUV essence', avant: { usure: 0.09 } },
+  { version: 3, nom: 'Hybride essence', avant: { usure: 0.06 } },
+  { version: 3, nom: 'Électrique (essai)', avant: { usure: 0.05 } }
 ];
+
+/** Version du catalogue qui a enrichi l'assistant usure (distribution, huile, bougies, géométrie). */
+const ASSISTANT_VERSION = 3;
+const memeValeur = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Exemple de l'assistant usure pour un profil : le détail de son profil type s'il en a un, sinon l'exemple commun. */
+export function assistantPour(nom) {
+  const t = PROFILS_TYPES.find(x => x.nom.toLowerCase() === String(nom).trim().toLowerCase());
+  return structuredClone((t && t.wiz) || USURE_DEF);
+}
+
+/** Met à jour l'assistant usure des profils enregistrés (modifiés sur place) quand il s'est enrichi : une copie
+ *  restée à l'ancien exemple prend le nouveau ; une copie modifiée garde ses chiffres et reçoit les seules lignes
+ *  nouvelles (à remplir ou à mettre à zéro). Le champ usure du profil ne bouge pas ici. Renvoie le nombre de profils changés. */
+export function majAssistants(profils, vu = 0) {
+  if (vu >= ASSISTANT_VERSION) return 0;
+  const nouvelles = USURE_DEF.postes.filter(p => !USURE_ANCIEN.postes.some(a => a.nom === p.nom) && p.nom !== 'Embrayage et volant moteur');
+  let n = 0;
+  for (const p of profils) {
+    if (!p.wiz || memeValeur(p.wiz, USURE_ANCIEN)) { p.wiz = assistantPour(p.nom); n++; continue; }
+    const noms = new Set(p.wiz.postes.map(x => x.nom)), ajout = nouvelles.filter(x => !noms.has(x.nom));
+    if (ajout.length) { p.wiz.postes.push(...structuredClone(ajout)); n++; }
+  }
+  return n;
+}
 
 /** Profils types à ajouter à une liste existante : ceux introduits par un catalogue plus récent que celui déjà vu
  *  (`vu`), sans doublon de nom. Un profil type supprimé ne revient donc pas. */

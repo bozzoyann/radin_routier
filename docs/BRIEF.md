@@ -53,19 +53,25 @@ Pour chaque trajet, on affiche aussi ce que rapporte l'heure perdue par rapport 
 
 ## Coût au km d'une compacte essence à fort kilométrage
 
-Valeur retenue : **7 c€/km** d'usure (fourchette 4,5 à 9,5), hors carburant. On n'additionne que les postes qui augmentent avec les kilomètres. Les prix viennent de devis moyens en ligne et d'annonces relevées en 2026.
+Valeur retenue : **8,5 c€/km** d'usure (fourchette 6 à 11), hors carburant. On n'additionne que les postes qui augmentent avec les kilomètres. Les prix sont ceux d'un garage, main-d'œuvre comprise (devis moyens en ligne relevés en décembre 2026), et les valeurs viennent d'annonces relevées en 2026. Revu le 7 décembre 2026 (v1.45.0, 7 c€/km auparavant) pour être exhaustif : distribution, appoint d'huile, bougies et courroie d'accessoires, géométrie et volant moteur ont leur ligne, amortisseurs au prix garage.
 
 | Poste | Base de calcul | c€/km |
 | --- | --- | --- |
 | Pneus | 4 pneus posés, 400 à 560 €, environ 40 000 km ([fiches-auto](https://www.fiches-auto.fr/articles-auto/argent-economie/s-2951-quel-est-le-cout-d-usage-d-une-voiture-pour-100-km-.php), dimensions courantes 195/60 R16 ou 205/50 R17) | 1,2 |
-| Freins | Disques et plaquettes avant et arrière, environ 700 € (devis moyens en ligne), environ tous les 80 000 km, plus un jeu de plaquettes entre-temps | 1,0 |
-| Embrayage | Kit de 700 à 900 € (devis moyens en ligne), durée de vie de 150 000 à 200 000 km | 0,5 |
-| Amortisseurs | 4 amortisseurs posés, environ 400 €, environ 80 000 km (ligne à part depuis la v1.39.4 : un poste souvent oublié) | 0,5 |
-| Autres pièces et imprévus | Batterie, échappement, turbo, silentblocs… Une voiture de 10 ans demande 2,59 c€/km de maintenance selon Audatex ([L'argus](https://www.largus.fr/actualite-automobile/les-vieilles-25-plus-cheres-a-lusage-4891379.html)), révision comprise | 1,0 |
+| Géométrie | Parallélisme, environ 80 €, à chaque train de pneus | 0,2 |
+| Freins | Disques et plaquettes avant et arrière, environ 700 €, plus un jeu de plaquettes avant (≈ 200 €), tous les 80 000 km environ (devis moyens en ligne) | 1,1 |
+| Embrayage et volant moteur | Kit et volant (souvent bimasse sur les petits turbos), environ 900 €, durée de vie de 150 000 à 200 000 km | 0,6 |
+| Amortisseurs | 4 amortisseurs posés, environ 900 € au garage, environ 100 000 km (un poste souvent oublié) | 0,9 |
+| Distribution et pompe à eau | Courroie (environ 120 000 km) ou chaîne qui s'allonge (150 000 à 200 000 km) : environ 750 € avec la pompe | 0,5 |
+| Appoint d'huile | Consommation normale ≈ 0,25 L aux 1 000 km, au-delà de 0,5 L anormale ([L'argus](https://www.largus.fr/actualite-automobile/enquete-fiabilite-surconsommation-dhuile-les-moteurs-a-risque-7671384.html)) ; environ 12 € le litre. Certains petits turbos essence en brûlent jusqu'à 1 L aux 1 000 km ([Que Choisir](https://www.quechoisir.org/actualite-moteur-1-2-renault-400-000-voitures-en-danger-n67215/)) | 0,3 |
+| Bougies et courroie d'accessoires | Environ 100 € et 150 €, tous les 60 000 à 80 000 km | 0,3 |
+| Autres pièces et imprévus | Batterie, échappement, turbo, silentblocs, optiques… Une voiture de 10 ans demande 2,59 c€/km de maintenance selon Audatex ([L'argus](https://www.largus.fr/actualite-automobile/les-vieilles-25-plus-cheres-a-lusage-4891379.html)), révision comprise | 0,8 |
 | Décote liée aux km | Compacte d'une dizaine d'années à fort kilométrage : de 5 000 à 7 000 € selon les annonces relevées en 2026. Au-delà de 100 000 km, la perte par km ralentit ([Capcar](https://www.capcar.fr/blog/impact-kilometrage-prix-voiture)) | 2,5 |
-| **Total** | Arrondi | **7** |
+| **Total** | 8,4, arrondi | **8,5** |
 | Révision, seulement au-delà de 20 000 km/an | 120 à 170 € tous les 20 000 km ou tous les ans (devis moyens en ligne) | +1,0 |
 
+- **Exhaustif, donc plutôt haut** : hors décote, ces postes font 5,9 c€/km, plus du double de la moyenne Audatex (2,6), qui mêle des voitures bien et mal entretenues et des pièces moins chères que le garage. Un propriétaire qui achète ses pièces en ligne ou ne fait que le nécessaire peut baisser chaque ligne.
+- **Profil « Compacte turbo 115 ch »** : son propre détail, à environ 9 c€/km (petit turbo essence 1.2 à chaîne, en fin de vie) : volant bimasse, amortisseurs ≈ 940 €, chaîne et pompe ≈ 800 €, appoint d'huile doublé (≈ 0,5 L aux 1 000 km, moteur réputé gourmand), décote de fin de vie ≈ 3 c€/km (1 500 € sur 50 000 km).
 - **La révision** a lieu tous les 20 000 km ou tous les ans, au premier des deux termes atteint. En dessous de 20 000 km par an, c'est l'échéance annuelle qui tombe en premier : c'est alors un coût fixe, exclu du calcul.
 - **La décote** est l'estimation la plus fragile. Elle vient de quelques annonces, pas d'une cote officielle.
 - **Le barème fiscal** (37,4 c€/km au-delà de 5 000 km pour une 6 CV) inclut l'assurance et la décote d'une voiture moyenne, neuves comprises. Il ne mesure donc pas ce qu'on cherche ici ([economie.gouv.fr](https://www.economie.gouv.fr/particuliers/gerer-mon-impot-sur-le-revenu/impot-sur-le-revenu-tout-savoir-sur-le-bareme-des-frais)).
@@ -76,7 +82,7 @@ Valeur retenue : **7 c€/km** d'usure (fourchette 4,5 à 9,5), hors carburant. 
 L'écran tient en une colonne sur téléphone : la saisie, les réglages repliables, puis la liste des trajets. Tout réglage modifié recalcule la liste instantanément, sans relancer les requêtes.
 
 1. **Saisie** : départ et arrivée, avec un bouton pour inverser les deux. Les adresses sont suggérées pendant la frappe (Photon), au lieu de prendre d'office le premier résultat comme le prototype.
-2. **Profil véhicule**, mémorisé, avec la possibilité d'en avoir plusieurs : nom, carburant, prix du litre, consommations ville, route et autoroute, usure. Valeurs par défaut : « Compacte essence », SP95-E10, 2,05 €/L, 7,5 / 5,5 / 6,5 L/100 km, 7 c€/km.
+2. **Profil véhicule**, mémorisé, avec la possibilité d'en avoir plusieurs : nom, carburant, prix du litre, consommations ville, route et autoroute, usure. Valeurs par défaut : « Compacte essence », SP95-E10, 2,05 €/L, 7,5 / 5,5 / 6,5 L/100 km, 8,5 c€/km.
 3. **Assistant usure** : le tableau de la section précédente, modifiable. Chaque poste a un prix et une durée de vie en km ; la décote se calcule à partir de la valeur actuelle de la voiture et de sa valeur estimée N km plus tard. Une case « plus de 20 000 km par an » ajoute la révision. Le total remplit le champ usure du profil.
 4. **Critères** : péage estimé (0,09 €/km par défaut) et **temps en plus accepté** par rapport au trajet le plus rapide (15 min, 30 min, 1 h, 2 h ou « Max » ; 30 min par défaut ; « 0 min » retiré le 27 novembre 2026 : le plus rapide est toujours en tête de liste), choisi par une barre segmentée « Détour acceptable » dans la synthèse, sous la légende de l'anneau et juste avant « Ouvrir dans Maps » (décision du 29 novembre 2026 : plus de rangée de pastilles sur la carte). « Recommandé » est le trajet le moins cher dans cette limite, variantes comprises, atteint pas à pas depuis le plus rapide : chaque pas doit faire gagner au moins 2 €, quel que soit le prix du trajet, et au moins 1 € toutes les 4 min perdues (15 €/h, gardé en coulisse ; 3 min au départ, passé à 4 le 27 novembre 2026 : −15 € pour +47 min doit passer). « Au-delà » continue de la même façon jusqu'à 2 fois la limite, ou jusqu'à 3 fois s'il fait économiser au moins 20 % de plus. Les marches affichent ce qu'elles rapportent en « 1 € toutes les X min ». (Décision du 25 novembre 2026 : 7 € pour une heure de plus, ce n'est pas acceptable ; radin, mais pas trop.) (Décisions du 25 novembre 2026 : la valeur de l'heure en €/h, fixe puis automatique, n'était pas parlante ; on raisonne en minutes acceptées, comme un humain.)
 5. **Liste des trajets**, une carte par trajet :

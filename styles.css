@@ -363,6 +363,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 .n-grille{stroke:var(--line);stroke-width:1}
 .n-axe{fill:var(--mut);font-size:10px;font-variant-numeric:tabular-nums}
 .n-seuil{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:4 3}
+.n-ecart{stroke:var(--mut);stroke-width:1;opacity:.5}
 .n-esc{fill:none;stroke:var(--bleu-txt);stroke-width:2;stroke-linejoin:round}
 .n-marche{fill:var(--bleu-txt);stroke:var(--surf);stroke-width:2}
 .n-choix{fill:var(--vert);stroke:var(--surf);stroke-width:2}
@@ -399,6 +400,23 @@ body:has(.calcul[open]){overflow:hidden}
   .calcul[open] dl{grid-template-columns:110px minmax(0,1fr);margin-top:8px}
 }
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
+
+/* Vignette du graphique sur la carte, en écran large seulement : coin en bas à droite, au-dessus de l'attribution */
+.vignette{display:none}
+@media(min-width:720px){
+  .vignette:not([hidden]){display:block;position:absolute;right:12px;bottom:30px;z-index:1000;width:clamp(260px,32vw,380px);background:var(--surf);border-radius:18px;box-shadow:var(--ombre);padding:2px 8px 8px 4px}
+  .vignette.reduite{width:auto;padding:0;border-radius:22px}
+}
+.v-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.v-ouvrir{min-height:44px;display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:600 14px var(--police);padding:0 10px;border-radius:12px;cursor:pointer}
+.v-ouvrir svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.v-ouvrir svg:first-child{color:var(--bleu-txt)}
+.v-ouvrir .v-chev{width:16px;height:16px;color:var(--mut)}
+.vignette.reduite .v-chev{transform:rotate(180deg)}
+.vignette.reduite .v-ouvrir{padding:0 16px}
+.vignette.reduite .v-agrandir,.vignette.reduite .v-graph{display:none}
+.v-agrandir{background:none}
+.v-graph svg{display:block;max-width:100%;height:auto;font:11px var(--police)}
 
 /* Carte Leaflet */
 #carte{background:var(--line);font:14px var(--police)}
@@ -526,3 +544,4 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe :is(.boite,.sortie){border-radius:2px}:root.luxe .calc-tit{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
 :root.luxe .n-choix{fill:var(--or-plein);stroke:var(--ink);stroke-width:1.5}:root.luxe .n-leg .n-l-choix{background:var(--or-plein);box-shadow:inset 0 0 0 1.5px var(--ink)}
 :root.luxe .calcul[open] .fermer{border-radius:2px}
+:root.luxe .vignette{border-radius:2px}:root.luxe .vignette.reduite{border-radius:2px}

@@ -48,8 +48,9 @@ button{font-family:inherit}
 /* Formulaire : des cartes arrondies */
 form{display:flex;flex-direction:column;gap:10px}
 .plaque,.od,.regl{background:var(--surf);border-radius:16px;box-shadow:var(--ombre)}
-.plaque{display:none;padding:6px 6px 6px 16px;align-items:center;gap:8px;min-height:56px}
-.plaque-noms{display:flex;flex-direction:column;flex-grow:1;line-height:1.25}
+.plaque{display:none;padding:6px 6px 6px 16px;align-items:center;flex-wrap:wrap;gap:0 8px;min-height:56px}
+.plaque-noms{display:flex;flex-direction:column;flex:1 1 0;min-width:0;line-height:1.25}
+#stopx[hidden]{display:none}
 .plaque-noms span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plaque-noms span:first-child{font-size:13px;color:var(--mut)}
 .plaque-noms span:last-child{font-size:16px;font-weight:600}
@@ -221,7 +222,15 @@ body.resultats .leaflet-bottom{bottom:24px}
 .actions .partage{width:48px;height:48px;border-radius:14px}
 /* Mode pro : « Pro » à côté du nom, et la note de frais dans la synthèse, comme un ticket */
 .note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:12px;text-align:center}
-.note-frais span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.note-frais>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.note-frais .court{display:none}
+/* Téléphone (panneau sous la carte) : une seule ligne, pour garder « Ouvrir dans Maps » à l'écran */
+@media(max-width:719px){
+  .note-frais{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 6px;padding:6px 8px}
+  .note-frais>span{flex-direction:row;align-items:baseline;gap:4px}
+  .note-frais .long{display:none}.note-frais .court{display:inline}
+  .note-frais b{font-size:17px}
+}
 .note-frais small{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note-frais b{font:700 20px/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .note-frais .m b{color:var(--vert)}
@@ -230,16 +239,16 @@ body.resultats .leaflet-bottom{bottom:24px}
 .actions .maps{flex-grow:1;min-height:48px;border-radius:14px;background:var(--bleu);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;text-decoration:none}
 
 /* Avancement : une petite route qui se trace */
-.explo-li{padding:2px 4px 4px}.explo-li:has(#avancement:empty){display:none}.bilan-li{padding:4px 4px 8px}.bilan-li:has(#bilan:empty){display:none}
+.bilan-li{padding:4px 4px 8px}.bilan-li:has(#bilan:empty){display:none}
 .synth .tag{white-space:nowrap}
-#avancement{display:flex;flex-direction:column;gap:8px}#avancement:empty{display:none}
+/* Avancement dans la plaque du trajet, sous les noms et les boutons, sur toute la largeur */
+#avancement{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:2px 10px 2px 0}#avancement:empty{display:none}
+#avancement .avance-txt{font-size:12px;flex-wrap:nowrap}#avancement .pc{flex:none;white-space:nowrap}#avancement .avance-txt span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .avance-txt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);flex-wrap:wrap}
 .avance-txt .pc{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .route-barre{height:10px;border-radius:5px;background:var(--asphalte);position:relative;overflow:hidden}
 .route-barre .trace{position:absolute;left:0;top:4px;height:2px;background-image:repeating-linear-gradient(to right,#fff 0 10px,transparent 10px 17px);transition:width .3s}
 .route-barre .voiture{position:absolute;top:2px;width:6px;height:6px;margin-left:-5px;background:var(--jaune);border-radius:2px;transition:left .3s}
-.contour{min-height:48px;border:0;border-radius:14px;background:var(--champ);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:600 15px var(--police);cursor:pointer;padding:4px 14px}
-.contour small{font-weight:400;font-size:13px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.route-barre .trace,.route-barre .voiture{transition:none}}
 
 /* L'escalier : des cartes arrondies, les marches en pastilles */
@@ -391,10 +400,10 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe :is(.tr .prix,.trois input,.wtot b,.note-frais b){font-weight:600}
 :root.luxe .synth .sel.titre{font:600 15px var(--police);letter-spacing:.02em}
 :root.luxe :is(.tr .role,.temps-tit,.ac>label,.conso-titre,.trois label,.regl-titre,legend,.calcul summary,.tr .dt>summary,.wt th,.synth .tag,.synth .neuf){text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
-:root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.secondaire,.contour,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.1em;font-size:13px}
+:root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.secondaire,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.1em;font-size:13px}
 :root.luxe .go{font-size:14px;letter-spacing:.14em}
 /* Formes : angles presque vifs, filets dorés au lieu des ombres */
-:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.contour,.plus button,.marche .ecart,.c,.barre span,.route-barre,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .ver,body.resultats .theme){border-radius:2px}
+:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.plus button,.marche .ecart,.c,.barre span,.route-barre,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .ver,body.resultats .theme){border-radius:2px}
 :root.luxe .leaflet-bar{border-radius:2px!important}
 :root.luxe :is(.go,.actions .maps,.tr .act .maps,.tr.choisi .act .maps,.installer,.pilule[aria-pressed=true],.temps button[aria-pressed=true],.synth .neuf){background:var(--or-plein);color:var(--laque);box-shadow:none}
 :root.luxe .chk input:checked{background:var(--or-plein)}
@@ -427,6 +436,7 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .fete b{color:var(--or-clair);font-family:var(--chiffres);font-weight:500}
 :root.luxe .note-frais{border:1px dashed var(--or)}
 :root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
+@media(max-width:719px){:root.luxe .note-frais small{letter-spacing:.02em}:root.luxe .note-frais b{font-size:16px}}
 :root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
 :root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
 :root.luxe .note110{border-radius:2px}

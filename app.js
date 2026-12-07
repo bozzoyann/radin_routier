@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.45.0';
+export const VERSION = '1.45.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -814,8 +814,8 @@ function afficherAssistant() {
   const w = actif().wiz || (actif().wiz = assistantPour(actif().nom));
   $('wbody').innerHTML = w.postes.map((p, i) => `<tr>
 <td>${esc(p.nom)}</td>
-<td><input type="number" min="0" step="10" inputmode="numeric" data-w="${i}" data-f="prix" value="${p.prix}" aria-label="${esc(p.nom)} : prix en euros"></td>
-<td><input type="number" min="0" step="1000" inputmode="numeric" data-w="${i}" data-f="km" value="${p.km}" aria-label="${esc(p.nom)} : durée de vie en km"></td>
+<td><input type="number" min="0" step="any" inputmode="decimal" data-w="${i}" data-f="prix" value="${p.prix}" aria-label="${esc(p.nom)} : prix en euros"></td>
+<td><input type="number" min="0" step="any" inputmode="numeric" data-w="${i}" data-f="km" value="${p.km}" aria-label="${esc(p.nom)} : durée de vie en km"></td>
 <td data-out="${i}"></td></tr>`).join('');
   $('dva').value = w.decote.actuelle; $('dvf').value = w.decote.future; $('dkm').value = w.decote.km;
   $('rev').checked = w.revision.actif; $('rvp').value = w.revision.prix; $('rvk').value = w.revision.km;

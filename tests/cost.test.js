@@ -213,13 +213,18 @@ test('escalier : une seule règle, chaque marche rentable par rapport à la pré
     { min: 330, eur: 70 }   // 5 dominé
   ];
   assert.deepEqual(escalier(t), [0, 1]);
-  assert.deepEqual(escalier(t, 10), [0, 1, 4]);   // très radin (1 € toutes les 10 min) : depuis le 1, le 4 rapporte le plus par minute
+  assert.deepEqual(escalier(t, 10), [0, 1, 2, 3, 4]);   // très radin (1 € toutes les 10 min) : chaque trajet est la première marche qui paie assez
   assert.deepEqual(escalier([{ min: 10, eur: 5 }]), [0]);
 });
 
-test('escalier : la marche qui rapporte le plus par minute passe devant', () => {
-  // +10 min pour −2,50 €, ou +11 min pour −4 € : le second rapporte plus par minute, il est la marche.
+test('escalier : la première marche qui paie assez, à 2 min près la moins chère', () => {
+  // +10 min pour −2,50 €, ou +11 min pour −4 € : à moins de 2 min l'un de l'autre, le moins cher est la marche.
   assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 10, eur: 47.5 }, { min: 11, eur: 46 }]), [0, 2]);
+  // Le doublon à 110 (−3 € pour +7 min) puis le recommandé (−12 € pour +25 min) : deux marches, même si aller tout
+  // droit au recommandé (−15 € pour +32 min) rapporte un peu plus par minute (avant la v1.51.0, le doublon était sauté).
+  assert.deepEqual(escalier([{ min: 89, eur: 39 }, { min: 96, eur: 36 }, { min: 121, eur: 24 }]), [0, 1, 2]);
+  // Un trajet rentable plus loin n'est pas une marche s'il ne rapporte pas assez depuis la marche d'avant.
+  assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 4, eur: 46 }, { min: 30, eur: 41 }]), [0, 1]);
 });
 
 test('escalier : une marche affichée est toujours rentable (fini les 12 % sans regarder le temps)', () => {

@@ -560,18 +560,18 @@ export function rentable(a, b, n = MIN_PAR_EURO) {
 }
 
 // Depuis le trajet `depart`, on descend tant qu'un trajet plus lent (jusqu'à `maxMin`) est rentable ; à chaque pas,
-// on prend celui qui rapporte le plus par minute, puis on repart de lui. Renvoie les trajets atteints, dans l'ordre.
+// on prend le premier qui rapporte assez (le plus rapide), à 2 min près le moins cher (MEME_TEMPS, comme pour les
+// quasi-jumeaux), puis on repart de lui. Renvoie les trajets atteints, dans l'ordre. Avant la v1.51.0, on prenait celui
+// qui rapportait le plus par minute : un trajet rentable pouvait être sauté pour quelques centimes (doublon à 110 à
+// 28 centimes de la ligne, décembre 2026).
 function chemin(items, depart, maxMin, n) {
   const out = [];
   for (let cur = depart; ;) {
-    let next = -1, mieux = -Infinity;
     const c = items[cur];
-    items.forEach((x, i) => {
-      if (x.min <= c.min || x.min > maxMin || !rentable(c, x, n)) return;
-      const taux = (c.eur - x.eur) / Math.max(x.min - c.min, 0.5);
-      if (taux > mieux) { mieux = taux; next = i; }
-    });
-    if (next < 0) return out;
+    const ok = items.map((_, i) => i).filter(i => items[i].min > c.min && items[i].min <= maxMin && rentable(c, items[i], n));
+    if (!ok.length) return out;
+    const t1 = Math.min(...ok.map(i => items[i].min));
+    const next = ok.filter(i => items[i].min < t1 + MEME_TEMPS).reduce((a, b) => (items[b].eur < items[a].eur ? b : a));
     out.push(next); cur = next;
   }
 }

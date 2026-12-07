@@ -357,7 +357,8 @@ body.resultats .leaflet-bottom{bottom:24px}
 .seuil-bloc{border-top:0;margin-top:14px;padding-top:0}
 .classement .hint{margin-top:4px;font-size:12px}
 .nuage{margin:12px 0 0}
-.nuage svg{display:block;width:100%;height:auto;max-width:520px;font:11px var(--police)}
+.nuage svg{display:block;max-width:100%;height:auto;font:11px var(--police)}
+.n-info{margin:8px 0 0;font-size:13px;color:var(--mut)}.n-info b{color:var(--ink);font-weight:600}
 .n-zone{fill:var(--vert-pale)}
 .n-grille{stroke:var(--line);stroke-width:1}
 .n-axe{fill:var(--mut);font-size:10px;font-variant-numeric:tabular-nums}
@@ -380,6 +381,23 @@ body.resultats .leaflet-bottom{bottom:24px}
 .n-leg .n-l-seuil{width:16px;height:0;border-radius:0;border-top:2px dashed var(--mut)}
 .n-leg .n-l-zone{border-radius:2px;background:var(--vert-pale);box-shadow:inset 0 0 0 1px var(--line)}
 .sources{font-size:12px;color:var(--mut);margin:0}
+/* « Méthode de calcul » ouverte : plein écran, par-dessus la carte et le panneau (décision du 7 décembre 2026) ;
+   en écran large, le schéma et le seuil à gauche, le nuage de points en grand à droite. */
+.calcul .fermer{display:none}
+.calcul[open]{position:fixed;inset:0;z-index:900;margin:0;border:0;padding:0 16px 24px;background:var(--surf);overflow-y:auto;overscroll-behavior:contain}
+.calcul[open]>summary{position:sticky;top:0;z-index:3;margin:0 -16px 12px;padding:6px 8px 6px 16px;min-height:56px;background:var(--surf);border-bottom:1px solid var(--line);font-size:16px;color:var(--ink)}
+.calcul[open]>summary .chevron{display:none}
+.calcul[open] .fermer{display:inline-flex;margin-left:auto;width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;background:var(--champ);color:var(--ink)}
+.fermer svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.calcul[open]>:not(summary){max-width:1100px;margin-left:auto;margin-right:auto}
+body:has(.calcul[open]){overflow:hidden}
+@media(min-width:720px){
+  .calcul[open]{padding:0 24px 24px}.calcul[open]>summary{margin:0 -24px 16px;padding-left:24px;padding-right:16px}
+  .calcul[open] .classement:has(.nuage:not([hidden])){display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);grid-template-areas:"tit nuage" "flux nuage" "seuil nuage" "hint nuage";column-gap:32px;align-items:start}
+  .calcul[open] .calc-tit{grid-area:tit}.calcul[open] .flux{grid-area:flux}.calcul[open] .seuil-bloc{grid-area:seuil}.calcul[open] .classement .hint{grid-area:hint}
+  .calcul[open] .nuage{grid-area:nuage;margin:0;position:sticky;top:72px}
+  .calcul[open] dl{grid-template-columns:110px minmax(0,1fr);margin-top:8px}
+}
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
 
 /* Carte Leaflet */
@@ -507,3 +525,4 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 :root.luxe .note110{border-radius:2px}
 :root.luxe :is(.boite,.sortie){border-radius:2px}:root.luxe .calc-tit{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
 :root.luxe .n-choix{fill:var(--or-plein);stroke:var(--ink);stroke-width:1.5}:root.luxe .n-leg .n-l-choix{background:var(--or-plein);box-shadow:inset 0 0 0 1.5px var(--ink)}
+:root.luxe .calcul[open] .fermer{border-radius:2px}

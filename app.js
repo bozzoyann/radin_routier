@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.44.0';
+export const VERSION = '1.44.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -526,7 +526,10 @@ function blocAvancement(nouveaux = derniersNeufs) {
     h = barre(Math.min(99, Math.round(100 * rech.fait / Math.max(1, rech.total))), esc(rech.libelle));
   } else if (expl.etat === 'encours') {
     const pc = Math.round(100 * expl.fait / Math.max(1, expl.total));
-    h = barre(pc, `Exploration · ${expl.testes} trajets testés${nouveaux ? ` · ${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''} trajet${nouveaux > 1 ? 's' : ''}` : ''}`);
+    // Court, pour tenir sur une ligne à 344 px : « Exploration · 12 testés · 2 nouveaux ». Pas de « 0 testé » : le compteur
+    // ne compte que les trajets terminés (il peut rester à zéro un moment) ; le pourcentage montre déjà que ça avance.
+    const n = expl.testes;
+    h = barre(pc, `Exploration${n ? ` · ${n} testé${n > 1 ? 's' : ''}` : ''}${nouveaux ? ` · ${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''}` : ''}`);
   }
   return h;
 }

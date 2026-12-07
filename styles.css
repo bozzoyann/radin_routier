@@ -401,10 +401,11 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
   --panneau:#c9a45c;--panneau-fond:#0b1124;--panneau-txt:#ead7a4;
   --police:"Jost","Futura","Avenir Next",system-ui,sans-serif;--chiffres:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif}
 /* Typographie : chiffres en Bodoni, étiquettes et boutons en capitales espacées */
-:root.luxe .marque{font:500 14px var(--chiffres);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:var(--ink)}
+:root.luxe .marque{font:500 14px var(--chiffres);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 @media(min-width:440px){:root.luxe .marque{font-size:16px;letter-spacing:.16em}}
 /* Téléphone étroit : le nom luxe, plus long, passe sur deux lignes au lieu de se cacher sous les boutons */
-@media(max-width:439px){:root.luxe .marque{white-space:normal}:root.luxe .nom{display:block;white-space:normal;line-height:1.1}}
+/* Luxe : le nom passe sur deux lignes quand la place manque (à côté de « Voyage d'affaires »), sans numéro de version. */
+:root.luxe .nom{display:block;white-space:normal;line-height:1.1}:root.luxe .ver{display:none}
 /* « Voyage d'affaires » sur deux lignes sur téléphone étroit, pour laisser la place au nom */
 @media(max-width:439px){:root.luxe .pro-bascule{white-space:normal;line-height:1.15;max-width:108px;padding:0 10px;font-size:12px;letter-spacing:.06em;text-align:center}}
 :root.luxe :is(.synth .prix,.tr .prix,.synth .duree,.tr .duree,.trois input,.wtot b,.note-frais b){font-weight:500;font-variant-numeric:lining-nums tabular-nums}

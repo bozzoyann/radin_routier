@@ -527,7 +527,8 @@ test('formulaire : aucun champ numérique à pas fixe (un champ caché hors pas 
   }
 });
 
-import { encode as encodeTrace, a110Limites, limitesParSegment } from '../cost.js';
+import { encode as encodeTrace, a110Limites, limitesParSegment, segmentsTrace, peagesExacts, decoupe, TRACE_MAX_KM } from '../cost.js';
+import { ouvragesTraverses } from '../ouvrages.js';
 
 test('encode : inverse de decode, identique au tracé du serveur', () => {
   const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
@@ -555,7 +556,7 @@ test('a110Limites : ralentir seulement là où la limitation est 130', () => {
 
 test('a110Limites : Paris → Rouen, l\'estimation seule ne voyait pas les 76 km à 130', () => {
   const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
-  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-limites.json', import.meta.url), 'utf8'));
+  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-trace.json', import.meta.url), 'utf8'));
   const r = analyse(j.trip);
   assert.equal(jumeau110(r), null);                       // le serveur compte l'A13 à 100 km/h : pas de jumeau
   const lim = limitesParSegment(t, r.pts);
@@ -572,3 +573,61 @@ test('limitesParSegment : point sans arête ou limitation absente : 0', () => {
   assert.deepEqual(limitesParSegment(rep, [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]), [130, 0, 0, 0]);
 });
 
+
+test('segmentsTrace : limitation, péage et numéro d\'autoroute de chaque segment', () => {
+  const rep = { edges: [{ speed_limit: 130, toll: true, names: ['A 13', 'E 05', 'Autoroute de Normandie'] }, { toll: false, names: ['N 1014'] }],
+    matched_points: [{ edge_index: 0 }, { edge_index: 1 }, {}] };
+  assert.deepEqual(segmentsTrace(rep, [[0, 0], [0, 1], [0, 2], [0, 3]]),
+    [{ v: 130, t: true, a: 'A13' }, { v: 0, t: false, a: null }, { v: 0, t: null, a: null }]);
+});
+
+test('segmentsTrace : tracé suivi arête par arête (sans points rattachés), réparti par longueur', () => {
+  // 4 segments de même longueur ; arêtes de 1, 2 et 1 segments (longueurs du serveur à un facteur près).
+  const pts = Array.from({ length: 5 }, (_, k) => [45 + k * 0.01, 2]);
+  const rep = { edges: [{ length: 0.5, speed_limit: 90 }, { length: 1, speed_limit: 130, toll: true }, { length: 0.5, speed_limit: 110 }] };
+  assert.deepEqual(segmentsTrace(rep, pts).map(x => x.v), [90, 130, 130, 110]);
+  assert.deepEqual(segmentsTrace(rep, pts).map(x => x.t), [null, true, true, null]);
+  assert.deepEqual(segmentsTrace({ edges: [] }, pts).map(x => x.v), [0, 0, 0, 0]);
+});
+
+test('peagesExacts : seuls les segments payants restent, avec le numéro de leurs arêtes', () => {
+  const pts = Array.from({ length: 11 }, (_, k) => [45 + k * 0.08993, 2]);   // 10 segments d'environ 10 km
+  const r = { pts, peages: [{ km: 100, i0: 0, i1: 10, ref: null }] };
+  const t = [true, true, false, false, true, true, true, undefined, true, true];
+  const a = [null, null, null, null, 'A14', 'A14', 'A13', null, null, null];
+  const x = peagesExacts(r, i => (t[i] === undefined ? undefined : { t: t[i], a: a[i] }));
+  assert.deepEqual(x.peages.map(p => [p.ref, p.i0, p.i1]), [[null, 0, 2], ['A14', 4, 6], ['A13', 6, 7], [null, 7, 10]]);
+  near(x.tollKm, 80, 1e-6);                               // segment inconnu (7) : la manœuvre décide, il reste payant
+  near(x.peages[1].km, 20, 1e-6);
+  // Rien de connu : comme avant.
+  const y = peagesExacts(r, () => undefined);
+  assert.deepEqual(y.peages.map(p => [p.ref, p.i0, p.i1]), [[null, 0, 10]]); near(y.tollKm, 100, 1e-6);
+  // Tronçon sans segment : gardé tel quel.
+  assert.deepEqual(peagesExacts({ pts, peages: [{ km: 1, i0: 3, i1: 3, ref: 'A1' }] }, () => ({ t: false })).peages, [{ km: 1, i0: 3, i1: 3, ref: 'A1' }]);
+});
+
+test('peagesExacts : Paris → Rouen, 56 km payants au lieu de 110, et l\'A14 reconnue', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-trace.json', import.meta.url), 'utf8'));
+  const r = analyse(j.trip);
+  near(r.tollKm, 110.2, 0.1);                             // par manœuvre : l'A14 est une manœuvre « N 1014 », sans tarif
+  assert.deepEqual(r.peages.map(p => p.ref), [null, 'A13']);
+  const seg = segmentsTrace(t, r.pts);
+  const x = peagesExacts(r, i => seg[i]);
+  near(x.tollKm, 55.7, 0.2);
+  assert.deepEqual(x.peages.map(p => p.ref), ['A14', 'A13', 'A13']);
+  near(x.peages[0].km, 16.2, 0.2);
+  const r2 = { ...r, ...x };
+  r2.ouvrages = ouvragesTraverses(r2); r.ouvrages = ouvragesTraverses(r);
+  near(cost(r, DEF).toll, 9.77, 0.01);
+  near(cost(r2, DEF).toll, 16.2 * 0.54 + 39.4 * 0.088, 0.15);   // A14 (péage de Montesson) + A13
+});
+
+test('decoupe : morceaux de 180 km au plus, qui se touchent', () => {
+  const pts = Array.from({ length: 41 }, (_, k) => [45 + k * 0.08993, 2]);   // 400 km, un point tous les 10 km
+  const m = decoupe(pts);
+  assert.deepEqual(m, [[0, 18], [18, 36], [36, 40]]);
+  assert.ok(TRACE_MAX_KM < 200);                          // limite du serveur : 200 km
+  assert.deepEqual(decoupe(pts.slice(0, 5)), [[0, 4]]);
+  assert.deepEqual(decoupe([[45, 2]]), []);
+});

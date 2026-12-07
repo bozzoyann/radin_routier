@@ -8,17 +8,18 @@ export const PHOTON = PHOTON_BASE + '&limit=1&q=';
 export const DELAI_VALHALLA = 1100;
 export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
 
-/** Corps de la requête trace_attributes : limitations de vitesse le long d'un tracé (polyline encodée, précision 6). */
+/** Corps de la requête trace_attributes : limitation de vitesse, péage et noms de chaque arête le long d'un tracé
+ *  (polyline encodée, précision 6), et l'arête de chaque point du tracé. */
 export function traceCorps(shape) {
   return JSON.stringify({ encoded_polyline: shape, shape_match: 'walk_or_snap', costing: 'auto',
-    filters: { attributes: ['edge.speed_limit', 'matched.edge_index'], action: 'include' } });
+    filters: { attributes: ['edge.speed_limit', 'edge.toll', 'edge.names', 'edge.length', 'matched.edge_index'], action: 'include' } });
 }
 
-/** Limitations de vitesse le long d'un tracé. POST en text/plain : pas de requête préalable CORS (le tracé ne tient
- *  pas dans une URL : 7,7 Ko pour 135 km). */
-export async function traceLimites(shape, fetchFn = fetch) {
+/** Attributs des arêtes le long d'un tracé (cost.js segmentsTrace). POST en text/plain : pas de requête préalable
+ *  CORS (le tracé ne tient pas dans une URL : 7,7 Ko pour 135 km). */
+export async function traceSegments(shape, fetchFn = fetch) {
   const r = await fetchFn(VALHALLA_TRACE, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: traceCorps(shape) });
-  if (!r.ok) throw new Error('limitations indisponibles');
+  if (!r.ok) throw new Error('attributs du tracé indisponibles');
   return r.json();
 }
 

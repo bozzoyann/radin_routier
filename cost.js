@@ -66,15 +66,82 @@ export const V_110 = 110, V_130 = 130, V_MOY_130 = 120, CONSO_110 = 0.80, MIN_KM
 export const part130 = v => Math.min(1, Math.max(0, (v - V_110) / (V_MOY_130 - V_110)));
 
 /**
- * Limitation de vitesse de chaque segment du tracé `pts` (segment i : de pts[i] à pts[i + 1]), en km/h, d'après la
- * réponse du serveur à trace_attributes (attributs edge.speed_limit et matched.edge_index) ; 0 si inconnue.
+ * Attributs de chaque segment du tracé `pts` (segment i : de pts[i] à pts[i + 1]), d'après la réponse du serveur à
+ * trace_attributes (attributs edge.speed_limit, edge.toll, edge.names, edge.length et matched.edge_index) :
+ * v : limitation en km/h (0 si inconnue) ; t : payant (true, false, ou null si le point n'est rattaché à aucune
+ * arête) ; a : numéro d'autoroute de l'arête (« A 14 » → 'A14', null sinon).
  */
-export function limitesParSegment(rep, pts) {
+export function segmentsTrace(rep, pts) {
   const e = rep.edges || [], mp = rep.matched_points || [];
+  let arete = i => e[mp[i]?.edge_index];
+  if (!mp.length && e.length) {
+    // Tracé suivi arête par arête (le cas normal : c'est un tracé du serveur) : la réponse ne rattache pas les points.
+    // Les arêtes se suivent dans l'ordre du tracé : chaque segment prend l'arête où tombe son milieu, les longueurs
+    // des arêtes (edge.length) étant recalées sur celle du tracé.
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dkm(pts[i - 1], pts[i]));
+    const L = e.reduce((t, x) => t + (x.length || 0), 0), f = L > 0 ? cum.at(-1) / L : 0;
+    let k = 0, fin = (e[0].length || 0) * f;
+    arete = i => {
+      const m = (cum[i] + cum[i + 1]) / 2;
+      while (k < e.length - 1 && m > fin) fin += (e[++k].length || 0) * f;
+      return f > 0 ? e[k] : undefined;
+    };
+  }
   return pts.slice(0, -1).map((_, i) => {
-    const l = e[mp[i]?.edge_index]?.speed_limit;
-    return l > 0 && l < 200 ? l : 0;
+    const x = arete(i);
+    if (!x) return { v: 0, t: null, a: null };
+    const l = x.speed_limit, n = (x.names || []).map(n => /^A\s?(\d+)\b/.exec(n.trim())).find(Boolean);
+    return { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: n ? 'A' + n[1] : null };
   });
+}
+
+/**
+ * Le serveur refuse un tracé de plus de 200 km (trace_attributes, « max distance limit », décembre 2026) : on le
+ * découpe en morceaux d'au plus TRACE_MAX_KM km (à vol d'oiseau entre points voisins, donc la longueur du tracé).
+ * Renvoie des couples [premier point, dernier point] ; deux morceaux voisins partagent un point.
+ */
+export const TRACE_MAX_KM = 180;
+export function decoupe(pts, maxKm = TRACE_MAX_KM) {
+  const out = [];
+  let i0 = 0, d = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const x = dkm(pts[i - 1], pts[i]);
+    if (d + x > maxKm && i - 1 > i0) { out.push([i0, i - 1]); i0 = i - 1; d = 0; }
+    d += x;
+  }
+  if (pts.length > 1) out.push([i0, pts.length - 1]);
+  return out;
+}
+
+/** Limitation de vitesse de chaque segment du tracé, en km/h (voir segmentsTrace) ; 0 si inconnue. */
+export const limitesParSegment = (rep, pts) => segmentsTrace(rep, pts).map(s => s.v);
+
+/**
+ * Vrais kilomètres payants. analyse repère le péage par manœuvre : une manœuvre qui contient un bout payant compte
+ * en entier (110 km payants au lieu de 56 sur un trajet de 135 km par l'A13, décembre 2026). Ici, seuls les segments
+ * dont l'arête est payante restent, regroupés en tronçons ; chaque tronçon prend le numéro d'autoroute de ses arêtes
+ * (une manœuvre « N 1014 » roule en fait sur l'A14), à défaut celui de la manœuvre. `seg(i)` : attributs du segment i
+ * (segmentsTrace) ou undefined ; segment inconnu : la manœuvre décide, comme avant. Les km d'un tronçon de manœuvre
+ * sont répartis entre ses segments au prorata de leur longueur. Renvoie {peages, tollKm}.
+ */
+export function peagesExacts(r, seg) {
+  const peages = [];
+  let cur = null;
+  for (const p of r.peages || []) {
+    const d = [];
+    for (let i = p.i0; i < p.i1; i++) d.push(dkm(r.pts[i], r.pts[i + 1]));
+    const D = d.reduce((x, y) => x + y, 0);
+    if (!(D > 0)) { peages.push(cur = { ...p }); continue; }
+    d.forEach((x, k) => {
+      const i = p.i0 + k, s = seg(i);
+      if (s && s.t === false) { cur = null; return; }
+      const ref = (s && s.a) || p.ref, L = x * p.km / D;
+      if (cur && cur.i1 === i && cur.ref === ref) { cur.km += L; cur.i1 = i + 1; }
+      else peages.push(cur = { km: L, i0: i, i1: i + 1, ref });
+    });
+  }
+  return { peages, tollKm: peages.reduce((t, p) => t + p.km, 0) };
 }
 
 const dkm = (a, b) => {   // distance en km (formule de haversine)

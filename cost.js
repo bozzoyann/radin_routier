@@ -328,6 +328,13 @@ export function marche(haut, bas) {
   return { dt, de, parMin: dt > 0.5 ? de / dt : Infinity };
 }
 
+/**
+ * Écart de temps à afficher, en minutes : la différence des durées telles qu'on les lit (arrondies), pour que les
+ * bulles tombent juste avec les cartes (« 1 h 29 → 1 h 32 » : +3 min ; l'écart exact, 2,2 min, donnait « +2 min »).
+ * Les prix font déjà de même. Le classement, lui, garde les valeurs exactes (`marche`).
+ */
+export const ecartT = (a, b) => Math.round(b) - Math.round(a);
+
 /** Une marche doit faire économiser au moins cette part du prix du trajet d'où elle part. */
 export const MARCHE_MIN = 0.12;
 /** …ou être une bonne affaire en absolu : au moins 5 €, à au moins 1 € par minute perdue. */

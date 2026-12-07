@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, marche, classer, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
+import { DEF, USURE_DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, margePro, jumeau110 } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.44.5';
+export const VERSION = '1.44.6';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -242,15 +242,16 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   // Jumeau « à 110 », dans le détail : « À 110 sur 335 km d'autoroute : +28 min et −5,1 L par rapport à 130 ».
   const a110Txt = (r, c) => {
     const l = String(Math.round((cost(r.src, s).litres - c.litres) * 10) / 10).replace('.', ',');
-    return `${mot('Régulateur à')} 110 sur ${Math.round(r.a110.km)} km d'autoroute : +${fmtT(r.min - r.src.min)} et −${l} ${unite($('carbu').value)} par rapport à 130`;
+    return `${mot('Régulateur à')} 110 sur ${Math.round(r.a110.km)} km d'autoroute : +${fmtT(ecartT(r.src.min, r.min))} et −${l} ${unite($('carbu').value)} par rapport à 130`;
   };
   // Une marche entre deux trajets de l'escalier : vert jusqu'à ton choix, orange jusqu'à « au-delà », gris ensuite.
   // D'un trajet à son jumeau « à 110 » : « même tracé à 110 » plutôt que le taux.
   const pas = (haut, bas) => {
-    const m = marche({ min: haut.r.min, eur: haut.c.eur }, { min: bas.r.min, eur: bas.c.eur });
+    // Écarts lus sur les valeurs affichées (minutes et euros arrondis) : la bulle tombe juste avec les deux cartes, taux compris.
+    const dt = ecartT(haut.r.min, bas.r.min), de = ecartE(haut.c.eur, bas.c.eur);
     const cls = bas.r.min <= best.r.min ? 'y' : sugg && bas.r.min <= sugg.r.min ? 'm' : 'n';
-    const temps = m.dt > 0.5 ? `+${fmtT(m.dt)}` : 'même durée', de = ecartE(haut.c.eur, bas.c.eur);
-    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${temps} · ${de >= 1 ? `−${de} €` : 'même prix'}<span>${bas.r.src === haut.r ? mot('même tracé à 110') : tauxTxt(m.dt, m.de)}</span></span></li>`;
+    const temps = dt >= 1 ? `+${fmtT(dt)}` : 'même durée';
+    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${temps} · ${de >= 1 ? `−${de} €` : 'même prix'}<span>${bas.r.src === haut.r ? mot('même tracé à 110') : tauxTxt(dt, de)}</span></span></li>`;
   };
 
   // L'escalier, avec les variantes intermédiaires en retrait à leur place (si dépliées).
@@ -287,7 +288,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const ecart = best === rapide
     ? `<div class="ecart">${limite === 0 ? 'Aucune minute de plus acceptée' : `Aucun détour rentable${isFinite(limite) ? `<span class="long"> en ${fmtT(limite)} de plus</span>` : ''}`}</div>`
-    : `<div class="ecart">−${eco} € pour +${fmtT(best.r.min - t0)}</div>`;
+    : `<div class="ecart">−${eco} € pour +${fmtT(ecartT(t0, best.r.min))}</div>`;
   const mp = s.rembourse ? margePro(best.c, s.ik, rapide.r.km) : null;   // déplacement pro : note de frais − coût réel
   // Mode pro : la note de frais comme un ticket (sur téléphone, en une seule ligne, intitulés courts : « IK », « Coût »). Le péage, remboursé, est hors du coût (pb.tot) : marge = IK − coût.
   // Son montant s'affiche en tampon sur le bord du ticket, à la place de « Péage remboursé » dans la légende (plus clair, et une ligne de moins).
@@ -305,7 +306,7 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">${mot('Ouvrir dans Maps')}</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
   // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton.
   if (best.r.jumeau) synth += `<div class="note110">${PANNEAU(22)}<span>${mot('Régulateur à')} <b>110</b> sur l'autoroute : <b>${Math.round(best.r.a110.km)} km</b></span></div>`;
-  if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${sugg.r.jumeau ? PANNEAU(18) : ''}${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(sugg.r.min - best.r.min)}</button></div>`;
+  if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${sugg.r.jumeau ? PANNEAU(18) : ''}${esc(nom(sugg))} · −${ecartE(best.c.eur, sugg.c.eur)} € pour +${fmtT(ecartT(best.r.min, sugg.r.min))}</button></div>`;
   compte = rows.length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + `<li class="bilan-li">${blocBilan(neufs.length)}</li>` + pli;

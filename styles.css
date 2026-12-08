@@ -427,17 +427,16 @@ body:has(.calcul[open]){overflow:hidden}
 }
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
 
-/* Téléphone et pliant fermé, résultats affichés : plus de ligne du haut, la carte gagne sa hauteur (décision du
-   8 décembre 2026). « Voyage pro » devient une mallette dans la plaque, l'interrupteur du thème passe dans les réglages. */
+/* Résultats affichés, sur tous les écrans : plus de ligne du haut (décisions du 8 décembre 2026 : d'abord téléphone et
+   pliant fermé, où la carte gagne 54 px, puis pliant ouvert, où la liste remonte d'autant). « Voyage pro » devient une
+   mallette dans la plaque, l'interrupteur du thème passe dans les réglages. L'accueil garde la ligne du haut. */
 .pro-plaque,.regl-theme{display:none}
-.icone[aria-pressed=true]{background:var(--bleu);color:#fff}
+#proPlaque[aria-pressed=true]{background:var(--bleu);color:#fff}   /* id : passe devant le fond des icônes de la plaque */
 .regl-theme{align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px}
-@media(max-width:719px){
-  body.resultats .tete{display:none}
-  body.resultats .pro-plaque{display:inline-flex}
-  body.resultats .regl-theme{display:flex}
-  body.resultats .regl-theme .theme{background:none;box-shadow:none}
-}
+body.resultats .tete{display:none}
+body.resultats .pro-plaque{display:inline-flex}
+body.resultats .regl-theme{display:flex}
+body.resultats .regl-theme .theme{background:none;box-shadow:none}
 
 /* Écran large (pliant ouvert, ordinateur) : le graphique quitte le panneau pour une vignette sur la carte, en bas à
    droite, au-dessus de l'attribution ; réductible en pilule « Graphique ». Sur téléphone, il reste dans le panneau. */
@@ -530,8 +529,8 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 @media(min-width:440px){:root.luxe .marque{font-size:16px;letter-spacing:.16em}}
 /* Téléphone étroit : le nom luxe, plus long, passe sur deux lignes au lieu de se cacher sous les boutons */
 /* Luxe : le nom passe sur deux lignes quand la place manque (à côté de « Voyage d'affaires »), sans numéro de version. */
-:root.luxe .nom{display:block;white-space:normal;line-height:1.1}:root.luxe .ver-bloc{display:none}
-:root.luxe .icone[aria-pressed=true]{background:var(--or-plein);color:var(--laque)}
+:root.luxe .nom{display:block;white-space:normal;line-height:1.1}
+:root.luxe #proPlaque[aria-pressed=true]{background:var(--or-plein);color:var(--laque)}
 /* « Voyage d'affaires » sur deux lignes sur téléphone étroit, pour laisser la place au nom */
 @media(max-width:439px){:root.luxe .pro-bascule{white-space:normal;line-height:1.15;max-width:108px;padding:0 10px;font-size:12px;letter-spacing:.06em;text-align:center}}
 :root.luxe :is(.synth .prix,.tr .prix,.synth .duree,.tr .duree,.trois input,.wtot b,.note-frais b){font-weight:500;font-variant-numeric:lining-nums tabular-nums}

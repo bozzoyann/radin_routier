@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.56.0';
+export const VERSION = '1.56.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -918,7 +918,7 @@ $('prof').addEventListener('change', () => {
   if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
 });
 // Bouton « Pro » de l'en-tête : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
-// « Voyage pro » : pilule en haut ; sur téléphone, une fois les résultats affichés, mallette dans la plaque (styles.css).
+// « Voyage pro » : pilule en haut à l'accueil ; une fois les résultats affichés, mallette dans la plaque (styles.css).
 for (const b of [$('proRapide'), $('proPlaque')]) b.addEventListener('click', () => { $('rembourse').checked = !$('rembourse').checked; render(); });
 $('pnom').addEventListener('input', () => {
   actif().nom = $('pnom').value.trim() || 'Sans nom';
@@ -1151,7 +1151,7 @@ function appliquerTheme(luxe) {
   if (routes.length) render();   // mots, liseré et pointillés de la carte aux couleurs du thème
 }
 appliquerTheme(!!store.get('vpt-luxe'));
-// Interrupteur en haut ; sur téléphone, une fois les résultats affichés, dans les réglages (la ligne du haut disparaît).
+// Interrupteur en haut à l'accueil ; une fois les résultats affichés, dans les réglages (la ligne du haut disparaît).
 for (const b of [$('luxe'), $('luxe2')]) b.addEventListener('click', () => {
   const luxe = !document.documentElement.classList.contains('luxe');
   store.set('vpt-luxe', luxe); appliquerTheme(luxe);

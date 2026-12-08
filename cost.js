@@ -194,17 +194,64 @@ export function classe(m) {
   return vitesse < SEUIL_VILLE ? 'ville' : 'route';
 }
 
-/** Numéros de routes A, N et D (A81, N157, D924… ; les numéros européens E sont ignorés) parcourus sur au moins `minKm` km cumulés, par longueur décroissante. */
-export function refsOf(man, minKm = 5, max = 6) {
-  const seen = new Map();
+/** Km parcourus sur chaque numéro de route A, N et D (A81, N157, D924… ; les numéros européens E sont ignorés). */
+export function refsKm(man) {
+  const km = {};
   for (const m of man) {
     const L = m.length || 0;
     for (const n of (m.street_names || [])) {
       const x = /^([AND])\s?(\d+[a-z]?)\b/i.exec(n.trim());
-      if (x) { const k = x[1].toUpperCase() + x[2]; seen.set(k, (seen.get(k) || 0) + L); }
+      if (x) { const k = x[1].toUpperCase() + x[2]; km[k] = (km[k] || 0) + L; }
     }
   }
-  return [...seen.entries()].filter(([, km]) => km >= minKm).sort((a, b) => b[1] - a[1]).slice(0, max).map(([k]) => k);
+  return km;
+}
+/** Les numéros parcourus sur au moins `minKm` km, par longueur décroissante (les pastilles des trajets). */
+export const classerRefs = (km, minKm = 5, max = 6) => Object.entries(km).filter(([, k]) => k >= minKm).sort((a, b) => b[1] - a[1]).slice(0, max).map(([k]) => k);
+export const refsOf = (man, minKm = 5, max = 6) => classerRefs(refsKm(man), minKm, max);
+
+/**
+ * Numéros d'autoroute corrigés par les arêtes lues (trace_attributes, segmentsTrace) : le serveur nomme parfois toute
+ * une manœuvre d'après sa première rue (« N 1014 » : 39 km, dont 16 sur l'A14 et 20 sur l'A13). Chaque tronçon est
+ * découpé en morceaux contigus selon l'autoroute de ses arêtes (segment inconnu ou sans autoroute : le morceau d'avant ;
+ * au début : le numéro du tronçon) ; un morceau de moins de REF_MIN_KM rejoint son voisin. Les km passent aux numéros
+ * réels pour les pastilles. `seg(i)` : segment i du tracé ({a}) ou undefined.
+ * Renvoie {troncons, refs, refsKm}, les mêmes objets si rien ne bouge.
+ */
+export const REF_MIN_KM = 1;
+export function refsExactes(r, seg) {
+  const km = { ...(r.refsKm || {}) };
+  let change = false;
+  const troncons = [];
+  for (const t of r.troncons || []) {
+    let m = [], L = 0;
+    for (let i = t.i0; i < t.i1; i++) {
+      const d = dkm(r.pts[i], r.pts[i + 1]), a = (seg(i) || {}).a || null, der = m.at(-1);
+      L += d;
+      if (der && (a === null || a === der.ref)) { der.d += d; der.i1 = i + 1; } else m.push({ ref: a || t.ref, d, i0: i, i1: i + 1 });
+    }
+    // Petits morceaux, du plus petit au plus grand : dans le plus grand de leurs voisins ; puis voisins de même numéro réunis.
+    while (m.length > 1) {
+      let k = -1;
+      m.forEach((x, q) => { if (x.d < REF_MIN_KM && (k < 0 || x.d < m[k].d)) k = q; });
+      if (k < 0) break;
+      const g = m[k - 1], dr = m[k + 1], v = !g ? dr : !dr ? g : g.d >= dr.d ? g : dr;
+      v.d += m[k].d; v.i0 = Math.min(v.i0, m[k].i0); v.i1 = Math.max(v.i1, m[k].i1); m.splice(k, 1);
+    }
+    m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
+    if (m.length <= 1 && (!m.length || m[0].ref === t.ref)) { troncons.push(t); continue; }
+    change = true;
+    m.forEach((x, k) => {
+      const kmx = L > 0 ? t.km * x.d / L : 0;
+      if (x.ref !== t.ref) {
+        if (t.ref && km[t.ref] != null) km[t.ref] = Math.max(0, km[t.ref] - kmx);
+        km[x.ref] = (km[x.ref] || 0) + kmx;
+      }
+      troncons.push({ ...t, ref: x.ref, km: kmx, i0: k ? x.i0 : t.i0, i1: k === m.length - 1 ? t.i1 : x.i1,
+        vers: k ? null : t.vers, sortie: k === m.length - 1 ? t.sortie : null });
+    });
+  }
+  return change ? { troncons, refs: classerRefs(km), refsKm: km } : { troncons: r.troncons, refs: r.refs, refsKm: r.refsKm };
 }
 
 /** Numéro de route d'une manœuvre (« A 89 » → A89), autoroute d'abord, puis nationale, puis départementale ;
@@ -303,7 +350,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   return {
     km: total, min: (trip.summary.time - gain) / 60,
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
-    refs: refsOf(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
+    refs: refsOf(man), refsKm: refsKm(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
     a110: { ...a110, km: a110.km * f, eco: a110.eco * f }, hw: hwm.map(h => ({ ...h, L: h.L * f }))
   };
 }

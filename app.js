@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, decoupe, encode, MIN_KM_110 } from './cost.js';
+import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110 } from './cost.js';
 import { PROFILES, DELAI_VALHALLA, traceSegments, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.56.2';
+export const VERSION = '1.56.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -736,6 +736,8 @@ async function lireTraces(actif, avance) {
     const at = i => segs.get(cleSeg(r.pts, i));
     if (r.hw && r.hw.length) r.a110 = a110Limites(r, i => (at(i) || {}).v || 0);
     if (r.peages && r.peages.length) { Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; }
+    const n = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et étiquettes de la carte
+    if (n.troncons !== r.troncons) { Object.assign(r, n); delete r.etapes; delete r.villesPassage; }
     r.exact = true; delete r.j110;   // ponts, tunnels et jumeau refaits au prochain affichage
   }
   render();

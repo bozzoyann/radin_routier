@@ -541,7 +541,7 @@ test('formulaire : aucun champ numérique à pas fixe (un champ caché hors pas 
   }
 });
 
-import { encode as encodeTrace, a110Limites, limitesParSegment, segmentsTrace, peagesExacts, decoupe, TRACE_MAX_KM } from '../cost.js';
+import { encode as encodeTrace, a110Limites, limitesParSegment, segmentsTrace, peagesExacts, decoupe, TRACE_MAX_KM, refsExactes, refsKm, classerRefs } from '../cost.js';
 import { ouvragesTraverses } from '../ouvrages.js';
 
 test('encode : inverse de decode, identique au tracé du serveur', () => {
@@ -635,6 +635,42 @@ test('peagesExacts : Paris → Rouen, 56 km payants au lieu de 110, et l\'A14 re
   r2.ouvrages = ouvragesTraverses(r2); r.ouvrages = ouvragesTraverses(r);
   near(cost(r, DEF).toll, 9.77, 0.01);
   near(cost(r2, DEF).toll, 16.2 * 0.54 + 39.4 * 0.088, 0.15);   // A14 (péage de Montesson) + A13
+});
+
+test('refsExactes : Paris → Rouen, la manœuvre « N 1014 » roule sur l\'A14', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-trace.json', import.meta.url), 'utf8'));
+  const r = analyse(j.trip);
+  assert.ok(r.refs.includes('N1014'));                   // nom de la manœuvre
+  const seg = segmentsTrace(t, r.pts);
+  const x = refsExactes(r, i => seg[i]);
+  assert.ok(x.refs.includes('A14') && !x.refs.includes('N1014'), x.refs.join(' '));
+  assert.deepEqual(x.refs, ['A13', 'A14', 'N338']);
+  // Le tronçon « N1014 » (39 km) : 1,7 km de vraie N1014 (tunnel de la Défense), 18 km d'A14, 19 km d'A13.
+  const t1014 = x.troncons.findIndex(c => c.ref === 'N1014');
+  assert.deepEqual(x.troncons.slice(t1014, t1014 + 3).map(c => c.ref), ['N1014', 'A14', 'A13']);
+  near(x.troncons[t1014 + 1].km, 18.3, 0.3);
+});
+
+test('refsExactes : un tronçon découpé selon l\'autoroute de ses arêtes', () => {
+  const pts = Array.from({ length: 11 }, (_, i) => [48, 2 + i * 0.1]);   // 10 segments d'environ 7,4 km
+  const r = { pts, refs: ['N1014', 'A13'], refsKm: { N1014: 60, A13: 40 },
+    troncons: [{ ref: 'N1014', km: 60, i0: 0, i1: 6, vers: 'Rouen', sortie: '4' }, { ref: 'A13', km: 40, i0: 6, i1: 10 }] };
+  // Segments 0-1 sans autoroute (la vraie N1014), 2-5 sur l'A14 (un 3 inconnu au milieu : reste A14).
+  const x = refsExactes(r, i => (i === 3 ? undefined : i >= 2 && i < 6 ? { a: 'A14' } : i >= 6 ? { a: 'A13' } : { a: null }));
+  assert.deepEqual(x.troncons.map(c => [c.ref, c.i0, c.i1, c.vers, c.sortie]), [['N1014', 0, 2, 'Rouen', null], ['A14', 2, 6, null, '4'], ['A13', 6, 10, undefined, undefined]]);
+  near(x.troncons[0].km, 20, 1e-6); near(x.troncons[1].km, 40, 1e-6);
+  assert.deepEqual(x.refs, ['A13', 'A14', 'N1014']);
+  near(x.refsKm.A14, 40, 1e-6); near(x.refsKm.N1014, 20, 1e-6);
+  // Un morceau de moins de 1 km rejoint son voisin : rien ne bouge (mêmes objets).
+  const court = { ...r, pts: pts.map(([la, lo], i) => [la, 2 + i * 0.001]) };   // segments de 74 m
+  const y = refsExactes(court, i => (i === 5 ? { a: 'A14' } : undefined));
+  assert.equal(y.troncons, court.troncons); assert.equal(y.refs, court.refs);
+  // Rien de connu : inchangé.
+  assert.equal(refsExactes(r, () => undefined).troncons, r.troncons);
+  // refsKm et classerRefs : mêmes pastilles qu'avant (refsOf).
+  const man = [{ length: 40, street_names: ['A75', 'E11'] }, { length: 4, street_names: ['N88'] }, { length: 6, street_names: ['D911'] }];
+  assert.deepEqual(classerRefs(refsKm(man)), ['A75', 'D911']);
 });
 
 test('decoupe : morceaux de 180 km au plus, qui se touchent', () => {

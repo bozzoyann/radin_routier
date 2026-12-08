@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.54.2';
+export const VERSION = '1.55.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -417,8 +417,10 @@ function creerCarte() {
   L.tileLayer(TUILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', className: 'tuiles' }).addTo(carte);
   calque = L.layerGroup().addTo(carte);
   carte.on('click', () => { if (hot !== -1) { hot = -1; render(); } });   // toucher le fond désélectionne
-  // Pliage, dépliage ou rotation : la carte change de largeur, on recadre sur les trajets, sauf si la carte a été
-  // déplacée ou zoomée à la main. La hauteur seule ne compte pas : elle bouge quand la barre d'adresse se replie.
+  // Pliage, dépliage ou rotation : la carte change de largeur, on recadre sur les trajets ; si la carte a été déplacée
+  // ou zoomée à la main, on garde le zoom et l'endroit regardé (le point au centre de la partie visible revient au
+  // centre de la nouvelle partie visible ; décision du 8 décembre 2026). La hauteur seule ne compte pas : elle bouge
+  // quand la barre d'adresse se replie.
   // La main sur la carte : glisser, pincer, double toucher, molette, boutons + et −, clavier. (Pas « movestart » : un
   // cadrage animé le déclenche aussi, une image plus tard, et passait pour un geste : plus de recadrage au pliage.)
   const main = () => { cadrageLibre = true; };
@@ -432,10 +434,24 @@ function creerCarte() {
     clearTimeout(attente);
     attente = setTimeout(() => { if (dernierCadrage && !cadrageLibre) auto(() => carte.fitBounds(dernierCadrage.zone, { ...marges(dernierCadrage.etiq), animate: false })); }, 150);
   };
+  let vise = null, garde = null, tGarde = 0;   // point regardé (centre de la partie visible) ; celui d'avant le pliage
+  carte.on('moveend', () => { vise = carte.containerPointToLatLng(centreVisible()); });
   new ResizeObserver(() => {
+    const avant = vise;   // lu avant invalidateSize, qui déplace la carte
     auto(() => carte.invalidateSize());
     const l = $('carte').clientWidth;
-    if (l !== largeur) { largeur = l; recadrer(); }
+    if (l === largeur) return;
+    largeur = l;
+    if (!cadrageLibre) return recadrer();
+    garde ??= avant;   // le point d'avant le premier changement de largeur de la série
+    // Un peu plus tard : la vignette du graphique apparaît ou disparaît avec la mise en page (redessinerNuage).
+    clearTimeout(tGarde);
+    tGarde = setTimeout(() => {
+      redessinerNuage();
+      const z = carte.getZoom(), decal = centreVisible().subtract(carte.getSize().divideBy(2));
+      if (garde) carte.setView(carte.unproject(carte.project(garde, z).subtract(decal), z), z, { animate: false });
+      garde = null;
+    }, 200);
   }).observe($('carte'));
   // La plaque grandit pendant la recherche (avancement) et reprend sa taille ensuite : le tracé reste sous elle.
   new ResizeObserver(() => { const h = $('plaque').offsetHeight; if (h !== hPlaque) { hPlaque = h; recadrer(); } }).observe($('plaque'));
@@ -572,6 +588,11 @@ function largeurEtiquette(t) {
 // Marges du cadrage : la carte est sous la barre de recherche et le panneau des trajets, et les étiquettes de départ
 // et d'arrivée (`etiq` : place à gauche, à droite et au-dessus, en px) ne doivent passer ni sous le panneau ni hors
 // de l'écran.
+// Centre de la partie visible de la carte (hors panneau, recherche, vignette), en pixels de la carte.
+function centreVisible() {
+  const { paddingTopLeft: [g, h], paddingBottomRight: [d, b] } = marges(), t = carte.getSize();
+  return L.point((g + t.x - d) / 2, (h + t.y - b) / 2);
+}
 function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
   const large = matchMedia('(min-width: 720px)').matches, max = large ? 140 : 80;
   const g = Math.min(gauche, max), d = Math.min(droite, max);

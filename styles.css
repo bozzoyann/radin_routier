@@ -149,6 +149,7 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 /* Téléphone, résultats affichés : carte en fond, recherche flottante, panneau à mi-hauteur.
    On fait simplement défiler la page : le panneau monte par-dessus la carte. */
 body.resultats main{max-width:none;padding:0}
+body.resultats main{pointer-events:none}body.resultats .feuille{pointer-events:auto}   /* au-dessus de la carte : seuls le panneau et les pastilles du haut prennent le doigt, le reste va à la carte */
 body.resultats .haut{min-height:var(--haut-carte);pointer-events:none}
 body.resultats .haut>*{pointer-events:auto}
 body.resultats .tete{pointer-events:none}
@@ -172,6 +173,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 /* Écran large (Fold ouvert, ordinateur) : panneau flottant à gauche, carte plein écran */
 @media(min-width:720px){
   body.resultats main{width:clamp(400px,50vw,460px);margin:12px;background:var(--surf);border-radius:22px;box-shadow:0 8px 30px rgb(17 24 39/.18);min-height:calc(100dvh - 24px)}
+  body.resultats main{pointer-events:auto}
   body.resultats .haut{min-height:0;pointer-events:auto;padding:12px 14px 0}
   body.resultats .tete{pointer-events:auto}
   body.resultats .marque{box-shadow:none;background:none;padding:0}

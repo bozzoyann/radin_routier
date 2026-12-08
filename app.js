@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.54.0';
+export const VERSION = '1.54.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -419,7 +419,14 @@ function creerCarte() {
   carte.on('click', () => { if (hot !== -1) { hot = -1; render(); } });   // toucher le fond désélectionne
   // Pliage, dépliage ou rotation : la carte change de largeur, on recadre sur les trajets, sauf si la carte a été
   // déplacée ou zoomée à la main. La hauteur seule ne compte pas : elle bouge quand la barre d'adresse se replie.
-  carte.on('movestart', () => { if (!cadrageAuto) cadrageLibre = true; });
+  // La main sur la carte : glisser, pincer, double toucher, molette, boutons + et −, clavier. (Pas « movestart » : un
+  // cadrage animé le déclenche aussi, une image plus tard, et passait pour un geste : plus de recadrage au pliage.)
+  const main = () => { cadrageLibre = true; };
+  carte.on('dragstart dblclick', main);
+  $('carte').addEventListener('touchstart', e => { if (e.touches.length > 1) main(); }, { passive: true });
+  $('carte').addEventListener('wheel', main, { passive: true });
+  $('carte').addEventListener('click', e => { if (e.target.closest('.leaflet-control-zoom')) main(); });
+  $('carte').addEventListener('keydown', e => { if (/^(Arrow|\+|-|=)/.test(e.key)) main(); });
   let largeur = $('carte').clientWidth, hPlaque = $('plaque').offsetHeight, attente = 0;
   const recadrer = recadrerCarte = () => {
     clearTimeout(attente);
@@ -434,8 +441,8 @@ function creerCarte() {
   new ResizeObserver(() => { const h = $('plaque').offsetHeight; if (h !== hPlaque) { hPlaque = h; recadrer(); } }).observe($('plaque'));
 }
 // Mouvement de la carte fait par l'appli (cadrage, redimensionnement) : ne compte pas comme un geste de l'utilisateur.
-let cadrageAuto = false, cadrageLibre = false, dernierCadrage = null;
-function auto(f) { cadrageAuto = true; try { f(); } finally { cadrageAuto = false; } }
+let cadrageLibre = false, dernierCadrage = null;
+const auto = f => f();   // marque les cadrages automatiques (les gestes, eux, passent par main() dans creerCarte)
 
 // Tracé allégé (800 points au plus) : bien assez pour l'écran, et plus fluide sur téléphone.
 const allege = pts => { const step = Math.max(1, Math.ceil(pts.length / 800)); return pts.filter((_, j) => j % step === 0 || j === pts.length - 1); };
@@ -956,15 +963,16 @@ function choisirDansNuage(e) {
 }
 $('list').addEventListener('click', choisirDansNuage);
 $('list').addEventListener('keydown', choisirDansNuage);
-// Téléphone et pliant fermé : la poignée du panneau le descend en bande (trajet recommandé et prix), la carte prend
-// l'écran ; un nouveau toucher, ou le défilement, le remonte (décision du 8 décembre 2026). Toucher ou glisser.
+// Téléphone et pliant fermé : la poignée du panneau le range (seule la poignée reste), la carte prend l'écran ; un nouveau toucher, ou le défilement, le remonte (décision du 8 décembre 2026). Toucher ou glisser.
 function cartePleine(oui) {
   if (document.body.classList.contains('carte-pleine') === oui) return;
+  document.body.classList.toggle('remonte', !oui);   // la carte rapetisse après le panneau (styles.css)
   document.body.classList.toggle('carte-pleine', oui);
+  clearTimeout(cartePleine.t); cartePleine.t = setTimeout(() => document.body.classList.remove('remonte'), 300);
   $('poignee').setAttribute('aria-expanded', oui);
   $('poignee').setAttribute('aria-label', oui ? 'Remonter le panneau' : 'Agrandir la carte');
   scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  setTimeout(recadrerCarte, oui ? 0 : 300);   // en remontant, la carte rapetisse après le panneau (styles.css)
+  setTimeout(recadrerCarte, oui ? 0 : 300);
 }
 let glisse = { y: null, ignorer: false };
 $('poignee').addEventListener('pointerdown', e => { glisse.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); });   // le doigt peut sortir de la poignée

@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.56.1';
+export const VERSION = '1.56.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -26,13 +26,14 @@ const MOTS_LUXE = {
   'Usure': 'Entretien', 'Économie': 'Épargne', 'économisés': 'épargnés', 'Détour acceptable': 'Détour accordé',
   'trajets comparés': 'itinéraires examinés', 'Explorer encore': 'Approfondir',
   'à 110': 'allure apaisée', 'Régulateur à': 'Croisière à', 'même tracé à 110': 'même tracé, allure apaisée',
-  'Seuil de radinerie': 'Taux de change du temps', 'Classement': 'Le classement'
+  'Seuil de radinerie': 'Taux de change du temps', 'Classement': 'Le classement', 'Thème luxe': 'Mode prestige'
 };
 const enLuxe = () => document.documentElement.classList.contains('luxe');
 const mot = m => (enLuxe() && MOTS_LUXE[m]) || m;
 function majMots() {
   for (const e of document.querySelectorAll('[data-mot]')) e.textContent = mot(e.dataset.mot);
   document.title = mot('Routier radin');
+  $('luxe').setAttribute('aria-label', mot('Thème luxe'));
   for (const b of [$('proRapide'), $('proPlaque')]) b.setAttribute('aria-label', enLuxe() ? "Voyage d'affaires : péage remboursé" : 'Voyage pro : péage remboursé');
 }
 $('ver').textContent = `v${VERSION}`;

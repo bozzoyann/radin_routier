@@ -121,6 +121,7 @@ try {
 <p id="st" role="status"></p>
 </div>
 <div class="feuille">
+<button type="button" class="poignee" id="poignee" aria-label="Agrandir la carte" aria-expanded="false" aria-controls="carte"></button>
 <section id="res" hidden>
 <ul id="list"></ul>
 </section>
@@ -155,7 +156,7 @@ try {
 <div class="defs-bloc">
 <h3 class="calc-tit" data-mot="Détail du calcul">Détail du calcul</h3>
 <dl class="defs">
-<dt>Graphique</dt><dd><ul class="puces"><li>Chaque trajet selon son temps en plus (→) et son prix (↑).</li><li>Ligne pointillée : 1&nbsp;€ toutes les N&nbsp;min depuis chaque marche ; la marche suivante passe dessous.</li><li>Zone verte : le détour acceptable. Toucher un point sélectionne le trajet.</li></ul></dd>
+<dt>Graphique</dt><dd><ul class="puces"><li>Chaque trajet selon son temps en plus (→) et son prix (↑).</li><li>Ligne pointillée : 1&nbsp;€ toutes les N&nbsp;min depuis chaque marche ; la marche suivante passe dessous.</li><li>Zone verte : le détour acceptable. Points gris : trajets écartés.</li><li>Toucher un point sélectionne le trajet.</li></ul></dd>
 <dt>Carburant</dt><dd><ul class="puces"><li>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50&nbsp;km/h de moyenne).</li><li>Prix du jour des stations autour du départ, ou prix saisi.</li><li>Voiture électrique (essai) : consommation en kWh/100&nbsp;km et prix du kWh saisis à la main.</li></ul></dd>
 <dt>Usure</dt><dd><ul class="puces"><li>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, distribution, huile, pièces, décote.</li><li>8,5&nbsp;c€/km par défaut, réglable.</li><li>Ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant.</li></ul></dd>
 <dt>Péage</dt><dd><ul class="puces"><li>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, tarifs 2026 ; ailleurs, 0,09&nbsp;€/km.</li><li>Prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…).</li><li>Kilomètres payants lus portion par portion dans OpenStreetMap : une sortie gratuite au milieu d'une autoroute à péage n'est pas comptée.</li><li>Une approximation, pas le tarif exact de la barrière.</li></ul></dd>

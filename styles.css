@@ -14,6 +14,7 @@
   --bad:light-dark(#b3261e,#ff8a80);--rouge:#dc2626;--jaune:#facc15;--asphalte:#374151;
   --ombre:0 6px 24px rgb(17 24 39/.14);--ombre-pt:0 2px 8px rgb(17 24 39/.12);
   --haut-carte:46dvh;
+  --bande:150px;   /* panneau descendu : poignée, trajet recommandé et prix */
   /* Polices et couleurs reprises par le thème « luxe » (fin de fichier) ; liseré et pointillés lus par la carte (app.js couleurCSS) */
   --police:Inter,system-ui,sans-serif;--chiffres:"Barlow Semi Condensed",sans-serif;
   --lisere:#ffffff;--trace-ecarte:light-dark(#4b5563,#b4bac4);
@@ -155,7 +156,16 @@ body.resultats .installer{pointer-events:auto}
 body.resultats .marque img{width:24px;height:24px}
 body.resultats .marque{font-size:15px}
 body.resultats .feuille{background:var(--surf);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgb(17 24 39/.18);padding:8px 16px 24px;min-height:70dvh;position:relative}
-body.resultats .feuille::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--pointille);margin:0 auto 12px}
+/* Poignée du panneau (téléphone, pliant fermé) : la toucher, ou la glisser vers le bas, descend le panneau en bande ;
+   la carte prend l'écran. Les deux transitions sont décalées pour ne jamais laisser de vide sous la carte. */
+.poignee{display:none}
+body.resultats .poignee{display:flex;justify-content:center;align-items:center;width:100%;min-height:44px;margin:-8px 0 0;padding:0;border:0;background:none;cursor:pointer;touch-action:none}
+body.resultats .poignee::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--pointille)}
+body.carte-pleine{--haut-carte:calc(100dvh - var(--bande))}
+body.resultats .haut{transition:min-height .25s ease}
+.fig{transition:height 0s .25s}
+body.carte-pleine .fig{transition:none}
+@media(prefers-reduced-motion:reduce){body.resultats .haut,.fig{transition:none}}
 body.resultats .leaflet-bottom{bottom:24px}
 @media(max-width:719px){body.resultats .leaflet-control-zoom{display:none}}
 
@@ -170,7 +180,7 @@ body.resultats .leaflet-bottom{bottom:24px}
   body.resultats #st{box-shadow:none;background:var(--champ)}
   body.resultats .pilule:not([aria-pressed=true]){box-shadow:none;background:var(--champ)}
   body.resultats .feuille{background:none;box-shadow:none;border-radius:0;min-height:0;padding:12px 14px 16px}
-  body.resultats .feuille::before{display:none}
+  body.resultats .poignee{display:none}
   .fig{height:100dvh}
   body.resultats .leaflet-bottom{bottom:0}
 }

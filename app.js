@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.55.0';
+export const VERSION = '1.56.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -33,7 +33,7 @@ const mot = m => (enLuxe() && MOTS_LUXE[m]) || m;
 function majMots() {
   for (const e of document.querySelectorAll('[data-mot]')) e.textContent = mot(e.dataset.mot);
   document.title = mot('Routier radin');
-  $('proRapide').setAttribute('aria-label', enLuxe() ? "Voyage d'affaires : péage remboursé" : 'Voyage pro : péage remboursé');
+  for (const b of [$('proRapide'), $('proPlaque')]) b.setAttribute('aria-label', enLuxe() ? "Voyage d'affaires : péage remboursé" : 'Voyage pro : péage remboursé');
 }
 $('ver').textContent = `v${VERSION}`;
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];
@@ -88,7 +88,7 @@ function save() {
   if (!$('prixauto').checked) prices[p.carbu] = s.prix;   // le prix du jour ne remplace pas ton prix manuel
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
-  $('proRapide').setAttribute('aria-pressed', String(s.rembourse));
+  for (const b of [$('proRapide'), $('proPlaque')]) b.setAttribute('aria-pressed', String(s.rembourse));
   store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, limite: isFinite(limite) ? limite : null, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(Math.round(s.usure * 1000) / 10)} c€/km${s.rembourse ? ' · péage remboursé' : ''}`;
@@ -918,7 +918,8 @@ $('prof').addEventListener('change', () => {
   if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
 });
 // Bouton « Pro » de l'en-tête : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
-$('proRapide').addEventListener('click', () => { $('rembourse').checked = !$('rembourse').checked; render(); });
+// « Voyage pro » : pilule en haut ; sur téléphone, une fois les résultats affichés, mallette dans la plaque (styles.css).
+for (const b of [$('proRapide'), $('proPlaque')]) b.addEventListener('click', () => { $('rembourse').checked = !$('rembourse').checked; render(); });
 $('pnom').addEventListener('input', () => {
   actif().nom = $('pnom').value.trim() || 'Sans nom';
   $('prof').selectedOptions[0].textContent = actif().nom; save(); majTypes();
@@ -1139,7 +1140,7 @@ $('list').addEventListener('click', e => {
 const POLICES_LUXE = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300..700&display=swap';
 function appliquerTheme(luxe) {
   document.documentElement.classList.toggle('luxe', luxe);
-  $('luxe').setAttribute('aria-checked', String(luxe));
+  for (const b of [$('luxe'), $('luxe2')]) b.setAttribute('aria-checked', String(luxe));
   document.querySelector('meta[name=theme-color]').content = luxe ? '#0b1124' : '#1c3f94';
   if (luxe && !$('polices-luxe')) {
     const l = document.createElement('link');
@@ -1150,7 +1151,8 @@ function appliquerTheme(luxe) {
   if (routes.length) render();   // mots, liseré et pointillés de la carte aux couleurs du thème
 }
 appliquerTheme(!!store.get('vpt-luxe'));
-$('luxe').addEventListener('click', () => {
+// Interrupteur en haut ; sur téléphone, une fois les résultats affichés, dans les réglages (la ligne du haut disparaît).
+for (const b of [$('luxe'), $('luxe2')]) b.addEventListener('click', () => {
   const luxe = !document.documentElement.classList.contains('luxe');
   store.set('vpt-luxe', luxe); appliquerTheme(luxe);
 });

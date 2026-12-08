@@ -32,7 +32,7 @@ try {
 <main>
 <div class="haut">
 <header class="tete">
-<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom" data-mot="Routier radin">Routier radin</span><span class="ver" id="ver" title="Version chargée par le navigateur"></span></span></span>
+<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom" data-mot="Routier radin">Routier radin</span></span></span>
 <button type="button" class="installer" id="installer" hidden>Installer l'application</button>
 <button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Voyage pro : péage remboursé" data-mot="Voyage pro">Voyage pro</button>
 <button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
@@ -42,6 +42,7 @@ try {
 <div class="plaque" id="plaque">
 <div class="plaque-noms"><span id="pDep"></span><span id="pArr"></span></div>
 <button type="button" class="icone" id="stopx" aria-label="Arrêter l'exploration" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>
+<button type="button" class="icone pro-plaque" id="proPlaque" aria-pressed="false" aria-label="Voyage pro : péage remboursé"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/></svg></button>
 <button type="button" class="icone" id="edit" aria-label="Modifier le trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
 <button type="button" class="icone" id="reglbtn" aria-label="Réglages" aria-controls="regl" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
 <!-- Avancement du calcul et de l'exploration : dans la plaque, pour ne pas repousser « Ouvrir dans Maps » -->
@@ -62,6 +63,8 @@ try {
 <button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
+<!-- Téléphone, résultats affichés : la ligne du haut disparaît, l'interrupteur du thème vient ici -->
+<div class="regl-theme"><span id="luxe2-l">Thème luxe</span><button type="button" class="theme" id="luxe2" role="switch" aria-checked="false" aria-labelledby="luxe2-l"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button></div>
 <details class="plus-regl" id="plusregl">
 <summary><span data-mot="Plus de réglages">Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="plus-corps">
@@ -169,7 +172,7 @@ try {
 </div>
 <p class="sources">Itinéraires <a href="https://valhalla.github.io/valhalla/">Valhalla</a> (serveur FOSSGIS) · adresses <a href="https://photon.komoot.io">Photon</a> · carte <a href="https://leafletjs.com">Leaflet</a> · données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · prix des carburants : ministère de l'Économie (Licence Ouverte) · tarifs VINCI Autoroutes publiés par la société ; tarifs APRR et AREA (<a href="https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr">Licence Ouverte</a>) et gares de péage (<a href="https://www.data.gouv.fr/datasets/gares-de-peage-du-reseau-routier-national-concede">ODC-BY</a>) : data.gouv.fr · villes : Insee (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>) et <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC-BY 4.0</a>).</p>
 </details>
-<footer class="pied">Itinéraires Valhalla · adresses Photon · © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><br>© 2026 bozzoyann · <a href="https://github.com/bozzoyann/radin_routier/blob/ccr-4f3708af-f996lk/LICENSE">licence AGPL-3.0</a> · <a href="https://github.com/bozzoyann/radin_routier">code source</a></footer>
+<footer class="pied">Itinéraires Valhalla · adresses Photon · © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><br><span class="ver-bloc"><span class="ver" id="ver" title="Version chargée par le navigateur"></span> · </span>© 2026 bozzoyann · <a href="https://github.com/bozzoyann/radin_routier/blob/ccr-4f3708af-f996lk/LICENSE">licence AGPL-3.0</a> · <a href="https://github.com/bozzoyann/radin_routier">code source</a></footer>
 </div>
 </main>
 <div class="fig" id="fond" hidden><div id="carte" role="region" aria-label="Carte des itinéraires"></div>

@@ -14,6 +14,7 @@
   --bad:light-dark(#b3261e,#ff8a80);--rouge:#dc2626;--jaune:#facc15;--asphalte:#374151;
   --ombre:0 6px 24px rgb(17 24 39/.14);--ombre-pt:0 2px 8px rgb(17 24 39/.12);
   --haut-carte:46dvh;
+  --bande:44px;   /* panneau rangé : la poignée seule */
   /* Polices et couleurs reprises par le thème « luxe » (fin de fichier) ; liseré et pointillés lus par la carte (app.js couleurCSS) */
   --police:Inter,system-ui,sans-serif;--chiffres:"Barlow Semi Condensed",sans-serif;
   --lisere:#ffffff;--trace-ecarte:light-dark(#4b5563,#b4bac4);
@@ -38,10 +39,10 @@ button{font-family:inherit}
 .tete{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 4px}
 .marque{display:inline-flex;align-items:center;gap:8px;font:700 18px var(--police);color:var(--bleu-txt)}
 .marque img{border-radius:8px}
-/* Nom (et « Pro ») avec la version dessous : l'en-tête tient sur un téléphone étroit */
-.marque-txt{display:flex;flex-direction:column;gap:1px;line-height:1.15;min-width:0}
+/* Nom (et « Pro ») ; la version est en bas de page (décision du 8 décembre 2026) */
+.marque-txt{display:flex;align-items:baseline;gap:6px;line-height:1.15;min-width:0}
 .nom{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.ver{font:400 11px/1.2 var(--police);letter-spacing:normal;text-transform:none;color:var(--mut);white-space:nowrap}
+.ver{white-space:nowrap}
 .installer{margin-left:auto;min-height:44px;border:0;border-radius:18px;background:var(--bleu);color:#fff;font:600 14px var(--police);padding:0 14px;cursor:pointer}
 .installer[hidden]{display:none}
 
@@ -147,6 +148,7 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 /* Téléphone, résultats affichés : carte en fond, recherche flottante, panneau à mi-hauteur.
    On fait simplement défiler la page : le panneau monte par-dessus la carte. */
 body.resultats main{max-width:none;padding:0}
+body.resultats main{pointer-events:none}body.resultats .feuille{pointer-events:auto}   /* au-dessus de la carte : seuls le panneau et les pastilles du haut prennent le doigt, le reste va à la carte */
 body.resultats .haut{min-height:var(--haut-carte);pointer-events:none}
 body.resultats .haut>*{pointer-events:auto}
 body.resultats .tete{pointer-events:none}
@@ -155,13 +157,22 @@ body.resultats .installer{pointer-events:auto}
 body.resultats .marque img{width:24px;height:24px}
 body.resultats .marque{font-size:15px}
 body.resultats .feuille{background:var(--surf);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgb(17 24 39/.18);padding:8px 16px 24px;min-height:70dvh;position:relative}
-body.resultats .feuille::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--pointille);margin:0 auto 12px}
+/* Poignée du panneau (téléphone, pliant fermé) : la toucher, ou la glisser vers le bas, range le panneau (seule la
+   poignée reste) ; la carte prend l'écran. Les deux transitions sont décalées pour ne jamais laisser de vide sous la carte. */
+.poignee{display:none}
+body.resultats .poignee{display:flex;justify-content:center;align-items:center;width:100%;min-height:44px;margin:-8px 0 0;padding:0;border:0;background:none;cursor:pointer;touch-action:none}
+body.resultats .poignee::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--pointille)}
+body.carte-pleine{--haut-carte:calc(100dvh - var(--bande))}
+body.resultats .haut{transition:min-height .25s ease}
+body.remonte .fig{transition:height 0s .25s}   /* seulement quand le panneau remonte, pas au pliage */
+@media(prefers-reduced-motion:reduce){body.resultats .haut,body.remonte .fig{transition:none}}
 body.resultats .leaflet-bottom{bottom:24px}
 @media(max-width:719px){body.resultats .leaflet-control-zoom{display:none}}
 
 /* Écran large (Fold ouvert, ordinateur) : panneau flottant à gauche, carte plein écran */
 @media(min-width:720px){
   body.resultats main{width:clamp(400px,50vw,460px);margin:12px;background:var(--surf);border-radius:22px;box-shadow:0 8px 30px rgb(17 24 39/.18);min-height:calc(100dvh - 24px)}
+  body.resultats main{pointer-events:auto}
   body.resultats .haut{min-height:0;pointer-events:auto;padding:12px 14px 0}
   body.resultats .tete{pointer-events:auto}
   body.resultats .marque{box-shadow:none;background:none;padding:0}
@@ -170,7 +181,7 @@ body.resultats .leaflet-bottom{bottom:24px}
   body.resultats #st{box-shadow:none;background:var(--champ)}
   body.resultats .pilule:not([aria-pressed=true]){box-shadow:none;background:var(--champ)}
   body.resultats .feuille{background:none;box-shadow:none;border-radius:0;min-height:0;padding:12px 14px 16px}
-  body.resultats .feuille::before{display:none}
+  body.resultats .poignee{display:none}
   .fig{height:100dvh}
   body.resultats .leaflet-bottom{bottom:0}
 }
@@ -336,13 +347,121 @@ body.resultats .leaflet-bottom{bottom:24px}
 .calcul dd{margin:0;color:var(--mut)}
 /* Téléphone étroit : l'intitulé au-dessus de son texte, qui prend toute la largeur (−18 % de hauteur à 360 px) */
 @media(max-width:459px){.calcul dl{grid-template-columns:minmax(0,1fr);gap:2px}.calcul dt{margin-top:12px}.calcul dt:first-child{margin-top:0}}
+/* Classement (« Méthode de calcul ») : schéma, seuil de radinerie, nuage de points. Couleurs : jetons seulement. */
+.classement{margin:6px 0 16px}
+.calc-tit{margin:4px 0 10px;font-size:13px;font-weight:600}
+.defs-bloc{margin-top:22px}
+.flux{list-style:none;margin:0;padding:0;display:grid;gap:20px;line-height:1.35}
+.flux>.etape{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.boite,.sortie{position:relative;display:grid;gap:2px;padding:8px 10px;border-radius:12px;font-size:13px}
+.boite small,.sortie small{color:var(--mut);font-size:12px}
+.puces{margin:2px 0 0;padding:0 0 0 15px;display:grid;gap:3px;list-style:disc}
+.puces li::marker{color:var(--pointille)}
+.boite .puces,.sortie .puces{color:var(--mut);font-size:12px}
+.calcul dd .puces{margin:0}
+/* Exemple du schéma : comment se choisit la marche suivante */
+.exemple{margin:16px 0 6px}
+.exemple svg{display:block;width:100%;max-width:380px;height:auto;font:11px var(--police)}
+.exemple figcaption{font-size:12px;color:var(--mut);margin-top:4px;max-width:420px}
+.ex-axe{stroke:var(--line);stroke-width:1.5}
+.ex-t{fill:var(--mut);font-size:11px}.ex-n{fill:var(--ink);font-size:12px;font-weight:700}
+.puces.ex-leg{list-style:decimal;padding-left:18px}.ex-leg li::marker{color:var(--ink);font-weight:700}
+.ex-pale{opacity:.45}
+.ex-acc{stroke:var(--mut);stroke-width:1}
+.ex-premier{fill:var(--surf);stroke:var(--mut);stroke-width:2}
+.boite{background:var(--carte);box-shadow:inset 0 0 0 1.5px var(--line)}
+.b-esc{background:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu-txt)}
+.b-choix{background:var(--vert-pale);box-shadow:inset 0 0 0 2px var(--vert)}
+.sortie{border:1.5px dashed var(--pointille)}
+.s-var{border-color:var(--orange);background:var(--orange-pale)}
+/* Flèches : vers le bas d'une étape à la suivante, vers la droite vers la sortie */
+.flux>.etape{position:relative}.boite{z-index:1}
+.flux>.etape:not(:last-child)::before{content:"";position:absolute;left:calc((100% - 18px) * .2619 - 1px);top:20px;bottom:-14px;border-left:2px solid var(--mut)}
+.flux>.etape+.etape .boite::before{content:"";position:absolute;left:calc(50% - 5px);top:-7px;border:5px solid transparent;border-bottom:0;border-top:7px solid var(--mut)}
+.sortie::before{content:"";position:absolute;right:calc(100% + 6px);top:16px;width:10px;border-top:2px solid var(--mut)}
+.sortie::after{content:"";position:absolute;right:calc(100% + 1px);top:12px;border:5px solid transparent;border-right:0;border-left:7px solid var(--mut)}
+.seuil-bloc{border-top:0;margin-top:14px;padding-top:0}
+.classement .hint{margin-top:4px;font-size:12px}
+.nuage-li{background:var(--carte);border-radius:14px;padding:10px 12px 10px 6px}
+.nuage{margin:0}
+.nuage svg{display:block;max-width:100%;height:auto;font:11px var(--police)}
+.n-info{margin:8px 0 0;font-size:13px;color:var(--mut)}.n-info b{color:var(--ink);font-weight:600}
+.n-zone{fill:var(--vert-pale)}
+.n-grille{stroke:var(--line);stroke-width:1}
+.n-axe{fill:var(--mut);font-size:10px;font-variant-numeric:tabular-nums}
+.n-seuil{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:4 3}
+.n-ecart{stroke:var(--mut);stroke-width:1;opacity:.5}
+.n-esc{fill:none;stroke:var(--bleu-txt);stroke-width:2;stroke-linejoin:round}
+.n-marche{fill:var(--bleu-txt);stroke:var(--surf);stroke-width:2}
+.n-choix{fill:var(--vert);stroke:var(--surf);stroke-width:2}
+.n-var{fill:var(--surf);stroke:var(--orange);stroke-width:2}
+.n-ecarte{fill:var(--pointille)}
+.n-cible{fill:transparent}
+.n-pt{cursor:pointer;outline:none}
+.n-pt.n-on circle:not(.n-cible){stroke:var(--ink);stroke-width:2.5}
+.n-pt:focus-visible .n-cible{stroke:var(--bleu-txt);stroke-width:2}
+.n-etiq{fill:var(--ink);font-size:11px;font-weight:600}
+.n-leg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut)}
+.n-leg li{display:flex;align-items:center;gap:6px}
+.n-leg i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.n-l-marche{background:var(--bleu-txt)}.n-l-choix{background:var(--vert)}.n-l-var{box-shadow:inset 0 0 0 2px var(--orange)}
+.n-l-ecarte{background:var(--pointille);transform:scale(.7)}
+.n-leg .n-l-seuil{width:16px;height:0;border-radius:0;border-top:2px dashed var(--mut)}
+.n-leg .n-l-zone{border-radius:2px;background:var(--vert-pale);box-shadow:inset 0 0 0 1px var(--line)}
 .sources{font-size:12px;color:var(--mut);margin:0}
+/* « Méthode de calcul » ouverte : plein écran, par-dessus la carte et le panneau (décision du 7 décembre 2026) ;
+   en écran large, le schéma et le seuil à gauche, le nuage de points en grand à droite. */
+.calcul .fermer{display:none}
+.calcul[open]{position:fixed;inset:0;z-index:900;margin:0;border:0;padding:0 16px 24px;background:var(--surf);overflow-y:auto;overscroll-behavior:contain}
+.calcul[open]>summary{position:sticky;top:0;z-index:3;margin:0 -16px 12px;padding:6px 8px 6px 16px;min-height:56px;background:var(--surf);border-bottom:1px solid var(--line);font-size:16px;color:var(--ink)}
+.calcul[open]>summary .chevron{display:none}
+.calcul[open] .fermer{display:inline-flex;margin-left:auto;width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;background:var(--champ);color:var(--ink)}
+.fermer svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.calcul[open]>:not(summary){max-width:1100px;margin-left:auto;margin-right:auto}
+body:has(.calcul[open]){overflow:hidden}
+@media(min-width:720px){
+  .calcul[open]{padding:0 24px 24px}.calcul[open]>summary{margin:0 -24px 16px;padding-left:24px;padding-right:16px}
+  .calcul[open] .calc-corps{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);column-gap:36px;align-items:start}
+  .calcul[open] dl{grid-template-columns:110px minmax(0,1fr);margin-top:0}
+  .calcul[open] .defs-bloc{margin-top:0}
+}
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
+
+/* Résultats affichés, sur tous les écrans : plus de ligne du haut (décisions du 8 décembre 2026 : d'abord téléphone et
+   pliant fermé, où la carte gagne 54 px, puis pliant ouvert, où la liste remonte d'autant). « Voyage pro » devient une
+   mallette dans la plaque, l'interrupteur du thème passe dans les réglages. L'accueil garde la ligne du haut. */
+.pro-plaque,.regl-theme{display:none}
+#proPlaque[aria-pressed=true]{background:var(--bleu);color:#fff}   /* id : passe devant le fond des icônes de la plaque */
+.regl-theme{align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px}
+body.resultats .tete{display:none}
+body.resultats .pro-plaque{display:inline-flex}
+body.resultats .regl-theme{display:flex}
+body.resultats .regl-theme .theme{background:none;box-shadow:none}
+
+/* Écran large (pliant ouvert, ordinateur) : le graphique quitte le panneau pour une vignette sur la carte, en bas à
+   droite, au-dessus de l'attribution ; réductible en pilule « Graphique ». Sur téléphone, il reste dans le panneau. */
+.vignette{display:none}
+@media(min-width:720px){
+  .nuage-li{display:none}
+  .vignette:not([hidden]){display:block;position:absolute;right:12px;bottom:30px;z-index:1000;width:clamp(280px,34vw,400px);background:var(--surf);border-radius:18px;box-shadow:var(--ombre);padding:0 10px 10px 4px}
+  .vignette.reduite{width:auto;padding:0;border-radius:22px}
+}
+.v-ouvrir{min-height:44px;display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:600 14px var(--police);padding:0 10px;border-radius:12px;cursor:pointer}
+.v-ouvrir svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.v-ouvrir svg:first-child{color:var(--bleu-txt)}
+.v-ouvrir .v-chev{width:16px;height:16px;color:var(--mut)}
+.vignette.reduite .v-chev{transform:rotate(180deg)}
+.vignette.reduite .v-ouvrir{padding:0 16px}
+.vignette.reduite .v-graph{display:none}
+.v-graph{padding-left:6px}
+.v-graph .n-leg{font-size:11px;gap:2px 12px}.v-graph .n-info{font-size:12px;margin-top:4px}
 
 /* Carte Leaflet */
 #carte{background:var(--line);font:14px var(--police)}
 .leaflet-container a{color:var(--bleu-txt)}
-/* Repères des grands changements d'itinéraire (etapes.js) : un point sur le tracé, puis une étiquette courte. */
+/* Repères des grands changements d'itinéraire (etapes.js) : un point sur le tracé, puis une étiquette courte.
+   (Les étapes du schéma « Méthode de calcul » sont des .flux>.etape : ne pas leur donner de règle .etape nue, qui
+   s'appliquerait aussi à ces repères et les décalerait.) */
 .etape{pointer-events:none}.etape.muet{visibility:hidden}   /* sans place pour l'étiquette, le point seul ne dirait rien */
 .etape.gauche .etape-t{left:auto;right:16px}
 .etape.haut .etape-t{top:auto;bottom:16px;left:50%;transform:translateX(-50%)}.etape.bas .etape-t{top:16px;left:50%;transform:translateX(-50%)}
@@ -410,7 +529,8 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 @media(min-width:440px){:root.luxe .marque{font-size:16px;letter-spacing:.16em}}
 /* Téléphone étroit : le nom luxe, plus long, passe sur deux lignes au lieu de se cacher sous les boutons */
 /* Luxe : le nom passe sur deux lignes quand la place manque (à côté de « Voyage d'affaires »), sans numéro de version. */
-:root.luxe .nom{display:block;white-space:normal;line-height:1.1}:root.luxe .ver{display:none}
+:root.luxe .nom{display:block;white-space:normal;line-height:1.1}
+:root.luxe #proPlaque[aria-pressed=true]{background:var(--or-plein);color:var(--laque)}
 /* « Voyage d'affaires » sur deux lignes sur téléphone étroit, pour laisser la place au nom */
 @media(max-width:439px){:root.luxe .pro-bascule{white-space:normal;line-height:1.15;max-width:108px;padding:0 10px;font-size:12px;letter-spacing:.06em;text-align:center}}
 :root.luxe :is(.synth .prix,.tr .prix,.synth .duree,.tr .duree,.trois input,.wtot b,.note-frais b){font-weight:500;font-variant-numeric:lining-nums tabular-nums}
@@ -462,3 +582,7 @@ body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:1
 @media(max-width:419px){:root.luxe .temps button{letter-spacing:0;font-size:11px}:root.luxe .synth .prix{font-size:38px}}
 :root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
 :root.luxe .note110{border-radius:2px}
+:root.luxe :is(.boite,.sortie){border-radius:2px}:root.luxe .calc-tit{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
+:root.luxe .n-choix{fill:var(--or-plein);stroke:var(--ink);stroke-width:1.5}:root.luxe .n-leg .n-l-choix{background:var(--or-plein);box-shadow:inset 0 0 0 1.5px var(--ink)}
+:root.luxe .calcul[open] .fermer{border-radius:2px}
+:root.luxe .vignette,:root.luxe .vignette.reduite{border-radius:2px}

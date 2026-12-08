@@ -32,7 +32,7 @@ try {
 <main>
 <div class="haut">
 <header class="tete">
-<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom" data-mot="Routier radin">Routier radin</span><span class="ver" id="ver" title="Version chargée par le navigateur"></span></span></span>
+<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom" data-mot="Routier radin">Routier radin</span></span></span>
 <button type="button" class="installer" id="installer" hidden>Installer l'application</button>
 <button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Voyage pro : péage remboursé" data-mot="Voyage pro">Voyage pro</button>
 <button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
@@ -42,6 +42,7 @@ try {
 <div class="plaque" id="plaque">
 <div class="plaque-noms"><span id="pDep"></span><span id="pArr"></span></div>
 <button type="button" class="icone" id="stopx" aria-label="Arrêter l'exploration" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>
+<button type="button" class="icone pro-plaque" id="proPlaque" aria-pressed="false" aria-label="Voyage pro : péage remboursé"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/></svg></button>
 <button type="button" class="icone" id="edit" aria-label="Modifier le trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
 <button type="button" class="icone" id="reglbtn" aria-label="Réglages" aria-controls="regl" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
 <!-- Avancement du calcul et de l'exploration : dans la plaque, pour ne pas repousser « Ouvrir dans Maps » -->
@@ -62,6 +63,8 @@ try {
 <button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
+<!-- Résultats affichés : la ligne du haut disparaît, l'interrupteur du thème vient ici -->
+<div class="regl-theme"><span id="luxe2-l" data-mot="Thème luxe">Thème luxe</span><button type="button" class="theme" id="luxe2" role="switch" aria-checked="false" aria-labelledby="luxe2-l"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button></div>
 <details class="plus-regl" id="plusregl">
 <summary><span data-mot="Plus de réglages">Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="plus-corps">
@@ -121,27 +124,60 @@ try {
 <p id="st" role="status"></p>
 </div>
 <div class="feuille">
+<button type="button" class="poignee" id="poignee" aria-label="Agrandir la carte" aria-expanded="false" aria-controls="carte"></button>
 <section id="res" hidden>
 <ul id="list"></ul>
 </section>
-<details class="calcul">
-<summary><span data-mot="Méthode de calcul">Méthode de calcul</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<dl>
-<dt>Escalier</dt><dd>Les trajets vont du plus rapide au moins cher ; une marche doit faire gagner au moins 12 %, ou 5 € à 1 €/min. « Recommandé » : le moins cher dans le détour acceptable (temps en plus par rapport au plus rapide), si chaque pas fait gagner au moins 2 €, et au moins 1 € toutes les 4 min perdues. « Le moins cher rentable » : la dernière marche ; les variantes plus lentes, même un peu moins chères, ne valent pas le temps perdu.</dd>
-<dt>Carburant</dt><dd>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50 km/h de moyenne), au prix du jour des stations autour du départ, ou au prix saisi. Voiture électrique (essai) : consommation en kWh/100 km et prix du kWh saisis à la main.</dd>
-<dt>Usure</dt><dd>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, distribution, huile, pièces, décote. 8,5 c€/km par défaut, réglable.</dd>
-<dt>Péage</dt><dd>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…), tarifs 2026. Ailleurs, 0,09 €/km. C'est une approximation, pas le tarif exact de la barrière. « Voyage pro » (péage remboursé) le retire des prix et du classement ; il reste indiqué dans le détail et sur la note de frais.</dd>
-<dt>Voyage pro</dt><dd>Péage remboursé, retiré des prix. Marge : les indemnités km (sur la distance du trajet le plus rapide) moins le coût du trajet (conso et usure). Les IK étant fixes, le trajet le moins cher est aussi celui qui dégage la plus forte marge.</dd>
-<dt>Temps</dt><dd>Durées sans trafic. Le serveur d'itinéraires compte trop lentement l'autoroute (temps × 0,90), la route ouverte (× 0,74, sans dépasser 110 km/h de moyenne) et les traversées de villages en cours de route (× 0,60), et un peu trop vite la sortie et l'arrivée en ville, dans les 10 premiers et derniers km (× 1,20). Calé sur 24 comparaisons avec Waze et Google Maps : environ 7 % d'écart en moyenne.</dd>
-<dt>À 110</dt><dd>Chaque trajet avec au moins 30 km d'autoroute roulée à 130 a un double : même tracé et même péage, régulateur à 110 sur l'autoroute. Temps de l'autoroute × 130/110 (environ +18 %), consommation de l'autoroute −20 % ; pas de changement là où la moyenne est déjà de 110 ou moins. Mesuré sur un long trajet par autoroute, aller à 110 et retour à 130. Il est classé comme les autres trajets ; option à couper dans les réglages.</dd>
-<dt>Anneau</dt><dd>Coût du trajet recommandé : carburant, usure et péage, chacun avec la couleur de sa légende, et en gris l'économie par rapport au plus rapide. L'usure ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant, la différence se joue sur la conso et le péage. Le même anneau est dans « Détail du prix » de chaque trajet.</dd>
+<details class="calcul" id="calcul">
+<summary><span data-mot="Méthode de calcul">Méthode de calcul</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="fermer" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></summary>
+<div class="calc-corps">
+<div class="classement">
+<h3 class="calc-tit" data-mot="Classement">Classement</h3>
+<ol class="flux" aria-label="Schéma du classement">
+<li class="etape"><div class="boite"><b>Trajets trouvés</b><ul class="puces"><li>Serveur d'itinéraires</li><li>Exploration</li><li>Doubles à 110</li></ul></div>
+<div class="sortie s-ecarte"><b>Écartés</b><ul class="puces"><li>Plus lent et plus cher qu'un autre.</li><li>Presque pareil qu'un trajet montré : moins de 2&nbsp;min d'écart et plus cher, ou moins de 1&nbsp;€ d'écart et plus lent.</li><li>En pointillés sur la carte.</li></ul></div></li>
+<li class="etape"><div class="boite b-esc"><b>Escalier</b><ul class="puces"><li>Depuis le plus rapide, marche par marche.</li><li>Marche suivante : le premier trajet qui rapporte au moins 2&nbsp;€ et 1&nbsp;€ toutes les <span class="seuil-n">4</span>&nbsp;min de plus.</li><li>Un trajet moins cher, à 2&nbsp;min ou 2&nbsp;€ près, prend sa place s'il vaut aussi 1&nbsp;€ toutes les <span class="seuil-n">4</span>&nbsp;min.</li></ul></div>
+<div class="sortie s-var"><b>Autres trajets</b><ul class="puces"><li>Moins chers que le plus rapide, pas retenus comme marche.</li><li>Sous «&nbsp;Voir N trajets de plus&nbsp;».</li></ul></div></li>
+<li class="etape"><div class="boite b-choix"><b data-mot="Recommandé">Recommandé</b><ul class="puces"><li>La dernière marche dans le détour acceptable.</li></ul></div>
+<div class="sortie"><b>Au-delà</b><ul class="puces"><li>«&nbsp;Avec plus de détour&nbsp;» : la dernière marche jusqu'à 3 fois le détour.</li><li>Dernière marche : «&nbsp;<span data-mot="Le moins cher rentable">Le moins cher rentable</span>&nbsp;».</li></ul></div></li>
+</ol>
+<figure class="exemple" aria-label="Exemple : choix de la marche suivante">
+<svg viewBox="0 0 330 120" aria-hidden="true">
+<line class="ex-axe" x1="18" y1="104" x2="322" y2="104"/><line class="ex-axe" x1="18" y1="6" x2="18" y2="104"/>
+<text class="ex-t" x="322" y="117" text-anchor="end">temps en plus →</text><text class="ex-t" x="11" y="104" transform="rotate(-90 11 104)">prix →</text>
+<line class="n-seuil" x1="40" y1="18" x2="320" y2="92.7"/>
+<line class="n-seuil ex-pale" x1="110" y1="50" x2="310" y2="103.3"/>
+<polyline class="n-esc" points="40,18 170,74"/>
+<circle class="n-marche" cx="40" cy="18" r="5"/><circle class="ex-premier" cx="110" cy="50" r="5"/><circle class="n-marche" cx="170" cy="74" r="6"/>
+<text class="ex-n" x="31" y="31" text-anchor="end">1</text><text class="ex-n" x="102" y="66" text-anchor="end">2</text><text class="ex-n" x="161" y="92" text-anchor="end">3</text>
+</svg>
+<figcaption><ol class="puces ex-leg"><li>Une marche, et sa ligne : 1&nbsp;€ toutes les <span class="seuil-n">4</span>&nbsp;min.</li><li>Le premier trajet sous la ligne.</li><li>Moins cher que le 2, à moins de 2&nbsp;€, et sous sa ligne à lui : c'est la marche suivante. Sinon, il ne pourrait plus suivre le 2 (marche de moins de 2&nbsp;€) : de l'argent perdu.</li></ol></figcaption>
+</figure>
+<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span data-mot="Seuil de radinerie">Seuil de radinerie</span> : 1 € toutes les</span><div class="seg" id="seuil"></div></div>
+<p class="hint">Court : moins de détours. Long : plus d'économies. Le même en voyage pro.</p>
+</div>
+<div class="defs-bloc">
+<h3 class="calc-tit" data-mot="Détail du calcul">Détail du calcul</h3>
+<dl class="defs">
+<dt>Graphique</dt><dd><ul class="puces"><li>Chaque trajet selon son temps en plus (→) et son prix (↑).</li><li>Ligne pointillée : 1&nbsp;€ toutes les N&nbsp;min depuis chaque marche ; la marche suivante passe dessous.</li><li>Zone verte : le détour acceptable. Points gris : trajets écartés.</li><li>Toucher un point sélectionne le trajet.</li></ul></dd>
+<dt>Carburant</dt><dd><ul class="puces"><li>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50&nbsp;km/h de moyenne).</li><li>Prix du jour des stations autour du départ, ou prix saisi.</li><li>Voiture électrique (essai) : consommation en kWh/100&nbsp;km et prix du kWh saisis à la main.</li></ul></dd>
+<dt>Usure</dt><dd><ul class="puces"><li>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, distribution, huile, pièces, décote.</li><li>8,5&nbsp;c€/km par défaut, réglable.</li><li>Ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant.</li></ul></dd>
+<dt>Péage</dt><dd><ul class="puces"><li>Tarif réel au kilomètre de 40 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, tarifs 2026 ; ailleurs, 0,09&nbsp;€/km.</li><li>Prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…).</li><li>Kilomètres payants lus portion par portion dans OpenStreetMap : une sortie gratuite au milieu d'une autoroute à péage n'est pas comptée.</li><li>Une approximation, pas le tarif exact de la barrière.</li></ul></dd>
+<dt>Voyage pro</dt><dd><ul class="puces"><li>Péage remboursé : retiré des prix et du classement, indiqué dans le détail et sur la note de frais.</li><li>Marge : indemnités km (sur la distance du trajet le plus rapide) moins le coût du trajet (conso et usure).</li><li>Les IK étant fixes, le trajet le moins cher dégage aussi la plus forte marge.</li></ul></dd>
+<dt>Temps</dt><dd><ul class="puces"><li>Durées sans trafic.</li><li>Le serveur d'itinéraires compte trop lentement l'autoroute (temps × 0,90), la route ouverte (× 0,74, sans dépasser 110&nbsp;km/h de moyenne) et les traversées de villages (× 0,60).</li><li>Et un peu trop vite la sortie et l'arrivée en ville, dans les 10 premiers et derniers km (× 1,20).</li><li>Calé sur 24 comparaisons avec Waze et Google Maps : environ 7&nbsp;% d'écart en moyenne.</li></ul></dd>
+<dt>À 110</dt><dd><ul class="puces"><li>Chaque trajet avec au moins 30&nbsp;km d'autoroute limitée à 130 a un double : même tracé, même péage, régulateur à 110 sur ces portions.</li><li>Limitations réelles (OpenStreetMap, lues par le serveur d'itinéraires) : +8,4&nbsp;min et −20&nbsp;% de consommation pour 100&nbsp;km à 130 ; rien là où la limite est déjà de 110 ou moins.</li><li>Mesuré sur un long trajet par autoroute, aller à 110 et retour à 130.</li><li>Classé comme les autres trajets ; option à couper dans les réglages.</li></ul></dd>
+<dt>Anneau</dt><dd><ul class="puces"><li>Coût du trajet recommandé : carburant, usure et péage, aux couleurs de la légende.</li><li>En gris : l'économie par rapport au plus rapide.</li><li>Le même anneau dans «&nbsp;Détail du prix&nbsp;» de chaque trajet.</li></ul></dd>
 </dl>
+</div>
+</div>
 <p class="sources">Itinéraires <a href="https://valhalla.github.io/valhalla/">Valhalla</a> (serveur FOSSGIS) · adresses <a href="https://photon.komoot.io">Photon</a> · carte <a href="https://leafletjs.com">Leaflet</a> · données © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · prix des carburants : ministère de l'Économie (Licence Ouverte) · tarifs VINCI Autoroutes publiés par la société ; tarifs APRR et AREA (<a href="https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr">Licence Ouverte</a>) et gares de péage (<a href="https://www.data.gouv.fr/datasets/gares-de-peage-du-reseau-routier-national-concede">ODC-BY</a>) : data.gouv.fr · villes : Insee (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>) et <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC-BY 4.0</a>).</p>
 </details>
-<footer class="pied">Itinéraires Valhalla · adresses Photon · © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><br>© 2026 bozzoyann · <a href="https://github.com/bozzoyann/radin_routier/blob/ccr-4f3708af-f996lk/LICENSE">licence AGPL-3.0</a> · <a href="https://github.com/bozzoyann/radin_routier">code source</a></footer>
+<footer class="pied">Itinéraires Valhalla · adresses Photon · © contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a><br><span class="ver" id="ver" title="Version chargée par le navigateur"></span> · © 2026 bozzoyann · <a href="https://github.com/bozzoyann/radin_routier/blob/ccr-4f3708af-f996lk/LICENSE">licence AGPL-3.0</a> · <a href="https://github.com/bozzoyann/radin_routier">code source</a></footer>
 </div>
 </main>
-<div class="fig" id="fond" hidden><div id="carte" role="region" aria-label="Carte des itinéraires"></div></div>
+<div class="fig" id="fond" hidden><div id="carte" role="region" aria-label="Carte des itinéraires"></div>
+<div class="vignette" id="vignette" hidden><button type="button" class="v-ouvrir" id="v-ouvrir" aria-expanded="true" aria-controls="v-graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 7l4 6 3 2 5 3"/></svg><span>Graphique</span><svg class="v-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<figure class="nuage v-graph" id="v-graph"></figure></div></div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="app.js"></script>
 </body>

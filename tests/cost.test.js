@@ -192,77 +192,101 @@ test('ecartT : écart de temps lu sur les durées affichées (arrondies)', () =>
   assert.equal(ecartT(60.2, 60.4), 0);     // même durée affichée
 });
 
-import { escalier } from '../cost.js';
+import { escalier, rentable, MIN_PAR_EURO, SEUILS } from '../cost.js';
 
-test('escalier : les marches trop petites (moins de 12 %) sautent', () => {
+test('rentable : au moins 2 € et 1 € toutes les N min (seuil de radinerie)', () => {
+  assert.equal(MIN_PAR_EURO, 4); assert.ok(SEUILS.includes(MIN_PAR_EURO));
+  assert.equal(rentable({ min: 0, eur: 50 }, { min: 12, eur: 47 }), true);      // 3 € pour 12 min : 1 € toutes les 4 min pile
+  assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }), false);     // 13 min : trop lent
+  assert.equal(rentable({ min: 0, eur: 50 }, { min: 1, eur: 48.5 }), false);    // 1,50 € : trop peu, même en 1 min
+  assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }, 6), true);   // seuil plus radin : 1 € toutes les 6 min
+  assert.equal(rentable({ min: 0, eur: 50 }, { min: 12, eur: 47 }, 2), false);  // seuil plus pressé : 1 € toutes les 2 min
+});
+
+test('escalier : une seule règle, chaque marche rentable par rapport à la précédente', () => {
   const t = [
     { min: 200, eur: 90 },  // 0 le plus rapide
-    { min: 235, eur: 68 },  // 1 −24 %       : gardé
-    { min: 260, eur: 64 },  // 2 −6 % de 68  : saute
-    { min: 290, eur: 61 },  // 3 −10 % de 68 : saute
-    { min: 315, eur: 53 },  // 4 −22 % de 68 : gardé
+    { min: 235, eur: 68 },  // 1 −22 € pour 35 min : marche
+    { min: 260, eur: 64 },  // 2 −4 € pour 25 min depuis le 1 : trop lent
+    { min: 290, eur: 61 },  // 3 −7 € pour 55 min : trop lent
+    { min: 315, eur: 53 },  // 4 −15 € pour 80 min : trop lent (il en faudrait 20)
     { min: 330, eur: 70 }   // 5 dominé
   ];
-  assert.deepEqual(escalier(t), [0, 1, 4]);
-  assert.deepEqual(escalier(t, 0), [0, 1, 2, 3, 4]); // sans seuil : tous les non dominés
+  assert.deepEqual(escalier(t), [0, 1]);
+  assert.deepEqual(escalier(t, 10), [0, 1, 2, 3, 4]);   // très radin (1 € toutes les 10 min) : chaque trajet est la première marche qui paie assez
   assert.deepEqual(escalier([{ min: 10, eur: 5 }]), [0]);
 });
 
-test('escalier : 12 % pile suffit', () => {
-  assert.deepEqual(escalier([{ min: 100, eur: 100 }, { min: 130, eur: 88 }]), [0, 1]);
-  assert.deepEqual(escalier([{ min: 100, eur: 100 }, { min: 130, eur: 88.5 }]), [0]);
+test('escalier : la première marche qui paie assez, à 2 min ou 2 € près la moins chère', () => {
+  // +10 min pour −2,50 €, ou +11 min pour −4 € : à moins de 2 min l'un de l'autre, le moins cher est la marche.
+  assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 10, eur: 47.5 }, { min: 11, eur: 46 }]), [0, 2]);
+  // +10 min pour −2,50 €, ou +16 min pour −4 € (rentable lui aussi) : 1,50 € d'écart, le second ne pourrait pas suivre
+  // le premier (marche de moins de 2 €) ; le moins cher est la marche, on ne laisse pas 1,50 € sur la table.
+  assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 10, eur: 47.5 }, { min: 16, eur: 46 }]), [0, 2]);
+  // −1 € de plus pour +6 min : ne vaut pas son temps (1 € toutes les 6 min), le premier reste la marche.
+  assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 10, eur: 47.5 }, { min: 16, eur: 46.5 }]), [0, 1]);
+  // À 3 € d'écart, chacun sa marche.
+  assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 10, eur: 47.5 }, { min: 20, eur: 44.5 }]), [0, 1, 2]);
+  // Le plus lent n'est pas rentable depuis le plus rapide : il ne peut pas passer devant.
+  assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 10, eur: 47.5 }, { min: 30, eur: 46 }]), [0, 1]);
+  // Le doublon à 110 (−3 € pour +7 min) puis le recommandé (−12 € pour +25 min) : deux marches, même si aller tout
+  // droit au recommandé (−15 € pour +32 min) rapporte un peu plus par minute (avant la v1.51.0, le doublon était sauté).
+  assert.deepEqual(escalier([{ min: 89, eur: 39 }, { min: 96, eur: 36 }, { min: 121, eur: 24 }]), [0, 1, 2]);
+  // Un trajet rentable plus loin n'est pas une marche s'il ne rapporte pas assez depuis la marche d'avant.
+  assert.deepEqual(escalier([{ min: 0, eur: 50 }, { min: 4, eur: 46 }, { min: 30, eur: 41 }]), [0, 1]);
 });
 
-test('escalier : une suite de petites marches ne fait pas tout disparaître', () => {
-  // Chaque trajet ne fait gagner que 5 € (environ 5 %) sur le précédent, mais les écarts
-  // se cumulent par rapport au dernier trajet RETENU : 100 → 85 (−15 %) → 70 (−18 %).
-  const t = [100, 95, 90, 85, 80, 75, 70].map((eur, k) => ({ min: 100 + 10 * k, eur }));
-  assert.deepEqual(escalier(t), [0, 3, 6]);
+test('escalier : une marche affichée est toujours rentable (fini les 12 % sans regarder le temps)', () => {
+  // −5 € (12,5 %) pour +1 h 30 : l'ancienne règle des 12 % en faisait « le moins cher rentable ».
+  assert.deepEqual(escalier([{ min: 100, eur: 40 }, { min: 190, eur: 35 }]), [0]);
+  // Trajet court : −1,30 € (13 %) ne fait plus une marche (moins de 2 €).
+  assert.deepEqual(escalier([{ min: 20, eur: 10 }, { min: 26, eur: 8.7 }]), [0]);
 });
 
 import { choixLimite, LIMITE_DEF } from '../cost.js';
+// Le choix et la suggestion seulement (choixLimite renvoie aussi les marches).
+const cs = (t, l, n) => { const r = choixLimite(t, l, n); return { choix: r.choix, suggestion: r.suggestion }; };
 
-test('choixLimite : le moins cher dans la limite, chaque pas rapportant au moins 2 € et 1 € toutes les 3 min', () => {
+test('choixLimite : le moins cher dans la limite, chaque pas rapportant au moins 2 € et 1 € toutes les 4 min', () => {
   assert.equal(LIMITE_DEF, 30);
   // Une variante à +19 min pour −7 € (1 € toutes les 2,7 min), puis +1 h 30 pour −17 € en tout.
   const t = [{ min: 264, eur: 121 }, { min: 283, eur: 114 }, { min: 354, eur: 104 }];
-  assert.deepEqual(choixLimite(t, 60), { choix: 1, suggestion: -1 });   // la suite : 10 € pour 71 min, non
-  assert.deepEqual(choixLimite(t, 15), { choix: 0, suggestion: 1 });    // +19 min : au-delà, mais suggéré
-  assert.deepEqual(choixLimite(t, Infinity), { choix: 1, suggestion: -1 });
-  assert.deepEqual(choixLimite(t, 0), { choix: 0, suggestion: -1 });    // pressé : le plus rapide
+  assert.deepEqual(cs(t, 60), { choix: 1, suggestion: -1 });   // la suite : 10 € pour 71 min, non
+  assert.deepEqual(cs(t, 15), { choix: 0, suggestion: 1 });    // +19 min : au-delà, mais suggéré
+  assert.deepEqual(cs(t, Infinity), { choix: 1, suggestion: -1 });
+  assert.deepEqual(cs(t, 0), { choix: 0, suggestion: -1 });    // pressé : le plus rapide
   // 7 € pour 1 h : non. 14,50 € pour 2 h : non plus. 1,50 €, même en 2 min : trop peu.
-  assert.deepEqual(choixLimite([{ min: 100, eur: 100 }, { min: 160, eur: 93 }], 60).choix, 0);
-  assert.deepEqual(choixLimite([{ min: 0, eur: 121 }, { min: 120, eur: 106.5 }], 120).choix, 0);
-  assert.deepEqual(choixLimite([{ min: 0, eur: 100 }, { min: 2, eur: 98.5 }], 30).choix, 0);
+  assert.deepEqual(cs([{ min: 100, eur: 100 }, { min: 160, eur: 93 }], 60).choix, 0);
+  assert.deepEqual(cs([{ min: 0, eur: 121 }, { min: 120, eur: 106.5 }], 120).choix, 0);
+  assert.deepEqual(cs([{ min: 0, eur: 100 }, { min: 2, eur: 98.5 }], 30).choix, 0);
   // Le seuil ne dépend pas du prix : 2 € en 5 min sur 25 €, oui ; 5 € en 5 min sur 300 € (vacances), oui aussi.
-  assert.deepEqual(choixLimite([{ min: 0, eur: 25 }, { min: 5, eur: 23 }], 30).choix, 1);
-  assert.deepEqual(choixLimite([{ min: 0, eur: 300 }, { min: 5, eur: 295 }], 30).choix, 1);
+  assert.deepEqual(cs([{ min: 0, eur: 25 }, { min: 5, eur: 23 }], 30).choix, 1);
+  assert.deepEqual(cs([{ min: 0, eur: 300 }, { min: 5, eur: 295 }], 30).choix, 1);
 });
 
-test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois la limite si vrai gain (20 %)', () => {
+test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois la limite', () => {
   // +8 min pour −24 €, puis +1 h 21 pour −27 € de plus (1 € toutes les 3 min).
   const t = [{ min: 230, eur: 115 }, { min: 238, eur: 91 }, { min: 319, eur: 64 }];
-  assert.deepEqual(choixLimite(t, 90), { choix: 2, suggestion: -1 });
-  // Limite 30 : rien jusqu'à 60 min ; jusqu'à 90 min, 64 € fait −30 % sur 91 € : suggéré.
-  assert.deepEqual(choixLimite(t, 30), { choix: 1, suggestion: 2 });
+  assert.deepEqual(cs(t, 90), { choix: 2, suggestion: -1 });
+  // Limite 30 : +89 min, dans les 3 fois 30 min : suggéré.
+  assert.deepEqual(cs(t, 30), { choix: 1, suggestion: 2 });
   // Un pas qui rapporte gros (3 € en 1 min), puis 7 € pour 29 min de plus : pas assez (il en faudrait 8), on s'arrête.
-  assert.deepEqual(choixLimite([{ min: 0, eur: 100 }, { min: 1, eur: 97 }, { min: 30, eur: 90 }], 60).choix, 1);
+  assert.deepEqual(cs([{ min: 0, eur: 100 }, { min: 1, eur: 97 }, { min: 30, eur: 90 }], 60).choix, 1);
   // Cas réel : −15 € pour +47 min (1 € toutes les 3,3 min) dans 1 h acceptée : recommandé.
-  assert.equal(choixLimite([{ min: 86, eur: 35 }, { min: 133, eur: 20 }], 60).choix, 1);
+  assert.equal(cs([{ min: 86, eur: 35 }, { min: 133, eur: 20 }], 60).choix, 1);
   // −7 € pour +1 h : toujours refusé.
-  assert.equal(choixLimite([{ min: 100, eur: 50 }, { min: 160, eur: 43 }], 60).choix, 0);
+  assert.equal(cs([{ min: 100, eur: 50 }, { min: 160, eur: 43 }], 60).choix, 0);
 });
 
-test('choixLimite : entre 2 et 3 fois la limite, un petit gain ne suffit pas', () => {
-  const t = [{ min: 200, eur: 100 }, { min: 225, eur: 80 }, { min: 275, eur: 70 }];
-  // Limite 30 : choix +25 min (80 €). +75 min est entre 60 et 90 min, −12,5 % seulement : pas de suggestion.
-  assert.deepEqual(choixLimite(t, 30), { choix: 1, suggestion: -1 });
-  // Même trajet à 55 € (−31 %) : vrai gain, suggéré.
-  assert.deepEqual(choixLimite([t[0], t[1], { min: 275, eur: 55 }], 30), { choix: 1, suggestion: 2 });
-  // Cas réel rencontré : 28 € de moins sur 111 € (≈ 25 %), entre 2 et 3 fois la limite : suggéré.
-  assert.deepEqual(choixLimite([{ min: 285, eur: 130 }, { min: 317, eur: 111.4 }, { min: 384, eur: 83.6 }], 45), { choix: 1, suggestion: 2 });
-  // 18 % de gain ne suffit toujours pas.
-  assert.deepEqual(choixLimite([t[0], t[1], { min: 275, eur: 65.6 }], 30), { choix: 1, suggestion: -1 });
+test('choixLimite : jusqu\'à 3 fois la limite, sans condition de gain (plus de règle des 20 %)', () => {
+  const t = [{ min: 200, eur: 100 }, { min: 225, eur: 80 }];
+  // Limite 30 : choix +25 min (80 €). −14,40 € pour 50 min de plus (1 € toutes les 3,5 min), à +75 min : suggéré.
+  assert.deepEqual(cs([...t, { min: 275, eur: 65.6 }], 30), { choix: 1, suggestion: 2 });
+  // −10 € pour 50 min (1 € toutes les 5 min) : pas rentable, pas de suggestion.
+  assert.deepEqual(cs([...t, { min: 275, eur: 70 }], 30), { choix: 1, suggestion: -1 });
+  // Au-delà de 3 fois la limite (+95 min pour 30 min acceptées) : pas suggéré, mais l'escalier continue.
+  const r = choixLimite([...t, { min: 295, eur: 50 }], 30);
+  assert.deepEqual([r.choix, r.suggestion, r.marches], [1, -1, [0, 1, 2]]);
 });
 
 test('cost : tarif réel au km de l\'autoroute du tronçon (peages-data.js), sinon tarif estimé', () => {
@@ -283,62 +307,78 @@ test('analyse : numéro d\'autoroute des tronçons payants', () => {
   assert.deepEqual(r.peages.map(p => p.ref), ['A43', null]);
 });
 
-test('escalier : bonne affaire en absolu, même si moins de 12 %', () => {
-  // 15 € de moins pour 8 min sur un trajet à 136 € : 11 % seulement, mais 1,9 €/min.
-  assert.deepEqual(escalier([{ min: 260, eur: 136 }, { min: 268, eur: 121 }]), [0, 1]);
-  // 4 € pour 2 min (2 €/min) : moins de 5 €, pas retenu.
-  assert.deepEqual(escalier([{ min: 260, eur: 136 }, { min: 262, eur: 132 }]), [0]);
-  // 6 € pour 20 min (0,3 €/min) : pas une affaire.
-  assert.deepEqual(escalier([{ min: 260, eur: 136 }, { min: 280, eur: 130 }]), [0]);
-});
-
-test('escalier : presque le même temps et moins cher, il remplace le précédent', () => {
-  const t = [{ min: 268, eur: 121 }, { min: 334, eur: 73 }, { min: 334.4, eur: 72 }];
-  assert.deepEqual(escalier(t), [0, 2]);
-  // Le plus rapide reste la référence, même si un trajet à 1 min de plus coûte moins cher.
-  assert.deepEqual(escalier([{ min: 100, eur: 50 }, { min: 101, eur: 49 }]), [0]);
-});
-
-import { auDessusLigne } from '../cost.js';
-
-test('auDessusLigne : variante moins bonne que ses deux voisins', () => {
-  const p = { min: 268, eur: 121 }, n = { min: 334, eur: 72 };
-  assert.equal(auDessusLigne(p, n, { min: 329, eur: 112 }), true);    // 1 h de plus pour 9 € : sans intérêt
-  assert.equal(auDessusLigne(p, n, { min: 278, eur: 113 }), false);   // sous la ligne : vraie variante
-  assert.equal(auDessusLigne(p, null, { min: 300, eur: 100 }), false); // pas de voisin suivant
-});
-
 import { classer } from '../cost.js';
 
-test('classer : escalier, variantes, trajets sans intérêt et choix', () => {
-  const t = [
-    { min: 264, eur: 121 },   // 0 : le plus rapide
-    { min: 283, eur: 114 },   // 1 : −7 € pour +19 min, marche trop petite : variante
-    { min: 354, eur: 104 },   // 2 : −17 € (14 %) : dans l'escalier
-    { min: 300, eur: 125 },   // 3 : plus cher que le plus rapide
-    { min: 360, eur: 110 },   // 4 : dominé par le 2
-    { min: 361, eur: 103.5 }, // 5 : 0,50 € de moins que le 2 pour 7 min : dérisoire
-    { min: 355, eur: 104.5 }, // 6 : 1 min et 0,50 € d'écart avec le 2 : doublon (et dominé)
-    { min: 330, eur: 112 }    // 7 : au-dessus de la ligne entre le 0 et le 2 (sans être dominé)
-  ];
-  const k = classer(t, 0);   // pressé : le plus rapide, rien au-delà
-  assert.deepEqual(k.escalier, [0, 2]);
-  assert.deepEqual(k.variantes, [1]);
-  assert.deepEqual([...k.masques].sort(), [3, 4, 5, 6, 7]);
-  assert.equal(k.rapide, 0); assert.equal(k.choix, 0); assert.equal(k.suggestion, -1); assert.deepEqual(k.promus, []);
-  // 15 min : la variante (+19 min, 1 € toutes les 2,7 min) devient la suggestion « au-delà » et monte dans l'escalier.
-  const q = classer(t, 15);
-  assert.deepEqual(q.escalier, [0, 1, 2]); assert.deepEqual(q.variantes, []);
-  assert.equal(q.choix, 0); assert.equal(q.suggestion, 1); assert.deepEqual(q.promus, [1]);
+test('choixLimite : les marches, du plus rapide au moins cher rentable', () => {
+  const t = [{ min: 230, eur: 115 }, { min: 238, eur: 91 }, { min: 319, eur: 64 }];
+  assert.deepEqual(choixLimite(t, 30).marches, [0, 1, 2]);         // choix, suggestion, et rien au-delà
+  assert.deepEqual(choixLimite(t, 0).marches, [0, 1, 2]);          // pressé : l'escalier reste le même
+  assert.deepEqual(choixLimite([], 30), { choix: -1, suggestion: -1, marches: [] });
 });
 
-test('classer : changer de pilule fait monter une variante, sans renuméroter', () => {
+test('classer : écartés, escalier, variantes et choix', () => {
+  const t = [
+    { min: 264, eur: 121 },   // 0 : le plus rapide
+    { min: 283, eur: 114 },   // 1 : −7 € pour +19 min (1 € toutes les 2,7 min) : marche
+    { min: 354, eur: 104 },   // 2 : −10 € pour +71 min depuis le 1 : trop lent, variante
+    { min: 300, eur: 125 },   // 3 : plus cher que le plus rapide (dominé)
+    { min: 360, eur: 110 },   // 4 : dominé par le 2
+    { min: 361, eur: 103.5 }, // 5 : 0,50 € de moins que le 2 pour 7 min : même prix, écarté
+    { min: 355, eur: 104.5 }, // 6 : dominé par le 2
+    { min: 330, eur: 112 }    // 7 : trop lent depuis le 1 : variante (l'ancienne « ligne » le cachait)
+  ];
+  const k = classer(t, 0);   // pressé : le plus rapide recommandé, l'escalier continue
+  assert.deepEqual(k.escalier, [0, 1]);
+  assert.deepEqual(k.variantes, [7, 2]);
+  assert.deepEqual(k.masques, [3, 6, 4, 5]);
+  assert.equal(k.rapide, 0); assert.equal(k.choix, 0); assert.equal(k.suggestion, -1);
+  const q = classer(t, 15);   // +19 min : au-delà de 15, suggéré
+  assert.equal(q.choix, 0); assert.equal(q.suggestion, 1);
+  assert.equal(classer(t, 30).choix, 1);
+  // Très radin (1 € toutes les 10 min) : le 2 devient une marche (−10 € pour 71 min) ; le 7 (−2 € pour 47 min) non.
+  assert.deepEqual(classer(t, Infinity, 10).escalier, [0, 1, 2]);
+});
+
+test('classer : quasi-jumeau d\'une marche moins chère, écarté', () => {
+  // Le 2 : 1 min plus rapide que la marche 1, mais 3 € plus cher.
+  const k = classer([{ min: 100, eur: 60 }, { min: 120, eur: 50 }, { min: 119, eur: 53 }], 30);
+  assert.deepEqual(k.escalier, [0, 1]); assert.deepEqual(k.variantes, []); assert.deepEqual(k.masques, [2]);
+});
+
+test('classer : plus lent pour le même prix (moins de 1 €) qu\'un trajet montré, écarté', () => {
+  const t = [
+    { min: 89, eur: 40 },     // 0 : le plus rapide
+    { min: 92, eur: 39.8 },   // 1 : son double à 110, +3 min pour 0,20 € : même prix
+    { min: 121, eur: 24 },    // 2 : −16 € pour +32 min : marche (recommandé)
+    { min: 137, eur: 23.6 },  // 3 : +16 min pour 0,40 € : même prix
+    { min: 139, eur: 23.3 },  // 4 : 0,70 € de moins que le 2 (le 3 est écarté) : même prix
+    { min: 200, eur: 22.5 }   // 5 : 1,50 € de moins que le 2 pour 1 h 19 : montré (pas rentable, mais moins cher)
+  ];
+  const k = classer(t, 60);
+  assert.deepEqual(k.escalier, [0, 2]); assert.equal(k.choix, 2);
+  assert.deepEqual(k.variantes, [5]); assert.deepEqual(k.masques, [1, 3, 4]);
+});
+
+test('classer : un trajet rentable dans la limite n\'est plus caché par une marche plus lointaine', () => {
+  // Détour 15 min : −3 € pour +12 min suffit (1 € toutes les 4 min), même si −15 € pour +40 min rapporte plus.
+  const t = [{ min: 100, eur: 50 }, { min: 112, eur: 47 }, { min: 140, eur: 35 }];
+  const k = classer(t, 15);
+  assert.equal(k.choix, 1); assert.equal(k.suggestion, 2); assert.deepEqual(k.escalier, [0, 1, 2]);
+  // Long trajet, détour 30 min : −15 € pour +20 min est recommandé.
+  const l = classer([{ min: 300, eur: 200 }, { min: 320, eur: 185 }, { min: 340, eur: 150 }], 30);
+  assert.equal(l.choix, 1); assert.equal(l.suggestion, 2);
+});
+
+test('classer : changer de pilule ne renumérote rien ; le seuil change l\'escalier', () => {
   const t = [{ min: 264, eur: 121 }, { min: 283, eur: 114 }, { min: 354, eur: 104 }];
   const a = classer(t, 0), b = classer(t, 60);
-  assert.deepEqual(a.escalier, [0, 2]); assert.deepEqual(a.variantes, [1]); assert.equal(a.choix, 0);
-  assert.deepEqual(b.escalier, [0, 1, 2]); assert.deepEqual(b.variantes, []); assert.equal(b.choix, 1);
+  assert.equal(a.choix, 0); assert.equal(b.choix, 1);
   assert.deepEqual([...a.numeros], [...b.numeros]);   // le trajet 3 reste le trajet 3
-  assert.deepEqual([...b.numeros], [[0, 1], [2, 2], [1, 3]]);
+  assert.deepEqual([...b.numeros], [[0, 1], [1, 2], [2, 3]]);
+  assert.deepEqual(a.marchesMax, [0, 1]); assert.deepEqual(b.marchesMax, [0, 1]);
+  // 1 € toutes les 2 min : −7 € pour 19 min ne passe plus (il en faudrait 9,50).
+  const c = classer(t, 60, 2);
+  assert.deepEqual(c.escalier, [0]); assert.equal(c.choix, 0); assert.deepEqual(c.variantes, [1, 2]);
 });
 
 test('cost : péage remboursé (déplacement pro), calculé mais hors du prix', () => {
@@ -499,4 +539,145 @@ test('formulaire : aucun champ numérique à pas fixe (un champ caché hors pas 
     const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.deepEqual(src.match(/step="(?!any")[^"]*"/g) || [], [], f);
   }
+});
+
+import { encode as encodeTrace, a110Limites, limitesParSegment, segmentsTrace, peagesExacts, decoupe, TRACE_MAX_KM, refsExactes, refsKm, classerRefs } from '../cost.js';
+import { ouvragesTraverses } from '../ouvrages.js';
+
+test('encode : inverse de decode, identique au tracé du serveur', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const pts = decode(j.trip.legs[0].shape);
+  assert.equal(encodeTrace(pts), j.trip.legs[0].shape);
+  assert.deepEqual(decode(encodeTrace([[43.6, 1.44], [-45.76, -4.84]])), [[43.6, 1.44], [-45.76, -4.84]]);
+});
+
+test('a110Limites : ralentir seulement là où la limitation est 130', () => {
+  // 100 km d'autoroute en une manœuvre (10 segments), comptés par le serveur à 100 km/h brut (90 corrigé... estimé : rien).
+  const pts = Array.from({ length: 11 }, (_, k) => [45 + k * 0.08993, 2]);   // ≈ 10 km par segment
+  const r = { pts, hw: [{ i0: 0, i1: 10, L: 100, tc: 3600 }] };
+  const tout130 = a110Limites(r, () => 130);
+  near(tout130.s, 100 * (1 / 110 - 1 / 130) * 3600, 1);   // ≈ 503 s, soit 8,4 min pour 100 km
+  near(tout130.km, 100, 1e-6); near(tout130.eco, 20, 1e-6);
+  assert.equal(tout130.p.length, 1);                      // un panneau 110 (au km 40, puis tous les 80 km)
+  assert.deepEqual(a110Limites(r, () => 110), { s: 0, km: 0, eco: 0, p: [] });
+  const moitie = a110Limites(r, i => (i < 5 ? 130 : 90));
+  near(moitie.km, 50, 1e-6); near(moitie.s, tout130.s / 2, 1);
+  // Limitation inconnue : l'estimation par la vitesse moyenne (100 km/h corrigé : sous 110, rien).
+  assert.equal(a110Limites(r, () => 0).s, 0);
+  const vite = { pts, hw: [{ i0: 0, i1: 10, L: 100, tc: 3000 }] };   // 120 km/h corrigé : tout à 130
+  near(a110Limites(vite, () => 0).s, 3000 * (130 / 110 - 1), 1e-6);
+});
+
+test('a110Limites : Paris → Rouen, l\'estimation seule ne voyait pas les 76 km à 130', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-trace.json', import.meta.url), 'utf8'));
+  const r = analyse(j.trip);
+  assert.equal(jumeau110(r), null);                       // le serveur compte l'A13 à 100 km/h : pas de jumeau
+  const lim = limitesParSegment(t, r.pts);
+  assert.equal(lim.length, r.pts.length - 1);
+  r.a110 = a110Limites(r, i => lim[i]);
+  near(r.a110.km, 76, 1); near(r.a110.s / 60, 6.4, 0.2);
+  const tw = jumeau110(r), s = { ...DEF, cauto: 7.6 };
+  near(tw.min - r.min, 6.4, 0.2);
+  near(cost(r, s).eur - cost(tw, s).eur, 2.36, 0.05);      // −2,36 € pour +6,4 min : 1 € toutes les 2,7 min
+});
+
+test('limitesParSegment : point sans arête ou limitation absente : 0', () => {
+  const rep = { edges: [{ speed_limit: 130 }, {}, { speed_limit: 255 }], matched_points: [{ edge_index: 0 }, { edge_index: 1 }, {}, { edge_index: 2 }, { edge_index: 0 }] };
+  assert.deepEqual(limitesParSegment(rep, [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]), [130, 0, 0, 0]);
+});
+
+
+test('segmentsTrace : limitation, péage et numéro d\'autoroute de chaque segment', () => {
+  const rep = { edges: [{ speed_limit: 130, toll: true, names: ['A 13', 'E 05', 'Autoroute de Normandie'] }, { toll: false, names: ['N 1014'] }],
+    matched_points: [{ edge_index: 0 }, { edge_index: 1 }, {}] };
+  assert.deepEqual(segmentsTrace(rep, [[0, 0], [0, 1], [0, 2], [0, 3]]),
+    [{ v: 130, t: true, a: 'A13' }, { v: 0, t: false, a: null }, { v: 0, t: null, a: null }]);
+});
+
+test('segmentsTrace : tracé suivi arête par arête (sans points rattachés), réparti par longueur', () => {
+  // 4 segments de même longueur ; arêtes de 1, 2 et 1 segments (longueurs du serveur à un facteur près).
+  const pts = Array.from({ length: 5 }, (_, k) => [45 + k * 0.01, 2]);
+  const rep = { edges: [{ length: 0.5, speed_limit: 90 }, { length: 1, speed_limit: 130, toll: true }, { length: 0.5, speed_limit: 110 }] };
+  assert.deepEqual(segmentsTrace(rep, pts).map(x => x.v), [90, 130, 130, 110]);
+  assert.deepEqual(segmentsTrace(rep, pts).map(x => x.t), [null, true, true, null]);
+  assert.deepEqual(segmentsTrace({ edges: [] }, pts).map(x => x.v), [0, 0, 0, 0]);
+});
+
+test('peagesExacts : seuls les segments payants restent, avec le numéro de leurs arêtes', () => {
+  const pts = Array.from({ length: 11 }, (_, k) => [45 + k * 0.08993, 2]);   // 10 segments d'environ 10 km
+  const r = { pts, peages: [{ km: 100, i0: 0, i1: 10, ref: null }] };
+  const t = [true, true, false, false, true, true, true, undefined, true, true];
+  const a = [null, null, null, null, 'A14', 'A14', 'A13', null, null, null];
+  const x = peagesExacts(r, i => (t[i] === undefined ? undefined : { t: t[i], a: a[i] }));
+  assert.deepEqual(x.peages.map(p => [p.ref, p.i0, p.i1]), [[null, 0, 2], ['A14', 4, 6], ['A13', 6, 7], [null, 7, 10]]);
+  near(x.tollKm, 80, 1e-6);                               // segment inconnu (7) : la manœuvre décide, il reste payant
+  near(x.peages[1].km, 20, 1e-6);
+  // Rien de connu : comme avant.
+  const y = peagesExacts(r, () => undefined);
+  assert.deepEqual(y.peages.map(p => [p.ref, p.i0, p.i1]), [[null, 0, 10]]); near(y.tollKm, 100, 1e-6);
+  // Tronçon sans segment : gardé tel quel.
+  assert.deepEqual(peagesExacts({ pts, peages: [{ km: 1, i0: 3, i1: 3, ref: 'A1' }] }, () => ({ t: false })).peages, [{ km: 1, i0: 3, i1: 3, ref: 'A1' }]);
+});
+
+test('peagesExacts : Paris → Rouen, 56 km payants au lieu de 110, et l\'A14 reconnue', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-trace.json', import.meta.url), 'utf8'));
+  const r = analyse(j.trip);
+  near(r.tollKm, 110.2, 0.1);                             // par manœuvre : l'A14 est une manœuvre « N 1014 », sans tarif
+  assert.deepEqual(r.peages.map(p => p.ref), [null, 'A13']);
+  const seg = segmentsTrace(t, r.pts);
+  const x = peagesExacts(r, i => seg[i]);
+  near(x.tollKm, 55.7, 0.2);
+  assert.deepEqual(x.peages.map(p => p.ref), ['A14', 'A13', 'A13']);
+  near(x.peages[0].km, 16.2, 0.2);
+  const r2 = { ...r, ...x };
+  r2.ouvrages = ouvragesTraverses(r2); r.ouvrages = ouvragesTraverses(r);
+  near(cost(r, DEF).toll, 9.77, 0.01);
+  near(cost(r2, DEF).toll, 16.2 * 0.54 + 39.4 * 0.088, 0.15);   // A14 (péage de Montesson) + A13
+});
+
+test('refsExactes : Paris → Rouen, la manœuvre « N 1014 » roule sur l\'A14', () => {
+  const j = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url), 'utf8'));
+  const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-trace.json', import.meta.url), 'utf8'));
+  const r = analyse(j.trip);
+  assert.ok(r.refs.includes('N1014'));                   // nom de la manœuvre
+  const seg = segmentsTrace(t, r.pts);
+  const x = refsExactes(r, i => seg[i]);
+  assert.ok(x.refs.includes('A14') && !x.refs.includes('N1014'), x.refs.join(' '));
+  assert.deepEqual(x.refs, ['A13', 'A14', 'N338']);
+  // Le tronçon « N1014 » (39 km) : 1,7 km de vraie N1014 (tunnel de la Défense), 18 km d'A14, 19 km d'A13.
+  const t1014 = x.troncons.findIndex(c => c.ref === 'N1014');
+  assert.deepEqual(x.troncons.slice(t1014, t1014 + 3).map(c => c.ref), ['N1014', 'A14', 'A13']);
+  near(x.troncons[t1014 + 1].km, 18.3, 0.3);
+});
+
+test('refsExactes : un tronçon découpé selon l\'autoroute de ses arêtes', () => {
+  const pts = Array.from({ length: 11 }, (_, i) => [48, 2 + i * 0.1]);   // 10 segments d'environ 7,4 km
+  const r = { pts, refs: ['N1014', 'A13'], refsKm: { N1014: 60, A13: 40 },
+    troncons: [{ ref: 'N1014', km: 60, i0: 0, i1: 6, vers: 'Rouen', sortie: '4' }, { ref: 'A13', km: 40, i0: 6, i1: 10 }] };
+  // Segments 0-1 sans autoroute (la vraie N1014), 2-5 sur l'A14 (un 3 inconnu au milieu : reste A14).
+  const x = refsExactes(r, i => (i === 3 ? undefined : i >= 2 && i < 6 ? { a: 'A14' } : i >= 6 ? { a: 'A13' } : { a: null }));
+  assert.deepEqual(x.troncons.map(c => [c.ref, c.i0, c.i1, c.vers, c.sortie]), [['N1014', 0, 2, 'Rouen', null], ['A14', 2, 6, null, '4'], ['A13', 6, 10, undefined, undefined]]);
+  near(x.troncons[0].km, 20, 1e-6); near(x.troncons[1].km, 40, 1e-6);
+  assert.deepEqual(x.refs, ['A13', 'A14', 'N1014']);
+  near(x.refsKm.A14, 40, 1e-6); near(x.refsKm.N1014, 20, 1e-6);
+  // Un morceau de moins de 1 km rejoint son voisin : rien ne bouge (mêmes objets).
+  const court = { ...r, pts: pts.map(([la, lo], i) => [la, 2 + i * 0.001]) };   // segments de 74 m
+  const y = refsExactes(court, i => (i === 5 ? { a: 'A14' } : undefined));
+  assert.equal(y.troncons, court.troncons); assert.equal(y.refs, court.refs);
+  // Rien de connu : inchangé.
+  assert.equal(refsExactes(r, () => undefined).troncons, r.troncons);
+  // refsKm et classerRefs : mêmes pastilles qu'avant (refsOf).
+  const man = [{ length: 40, street_names: ['A75', 'E11'] }, { length: 4, street_names: ['N88'] }, { length: 6, street_names: ['D911'] }];
+  assert.deepEqual(classerRefs(refsKm(man)), ['A75', 'D911']);
+});
+
+test('decoupe : morceaux de 180 km au plus, qui se touchent', () => {
+  const pts = Array.from({ length: 41 }, (_, k) => [45 + k * 0.08993, 2]);   // 400 km, un point tous les 10 km
+  const m = decoupe(pts);
+  assert.deepEqual(m, [[0, 18], [18, 36], [36, 40]]);
+  assert.ok(TRACE_MAX_KM < 200);                          // limite du serveur : 200 km
+  assert.deepEqual(decoupe(pts.slice(0, 5)), [[0, 4]]);
+  assert.deepEqual(decoupe([[45, 2]]), []);
 });

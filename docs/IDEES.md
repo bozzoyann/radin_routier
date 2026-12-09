@@ -5,6 +5,24 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### Public de l'appli et ambitions (décision du 9 décembre 2026)
+- Usage **privé** : l'auteur, quelques amis et collègues. Pas de vocation à s'étendre : un peu d'inconfort est accepté (saisir une clé, suivre une procédure).
+- Si l'appli devait un jour s'ouvrir à plus de monde, une page GitHub Pages qui interroge des serveurs publics ne serait pas la bonne réponse ; elle serait de toute façon vite copiée par les grandes applis de navigation.
+- Piste préférée de l'auteur : **proposer l'idée à une appli de navigation française** (Roole Map), pour contribuer plutôt que concurrencer. Le code est sous licence AGPL-3.0.
+
+### Trafic pour les grands départs : clé de chaque utilisateur (à l'étude)
+*Question du 9 décembre 2026.* Le principe de l'appli, ce sont les grands départs : le trafic y compte (vendredis soir, samedis rouges ou noirs). Le trajet du boulot n'est pas à l'ordre du jour.
+- **Revu** : « aucune source gratuite » n'est plus vrai. Des offres gratuites avec clé existent : TomTom (environ 2 500 requêtes par jour, clé limitable au domaine de l'appli ; on peut lui envoyer nos propres tracés et il rend le temps sans trafic, le temps habituel à l'heure de départ choisie et le temps avec les incidents du moment), HERE (trafic et péages réels, quota gratuit à vérifier), Mapbox (calcule son propre trajet, moins adapté). Google : carte bancaire obligatoire.
+- **Contrainte** : aucune clé ni compte de l'auteur dans le dépôt public, ni dans la page publiée.
+- **Pistes** :
+  - sans clé, l'appli reste comme aujourd'hui (temps sans trafic) ; une ligne discrète propose d'ajouter le trafic ;
+  - **chacun sa clé**, gardée dans son navigateur (jamais dans le dépôt) : procédure courte dans les réglages (créer le compte gratuit, copier la clé, la limiter au domaine de l'appli, la coller, « Tester ») ;
+  - **lien de configuration privé** (`#cle=…`, envoyé par message à un collègue ou vers son autre appareil) : ce qui suit `#` n'est jamais envoyé au serveur de la page ; l'appli garde la clé et l'efface de l'adresse ;
+  - écartés pour l'instant : un relais gratuit (Cloudflare Worker) qui garderait la clé (un serveur à entretenir, pour quelques utilisateurs) ; une clé injectée au déploiement par GitHub Actions (elle finirait quand même dans la page publiée).
+- **Sans clé aussi** : le calendrier Bison Futé (jours orange, rouges, noirs par zone et par sens) ; le jeu de données ouvert date de 2016, le calendrier de l'année est publié en PDF : une trentaine de jours à saisir chaque année, pour un avertissement (« samedi rouge dans le sens des départs »), pas pour un calcul.
+- **À mesurer avant de coder** : le service garde-t-il nos tracés ? Ses temps habituels voient-ils un samedi noir ? Comparer avec un grand départ déjà mesuré (dépôt privé).
+- **Piège** : ne recalculer que les 3 à 5 trajets montrés peut rater une nationale écartée qui gagnerait dans les bouchons ; recalculer aussi une dizaine de candidats.
+
 ### Audit de la valeur : fonctions et affichage en trop ou manquants
 *Audit du 9 décembre 2026 (v1.57.1), recherche réelle Paris → Rouen sur l'écran de référence (1031 × 689) et sur un téléphone 21:9 (412 × 960) : 2 min 30 de recherche, 58 trajets calculés, 3 montrés ; exploration : 45 essais, aucun trajet meilleur.* Chaque fonction notée de 1 à 5 en valeur et en coût (code, place, attente, requêtes, entretien dans les deux thèmes). Rien n'est décidé : liste à trier.
 - **Décisions du 9 décembre 2026** (utilisateurs : l'auteur et quelques collègues) :
@@ -191,7 +209,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ### Mode radin, trajet du boulot
 *Idée du 4 décembre 2026.* Pour un trajet court et répété, ramener le résultat à l'année : « Trajet du boulot : 1 150 € par an ; par la rocade : −260 € par an pour +4 min par jour ». Une économie de 0,60 € par jour ne parle à personne ; 260 € par an, si.
 - Faisable sans rien de nouveau : le résultat actuel × 2 trajets × nombre de jours travaillés.
-- **Point faible** : aux heures de pointe, le trafic pèse plus que tout, et aucune source de trafic gratuite n'existe. Le temps affiché reste celui d'une route dégagée : l'utilisateur seul sait ce que vaut sa rocade à 8 h.
+- **Pas à l'ordre du jour** (9 décembre 2026). Si on y vient : badge de télépéage « trajets fréquents » (−30 % après 20 passages par mois sur un trajet déclaré, chez un seul concessionnaire), qui peut inverser le choix.
+- **Point faible** : aux heures de pointe, le trafic pèse plus que tout (voir « Trafic pour les grands départs » : sources gratuites avec clé). Le temps affiché reste celui d'une route dégagée : l'utilisateur seul sait ce que vaut sa rocade à 8 h.
 - Piste faible pour l'instant.
 
 ### Vent
@@ -230,7 +249,7 @@ Constat du 3 décembre 2026 : sur certaines départementales de campagne, Valhal
 - **Thème « luxe »** (créé le 29 novembre 2026), retiré le 9 décembre 2026 (v1.58.0) : il doublait le coût de chaque nouveauté pour un intérêt de plaisir seulement. (Avant : « Lier le thème luxe au mode pro », écarté le 29 novembre.)
 - **Guidage dans l'appli**, novembre 2026 : on force les applis GPS avec des points de passage.
 - **Favoris et aller-retour**, novembre 2026 : non.
-- **Trafic en temps réel** : aucune source gratuite.
+- **Trafic en temps réel** : « aucune source gratuite » ; revu le 9 décembre 2026, voir « Trafic pour les grands départs » (à l'étude).
 
 ## Plus anciennes (voir aussi `docs/BRIEF.md`, « Plus tard, des idées »)
 - Étapes intermédiaires, historique des trajets, « trajet habituel ».

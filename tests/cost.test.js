@@ -672,3 +672,15 @@ test('decoupe : morceaux de 180 km au plus, qui se touchent', () => {
   assert.deepEqual(decoupe(pts.slice(0, 5)), [[0, 4]]);
   assert.deepEqual(decoupe([[45, 2]]), []);
 });
+
+test('unités des champs : usure et péage en €/100 km, IK en €/km, calcul en €/km', async () => {
+  const { versChamp, depuisChamp } = await import('../cost.js');
+  assert.equal(versChamp('usure', 0.085), 8.5);          // pas 8.500000000000002
+  assert.equal(versChamp('peage', 0.09), 9);
+  assert.equal(versChamp('usure', 0.08436), 8.44);       // total de l'assistant, arrondi au centime
+  assert.equal(versChamp('ik', 0.665), 0.665);           // barème officiel, reste en €/km
+  assert.equal(depuisChamp('usure', 8.5), 0.085);
+  assert.equal(depuisChamp('peage', 9), 0.09);
+  assert.equal(depuisChamp('ik', 0.665), 0.665);
+  for (const v of [0.07, 0.085, 0.09, 0.1, 0.0925]) assert.ok(Math.abs(depuisChamp('usure', versChamp('usure', v)) - v) < 1e-12);
+});

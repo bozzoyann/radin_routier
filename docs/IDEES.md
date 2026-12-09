@@ -11,13 +11,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - **Fait (v1.57.2)**, bug : les réglages disaient « Tarif réel sur 40 autoroutes », la Méthode « 39 ». Corrigé ; `tests/maintenance.test.js` vérifie désormais tous les nombres d'autoroutes et d'ouvrages de la page, pas seulement la Méthode.
   - **Gardés** : les tracés écartés sur la carte (ils montrent la valeur ajoutée : tout ce qui a été cherché), le graphique (il fait comprendre l'escalier sans tout lire), le mode pro (utile à l'auteur).
   - **Exploration** : elle trouve parfois mieux ; gardée automatique. Piste future : aller encore plus loin.
-  - **Thème luxe : à retirer** (taxe sur chaque ajout).
-  - **Usure en €/100 km partout**, comme la conso (affichage seulement ; le calcul reste en €/km).
-  - **Mode pro** : moins d'interrupteurs, d'accord ; forme à choisir.
+  - **Fait (v1.58.0) : thème luxe retiré** (il doublait le coût de chaque nouveauté : jetons, mots, vérifications dans deux thèmes). −198 lignes (styles, interrupteurs, dictionnaire `MOTS_LUXE`, polices Bodoni et Jost) ; le choix enregistré (`vpt-luxe`) est effacé à l'ouverture.
+  - **Fait (v1.58.0) : usure et péage en €/100 km**, comme la conso (« 8,5 €/100 km », « 9 €/100 km ») ; les indemnités km restent en €/km (barème officiel), le prix du carburant en €/L. Affichage seulement : le calcul et les réglages enregistrés restent en €/km (`cost.js` versChamp, depuisChamp, testés). Assistant usure, résumé des réglages, Méthode et README suivent ; plus aucun « c€/km » dans la page (test de maintenance).
+  - **Fait (v1.58.0) : mode pro, une commande par écran.** Le bouton « Voyage pro » de l'accueil et la mallette des résultats restent (toujours visibles, hors des réglages) ; la case des réglages disparaît. Les indemnités km (« Voyage pro : indemnités km ») ne s'affichent dans « Plus de réglages » qu'en mode pro.
+  - **Gardé** : « −15 € économisés » au centre de l'anneau (doublon de la pilule accepté). Écartés : « 41 € plus rapide » (ne veut rien dire), un pourcentage, un anneau muet.
   - **Écartée** : l'heure d'arrivée (inutile).
-- **Retirer** : les tracés écartés en pointillés toujours dessinés (55 sur cet essai, la carte devient illisible) ; ne les montrer qu'avec « Voir N trajets de plus » ouvert (P1, S ; revient sur le choix « toujours dessinés » de `app.js`). Le bilan « 58 trajets comparés · 55 écartés (…) · exploration : … » réduit à « 58 trajets comparés » (P2, S).
-- **Alléger** : sur téléphone, le graphique passe avant la liste des trajets ; le mettre dessous ou replié (P1, S). En écran large, vignette repliée par défaut, elle cache un tiers de la carte (P2, S ; revient sur la décision du 8 décembre). « −15 € » écrit quatre fois sur le premier écran (pilule, anneau, bulle, cartes) : n'en garder qu'un (P2, S). Mode pro : trois commandes pour un réglage, n'en garder qu'une (P2, S). Usure en c€/km dans les réglages (« 0.085 €/km » ailleurs écrit 8,5 c€/km) (P2, S). Thème luxe gelé : plus de mots propres pour les nouveautés (P3).
-- **Mesurer avant de décider** : taux de réussite de l'exploration sur 5 trajets de référence (trajet meilleur, temps, requêtes), puis automatique ou à la demande (P1, M ; coûteux en requêtes au serveur public). Délai avant le premier trajet affiché sur le téléphone réel (pendant le test, l'accueil restait sur « Recherche des adresses… » environ 25 s ; peut-être le réseau du test) (P2, S).
+- **Reste à trier** : la vignette du graphique repliée par défaut en écran large et sa place sur téléphone (avant ou après les trajets) ; le bilan « 58 trajets comparés · 55 écartés (…) » à raccourcir ; le délai avant le premier trajet affiché sur le téléphone réel (pendant le test, l'accueil restait sur « Recherche des adresses… » environ 25 s ; peut-être le réseau du test).
+- **Exploration, aller plus loin (chantier futur)** : elle trouve parfois mieux ; l'auteur veut des pistes pour chercher encore plus loin. Première étape utile : noter, sur quelques trajets de référence, quel générateur trouve les trajets retenus, pour savoir où creuser.
 - **Ajouter** : coût par personne dans le partage (P3) ; trajet du boulot ramené à l'année (P3, voir plus bas) ; marge d'erreur (P3, voir plus bas) ; prompt pour l'assistant (P3, voir plus bas).
 - **Gardés tels quels** : saisie, escalier et recommandé, Ouvrir dans Maps, détour acceptable, prix du jour, profils, repères de carte, limitations et péages réels, jumeau à 110, Méthode, partage, installation, GPX, électrique.
 
@@ -211,7 +211,7 @@ Constat du 3 décembre 2026 : sur certaines départementales de campagne, Valhal
 - **Correction des temps par type de route** (catégorie Valhalla de chaque tronçon), 3 décembre 2026 : pas de gain hors calage (9,5 à 11,5 % contre environ 9 %), et une requête de plus par trajet.
 - **Détour acceptable en pourcentage**, 30 novembre 2026 : abstrait, et moins bon sur les trajets courts.
 - **Forcer l'affichage du jumeau « à 110 »** (ligne fixe sous le trajet recommandé, ou seuil plus bas pour les jumeaux), 4 décembre 2026 : non, le 110 n'est proposé que s'il est plus intéressant que le détour.
-- **Lier le thème luxe au mode pro**, 29 novembre 2026 : les deux restent séparés.
+- **Thème « luxe »** (créé le 29 novembre 2026), retiré le 9 décembre 2026 (v1.58.0) : il doublait le coût de chaque nouveauté pour un intérêt de plaisir seulement. (Avant : « Lier le thème luxe au mode pro », écarté le 29 novembre.)
 - **Guidage dans l'appli**, novembre 2026 : on force les applis GPS avec des points de passage.
 - **Favoris et aller-retour**, novembre 2026 : non.
 - **Trafic en temps réel** : aucune source gratuite.

@@ -33,3 +33,10 @@ test('maintenance : partout dans la page, le même nombre d\'autoroutes au tarif
 test('maintenance : indemnités km par défaut, comme dans le texte d\'aide', () => {
   assert.ok(html.includes(`6 CV ${String(DEF.ik).replace('.', ',')} €/km`), `IK ${DEF.ik} absente du texte d'aide`);
 });
+
+test('maintenance : usure et péage par défaut, en €/100 km dans la méthode de calcul', () => {
+  const f = v => String(Math.round(v * 10000) / 100).replace('.', ',');   // 0,085 €/km → « 8,5 »
+  assert.ok(html.includes(`${f(DEF.usure)}&nbsp;€/100&nbsp;km par défaut`), `usure ${DEF.usure} absente de la méthode`);
+  assert.ok(html.includes(`ailleurs, ${f(DEF.peage)}&nbsp;€/100&nbsp;km`), `péage ${DEF.peage} absent de la méthode`);
+  assert.ok(!/c€/.test(html), 'plus de c€/km dans la page');
+});

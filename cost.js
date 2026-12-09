@@ -5,6 +5,12 @@ import { dkm } from './mixtes.js';
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
 export const DEF = {prix: 1.95, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
 
+/** Unités affichées (v1.58.0, décision du 9 décembre 2026) : usure et péage en €/100 km, comme la conso ; les IK restent
+ *  en €/km (barème officiel). Le calcul garde tout en €/km : seuls les champs convertissent, à l'écriture et à la lecture. */
+export const PAR_100 = { usure: 100, peage: 100 };
+export const versChamp = (k, v) => PAR_100[k] ? Math.round(v * PAR_100[k] * 100) / 100 : v;   // 0,085 €/km → 8,5
+export const depuisChamp = (k, v) => PAR_100[k] ? v / PAR_100[k] : v;                          // 8,5 → 0,085 €/km
+
 /** Indemnités kilométriques par défaut : 6 CV, 0,665 €/km (barème fiscal 2026, gelé depuis 2023, jusqu'à 5 000 km par an ; 5 CV : 0,636). */
 
 /** Sous ce seuil de vitesse moyenne (km/h), une manœuvre hors autoroute compte comme « ville ». */

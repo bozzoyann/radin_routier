@@ -20,6 +20,23 @@ test('maintenance : nombre d\'autoroutes au tarif réel et d\'ouvrages, comme da
   assert.ok(html.includes(`Prix exact de ${OUVRAGES.length} ponts et tunnels`), `${OUVRAGES.length} ouvrages`);
 });
 
+test('maintenance : partout dans la page, le même nombre d\'autoroutes au tarif réel et d\'ouvrages', () => {
+  // Les textes d'aide des réglages aussi (« Tarif réel sur 40 autoroutes » restait faux à côté de la méthode).
+  const reels = Object.values(TARIFS_KM).filter(v => !String(v[2]).startsWith('estimé')).length;
+  const autoroutes = [...html.matchAll(/(\d+) autoroutes/g)].map(m => +m[1]);
+  const ouvrages = [...html.matchAll(/(\d+) ponts et tunnels/g)].map(m => +m[1]);
+  assert.ok(autoroutes.length >= 2 && ouvrages.length >= 2, 'textes introuvables');
+  assert.deepEqual([...new Set(autoroutes)], [reels], `autoroutes : ${autoroutes.join(', ')} au lieu de ${reels}`);
+  assert.deepEqual([...new Set(ouvrages)], [OUVRAGES.length], `ouvrages : ${ouvrages.join(', ')} au lieu de ${OUVRAGES.length}`);
+});
+
 test('maintenance : indemnités km par défaut, comme dans le texte d\'aide', () => {
   assert.ok(html.includes(`6 CV ${String(DEF.ik).replace('.', ',')} €/km`), `IK ${DEF.ik} absente du texte d'aide`);
+});
+
+test('maintenance : usure et péage par défaut, en €/100 km dans la méthode de calcul', () => {
+  const f = v => String(Math.round(v * 10000) / 100).replace('.', ',');   // 0,085 €/km → « 8,5 »
+  assert.ok(html.includes(`${f(DEF.usure)}&nbsp;€/100&nbsp;km par défaut`), `usure ${DEF.usure} absente de la méthode`);
+  assert.ok(html.includes(`ailleurs, ${f(DEF.peage)}&nbsp;€/100&nbsp;km`), `péage ${DEF.peage} absent de la méthode`);
+  assert.ok(!/c€/.test(html), 'plus de c€/km dans la page');
 });

@@ -15,7 +15,7 @@
   --ombre:0 6px 24px rgb(17 24 39/.14);--ombre-pt:0 2px 8px rgb(17 24 39/.12);
   --haut-carte:46dvh;
   --bande:44px;   /* panneau rangé : la poignée seule */
-  /* Polices et couleurs reprises par le thème « luxe » (fin de fichier) ; liseré et pointillés lus par la carte (app.js couleurCSS) */
+  /* Polices ; liseré et pointillés lus par la carte (app.js couleurCSS) */
   --police:Inter,system-ui,sans-serif;--chiffres:"Barlow Semi Condensed",sans-serif;
   --lisere:#ffffff;--trace-ecarte:light-dark(#4b5563,#b4bac4);
   /* Panneau 110 (jumeau « à 110 ») : rond rouge sur fond blanc, comme le vrai, en clair comme en sombre */
@@ -65,7 +65,7 @@ form.replie .od,form.replie .go,form.replie .regl:not([open]){display:none}
 label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 input,select{font:500 16px var(--police);color:var(--ink);background:var(--champ);border:1.5px solid transparent;border-radius:12px;padding:0 12px;min-height:46px;width:100%}
 input:focus,select:focus{border-color:var(--bleu-txt);outline:0}
-.u{display:flex;align-items:center;gap:6px}.u span{font-size:13px;white-space:nowrap;color:var(--mut)}.u.court{max-width:200px}
+.u{display:flex;align-items:center;gap:6px}.u input{flex:1 1 0;min-width:0}.u span{flex:none;font-size:13px;white-space:nowrap;color:var(--mut)}.u.court{max-width:200px}
 @media(max-width:420px){.od{grid-template-columns:minmax(0,1fr) 44px}.od .ac:last-child{grid-column:1}.swap{grid-row:1 / span 2;grid-column:2;align-self:center}}
 
 /* Suggestions d'adresses */
@@ -198,7 +198,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .synth .sep{height:1px;background:var(--line)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 14px var(--police);cursor:pointer;text-align:left;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.lien{margin-left:auto;min-height:44px;border:0;background:none;padding:0 0 0 8px;color:var(--bleu-txt);font:600 14px var(--police);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}.lien small{font-weight:400;color:var(--mut)}
 .synth .compte{font-size:13px;color:var(--mut)}
 .synth .neuf{font-size:12px;font-weight:700;background:var(--jaune);color:#111827;border-radius:8px;padding:3px 8px}
 .synth.bravo .prix{color:var(--vert)}
@@ -426,14 +425,11 @@ body:has(.calcul[open]){overflow:hidden}
 
 /* Résultats affichés, sur tous les écrans : plus de ligne du haut (décisions du 8 décembre 2026 : d'abord téléphone et
    pliant fermé, où la carte gagne 54 px, puis pliant ouvert, où la liste remonte d'autant). « Voyage pro » devient une
-   mallette dans la plaque, l'interrupteur du thème passe dans les réglages. L'accueil garde la ligne du haut. */
-.pro-plaque,.regl-theme{display:none}
+   mallette dans la plaque. L'accueil garde la ligne du haut. */
+.pro-plaque{display:none}
 #proPlaque[aria-pressed=true]{background:var(--bleu);color:#fff}   /* id : passe devant le fond des icônes de la plaque */
-.regl-theme{align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px}
 body.resultats .tete{display:none}
 body.resultats .pro-plaque{display:inline-flex}
-body.resultats .regl-theme{display:flex}
-body.resultats .regl-theme .theme{background:none;box-shadow:none}
 
 /* Écran large (pliant ouvert, ordinateur) : le graphique quitte le panneau pour une vignette sur la carte, en bas à
    droite, au-dessus de l'attribution ; réductible en pilule « Graphique ». Sur téléphone, il reste dans le panneau. */
@@ -487,99 +483,6 @@ body.resultats .regl-theme .theme{background:none;box-shadow:none}
 @keyframes tombe{to{transform:translate(calc(var(--x) - 50%),var(--y)) rotate(var(--r2))}}
 @keyframes kaching{to{transform:translateX(-50%) scale(1)}}
 
-/* Interrupteur du thème, en haut à côté de la version */
-.theme{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;cursor:pointer}
-.theme-piste{position:relative;width:40px;height:24px;border-radius:12px;background:var(--pointille);transition:background-color .2s}
-.theme-bouton{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);display:flex;align-items:center;justify-content:center;transition:transform .2s}
-.theme-bouton svg{width:12px;height:12px;fill:none;stroke:#374151;stroke-width:2;stroke-linejoin:round}
-/* L'état suit la classe posée avant l'affichage (index.html) : pas d'animation au chargement */
-:root.luxe .theme-piste{background:var(--or-plein)}
-:root.luxe .theme-bouton{transform:translateX(16px)}
-/* « Pro » et le thème, en haut à droite : le bouton Pro s'allume quand le mode est actif */
+/* « Voyage pro », en haut à droite de l'accueil : le bouton s'allume quand le mode est actif */
 .pro-bascule{margin-left:auto;flex:none}.installer:not([hidden])+.pro-bascule{margin-left:6px}
 body.resultats .pro-bascule{pointer-events:auto}
-body.resultats .theme{pointer-events:auto;background:var(--surf);border-radius:14px;box-shadow:var(--ombre-pt)}
-@media(min-width:720px){body.resultats .theme{background:none;box-shadow:none}}
-@media(prefers-reduced-motion:reduce){.theme-piste,.theme-bouton{transition:none}}
-/* Lunette et index de l'anneau : seulement en thème luxe */
-.anneau .a-lunette,.anneau .a-index{display:none}
-
-/* ---------- Thème « luxe » : bleu nuit laqué, or, Bodoni Moda et Jost ----------
-   Mêmes écrans et mêmes règles de lisibilité, en clair comme en sombre : seuls changent couleurs, polices et formes.
-   Polices chargées seulement quand le thème est choisi (index.html, app.js). */
-:root.luxe{
-  --bg:light-dark(#e9ebf0,#070b18);--surf:light-dark(#ffffff,#0b1124);--carte:light-dark(#f4f5f8,#141c38);
-  --champ:light-dark(#eceef3,#1a2346);--ink:light-dark(#0b1124,#f4f5f7);--mut:light-dark(#4d566b,#a7afc2);
-  --line:light-dark(rgb(134 103 44/.28),rgb(201 164 92/.24));--pointille:light-dark(#c5bba3,#4a4f66);
-  --bleu:light-dark(#0b1124,#26325f);--bleu-txt:light-dark(#765a24,#d9bb78);--bleu-pale:light-dark(#efe8d8,#252a40);
-  --vert:light-dark(#765a24,#e2c27e);--vert-pale:light-dark(#efe8d8,#252a40);
-  --orange:light-dark(#9a4a1c,#e0956a);--orange-pale:light-dark(#f6e6dc,#33241f);
-  --conso:light-dark(#b08a43,#c9a45c);--usure:light-dark(#dcc48a,#ead7a4);--peage:light-dark(#1c3f94,#4f78d8);--eco:light-dark(#dfe2e8,#3a4361);
-  --asphalte:#0b1124;
-  --ombre:0 0 0 1px rgb(201 164 92/.45),0 10px 30px rgb(11 17 36/.16);--ombre-pt:0 0 0 1px rgb(201 164 92/.45);
-  --or:light-dark(#b08a43,#c9a45c);--or-plein:#c9a45c;--or-clair:#ead7a4;--laque:#0b1124;
-  --lisere:#e2c27e;--trace-ecarte:light-dark(#8a7a5a,#8f95ab);
-  --panneau:#c9a45c;--panneau-fond:#0b1124;--panneau-txt:#ead7a4;
-  --police:"Jost","Futura","Avenir Next",system-ui,sans-serif;--chiffres:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif}
-/* Typographie : chiffres en Bodoni, étiquettes et boutons en capitales espacées */
-:root.luxe .marque{font:500 14px var(--chiffres);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-@media(min-width:440px){:root.luxe .marque{font-size:16px;letter-spacing:.16em}}
-/* Téléphone étroit : le nom luxe, plus long, passe sur deux lignes au lieu de se cacher sous les boutons */
-/* Luxe : le nom passe sur deux lignes quand la place manque (à côté de « Voyage d'affaires »), sans numéro de version. */
-:root.luxe .nom{display:block;white-space:normal;line-height:1.1}
-:root.luxe #proPlaque[aria-pressed=true]{background:var(--or-plein);color:var(--laque)}
-/* « Voyage d'affaires » sur deux lignes sur téléphone étroit, pour laisser la place au nom */
-@media(max-width:439px){:root.luxe .pro-bascule{white-space:normal;line-height:1.15;max-width:108px;padding:0 10px;font-size:12px;letter-spacing:.06em;text-align:center}}
-:root.luxe :is(.synth .prix,.tr .prix,.synth .duree,.tr .duree,.trois input,.wtot b,.note-frais b){font-weight:500;font-variant-numeric:lining-nums tabular-nums}
-/* Lisibilité : sous 30 px, le Bodoni prend sa coupe « petit texte » (axe opsz bas : déliés plus épais) et un poids plus franc */
-:root.luxe :is(.tr .prix,.tr .duree,.synth .duree,.trois input,.wtot b,.note-frais b,.anneau text){font-variation-settings:"opsz" 9}
-:root.luxe :is(.tr .prix,.trois input,.wtot b,.note-frais b){font-weight:600}
-:root.luxe .synth .sel.titre{font:600 15px var(--police);letter-spacing:.02em}
-:root.luxe :is(.tr .role,.temps-tit,.ac>label,.conso-titre,.trois label,.regl-titre,legend,.calcul summary,.tr .dt>summary,.wt th,.synth .tag,.synth .neuf){text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
-:root.luxe :is(.go,.actions .maps,.tr .act .maps,.installer,.pilule,.secondaire,.plus button,.tr .dt .gpx){text-transform:uppercase;letter-spacing:.1em;font-size:13px}
-:root.luxe .go{font-size:14px;letter-spacing:.14em}
-/* Formes : angles presque vifs, filets dorés au lieu des ombres */
-:root.luxe :is(.plaque,.od,.regl,.icone,input:not([type=checkbox]),select,.sugg,.sugg li,.trois label,.secondaire,.pilule,.go,.installer,#st,.temps .seg,.temps button,.synth,.synth .tag,.synth .neuf,.synth .ecart,.note-frais,.tr .corps,.repart-dt,.tr.choisi .repart-dt,.tr.choisi .barre,.actions .maps,.actions .partage,.tr .act .maps,.tr .dt .gpx,.plus button,.marche .ecart,.c,.barre span,.route-barre,.etiquette,body.resultats .feuille,body.resultats .marque,body.resultats .theme){border-radius:2px}
-:root.luxe .leaflet-bar{border-radius:2px!important}
-:root.luxe :is(.go,.actions .maps,.tr .act .maps,.tr.choisi .act .maps,.installer,.pilule[aria-pressed=true],.temps button[aria-pressed=true],.synth .neuf){background:var(--or-plein);color:var(--laque);box-shadow:none}
-:root.luxe .chk input:checked{background:var(--or-plein)}
-:root.luxe .synth{border:1px solid var(--or);box-shadow:none}
-:root.luxe .tr:not(.on):not(.choisi):not(.variante) .corps{box-shadow:inset 0 0 0 1px var(--line)}
-:root.luxe .tr.choisi .corps{box-shadow:0 0 0 1px var(--or-plein)}
-:root.luxe .tr.choisi.on .corps{box-shadow:inset 0 0 0 2px var(--or-clair),0 0 0 1px var(--or-plein)}
-:root.luxe .tr.choisi .role{color:var(--or-clair)}
-:root.luxe .c{box-shadow:0 0 0 1.5px var(--or-plein)}
-:root.luxe .pt{border-radius:0;transform:rotate(45deg) scale(.82)}
-@media(min-width:720px){:root.luxe body.resultats main{border-radius:2px;box-shadow:var(--ombre)}}
-/* L'anneau devient un cadran : lunette dorée et index des heures */
-:root.luxe .anneau .a-lunette{display:inline;fill:none;stroke:var(--or-plein);stroke-width:.8}
-:root.luxe .anneau .a-index{display:inline;fill:none;stroke:var(--or-plein);stroke-width:3}
-:root.luxe .anneau :is(.a-gain,.a-tot){font:600 16px var(--chiffres);font-variation-settings:"opsz" 9}
-:root.luxe .anneau .a-leg{font:400 8.5px var(--police)}
-/* Carte : fond teinté bleu nuit en sombre, étiquettes serties d'or */
-:root.luxe .etape-p{background:var(--laque)}
-:root.luxe .etape-t{border-radius:2px;letter-spacing:.04em;box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25)}
-:root.luxe .etiquette{box-shadow:0 0 0 1px var(--or-plein),0 2px 8px rgb(0 0 0/.25);letter-spacing:.04em}
-:root.luxe .tuiles{filter:grayscale(1) sepia(.12) brightness(1.03) contrast(.88)}
-/* En sombre : le fond anthracite habituel, posé à 55 % sur du bleu nuit */
-@media (prefers-color-scheme: dark){:root.luxe:not([data-theme=light]) .tuiles{filter:grayscale(1) invert(1) brightness(.9) contrast(.85);opacity:.55}}
-:root.luxe[data-theme=dark] .tuiles{filter:grayscale(1) invert(1) brightness(.9) contrast(.85);opacity:.55}
-:root.luxe #carte{background:light-dark(#eceef3,#0b1124)}
-/* Avancement et fête : route pointillée d'or, pièces d'or au lieu des billets */
-:root.luxe .route-barre .trace{background-image:repeating-linear-gradient(to right,var(--or-plein) 0 10px,transparent 10px 17px)}
-:root.luxe .route-barre .voiture{background:var(--or-clair)}
-:root.luxe .fete span{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ead7a4,#c9a45c 58%,#86672c);box-shadow:inset 0 0 0 1.5px rgb(134 103 44/.6);color:#5b4518;font:600 13px/24px var(--chiffres)}
-:root.luxe .fete b{color:var(--or-clair);font-family:var(--chiffres);font-weight:500}
-:root.luxe .note-frais{border:1px dashed var(--or)}
-:root.luxe .note-frais small{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
-:root.luxe .note-frais .tampon{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}:root.luxe .synth .note-frais .tampon b{font:600 10.5px/14px var(--police);font-variation-settings:normal}
-@media(max-width:719px){:root.luxe .note-frais small{letter-spacing:.02em}:root.luxe .note-frais b{font-size:16px}}
-:root.luxe .temps button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
-:root.luxe .unite{text-transform:none}   /* km, min, h : des unités, en minuscules même en capitales */
-@media(max-width:419px){:root.luxe .temps button{letter-spacing:0;font-size:11px}:root.luxe .synth .prix{font-size:38px}}
-:root.luxe .p110 circle{stroke-width:2}:root.luxe .p110 text{font:600 9px var(--chiffres)}
-:root.luxe .note110{border-radius:2px}
-:root.luxe :is(.boite,.sortie){border-radius:2px}:root.luxe .calc-tit{text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:500}
-:root.luxe .n-choix{fill:var(--or-plein);stroke:var(--ink);stroke-width:1.5}:root.luxe .n-leg .n-l-choix{background:var(--or-plein);box-shadow:inset 0 0 0 1.5px var(--ink)}
-:root.luxe .calcul[open] .fermer{border-radius:2px}
-:root.luxe .vignette,:root.luxe .vignette.reduite{border-radius:2px}

@@ -18,8 +18,8 @@ En plus de 6 calculs classiques, l'appli cherche des **trajets mixtes** : sans a
 Les euros d'un trajet = carburant + usure + péage.
 
 - **Carburant** : chaque tronçon est classé en autoroute, route ou ville, avec la consommation correspondante.
-- **Usure** : 8,5 c€/km par défaut, estimé poste par poste (prix garage) pour une compacte essence à fort kilométrage.
-- **Péage** : estimé à 0,09 €/km sur les tronçons payants.
+- **Usure** : 8,5 €/100 km par défaut, estimé poste par poste (prix garage) pour une compacte essence à fort kilométrage.
+- **Péage** : estimé à 9 €/100 km sur les tronçons payants.
 
 Le classement « compromis » ajoute le temps passé, compté au prix de ton heure. Le détail est dans [`docs/BRIEF.md`](docs/BRIEF.md).
 

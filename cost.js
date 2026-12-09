@@ -5,6 +5,12 @@ import { dkm } from './mixtes.js';
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
 export const DEF = {prix: 1.95, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
 
+/** Unités affichées (v1.58.0, décision du 9 décembre 2026) : usure et péage en €/100 km, comme la conso ; les IK restent
+ *  en €/km (barème officiel). Le calcul garde tout en €/km : seuls les champs convertissent, à l'écriture et à la lecture. */
+export const PAR_100 = { usure: 100, peage: 100 };
+export const versChamp = (k, v) => PAR_100[k] ? Math.round(v * PAR_100[k] * 100) / 100 : v;   // 0,085 €/km → 8,5
+export const depuisChamp = (k, v) => PAR_100[k] ? v / PAR_100[k] : v;                          // 8,5 → 0,085 €/km
+
 /** Indemnités kilométriques par défaut : 6 CV, 0,665 €/km (barème fiscal 2026, gelé depuis 2023, jusqu'à 5 000 km par an ; 5 CV : 0,636). */
 
 /** Sous ce seuil de vitesse moyenne (km/h), une manœuvre hors autoroute compte comme « ville ». */
@@ -620,10 +626,12 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
 /**
  * Range les trajets pour l'affichage. `items` : [{min, eur}] ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
- *  - écartés (seulement en pointillés sur la carte) : les trajets dominés (un autre est au moins aussi rapide et
- *    au moins aussi bon marché), ceux qui ne sont pas moins chers que le plus rapide, les quasi-jumeaux
- *    (moins de 2 min d'écart avec une marche pas plus chère) et les « même prix » (moins de 1 € de moins que
- *    le trajet montré juste plus rapide) ;
+ *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
+ *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
+ *  - écartés (`masques`, seulement en pointillés sur la carte et en gris sur le graphique) : les autres trajets
+ *    dominés (un autre est au moins aussi rapide et au moins aussi bon marché), les quasi-jumeaux (moins de 2 min
+ *    d'écart avec une marche pas plus chère) et les « même prix » (moins de 1 € de moins que le trajet montré
+ *    juste plus rapide) ;
  *  - l'escalier : du plus rapide, marche par marche, chacune rapportant au moins 2 € et 1 € toutes les `n` min ;
  *    le choix et la suggestion en sont des marches ;
  *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
@@ -651,11 +659,13 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {
     if (ref - items[i].eur < MEME_PRIX) continue;
     variantes.push(i); montres.push(i);
   }
-  const masques = items.map((_, i) => i).filter(i => !esc.includes(i) && !variantes.includes(i)).sort(parTemps);
+  const reste = items.map((_, i) => i).filter(i => !esc.includes(i) && !variantes.includes(i)).sort(parTemps);
+  const sansGain = i => prixRapide - items[i].eur < MEME_PRIX;   // même prix que le plus rapide, ou plus cher
+  const retires = reste.filter(sansGain), masques = reste.filter(i => !sansGain(i));
   const fixes = [...marchesMax, ...front.filter(i => !marchesMax.includes(i))];
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
-    rapide: esc[0], escalier: esc, variantes, masques, marchesMax,
+    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax,
     choix: front[cl.choix], suggestion: cl.suggestion >= 0 ? front[cl.suggestion] : -1, numeros
   };
 }

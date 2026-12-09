@@ -14,28 +14,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
-<script>
-/* Thème « luxe » déjà choisi : appliqué avant l'affichage ; ses polices ne se chargent que dans ce cas (voir app.js). */
-try {
-  if (JSON.parse(localStorage.getItem('vpt-luxe'))) {
-    document.documentElement.classList.add('luxe');
-    document.querySelector('meta[name=theme-color]').content = '#0b1124';
-    const l = document.createElement('link');
-    l.id = 'polices-luxe'; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300..700&display=swap';
-    document.head.appendChild(l);
-  }
-} catch (e) { /* stockage indisponible : thème classique */ }
-</script>
 </head>
 <body>
 <main>
 <div class="haut">
 <header class="tete">
-<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom" data-mot="Routier radin">Routier radin</span></span></span>
+<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Routier radin</span></span></span>
 <button type="button" class="installer" id="installer" hidden>Installer l'application</button>
-<button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Voyage pro : péage remboursé" data-mot="Voyage pro">Voyage pro</button>
-<button type="button" class="theme" id="luxe" role="switch" aria-checked="false" aria-label="Thème luxe"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button>
+<button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Voyage pro : péage remboursé">Voyage pro</button>
 </header>
 <form id="f">
 <!-- Après la recherche : départ et arrivée repliés en plaque, avec un crayon pour les modifier -->
@@ -51,22 +37,21 @@ try {
 <div class="od" id="od">
 <div class="ac"><label for="from">Départ</label><div class="champ"><input id="from" placeholder="ex. : Toulouse" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-l"><button type="button" class="ici" id="ici" aria-label="Partir de ma position"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div><ul class="sugg" id="from-l" role="listbox" hidden></ul></div>
 <button type="button" class="icone swap" id="swap" aria-label="Inverser départ et arrivée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M8 4L4 8M8 4l4 4M16 20V4M16 20l-4-4M16 20l4-4"/></svg></button>
-<div class="ac"><label for="to" data-mot="Arrivée">Arrivée</label><input id="to" placeholder="ex. : Lyon" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-l"><ul class="sugg" id="to-l" role="listbox" hidden></ul></div>
+<div class="ac"><label for="to">Arrivée</label><input id="to" placeholder="ex. : Lyon" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-l"><ul class="sugg" id="to-l" role="listbox" hidden></ul></div>
 </div>
-<button class="go" id="go" data-mot="Comparer les itinéraires">Comparer les itinéraires</button>
+<button class="go" id="go">Comparer les itinéraires</button>
 <details class="regl" id="regl">
-<summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre" data-mot="Réglages">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="regl-corps">
 <!-- Mode simple : ouvert avant de lancer la recherche, il ne montre que le véhicule ; le reste est dans « Plus de réglages » -->
 <div class="prof">
-<label><span data-mot="Véhicule">Véhicule</span><select id="prof"></select></label>
+<label><span>Véhicule</span><select id="prof"></select></label>
 <button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
 <!-- Résultats affichés : la ligne du haut disparaît, l'interrupteur du thème vient ici -->
-<div class="regl-theme"><span id="luxe2-l" data-mot="Thème luxe">Thème luxe</span><button type="button" class="theme" id="luxe2" role="switch" aria-checked="false" aria-labelledby="luxe2-l"><span class="theme-piste"><span class="theme-bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l4 5-10 12L2 9z"/><path d="M2 9h20"/></svg></span></span></button></div>
 <details class="plus-regl" id="plusregl">
-<summary><span data-mot="Plus de réglages">Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary><span>Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="plus-corps">
 <fieldset>
 <legend>Profil du véhicule</legend>
@@ -83,13 +68,13 @@ try {
 <label>Route<input id="croute" type="number" step="any" min="0" inputmode="decimal"></label>
 <label>Autoroute<input id="cauto" type="number" step="any" min="0" inputmode="decimal"></label>
 </div></div>
-<div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Estimer</button></div>
+<div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="any" min="0" inputmode="decimal"><span>€/100 km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Estimer</button></div>
 </fieldset>
 <details class="wiz" id="wiz">
 <summary>Estimer l'usure du véhicule<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <p class="hint">Ne compte que ce qui s'use avec les kilomètres. Remplacer les exemples par les montants réels.</p>
 <table class="wt">
-<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée de vie (<span class="unite">km</span>)</th><th scope="col"><span class="unite">c€/km</span></th></tr></thead>
+<thead><tr><th scope="col">Poste</th><th scope="col">Prix (€)</th><th scope="col">Durée de vie (<span class="unite">km</span>)</th><th scope="col"><span class="unite">€/100 km</span></th></tr></thead>
 <tbody id="wbody"></tbody>
 </table>
 <fieldset class="dec">
@@ -105,11 +90,10 @@ try {
 </details>
 <fieldset>
 <legend>Péage</legend>
-<label>Autres autoroutes<span class="u court"><input id="peage" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
-<label class="chk"><input type="checkbox" id="rembourse"> <span><span data-mot="Voyage pro">Voyage pro</span> (péage remboursé)</span></label>
-<div class="pro" id="pro" hidden><label>Indemnités km remboursées<span class="u court"><input id="ik" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
+<label>Autres autoroutes<span class="u court"><input id="peage" type="number" step="any" min="0" inputmode="decimal"><span>€/100 km</span></span></label>
+<div class="pro" id="pro" hidden><label>Voyage pro : indemnités km<span class="u court"><input id="ik" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <p class="hint">Barème 2026, inchangé depuis 2023 : 6 CV 0,665 €/km, 5 CV 0,636 €/km (jusqu'à 5 000 km par an). Comptées sur la distance du trajet le plus rapide.</p></div>
-<p class="hint">Tarif réel sur 40 autoroutes et 10 ponts et tunnels.</p>
+<p class="hint">Tarif réel sur 39 autoroutes et 10 ponts et tunnels.</p>
 </fieldset>
 <fieldset>
 <legend>Autoroute</legend>
@@ -129,17 +113,17 @@ try {
 <ul id="list"></ul>
 </section>
 <details class="calcul" id="calcul">
-<summary><span data-mot="Méthode de calcul">Méthode de calcul</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="fermer" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></summary>
+<summary><span>Méthode de calcul</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="fermer" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></summary>
 <div class="calc-corps">
 <div class="classement">
-<h3 class="calc-tit" data-mot="Classement">Classement</h3>
+<h3 class="calc-tit">Classement</h3>
 <ol class="flux" aria-label="Schéma du classement">
 <li class="etape"><div class="boite"><b>Trajets trouvés</b><ul class="puces"><li>Serveur d'itinéraires</li><li>Exploration</li><li>Doubles à 110</li></ul></div>
-<div class="sortie s-ecarte"><b>Écartés</b><ul class="puces"><li>Plus lent et plus cher qu'un autre.</li><li>Presque pareil qu'un trajet montré : moins de 2&nbsp;min d'écart et plus cher, ou moins de 1&nbsp;€ d'écart et plus lent.</li><li>En pointillés sur la carte.</li></ul></div></li>
+<div class="sortie s-ecarte"><b>Écartés</b><ul class="puces"><li>Plus lent et plus cher qu'un autre.</li><li>Presque pareil qu'un trajet montré : moins de 2&nbsp;min d'écart et plus cher, ou moins de 1&nbsp;€ d'écart et plus lent.</li><li>En pointillés sur la carte.</li><li>Moins de 1&nbsp;€ de gain sur le plus rapide&nbsp;: retiré, ni sur la carte ni sur le graphique.</li></ul></div></li>
 <li class="etape"><div class="boite b-esc"><b>Escalier</b><ul class="puces"><li>Depuis le plus rapide, marche par marche.</li><li>Marche suivante : le premier trajet qui rapporte au moins 2&nbsp;€ et 1&nbsp;€ toutes les <span class="seuil-n">4</span>&nbsp;min de plus.</li><li>Un trajet moins cher, à 2&nbsp;min ou 2&nbsp;€ près, prend sa place s'il vaut aussi 1&nbsp;€ toutes les <span class="seuil-n">4</span>&nbsp;min.</li></ul></div>
 <div class="sortie s-var"><b>Autres trajets</b><ul class="puces"><li>Moins chers que le plus rapide, pas retenus comme marche.</li><li>Sous «&nbsp;Voir N trajets de plus&nbsp;».</li></ul></div></li>
-<li class="etape"><div class="boite b-choix"><b data-mot="Recommandé">Recommandé</b><ul class="puces"><li>La dernière marche dans le détour acceptable.</li></ul></div>
-<div class="sortie"><b>Au-delà</b><ul class="puces"><li>«&nbsp;Avec plus de détour&nbsp;» : la dernière marche jusqu'à 3 fois le détour.</li><li>Dernière marche : «&nbsp;<span data-mot="Le moins cher rentable">Le moins cher rentable</span>&nbsp;».</li></ul></div></li>
+<li class="etape"><div class="boite b-choix"><b>Recommandé</b><ul class="puces"><li>La dernière marche dans le détour acceptable.</li></ul></div>
+<div class="sortie"><b>Au-delà</b><ul class="puces"><li>«&nbsp;Avec plus de détour&nbsp;» : la dernière marche jusqu'à 3 fois le détour.</li><li>Dernière marche : «&nbsp;<span>Le moins cher rentable</span>&nbsp;».</li></ul></div></li>
 </ol>
 <figure class="exemple" aria-label="Exemple : choix de la marche suivante">
 <svg viewBox="0 0 330 120" aria-hidden="true">
@@ -153,16 +137,16 @@ try {
 </svg>
 <figcaption><ol class="puces ex-leg"><li>Une marche, et sa ligne : 1&nbsp;€ toutes les <span class="seuil-n">4</span>&nbsp;min.</li><li>Le premier trajet sous la ligne.</li><li>Moins cher que le 2, à moins de 2&nbsp;€, et sous sa ligne à lui : c'est la marche suivante. Sinon, il ne pourrait plus suivre le 2 (marche de moins de 2&nbsp;€) : de l'argent perdu.</li></ol></figcaption>
 </figure>
-<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span data-mot="Seuil de radinerie">Seuil de radinerie</span> : 1 € toutes les</span><div class="seg" id="seuil"></div></div>
+<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span>Seuil de radinerie</span> : 1 € toutes les</span><div class="seg" id="seuil"></div></div>
 <p class="hint">Court : moins de détours. Long : plus d'économies. Le même en voyage pro.</p>
 </div>
 <div class="defs-bloc">
-<h3 class="calc-tit" data-mot="Détail du calcul">Détail du calcul</h3>
+<h3 class="calc-tit">Détail du calcul</h3>
 <dl class="defs">
 <dt>Graphique</dt><dd><ul class="puces"><li>Chaque trajet selon son temps en plus (→) et son prix (↑).</li><li>Ligne pointillée : 1&nbsp;€ toutes les N&nbsp;min depuis chaque marche ; la marche suivante passe dessous.</li><li>Zone verte : le détour acceptable. Points gris : trajets écartés.</li><li>Toucher un point sélectionne le trajet.</li></ul></dd>
 <dt>Carburant</dt><dd><ul class="puces"><li>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50&nbsp;km/h de moyenne).</li><li>Prix du jour des stations autour du départ, ou prix saisi.</li><li>Voiture électrique (essai) : consommation en kWh/100&nbsp;km et prix du kWh saisis à la main.</li></ul></dd>
-<dt>Usure</dt><dd><ul class="puces"><li>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, distribution, huile, pièces, décote.</li><li>8,5&nbsp;c€/km par défaut, réglable.</li><li>Ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant.</li></ul></dd>
-<dt>Péage</dt><dd><ul class="puces"><li>Tarif réel au kilomètre de 39 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, tarifs 2026 ; ailleurs, 0,09&nbsp;€/km.</li><li>Prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…).</li><li>Kilomètres payants lus portion par portion dans OpenStreetMap : une sortie gratuite au milieu d'une autoroute à péage n'est pas comptée.</li><li>Une approximation, pas le tarif exact de la barrière.</li></ul></dd>
+<dt>Usure</dt><dd><ul class="puces"><li>Ce qui s'use avec les kilomètres : pneus, freins, embrayage, distribution, huile, pièces, décote.</li><li>8,5&nbsp;€/100&nbsp;km par défaut, réglable.</li><li>Ne dépend que des kilomètres : à distance égale, autoroute et nationale usent autant.</li></ul></dd>
+<dt>Péage</dt><dd><ul class="puces"><li>Tarif réel au kilomètre de 39 autoroutes (APRR, AREA, VINCI), estimé pour Sanef et SAPN, tarifs 2026 ; ailleurs, 9&nbsp;€/100&nbsp;km.</li><li>Prix exact de 10 ponts et tunnels (viaduc de Millau, pont de Normandie…).</li><li>Kilomètres payants lus portion par portion dans OpenStreetMap : une sortie gratuite au milieu d'une autoroute à péage n'est pas comptée.</li><li>Une approximation, pas le tarif exact de la barrière.</li></ul></dd>
 <dt>Voyage pro</dt><dd><ul class="puces"><li>Péage remboursé : retiré des prix et du classement, indiqué dans le détail et sur la note de frais.</li><li>Marge : indemnités km (sur la distance du trajet le plus rapide) moins le coût du trajet (conso et usure).</li><li>Les IK étant fixes, le trajet le moins cher dégage aussi la plus forte marge.</li></ul></dd>
 <dt>Temps</dt><dd><ul class="puces"><li>Durées sans trafic.</li><li>Le serveur d'itinéraires compte trop lentement l'autoroute (temps × 0,90), la route ouverte (× 0,74, sans dépasser 110&nbsp;km/h de moyenne) et les traversées de villages (× 0,60).</li><li>Et un peu trop vite la sortie et l'arrivée en ville, dans les 10 premiers et derniers km (× 1,20).</li><li>Calé sur 24 comparaisons avec Waze et Google Maps : environ 7&nbsp;% d'écart en moyenne.</li></ul></dd>
 <dt>À 110</dt><dd><ul class="puces"><li>Chaque trajet avec au moins 30&nbsp;km d'autoroute limitée à 130 a un double : même tracé, même péage, régulateur à 110 sur ces portions.</li><li>Limitations réelles (OpenStreetMap, lues par le serveur d'itinéraires) : +8,4&nbsp;min et −20&nbsp;% de consommation pour 100&nbsp;km à 130 ; rien là où la limite est déjà de 110 ou moins.</li><li>Mesuré sur un long trajet par autoroute, aller à 110 et retour à 130.</li><li>Classé comme les autres trajets ; option à couper dans les réglages.</li></ul></dd>

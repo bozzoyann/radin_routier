@@ -198,7 +198,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .synth .sep{height:1px;background:var(--line)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 14px var(--police);cursor:pointer;text-align:left;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.lien{margin-left:auto;min-height:44px;border:0;background:none;padding:0 0 0 8px;color:var(--bleu-txt);font:600 14px var(--police);display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}.lien small{font-weight:400;color:var(--mut)}
 .synth .compte{font-size:13px;color:var(--mut)}
 .synth .neuf{font-size:12px;font-weight:700;background:var(--jaune);color:#111827;border-radius:8px;padding:3px 8px}
 .synth.bravo .prix{color:var(--vert)}

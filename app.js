@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.59.1';
+export const VERSION = '1.59.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -657,14 +657,13 @@ function pluieDeBillets() {
   setTimeout(() => fete.remove(), 3900);
 }
 
-// ---------- Exploration approfondie (bouton « Explorer encore ») ----------
+// ---------- Exploration approfondie (automatique, à chaque recherche) ----------
 // Avancement de la recherche puis de l'exploration : texte et barre dans la plaque du trajet, en haut ; pendant
 // l'exploration, « Arrêter » est l'icône ■ de la plaque. Le panneau des résultats ne bouge donc pas : « Ouvrir dans
 // Maps » reste à l'écran sur un petit téléphone, et ne se dérobe pas sous le doigt quand l'avancement disparaît.
 const barre = (pc, txt) => `<div class="avance-txt"><span>${txt}</span><span class="pc">${pc} %</span></div>
 <div class="route-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span class="trace" style="width:${pc}%"></span><span class="voiture" style="left:${pc}%"></span></div>`;
 let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancement
-const LOUPE = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>';
 function blocAvancement(nouveaux = derniersNeufs) {
   let h = '';
   if (rech.etat === 'encours') {
@@ -678,7 +677,8 @@ function blocAvancement(nouveaux = derniersNeufs) {
   }
   return h;
 }
-// Bilan, en bas de la liste après l'escalier : combien de trajets comparés, et « Explorer encore » si on n'a pas exploré.
+// Bilan, en bas de la liste après l'escalier : combien de trajets comparés, et le sort de l'exploration.
+// (Le bouton « Explorer encore » est retiré en v1.59.2 : l'exploration démarre seule, il n'apparaissait qu'un instant.)
 // « · 34 écartés (plus lents et pas moins chers, en pointillés) » : les trajets qui ne sont ni dans l'escalier ni en variante.
 const ecartes = () => (masques.size ? ` · ${masques.size} écarté${pluriel(masques.size)} (plus lent${pluriel(masques.size)} sans être moins cher${pluriel(masques.size)}, en pointillés)` : '');
 function blocBilan(nouveaux = derniersNeufs) {
@@ -687,9 +687,7 @@ function blocBilan(nouveaux = derniersNeufs) {
     if (expl.etat === 'fini') {
       h = `<span>${compte} trajets comparés${ecartes()} · exploration${expl.stop ? ' arrêtée' : ''} : ${nouveaux ? `${nouveaux} nouveau${pluriel(nouveaux, 'x')}` : 'aucun trajet meilleur'}</span>`;
     } else {
-      const n = expl.etat === 'pret' ? coutPlan(plan(), morceaux) : 0;
-      h = `<span>${compte} trajets comparés${ecartes()} en ${rech.sec} s${rech.echecs ? ` · ${rech.echecs} échec${pluriel(rech.echecs)}` : ''}</span>`
-        + (n ? `<button type="button" class="lien" id="explo">${LOUPE}Explorer encore <small>≈ ${String(Math.max(0.5, Math.round(n * 1.5 / 30) / 2)).replace('.', ',')} min</small></button>` : '');
+      h = `<span>${compte} trajets comparés${ecartes()} en ${rech.sec} s${rech.echecs ? ` · ${rech.echecs} échec${pluriel(rech.echecs)}` : ''}</span>`;
     }
   }
   return `<div id="bilan" class="avance-txt">${h}</div>`;
@@ -1159,7 +1157,6 @@ $('swap').addEventListener('click', () => { const t = $('from').value; $('from')
 $('stopx').addEventListener('click', () => { expl.stop = true; });
 $('list').addEventListener('click', e => {
   if (e.target.closest('#vdom')) { voirDomines = !voirDomines; render(); return; }
-  if (e.target.closest('#explo')) { explorer(); return; }
   if (e.target.closest('#partage')) { partager(); return; }
   const sel = e.target.closest('[data-sel]');
   if (sel) {

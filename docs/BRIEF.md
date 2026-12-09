@@ -150,7 +150,7 @@ La v1 est terminée quand, sur téléphone, Toulouse → Lyon affiche au moins 3
 **v1.7 : profils en plus et exploration approfondie (fait)**
 
 - [x] Banc d'essai sur 2 trajets (environ 140 requêtes) de 4 générateurs : entrées et sorties d'autoroute, double bascule, 5 villes étapes avec variantes des deux côtés, profils supplémentaires. Seuls les profils (péage faible, autoroute modérée) ont ajouté un trajet utile : ils rejoignent la recherche normale (10 profils, environ 35 s).
-- [x] Les trois autres générateurs forment un bouton « Explorer encore » (environ 55 calculs, 1 min 30), avec progression, bouton Arrêter et nouveaux trajets marqués 🆕. Chaque morceau de trajet n'est calculé qu'une fois et resservi dans toutes les combinaisons.
+- [x] Les trois autres générateurs forment un bouton « Explorer encore » (environ 55 calculs, 1 min 30), avec progression, bouton Arrêter et nouveaux trajets marqués 🆕 (devenue automatique à chaque recherche ; bouton retiré en v1.59.2). Chaque morceau de trajet n'est calculé qu'une fois et resservi dans toutes les combinaisons.
 
 **v2 : des chiffres plus justes**
 

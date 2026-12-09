@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.59.2';
+export const VERSION = '1.59.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -39,7 +39,7 @@ const suggTimer = {};                   // délais de frappe en cours, par champ
 let routes = [], ends = null, hot = -1, voirDomines = false;
 let trouves = [];                 // tous les trajets calculés pour la recherche en cours
 let expl = { etat: 'aucun' };     // exploration approfondie : aucun, pret, encours, fini
-let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libelle, fait, total), fini (sec, echecs)
+let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libelle, fait, total), fini (echecs)
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
 let dejaFete = 0;                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
@@ -331,7 +331,7 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   // Sur téléphone, le graphique vient après l'escalier (et son « Voir N autres trajets ») : la synthèse puis les marches
   // d'abord, le graphique pour qui veut comprendre (décision du 9 décembre 2026). En écran large, il est sur la carte.
-  $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan(neufs.length)}</li>`;
+  $('list').innerHTML = `<li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom);
   draw();
@@ -677,18 +677,18 @@ function blocAvancement(nouveaux = derniersNeufs) {
   }
   return h;
 }
-// Bilan, en bas de la liste après l'escalier : combien de trajets comparés, et le sort de l'exploration.
-// (Le bouton « Explorer encore » est retiré en v1.59.2 : l'exploration démarre seule, il n'apparaissait qu'un instant.)
-// « · 34 écartés (plus lents et pas moins chers, en pointillés) » : les trajets qui ne sont ni dans l'escalier ni en variante.
-const ecartes = () => (masques.size ? ` · ${masques.size} écarté${pluriel(masques.size)} (plus lent${pluriel(masques.size)} sans être moins cher${pluriel(masques.size)}, en pointillés)` : '');
-function blocBilan(nouveaux = derniersNeufs) {
+// Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 en pointillés »,
+// la preuve de tout ce qui a été cherché et la légende des pointillés de la carte (les écartés). « · exploration arrêtée »
+// et « · 2 échecs » seulement s'il y a lieu. Plus de durée ni de sort de l'exploration : ses trouvailles sont annoncées
+// dans la synthèse (« Nouveau »). Le bouton « Explorer encore » est retiré en v1.59.2 (l'exploration démarre seule).
+function blocBilan() {
   let h = '';
   if (rech.etat === 'fini' && expl.etat !== 'encours') {
-    if (expl.etat === 'fini') {
-      h = `<span>${compte} trajets comparés${ecartes()} · exploration${expl.stop ? ' arrêtée' : ''} : ${nouveaux ? `${nouveaux} nouveau${pluriel(nouveaux, 'x')}` : 'aucun trajet meilleur'}</span>`;
-    } else {
-      h = `<span>${compte} trajets comparés${ecartes()} en ${rech.sec} s${rech.echecs ? ` · ${rech.echecs} échec${pluriel(rech.echecs)}` : ''}</span>`;
-    }
+    const bouts = [`${compte} trajets comparés`];
+    if (masques.size) bouts.push(`${masques.size} en pointillés`);
+    if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
+    if (rech.echecs) bouts.push(`${rech.echecs} échec${pluriel(rech.echecs)}`);
+    h = `<span>${bouts.join(' · ')}</span>`;
   }
   return `<div id="bilan" class="avance-txt">${h}</div>`;
 }
@@ -786,7 +786,6 @@ async function run(e) {
   const st = $('st'), go = $('go'); st.className = ''; go.disabled = true;
   clearTimeout(suggTimer.from); clearTimeout(suggTimer.to);
   for (const u of document.querySelectorAll('.sugg')) u.hidden = true;
-  const t0 = performance.now();
   if (document.activeElement) document.activeElement.blur();   // referme le clavier du téléphone
   let defile = false;
   try {
@@ -864,8 +863,7 @@ async function run(e) {
       rech.fait = base + k; rech.libelle = `Limitations et péages ${k}/${n}…`; majAvancement();
     });
     if (ends !== lieux) return;   // une autre recherche a pris la main
-    const sec = Math.round((performance.now() - t0) / 1000);
-    rech = { etat: 'fini', sec, echecs: fails };
+    rech = { etat: 'fini', echecs: fails };
     expl = { etat: 'pret' }; render();
     // L'exploration démarre seule, à chaque recherche (bouton « Arrêter » pendant).
     if (coutPlan(plan(), morceaux) > 0) explorer();

@@ -13,7 +13,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Code mort retiré** : `cost.js` marche, escalier (celui de `classer`, marchesMax, le remplace dans les tests), limitesParSegment ; règles CSS `.ex-acc`, `.n-l-seuil`, `.n-l-zone`.
 - **Doublons réunis** : une seule distance (`mixtes.js` dkm ; `cost.js` avait sa formule de haversine et `along` une troisième) ; une seule estimation du jumeau « à 110 » (`analyse` passe par `a110Limites`, limitations inconnues) ; lecture des numéros de route (`cost.js` numRoute, numAutoroute) ; projection d'une ville sur le tracé (`villes.js` projette) ; décalage des indices dans `joindre` ; pluriels et tri des trajets dans `app.js`.
 - **Gardé** : le code de migration des réglages enregistrés (`USURE_ANCIEN`, `PROFILS_TYPES_ANCIENS`, v1.45.0, deux jours plus tôt) et le nettoyage de cache de `sw.js`, tant que des navigateurs n'ont pas rouvert l'appli ; `TARIFS_ANNEE` et `TARIFS_OUVRAGES`, jamais lus mais utiles comme repère de mise à jour annuelle.
-- **À étudier si des saccades se voient** : la carte recrée toutes ses lignes à chaque affichage (pointillés des trajets écartés compris) ; on pourrait garder les lignes d'un affichage à l'autre.
+- **Écarté pour l'instant** (exploration jugée fluide sur le pliant, 9 décembre 2026) : garder les lignes de la carte d'un affichage à l'autre (elle les recrée toutes, pointillés des trajets écartés compris). À reprendre si des saccades se voient.
 
 ### Voir les grands changements d'itinéraire du trajet retenu : **faite (v1.42.0)**
 *Retour d'utilisateurs, 3 décembre 2026.* Une fois le trajet choisi, ils n'ont pas assez confiance pour « Ouvrir dans Maps », et le GPX ne leur parle pas. Sur un petit téléphone, la carte est peu visible.

@@ -8,7 +8,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ### Public de l'appli et ambitions (décision du 9 décembre 2026)
 - Usage **privé** : l'auteur, quelques amis et collègues. Pas de vocation à s'étendre : un peu d'inconfort est accepté (saisir une clé, suivre une procédure).
 - Si l'appli devait un jour s'ouvrir à plus de monde, une page GitHub Pages qui interroge des serveurs publics ne serait pas la bonne réponse ; elle serait de toute façon vite copiée par les grandes applis de navigation.
-- Piste préférée de l'auteur : **proposer l'idée à une appli de navigation française** (Roole Map), pour contribuer plutôt que concurrencer. Le code est sous licence AGPL-3.0.
+- Piste préférée de l'auteur : **proposer l'idée à une appli de navigation française** (Roole Map), pour contribuer plutôt que concurrencer. Le code est sous licence AGPL-3.0. **Mail de présentation à préparer plus tard** (l'auteur veut vraiment les aider ; pas le sujet du moment).
 
 ### Trafic pour les grands départs : clé de chaque utilisateur (à l'étude)
 *Question du 9 décembre 2026.* Le principe de l'appli, ce sont les grands départs : le trafic y compte (vendredis soir, samedis rouges ou noirs). Le trajet du boulot n'est pas à l'ordre du jour.
@@ -19,7 +19,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - **chacun sa clé**, gardée dans son navigateur (jamais dans le dépôt) : procédure courte dans les réglages (créer le compte gratuit, copier la clé, la limiter au domaine de l'appli, la coller, « Tester ») ;
   - **lien de configuration privé** (`#cle=…`, envoyé par message à un collègue ou vers son autre appareil) : ce qui suit `#` n'est jamais envoyé au serveur de la page ; l'appli garde la clé et l'efface de l'adresse ;
   - écartés pour l'instant : un relais gratuit (Cloudflare Worker) qui garderait la clé (un serveur à entretenir, pour quelques utilisateurs) ; une clé injectée au déploiement par GitHub Actions (elle finirait quand même dans la page publiée).
-- **Sans clé aussi** : le calendrier Bison Futé (jours orange, rouges, noirs par zone et par sens) ; le jeu de données ouvert date de 2016, le calendrier de l'année est publié en PDF : une trentaine de jours à saisir chaque année, pour un avertissement (« samedi rouge dans le sens des départs »), pas pour un calcul.
+- **Décisions du 9 décembre 2026** : les collègues peuvent utiliser la clé de l'auteur ; départ « maintenant » seulement pour commencer (le choix d'une heure de départ viendra si le besoin se confirme).
+- **Écarté** : le calendrier Bison Futé (jours orange, rouges, noirs) : il aide à choisir *quand* partir, pas *par où* ; avec un départ « maintenant », le trafic du moment le remplace.
+- **Vie privée** (question de l'auteur) : la clé est une suite de caractères sans nom ni adresse ; elle ne donne pas accès au compte. Son seul risque est l'épuisement du quota (l'appli repasse sans trafic jusqu'au lendemain ; la clé se régénère). Le service voit les trajets cherchés avec la clé, rattachés au compte, comme Valhalla et Photon les voient déjà (sans compte). La limitation au domaine se contourne hors navigateur (en-tête `Origin` forgé) : elle arrête les autres sites, pas un script.
 - **À mesurer avant de coder** : le service garde-t-il nos tracés ? Ses temps habituels voient-ils un samedi noir ? Comparer avec un grand départ déjà mesuré (dépôt privé).
 - **Piège** : ne recalculer que les 3 à 5 trajets montrés peut rater une nationale écartée qui gagnerait dans les bouchons ; recalculer aussi une dizaine de candidats.
 

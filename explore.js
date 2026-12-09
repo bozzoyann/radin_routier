@@ -3,13 +3,12 @@
 import { dkm, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';
 
-export const RAPIDE = { auto: { use_tolls: 1, use_highways: 1 } };
-export const LIBRE = { auto: { use_tolls: 0, use_highways: 0 } };
-export const MODERE = { auto: { use_tolls: 0.5, use_highways: 1 } };
-export const RAPIDE_VARIANTES = { auto: { use_tolls: 1, use_highways: 1 }, alt: 2 };
+import { RAPIDE, LIBRE, MODERE, RAPIDE_VARIANTES } from './routing.js';
+export { RAPIDE, LIBRE, MODERE, RAPIDE_VARIANTES };
 
-/** Clé d'un morceau de trajet : chaque morceau n'est calculé qu'une fois, puis réutilisé. */
-export const cleMorceau = (a, b, prof) => `${a.lat.toFixed(4)},${a.lon.toFixed(4)}>${b.lat.toFixed(4)},${b.lon.toFixed(4)}|${JSON.stringify(prof)}`;
+/** Clé d'un morceau de trajet : chaque morceau n'est calculé qu'une fois, puis réutilisé (recherche par étapes
+ *  comprise). Même requête, même clé : `alt` absent ou à 0 revient au même (routing.js routeUrl). */
+export const cleMorceau = (a, b, prof) => `${a.lat.toFixed(4)},${a.lon.toFixed(4)}>${b.lat.toFixed(4)},${b.lon.toFixed(4)}|${JSON.stringify(prof.auto)}|${prof.alt || 0}`;
 
 const pt = p => ({ lat: p[0], lon: p[1] });
 
@@ -47,8 +46,8 @@ export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch =
   return plan;
 }
 
-/** Nombre de morceaux distincts à calculer pour un plan (le coût en requêtes, hors cache). */
-export const coutPlan = plan => new Set(plan.flatMap(c => c.morceaux.map(m => cleMorceau(...m)))).size;
+/** Nombre de morceaux distincts à calculer pour un plan (le coût en requêtes), sans ceux déjà `connus` (clés). */
+export const coutPlan = (plan, connus = new Set()) => new Set(plan.flatMap(c => c.morceaux.map(m => cleMorceau(...m))).filter(k => !connus.has(k))).size;
 
 /** Toutes les façons d'enchaîner les variantes de chaque morceau : [[a1, a2], [b1]] → [[a1, b1], [a2, b1]]. */
 export const produit = listes => listes.reduce((acc, l) => acc.flatMap(x => l.map(y => [...x, y])), [[]]);

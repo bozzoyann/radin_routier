@@ -23,14 +23,20 @@ export async function traceSegments(shape, fetchFn = fetch) {
   return r.json();
 }
 
+/** Réglages nommés, partagés avec les trajets mixtes, la recherche par étapes et l'exploration (explore.js). */
+export const RAPIDE = { auto: { use_tolls: 1, use_highways: 1 } };
+export const LIBRE = { auto: { use_tolls: 0, use_highways: 0 } };
+export const MODERE = { auto: { use_tolls: 0.5, use_highways: 1 } };
+export const RAPIDE_VARIANTES = { ...RAPIDE, alt: 2 };
+
 /** 10 réglages pour obtenir des trajets variés. Les plus contrastés d'abord, pour afficher vite des choix différents. */
 export const PROFILES = [
-  { auto: { use_tolls: 1, use_highways: 1 }, alt: 2 },
-  { auto: { use_tolls: 0, use_highways: 0 }, alt: 0 },
+  RAPIDE_VARIANTES,
+  LIBRE,
   { auto: { use_tolls: 0, use_highways: 1 }, alt: 1 },
-  { auto: { shortest: true }, alt: 0 },
-  { auto: { use_tolls: 0.5, use_highways: 1 }, alt: 0 },
-  { auto: { use_tolls: 0, use_highways: 0.4 }, alt: 0 },
+  { auto: { shortest: true } },
+  MODERE,
+  { auto: { use_tolls: 0, use_highways: 0.4 } },
   // Ajoutés en v1.7 après un banc d'essai : péage faible ou autoroute modérée, avec variantes.
   { auto: { use_tolls: 0.2, use_highways: 1 }, alt: 2 },
   { auto: { use_tolls: 1, use_highways: 0.6 }, alt: 2 },

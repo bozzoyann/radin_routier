@@ -1,6 +1,6 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
 import { DEF, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110 } from './cost.js';
-import { PROFILES, DELAI_VALHALLA, traceSegments, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
+import { PROFILES, RAPIDE_VARIANTES, MODERE, DELAI_VALHALLA, traceSegments, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
 import { etapes, villesDePassage } from './etapes.js';
@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.56.3';
+export const VERSION = '1.57.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -70,11 +70,43 @@ const PANNEAU = (t = 20) => `<svg class="p110" viewBox="0 0 24 24" width="${t}" 
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
+  ecrit: new Map(),   // dernier texte écrit par clé : render() mémorise à chaque affichage, on n'écrit que ce qui change
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+  set(k, v) {
+    const t = JSON.stringify(v);
+    if (this.ecrit.get(k) === t) return;
+    try { localStorage.setItem(k, t); this.ecrit.set(k, t); } catch (e) { /* stockage indisponible */ }
+  }
 };
 const num = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) && v >= 0 ? v : DEF[id]; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pluriel = (n, s = 's') => (n > 1 ? s : '');
+const ranger = liste => dedupe(liste).sort((x, y) => x.min - y.min);   // trajets sans doublon, du plus rapide au plus lent
+
+// Serveur Valhalla public et partagé : les requêtes passent une par une, au moins DELAI_VALHALLA après la fin de la
+// précédente. Compté depuis la fin de la requête, et non plus après l'affichage : le temps d'afficher ne s'ajoute plus.
+let fileValhalla = Promise.resolve(), finValhalla = 0;
+function valhalla(appel) {
+  const tour = fileValhalla.then(async () => {
+    const attente = finValhalla + DELAI_VALHALLA - performance.now();
+    if (attente > 0) await sleep(attente);
+    try { return await appel(); } finally { finValhalla = performance.now(); }
+  });
+  fileValhalla = tour.catch(() => {});
+  return tour;
+}
+// Morceaux de trajet déjà demandés pour la recherche en cours (explore.js cleMorceau → réponses du serveur) : la
+// recherche par étapes et l'exploration demandent les mêmes (départ → ville étape, ville étape → arrivée).
+let morceaux = new Map();
+function morceau(de, vers, prof) {
+  const k = cleMorceau(de, vers, prof);
+  if (!morceaux.has(k)) {
+    const p = valhalla(() => route(de, vers, prof));
+    morceaux.set(k, p);
+    p.catch(() => { if (morceaux.get(k) === p) morceaux.delete(k); });   // échec : redemandé la fois suivante
+  }
+  return morceaux.get(k);
+}
 const fmtT = min => { const m = Math.round(min), h = Math.floor(m / 60), r = m % 60; return h ? `${h} h ${String(r).padStart(2, '0')}` : `${r} min`; };
 const fmtE = e => `${Math.round(e)} €`;
 
@@ -462,7 +494,12 @@ let cadrageLibre = false, dernierCadrage = null;
 const auto = f => f();   // marque les cadrages automatiques (les gestes, eux, passent par main() dans creerCarte)
 
 // Tracé allégé (800 points au plus) : bien assez pour l'écran, et plus fluide sur téléphone.
-const allege = pts => { const step = Math.max(1, Math.ceil(pts.length / 800)); return pts.filter((_, j) => j % step === 0 || j === pts.length - 1); };
+// Tracé allégé pour la carte (800 points au plus), calculé une fois par tracé : la carte se redessine à chaque affichage.
+const alleges = new WeakMap();
+const allege = pts => {
+  if (!alleges.has(pts)) { const step = Math.max(1, Math.ceil(pts.length / 800)); alleges.set(pts, pts.filter((_, j) => j % step === 0 || j === pts.length - 1)); }
+  return alleges.get(pts);
+};
 
 function draw() {
   if (!routes.length || typeof L === 'undefined') return;
@@ -646,21 +683,21 @@ function blocAvancement(nouveaux = derniersNeufs) {
     // Court, pour tenir sur une ligne à 344 px : « Exploration · 12 testés · 2 nouveaux ». Pas de « 0 testé » : le compteur
     // ne compte que les trajets terminés (il peut rester à zéro un moment) ; le pourcentage montre déjà que ça avance.
     const n = expl.testes;
-    h = barre(pc, `Exploration${n ? ` · ${n} testé${n > 1 ? 's' : ''}` : ''}${nouveaux ? ` · ${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''}` : ''}`);
+    h = barre(pc, `Exploration${n ? ` · ${n} testé${pluriel(n)}` : ''}${nouveaux ? ` · ${nouveaux} nouveau${pluriel(nouveaux, 'x')}` : ''}`);
   }
   return h;
 }
 // Bilan, en bas de la liste après l'escalier : combien de trajets comparés, et « Explorer encore » si on n'a pas exploré.
 // « · 34 écartés (plus lents et pas moins chers, en pointillés) » : les trajets qui ne sont ni dans l'escalier ni en variante.
-const ecartes = () => (masques.size ? ` · ${masques.size} écarté${masques.size > 1 ? 's' : ''} (plus lent${masques.size > 1 ? 's' : ''} sans être moins cher${masques.size > 1 ? 's' : ''}, en pointillés)` : '');
+const ecartes = () => (masques.size ? ` · ${masques.size} écarté${pluriel(masques.size)} (plus lent${pluriel(masques.size)} sans être moins cher${pluriel(masques.size)}, en pointillés)` : '');
 function blocBilan(nouveaux = derniersNeufs) {
   let h = '';
   if (rech.etat === 'fini' && expl.etat !== 'encours') {
     if (expl.etat === 'fini') {
-      h = `<span>${compte} ${mot('trajets comparés')}${ecartes()} · exploration${expl.stop ? ' arrêtée' : ''} : ${nouveaux ? `${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''}` : 'aucun trajet meilleur'}</span>`;
+      h = `<span>${compte} ${mot('trajets comparés')}${ecartes()} · exploration${expl.stop ? ' arrêtée' : ''} : ${nouveaux ? `${nouveaux} nouveau${pluriel(nouveaux, 'x')}` : 'aucun trajet meilleur'}</span>`;
     } else {
-      const n = expl.etat === 'pret' ? coutPlan(planExploration(trouves, ends.a, ends.b)) : 0;
-      h = `<span>${compte} ${mot('trajets comparés')}${ecartes()} en ${rech.sec} s${rech.echecs ? ` · ${rech.echecs} échec${rech.echecs > 1 ? 's' : ''}` : ''}</span>`
+      const n = expl.etat === 'pret' ? coutPlan(plan(), morceaux) : 0;
+      h = `<span>${compte} ${mot('trajets comparés')}${ecartes()} en ${rech.sec} s${rech.echecs ? ` · ${rech.echecs} échec${pluriel(rech.echecs)}` : ''}</span>`
         + (n ? `<button type="button" class="lien" id="explo">${LOUPE}${mot('Explorer encore')} <small>≈ ${String(Math.max(0.5, Math.round(n * 1.5 / 30) / 2)).replace('.', ',')} min</small></button>` : '');
     }
   }
@@ -672,33 +709,44 @@ function majAvancement() {
   const el = $('bilan'); if (el) el.outerHTML = blocBilan();
 }
 
+// Plan d'exploration des trajets trouvés, calculé une fois par recherche (40 ms et plus : il était refait trois fois).
+let planCalcule = null;
+const plan = () => (planCalcule ??= planExploration(trouves, ends.a, ends.b));
+
+// Pendant l'exploration, les trajets arrivent en rafale (morceaux déjà connus) : un affichage toutes les 400 ms au plus.
+function renderBientot() {
+  if (renderBientot.t) return;
+  renderBientot.t = setTimeout(() => { renderBientot.t = 0; render(); }, 400);
+}
+
 /** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
 const memePoint = (p, q) => !!p && !!q && p.lat === q.lat && p.lon === q.lon;
 
 async function explorer() {
   const moi = expl = { etat: 'encours', fait: 0, testes: 0, total: 0, stop: false };
-  const plan = planExploration(trouves, ends.a, ends.b);
-  moi.total = coutPlan(plan);
-  const cache = new Map();
-  const morceau = async (de, vers, prof) => {
+  const p = plan();
+  moi.total = coutPlan(p, morceaux);   // les morceaux déjà demandés par la recherche par étapes ne comptent pas
+  const analyses = new Map();
+  const etudier = async (de, vers, prof) => {
     const k = cleMorceau(de, vers, prof);
-    if (!cache.has(k)) {
-      await sleep(DELAI_VALHALLA);
+    if (!analyses.has(k)) {
+      const neuf = !morceaux.has(k);
       let res = [];
-      try { res = (await route(de, vers, prof)).map(r => analyse(r, { debut: memePoint(de, ends.a), fin: memePoint(vers, ends.b) })); } catch (err) { /* morceau impossible : ignoré */ }
-      cache.set(k, res); moi.fait++; majAvancement();
+      try { res = (await morceau(de, vers, prof)).map(r => analyse(r, { debut: memePoint(de, ends.a), fin: memePoint(vers, ends.b) })); } catch (err) { /* morceau impossible : ignoré */ }
+      analyses.set(k, res);
+      if (neuf) { moi.fait++; majAvancement(); }
     }
-    return cache.get(k);
+    return analyses.get(k);
   };
   render();
-  for (const comb of plan) {
+  for (const comb of p) {
     if (moi.stop || expl !== moi) break;
     const listes = [];
-    for (const m of comb.morceaux) { listes.push(await morceau(...m)); if (moi.stop || expl !== moi) break; }
+    for (const m of comb.morceaux) { listes.push(await etudier(...m)); if (moi.stop || expl !== moi) break; }
     if (moi.stop || expl !== moi) break;
     for (const parts of produit(listes)) { trouves.push(assembler(parts, comb)); moi.testes++; }
-    routes = dedupe(trouves).sort((x, y) => x.min - y.min);
-    render();
+    routes = ranger(trouves);
+    renderBientot();
   }
   // Limitations de vitesse et péages des nouveaux trajets (le plus souvent déjà connus : mêmes autoroutes).
   const enCours = () => expl === moi && !moi.stop;
@@ -724,9 +772,8 @@ async function lireTraces(actif, avance) {
     for (const [a, b] of decoupe(r.pts)) {
       if (!actif()) return;
       if (!manque(r, u, a, b)) continue;   // déjà connu (un trajet précédent a pu tout couvrir)
-      const morceau = r.pts.slice(a, b + 1);
-      await sleep(DELAI_VALHALLA);
-      try { segmentsTrace(await traceSegments(encode(morceau)), morceau).forEach((x, i) => segs.set(cleSeg(morceau, i), x)); }
+      const bout = r.pts.slice(a, b + 1);
+      try { segmentsTrace(await valhalla(() => traceSegments(encode(bout))), bout).forEach((x, i) => segs.set(cleSeg(bout, i), x)); }
       catch (err) { /* indisponible : les estimations restent pour ce trajet */ }
     }
     avance(k + 1, aFaire.length);
@@ -761,20 +808,20 @@ async function run(e) {
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
-    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); vignetteOuverte = true; cartePleine(false);
+    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; dejaFete = 0;
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
     const found = []; let fails = 0;
     trouves = found;
-    const calcul = async (...args) => { try { return await route(...args); } finally { rech.fait++; majAvancement(); } };
+    const calcul = async (...args) => { try { return await morceau(...args); } finally { rech.fait++; majAvancement(); } };
     for (let p = 0; p < PROFILES.length; p++) {
       rech.libelle = `Calcul des itinéraires ${p + 1}/${PROFILES.length}…`; majAvancement();
       try {
         found.push(...(await calcul(a, b, PROFILES[p])).map(analyse));
         if (!st.classList.contains('err')) st.textContent = '';   // l'avancement passe dans la synthèse
         // Affichage au fil de l'eau : la liste se remplit dès la première réponse.
-        routes = dedupe(found).sort((x, y) => x.min - y.min);
+        routes = ranger(found);
         $('res').hidden = false; $('fond').hidden = false;
         document.body.classList.add('resultats');
         $('pDep').textContent = a.name; $('pArr').textContent = b.name; $('f').classList.add('replie'); $('regl').open = false;
@@ -785,7 +832,6 @@ async function run(e) {
           scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         }
       } catch (err) { fails++; }
-      if (p < PROFILES.length - 1) await sleep(DELAI_VALHALLA);
     }
     if (!found.length) throw new Error('aucune réponse du serveur d\'itinéraires (connexion coupée ou serveur saturé). Réessayer dans une minute');
 
@@ -796,10 +842,10 @@ async function run(e) {
       rech.libelle = `Recherche de combinaisons ${k + 1}/${pts.length}…`; majAvancement();
       const c = pts[k], P = { lat: c.p[0], lon: c.p[1] }, [r1, r2] = reglagesMixte(c.sens, RAPIDE, LIBRE);
       try {
-        await sleep(DELAI_VALHALLA); const m1 = analyse((await calcul(a, P, r1))[0], { fin: false });
-        await sleep(DELAI_VALHALLA); const m2 = analyse((await calcul(P, b, r2))[0], { debut: false });
+        const m1 = analyse((await calcul(a, P, r1))[0], { fin: false });
+        const m2 = analyse((await calcul(P, b, r2))[0], { debut: false });
         found.push(joindre(m1, m2, c));
-        routes = dedupe(found).sort((x, y) => x.min - y.min);
+        routes = ranger(found);
         render();
       } catch (err) { /* un point de bascule raté n'empêche pas les autres */ }
     }
@@ -813,12 +859,12 @@ async function run(e) {
       rech.libelle = `Recherche par étapes (${v.nom}) ${k + 1}/${etapes.length}…`; majAvancement();
       try {
         const debuts = [];
-        for (const p of [PROFILES[0], PROFILES[4]]) {   // rapide avec variantes, puis péage modéré
-          await sleep(DELAI_VALHALLA); debuts.push(...(await calcul(a, V, p)).map(r => analyse(r, { fin: false })));
+        for (const p of [RAPIDE_VARIANTES, MODERE]) {   // rapide avec variantes, puis péage modéré (repris par l'exploration)
+          debuts.push(...(await calcul(a, V, p)).map(r => analyse(r, { fin: false })));
         }
-        await sleep(DELAI_VALHALLA); const fin = analyse((await calcul(V, b, RAPIDE))[0], { debut: false });
+        const fin = analyse((await calcul(V, b, RAPIDE))[0], { debut: false });
         for (const d of dedupe(debuts)) found.push(joindre(d, fin, { sens: 'etape', p: [v.lat, v.lon], texte: `Variante jusqu'à ${v.nom}, puis le plus rapide` }));
-        routes = dedupe(found).sort((x, y) => x.min - y.min);
+        routes = ranger(found);
         render();
       } catch (err) { /* une étape ratée n'empêche pas les autres */ }
     }
@@ -833,7 +879,7 @@ async function run(e) {
     rech = { etat: 'fini', sec, echecs: fails };
     expl = { etat: 'pret' }; render();
     // L'exploration démarre seule, à chaque recherche (bouton « Arrêter » pendant).
-    if (coutPlan(planExploration(trouves, ends.a, ends.b)) > 0) explorer();
+    if (coutPlan(plan(), morceaux) > 0) explorer();
   } catch (err) {
     rech = { etat: 'aucune' }; majAvancement();
     st.className = 'err';

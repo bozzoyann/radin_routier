@@ -143,7 +143,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **À vérifier de temps en temps** : calage des temps (Valhalla évolue, ex. `outils/` + comparaisons Waze/Google), prix de repli des carburants (`app.js` FUEL_DEF), usure et profils types (`cost.js`), liste des villes repères (`villes-data.js`, `outils/villes.mjs`).
 - Proposition : un `docs/MAINTENANCE.md` (quoi, source, quand, commande) et un skill « mise à jour annuelle » qui le suit et propose une PR ; éventuellement une tâche programmée début février.
 - **Fait (v1.57.1, 9 décembre 2026)** : `docs/MAINTENANCE.md` (calendrier, sources, commandes vérifiées, tests à recaler, liste de fin). Nouveau `tests/maintenance.test.js` : les textes de « Méthode de calcul » doivent suivre les données (année des tarifs, autoroutes au tarif réel, ouvrages, IK par défaut). Il a trouvé une erreur dès le premier lancement : « 40 autoroutes » au tarif réel au lieu de 39 (46 en tout, dont 7 estimées pour Sanef et SAPN), corrigé. Les constantes `TARIFS_ANNEE` et `TARIFS_OUVRAGES`, jusque-là jamais lues, servent à ce test.
-- **Constat du 9 décembre 2026** : les prix de repli du carburant (`app.js` FUEL_DEF) sont au-dessus de la moyenne nationale du jour (essence 2,05 contre 1,91 €/L ; gazole 2,20 contre 2,02). **En attente** d'une décision.
+- **Constat du 9 décembre 2026** : les prix de repli du carburant (`app.js` FUEL_DEF) sont au-dessus de la moyenne nationale du jour (essence 2,05 contre 1,91 €/L ; gazole 2,20 contre 2,02). **Fait (v1.57.1)** : 1,95 et 2,05 €/L, un peu au-dessus de la moyenne (décision du 9 décembre 2026).
 - **À étudier** : skill « mise à jour annuelle » et tâche programmée début février.
 
 ### Conso : compter les relances (ronds-points, changements de limitation)

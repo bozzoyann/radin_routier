@@ -3,7 +3,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { dkm } from './mixtes.js';
 
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
-export const DEF = {prix: 2.05, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
+export const DEF = {prix: 1.95, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
 
 /** Indemnités kilométriques par défaut : 6 CV, 0,665 €/km (barème fiscal 2026, gelé depuis 2023, jusqu'à 5 000 km par an ; 5 CV : 0,636). */
 

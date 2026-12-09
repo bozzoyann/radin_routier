@@ -81,11 +81,11 @@ test('cost : totaux vérifiables à la main', () => {
   const c = cost(r, DEF);
   // litres = (10×7,5 + 70×5,5 + 120×6,5)/100 = (75 + 385 + 780)/100 = 12,4 L
   near(c.litres, 12.4);
-  near(c.fuel, 12.4 * 2.05);   // 25,42 €
+  near(c.fuel, 12.4 * 1.95);   // 24,18 €
   near(c.wear, 200 * 0.085);   // 17 €
   near(c.toll, 100 * 0.09);    // 9 €
   near(c.eur, c.fuel + c.wear + c.toll);
-  near(c.eur, 51.42);
+  near(c.eur, 50.18);
 });
 
 test('dedupe : moins de 1 % d\'écart en distance ET en temps', () => {
@@ -568,7 +568,7 @@ test('a110Limites : Paris → Rouen, l\'estimation seule ne voyait pas les 76 km
   assert.equal(lim.length, r.pts.length - 1);
   r.a110 = a110Limites(r, i => lim[i]);
   near(r.a110.km, 76, 1); near(r.a110.s / 60, 6.4, 0.2);
-  const tw = jumeau110(r), s = { ...DEF, cauto: 7.6 };
+  const tw = jumeau110(r), s = { ...DEF, prix: 2.05, cauto: 7.6 };   // prix fixé : le chiffre ne suit pas le prix de repli
   near(tw.min - r.min, 6.4, 0.2);
   near(cost(r, s).eur - cost(tw, s).eur, 2.36, 0.05);      // −2,36 € pour +6,4 min : 1 € toutes les 2,7 min
 });

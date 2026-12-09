@@ -142,6 +142,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - barème des indemnités km, publié au printemps (`cost.js` DEF.ik).
 - **À vérifier de temps en temps** : calage des temps (Valhalla évolue, ex. `outils/` + comparaisons Waze/Google), prix de repli des carburants (`app.js` FUEL_DEF), usure et profils types (`cost.js`), liste des villes repères (`villes-data.js`, `outils/villes.mjs`).
 - Proposition : un `docs/MAINTENANCE.md` (quoi, source, quand, commande) et un skill « mise à jour annuelle » qui le suit et propose une PR ; éventuellement une tâche programmée début février.
+- **Fait (v1.57.1, 9 décembre 2026)** : `docs/MAINTENANCE.md` (calendrier, sources, commandes vérifiées, tests à recaler, liste de fin). Nouveau `tests/maintenance.test.js` : les textes de « Méthode de calcul » doivent suivre les données (année des tarifs, autoroutes au tarif réel, ouvrages, IK par défaut). Il a trouvé une erreur dès le premier lancement : « 40 autoroutes » au tarif réel au lieu de 39 (46 en tout, dont 7 estimées pour Sanef et SAPN), corrigé. Les constantes `TARIFS_ANNEE` et `TARIFS_OUVRAGES`, jusque-là jamais lues, servent à ce test.
+- **Constat du 9 décembre 2026** : les prix de repli du carburant (`app.js` FUEL_DEF) sont au-dessus de la moyenne nationale du jour (essence 2,05 contre 1,91 €/L ; gazole 2,20 contre 2,02). **En attente** d'une décision.
+- **À étudier** : skill « mise à jour annuelle » et tâche programmée début février.
 
 ### Conso : compter les relances (ronds-points, changements de limitation)
 *Mesure du 3 décembre 2026.* Sur une départementale chargée en ronds-points et en changements d'allure (50, 70, 90, 110), la conso mesurée est la même que sur l'autoroute à 110 (5,5 contre 5,2 à 5,4 L/100), bien au-dessus de ce qu'on obtient d'habitude sur nationale. Le modèle ne compte que trois types de route (ville, route, autoroute).

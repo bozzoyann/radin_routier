@@ -35,6 +35,10 @@ node --test
 
 Sans dépendance. Couvre le décodage des tracés, le classement des tronçons, les totaux, la suppression des doublons et la construction des requêtes.
 
+## Maintenance
+
+Tarifs des péages, ponts et tunnels, indemnités kilométriques, prix de repli du carburant : quoi mettre à jour, quand et comment, dans [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md).
+
 ## Crédits
 
 - Itinéraires : [Valhalla](https://valhalla.github.io/valhalla/), via le serveur public FOSSGIS.

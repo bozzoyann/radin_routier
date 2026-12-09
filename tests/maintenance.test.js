@@ -1,0 +1,25 @@
+// Les textes de « Méthode de calcul » suivent les données mises à jour chaque année (docs/MAINTENANCE.md).
+// Ce test échoue pour rappeler un texte oublié lors de la mise à jour des tarifs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { TARIFS_ANNEE, TARIFS_KM } from '../peages-data.js';
+import { TARIFS_OUVRAGES, OUVRAGES } from '../ouvrages.js';
+import { DEF } from '../cost.js';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('maintenance : péages et ouvrages, tarifs de la même année', () => {
+  assert.equal(TARIFS_OUVRAGES, TARIFS_ANNEE);
+  assert.ok(html.includes(`tarifs ${TARIFS_ANNEE}`), `« tarifs ${TARIFS_ANNEE} » absent de la méthode de calcul`);
+});
+
+test('maintenance : nombre d\'autoroutes au tarif réel et d\'ouvrages, comme dans la méthode de calcul', () => {
+  const reels = Object.values(TARIFS_KM).filter(v => !String(v[2]).startsWith('estimé')).length;
+  assert.ok(html.includes(`Tarif réel au kilomètre de ${reels} autoroutes`), `${reels} autoroutes au tarif réel`);
+  assert.ok(html.includes(`Prix exact de ${OUVRAGES.length} ponts et tunnels`), `${OUVRAGES.length} ouvrages`);
+});
+
+test('maintenance : indemnités km par défaut, comme dans le texte d\'aide', () => {
+  assert.ok(html.includes(`6 CV ${String(DEF.ik).replace('.', ',')} €/km`), `IK ${DEF.ik} absente du texte d'aide`);
+});

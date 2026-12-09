@@ -9,7 +9,7 @@
 - Tests : sous Node, sans dépendance (`node --test`). Le modèle de coût doit être testé : décodage des tracés, classement des tronçons, totaux, suppression des doublons.
 - Garde visible l'attribution « © contributeurs OpenStreetMap ».
 - Ne bombarde pas le serveur public Valhalla : laisse au moins une seconde entre deux requêtes.
-- Essais dans le navigateur : `node outils/essai.mjs [départ] [arrivée] [--ecrans 1031x689,412x960] [--sombre] [--pro]` (Toulouse → Lyon par défaut). Les réponses des serveurs sont gardées dans `outils/.cache/` (non versionné) : le premier passage interroge vraiment le serveur (≈ 5 min, 1,1 s entre deux requêtes), les suivants rejouent le cache en quelques secondes. Captures dans `outils/.cache/captures/`, avec le compte des trajets (escalier, autres, écartés). Préférer ce rejeu à une nouvelle recherche réelle.
+- Essais dans le navigateur : l'outil d'essai, qui garde les réponses des serveurs en cache le temps d'une session, est dans le dépôt privé (voir ses consignes). Préférer son rejeu à une nouvelle recherche réelle.
 - Mobile d'abord : boutons d'au moins 44 px, et un affichage lisible en mode clair comme en mode sombre.
 - Écran de référence : grand pliant ouvert, **tenu en paysage**, appli installée : **1031 × 689 px CSS** (mise en page large). Vérifier ensuite un téléphone 21:9 (412 × 960 et 360 × 840). Le portrait du pliant (environ 778 × 942) n'est pas utilisé. Mesures et détail dans le dépôt privé.
 - Version : à chaque modification publiée, augmente `VERSION` en tête de `app.js` (1.0.x pour une correction, 1.x.0 pour une nouveauté). Elle s'affiche en bas de page (pied), sans date, pour vérifier que le navigateur a la dernière version (décision du 8 décembre 2026).

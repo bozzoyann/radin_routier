@@ -21,11 +21,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Ajouter** : coût par personne dans le partage (P3) ; trajet du boulot ramené à l'année (P3, voir plus bas) ; marge d'erreur (P3, voir plus bas) ; prompt pour l'assistant (P3, voir plus bas).
 - **Gardés tels quels** : saisie, escalier et recommandé, Ouvrir dans Maps, détour acceptable, prix du jour, profils, repères de carte, limitations et péages réels, jumeau à 110, Méthode, partage, installation, GPX, électrique.
 
-### Retirer les trajets plus chers que le plus rapide (graphique et carte)
+### Retirer les trajets plus chers que le plus rapide (graphique et carte) : **faite (v1.59.0)**
 *Idée du 9 décembre 2026, pour plus tard.* Un trajet plus lent **et** plus cher que le plus rapide n'a aucun intérêt : il pourrait disparaître du graphique et des tracés en pointillés de la carte.
-- **Mesuré le 9 décembre 2026** (`outils/essai.mjs`, v1.58.0) : Paris → Rouen, 21 des 55 trajets écartés coûtent plus que le plus rapide (41 €), soit 14 tracés sur la carte (les jumeaux à 110 suivent le même tracé) ; Toulouse → Lyon, 12 sur 97 (162 €), soit 9 tracés.
+- **Mesuré le 9 décembre 2026** (outil d'essai avec cache, dépôt privé ; v1.58.0) : Paris → Rouen, 21 des 55 trajets écartés coûtent plus que le plus rapide (41 €), soit 14 tracés sur la carte (les jumeaux à 110 suivent le même tracé) ; Toulouse → Lyon, 12 sur 97 (162 €), soit 9 tracés.
 - Aujourd'hui, le graphique les coupe déjà au-delà d'une petite marge au-dessus du plus rapide (`svgNuage` ymax = prix du plus rapide + 12 % de l'étendue, 2 € au moins) ; ceux de la marge restent visibles, en gris. La carte les dessine tous.
-- À trancher : les retirer aussi du compte du bilan (« 55 écartés ») ? Ils restent « comparés ».
+- **Fait (v1.59.0, 9 décembre 2026)** : `cost.js` classer sépare des écartés les **retirés** (`retires`) : les trajets qui ne font pas gagner au moins 1 € sur le plus rapide (même règle « même prix » que `MEME_PRIX`), plus chers ou au même prix. Ni dans la liste, ni sur la carte (ni en pointillés, ni dans le cadrage), ni sur le graphique ; le jumeau à 110 du plus rapide qui ne gagne que quelques centimes en fait partie. Le bilan ne les compte plus parmi les écartés (en pointillés) ; ils restent « comparés ». Méthode de calcul : une puce dans « Écartés ». Tests mis à jour (un trajet plus cher que le plus rapide n'est plus « écarté »).
+  - Résultat (rejeu des réponses du serveur, mêmes trajets) : Paris → Rouen, 55 → 32 écartés (23 retirés) ; Toulouse → Lyon, 97 → 83 (14 retirés). Choix, escalier et autres trajets inchangés.
+  - Premier essai : la carte dessinait les retirés en couleur (elle tenait pour visible tout trajet non écarté) ; corrigé avant publication.
+  - Choix fait au passage : « plus cher » compris comme « sans 1 € de gain » ; à 0,20 € près, c'est le même prix pour l'appli (pilules « même prix »).
 - **Constat au passage** : « 103 trajets comparés » compte les jumeaux à 110 (47 sur Toulouse → Lyon, 14 sur 58 pour Paris → Rouen) ; le serveur n'a calculé que 56 et 44 tracés.
 
 ### Audit du code : ménage et performance : **faite (v1.57.0)**

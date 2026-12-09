@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.58.0';
+export const VERSION = '1.59.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -203,6 +203,7 @@ function render() {
   const utiles = k.escalier.map(j => rows[j]), autres = k.variantes.map(j => rows[j]);
   for (const x of autres) x.dom = true;
   masques = new Set(k.masques.map(j => rows[j].id));
+  retires = new Set(k.retires.map(j => rows[j].id));
   domMap = new Set(autres.map(x => x.id));
   const rapide = rows[k.rapide], best = rows[k.choix], sugg = k.suggestion >= 0 ? rows[k.suggestion] : null, t0 = rapide.r.min;
   choixId = best.id;
@@ -418,6 +419,7 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); };
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
 let domMap = new Set();     // identifiants des variantes intermédiaires
 let masques = new Set();   // identifiants des trajets sans intérêt : hors de la liste, en pointillés sur la carte
+let retires = new Set();   // identifiants des trajets sans 1 € de gain sur le plus rapide : nulle part (v1.59.0)
 let choixId = -1;          // identifiant de « ton choix »
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
 let carte = null, calque = null, cadrage = '';
@@ -490,13 +492,17 @@ function draw() {
   calque.clearLayers();
   // Un tracé par trajet calculé ; son jumeau « à 110 », sur le même tracé, se dessine avec lui. Un tracé est
   // visible si l'un des deux l'est (ni écarté, ni variante repliée).
-  const montre = x => !masques.has(x.id) && (voirDomines || !domMap.has(x.id));
+  const montre = x => !masques.has(x.id) && !retires.has(x.id) && (voirDomines || !domMap.has(x.id));
   const parTrace = new Map(routes.map(r => [r, []]));
   for (const x of affiches) if (montre(x)) parTrace.get(x.src || x)?.push(x.id);
   // Trajets écartés : pointillés gris ronds, dessous, pour montrer tout ce qui a été exploré.
-  // Toujours dessinés, même repli fermé : on voit tout ce qui a été calculé et écarté.
+  // Toujours dessinés, même repli fermé : on voit tout ce qui a été calculé et écarté. Sauf les trajets retirés
+  // (moins de 1 € de gain sur le plus rapide, cost.js classer, v1.59.0) : un tracé dont aucun trajet n'est écarté, ni
+  // lui ni son jumeau à 110, n'est pas dessiné.
+  const pointilles = new Set();
+  for (const x of affiches) if (masques.has(x.id)) pointilles.add(x.src || x);
   const fond = couleurCSS('--trace-ecarte'), lisere = couleurCSS('--lisere');   // selon le thème, clair ou sombre
-  for (const r of routes) if (!parTrace.get(r).length) L.polyline(allege(r.pts), { color: fond, weight: 4, dashArray: '1 8', lineCap: 'round', opacity: 0.9, interactive: false }).addTo(calque);
+  for (const r of routes) if (!parTrace.get(r).length && pointilles.has(r)) L.polyline(allege(r.pts), { color: fond, weight: 4, dashArray: '1 8', lineCap: 'round', opacity: 0.9, interactive: false }).addTo(calque);
   // Le trajet mis en avant : celui que tu as touché, sinon ton choix. Dessiné en dernier, par-dessus les autres.
   const focus = hot !== -1 ? hot : choixId;
   const visibles = routes.filter(r => parTrace.get(r).length).sort((a, b) => parTrace.get(a).includes(focus) - parTrace.get(b).includes(focus));
@@ -546,7 +552,7 @@ function draw() {
   const etiq = { gauche: largeurEtiquette(ouest) / 2 + 6, droite: largeurEtiquette(est) / 2 + 6, haut: 42 };
   // On recadre quand de nouveaux trajets élargissent la zone, pas à chaque sélection (pour garder ton zoom).
   // Cadrage sur les trajets dessinés : ceux qu'on cache ne doivent pas faire dézoomer.
-  const dessines = voirDomines ? routes : visibles;
+  const dessines = voirDomines ? routes.filter(r => parTrace.get(r).length || pointilles.has(r)) : visibles;
   const tous = L.latLngBounds(dessines.flatMap(r => [r.pts[0], r.pts.at(-1), ...allege(r.pts).filter((_, j) => j % 20 === 0)]));
   const cle = tous.toBBoxString();
   dernierCadrage = { zone: tous, etiq };

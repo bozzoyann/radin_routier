@@ -1,5 +1,6 @@
 // Modèle de coût : fonctions pures, sans DOM, testées sous Node (tests/cost.test.js).
 import { TARIFS_KM } from './peages-data.js';
+import { dkm } from './mixtes.js';
 
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
 export const DEF = {prix: 2.05, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
@@ -34,7 +35,10 @@ export function decode(str, prec = 6) {
   return out;
 }
 
-const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));
+// Numéros de route lus dans un nom de rue : « A 75 » → 'A75', « D 960a » → 'D960a' ; null pour une rue sans numéro.
+const numRoute = n => { const x = /^([AND])\s?(\d+[a-z]?)\b/i.exec(n.trim()); return x ? x[1].toUpperCase() + x[2] : null; };
+const numAutoroute = n => { const x = /^A\s?(\d+)\b/.exec(n.trim()); return x ? 'A' + x[1] : null; };
+const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));   // A6b comprise
 
 /**
  * Correction des temps de Valhalla (serveur FOSSGIS), recalée le 4 décembre 2026 sur 24 comparaisons avec Waze et
@@ -91,8 +95,8 @@ export function segmentsTrace(rep, pts) {
   return pts.slice(0, -1).map((_, i) => {
     const x = arete(i);
     if (!x) return { v: 0, t: null, a: null };
-    const l = x.speed_limit, n = (x.names || []).map(n => /^A\s?(\d+)\b/.exec(n.trim())).find(Boolean);
-    return { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: n ? 'A' + n[1] : null };
+    const l = x.speed_limit;
+    return { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: (x.names || []).map(numAutoroute).find(Boolean) || null };
   });
 }
 
@@ -113,9 +117,6 @@ export function decoupe(pts, maxKm = TRACE_MAX_KM) {
   if (pts.length > 1) out.push([i0, pts.length - 1]);
   return out;
 }
-
-/** Limitation de vitesse de chaque segment du tracé, en km/h (voir segmentsTrace) ; 0 si inconnue. */
-export const limitesParSegment = (rep, pts) => segmentsTrace(rep, pts).map(s => s.v);
 
 /**
  * Vrais kilomètres payants. analyse repère le péage par manœuvre : une manœuvre qui contient un bout payant compte
@@ -144,11 +145,6 @@ export function peagesExacts(r, seg) {
   return { peages, tollKm: peages.reduce((t, p) => t + p.km, 0) };
 }
 
-const dkm = (a, b) => {   // distance en km (formule de haversine)
-  const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2), y = Math.sin((b[1] - a[1]) * r / 2);
-  return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * r) * Math.cos(b[0] * r) * y * y));
-};
-
 /**
  * Jumeau « à 110 » d'après les limitations de vitesse réelles (OpenStreetMap, lues par le serveur d'itinéraires) :
  * sur l'autoroute, chaque segment limité à 130 est ralenti à 110 : temps + km × (1/110 − 1/130) (environ 8,4 min
@@ -163,9 +159,11 @@ export function a110Limites(r, limite) {
   for (const h of r.hw || []) {
     const d = [];
     for (let i = h.i0; i < h.i1; i++) d.push(dkm(r.pts[i], r.pts[i + 1]));
-    const D = d.reduce((x, y) => x + y, 0);
-    if (!(D > 0)) continue;
-    const estime = h.tc > 0 ? part130(h.L / h.tc * 3600) : 0;
+    const D = d.reduce((x, y) => x + y, 0), estime = h.tc > 0 ? part130(h.L / h.tc * 3600) : 0;
+    if (!(D > 0)) {   // manœuvre sans segment de tracé : estimation sur la manœuvre entière, sans panneau
+      if (estime > 0) { a.s += h.tc * (V_130 / V_110 - 1) * estime; a.km += h.L; a.eco += h.L * (1 - CONSO_110) * estime; }
+      continue;
+    }
     d.forEach((x, k) => {
       const L = x * h.L / D, lim = limite(h.i0 + k);
       const p = lim > 0 ? Math.min(1, Math.max(0, (lim - V_110) / (V_130 - V_110))) : estime;
@@ -199,10 +197,7 @@ export function refsKm(man) {
   const km = {};
   for (const m of man) {
     const L = m.length || 0;
-    for (const n of (m.street_names || [])) {
-      const x = /^([AND])\s?(\d+[a-z]?)\b/i.exec(n.trim());
-      if (x) { const k = x[1].toUpperCase() + x[2]; km[k] = (km[k] || 0) + L; }
-    }
+    for (const k of (m.street_names || []).map(numRoute)) if (k) km[k] = (km[k] || 0) + L;
   }
   return km;
 }
@@ -257,8 +252,7 @@ export function refsExactes(r, seg) {
 /** Numéro de route d'une manœuvre (« A 89 » → A89), autoroute d'abord, puis nationale, puis départementale ;
  *  null pour une rue ou une bretelle sans numéro. */
 export function refDe(m) {
-  const refs = (m.street_names || []).map(n => /^([AND])\s?(\d+[a-z]?)\b/i.exec(n.trim())).filter(Boolean)
-    .map(x => x[1].toUpperCase() + x[2]);
+  const refs = (m.street_names || []).map(numRoute).filter(Boolean);
   return ['A', 'N', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
 }
 
@@ -306,26 +300,14 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   const ech = [];   // entrées et sorties d'autoroute : {p: [lat, lon], type: 'entree'|'sortie', at: km}
   const peages = [];   // tronçons payants : {km, i0, i1, ref} (indices dans pts, numéro d'autoroute)
   let gain = 0;   // secondes retirées par la correction (négatif si les villes ralentissent plus qu'on ne gagne)
-  // Jumeau « à 110 » (jumeau110) : secondes en plus, km d'autoroute ralentie, km d'autoroute « économisés » en
-  // carburant (km × 20 % × part roulée à 130), panneaux 110 pour la carte.
-  const a110 = { s: 0, km: 0, eco: 0, p: [] };
-  const hwm = [];   // manœuvres d'autoroute : indices dans pts, km, temps corrigé (s), pour a110Limites
-  let prochain = PAS_PANNEAU / 2;   // km d'autoroute ralentie avant le prochain panneau
+  const hwm = [];   // manœuvres d'autoroute : indices dans pts, km, temps corrigé (s), pour le jumeau « à 110 » (a110Limites)
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
     const hw = c === 'autoroute';
     const t = m.time || 0;
     if (hw) {
       gain += t * (1 - kAuto);
-      const tc = t * kAuto, part = tc > 0 ? part130(L / tc * 3600) : 0;
-      hwm.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc });
-      if (part > 0) {
-        a110.s += tc * (V_130 / V_110 - 1) * part;
-        a110.km += L; a110.eco += L * (1 - CONSO_110) * part;
-        const sous = pts.slice(m.begin_shape_index || 0, (m.end_shape_index || 0) + 1);
-        for (; prochain < L; prochain += PAS_PANNEAU) if (sous.length > 1) a110.p.push(along(sous, [prochain / L])[0]);
-        prochain -= L;
-      }
+      hwm.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc: t * kAuto });
     }
     else if (c === 'route') gain += t - Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
     else {
@@ -338,8 +320,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     km[c] += L;
     if (m.toll) {
       // Numéro d'autoroute du tronçon payant (« A 75 » → A75), pour lui appliquer son tarif réel (peages-data.js).
-      const a = (m.street_names || []).map(n => /^A\s?(\d+)\b/.exec(n.trim())).find(Boolean);
-      tollKm += L; peages.push({ km: L, i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, ref: a ? 'A' + a[1] : null });
+      tollKm += L; peages.push({ km: L, i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, ref: (m.street_names || []).map(numAutoroute).find(Boolean) || null });
     }
   }
   const total = trip.summary.length;
@@ -347,11 +328,13 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   if (trip.summary.has_toll && tollKm === 0) tollKm = km.autoroute;
   // Les longueurs des manœuvres sont arrondies : on les recale sur la distance totale du résumé.
   const f = sum > 0 ? total / sum : 1;
+  const hw = hwm.map(h => ({ ...h, L: h.L * f }));
   return {
     km: total, min: (trip.summary.time - gain) / 60,
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
     refs: refsOf(man), refsKm: refsKm(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
-    a110: { ...a110, km: a110.km * f, eco: a110.eco * f }, hw: hwm.map(h => ({ ...h, L: h.L * f }))
+    // Jumeau « à 110 » (jumeau110) estimé d'après la vitesse moyenne ; revu avec les limitations réelles quand elles arrivent.
+    a110: a110Limites({ pts, hw }, () => 0), hw
   };
 }
 
@@ -392,10 +375,7 @@ export function cost(r, s, tarifs = TARIFS_KM) {
 /** Points situés à des fractions données de la longueur du tracé (pour les points de passage). */
 export function along(pts, fracs) {
   const cum = [0];
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180)));
-  }
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dkm(pts[i - 1], pts[i]));
   const tot = cum[cum.length - 1];
   return fracs.map(f => { const i = cum.findIndex(c => c >= f * tot); return pts[i < 0 ? pts.length - 1 : i]; });
 }
@@ -564,16 +544,6 @@ export function domines(items) {
 }
 
 /**
- * Une marche de l'escalier : passer du trajet `haut` (plus rapide) au trajet `bas` (moins cher).
- * Renvoie les minutes en plus, les euros économisés et les euros gagnés par minute en plus
- * (Infinity si le trajet n'est pas plus lent : moins de 30 s d'écart).
- */
-export function marche(haut, bas) {
-  const dt = bas.min - haut.min, de = haut.eur - bas.eur;
-  return { dt, de, parMin: dt > 0.5 ? de / dt : Infinity };
-}
-
-/**
  * Écart de temps à afficher, en minutes : la différence des durées telles qu'on les lit (arrondies), pour que les
  * bulles tombent juste avec les cartes (« 1 h 29 → 1 h 32 » : +3 min ; l'écart exact, 2,2 min, donnait « +2 min »).
  * Les prix font déjà de même. Le classement, lui, garde les valeurs exactes (`marche`).
@@ -645,13 +615,6 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
   const suggestion = p2.length ? p2.at(-1) : -1;
   const p3 = chemin(items, suggestion >= 0 ? suggestion : choix, Infinity, n);
   return { choix, suggestion, marches: [0, ...p1, ...p2, ...p3] };
-}
-
-/** L'escalier sans limite de temps, parmi les trajets non dominés : indices de `items`, du plus rapide au moins cher. */
-export function escalier(items, n = MIN_PAR_EURO) {
-  const dom = domines(items);
-  const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort((a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur);
-  return choixLimite(front.map(i => items[i]), Infinity, n).marches.map(j => front[j]);
 }
 
 /**

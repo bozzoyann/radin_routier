@@ -86,15 +86,16 @@ export const reglagesMixte = (sens, rapide, libre) => (sens === 'rejoint' ? [lib
 export function joindre(a, b, c) {
   const route = r => r.refs.find(x => x[0] === 'A') || r.refs[0] || '';
   const z = { s: 0, km: 0, eco: 0, p: [] }, a1 = a.a110 || z, b1 = b.a110 || z;   // jumeau « à 110 » (cost.js)
+  // Morceaux repérés par indices dans le tracé : ceux de la seconde moitié sont décalés de la longueur de la première.
+  const suite = k => [...(a[k] || []), ...(b[k] || []).map(x => ({ ...x, i0: x.i0 + a.pts.length, i1: x.i1 + a.pts.length }))];
   return {
     km: a.km + b.km, min: a.min + b.min,
     hwKm: a.hwKm + b.hwKm, routeKm: a.routeKm + b.routeKm, villeKm: a.villeKm + b.villeKm, tollKm: a.tollKm + b.tollKm,
     refs: [...new Set([...a.refs, ...b.refs])].slice(0, 6),
     pts: [...a.pts, ...b.pts],
-    troncons: [...(a.troncons || []), ...(b.troncons || []).map(t => ({ ...t, i0: t.i0 + a.pts.length, i1: t.i1 + a.pts.length }))],
-    peages: [...(a.peages || []), ...(b.peages || []).map(p => ({ ...p, i0: p.i0 + a.pts.length, i1: p.i1 + a.pts.length }))],
+    troncons: suite('troncons'), peages: suite('peages'),
     a110: { s: a1.s + b1.s, km: a1.km + b1.km, eco: a1.eco + b1.eco, p: [...a1.p, ...b1.p] },
-    hw: [...(a.hw || []), ...(b.hw || []).map(h => ({ ...h, i0: h.i0 + a.pts.length, i1: h.i1 + a.pts.length }))],
+    hw: suite('hw'),
     mixte: {
       sens: c.sens, via: c.p, kmVia: a.km,
       // ex. « Sans autoroute sur 156 km, puis A81 » ou « A10 sur 128 km, puis sans autoroute »

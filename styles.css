@@ -367,7 +367,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .ex-t{fill:var(--mut);font-size:11px}.ex-n{fill:var(--ink);font-size:12px;font-weight:700}
 .puces.ex-leg{list-style:decimal;padding-left:18px}.ex-leg li::marker{color:var(--ink);font-weight:700}
 .ex-pale{opacity:.45}
-.ex-acc{stroke:var(--mut);stroke-width:1}
 .ex-premier{fill:var(--surf);stroke:var(--mut);stroke-width:2}
 .boite{background:var(--carte);box-shadow:inset 0 0 0 1.5px var(--line)}
 .b-esc{background:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu-txt)}
@@ -406,8 +405,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .n-leg i{display:inline-block;width:10px;height:10px;border-radius:50%}
 .n-l-marche{background:var(--bleu-txt)}.n-l-choix{background:var(--vert)}.n-l-var{box-shadow:inset 0 0 0 2px var(--orange)}
 .n-l-ecarte{background:var(--pointille);transform:scale(.7)}
-.n-leg .n-l-seuil{width:16px;height:0;border-radius:0;border-top:2px dashed var(--mut)}
-.n-leg .n-l-zone{border-radius:2px;background:var(--vert-pale);box-shadow:inset 0 0 0 1px var(--line)}
 .sources{font-size:12px;color:var(--mut);margin:0}
 /* « Méthode de calcul » ouverte : plein écran, par-dessus la carte et le panneau (décision du 7 décembre 2026) ;
    en écran large, le schéma et le seuil à gauche, le nuage de points en grand à droite. */

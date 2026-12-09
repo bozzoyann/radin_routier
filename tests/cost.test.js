@@ -172,17 +172,6 @@ test('domines : plus lent ET plus cher qu\'un autre', () => {
   assert.deepEqual([...domines([{ min: 1, eur: 1 }, { min: 1, eur: 1 }])], []); // égalité parfaite : aucun ne domine
 });
 
-import { marche } from '../cost.js';
-
-test('marche : minutes en plus, euros économisés, euros par minute', () => {
-  const autoroute = { min: 219, eur: 106 }, mixte = { min: 227, eur: 83 }, petites = { min: 309, eur: 55 };
-  const m1 = marche(autoroute, mixte);
-  near(m1.dt, 8); near(m1.de, 23); near(m1.parMin, 23 / 8);
-  const m2 = marche(mixte, petites);
-  near(m2.dt, 82); near(m2.de, 28); near(m2.parMin, 28 / 82);
-  assert.equal(marche({ min: 100, eur: 50 }, { min: 100.2, eur: 40 }).parMin, Infinity); // même durée
-});
-
 import { ecartT } from '../cost.js';
 
 test('ecartT : écart de temps lu sur les durées affichées (arrondies)', () => {
@@ -192,7 +181,9 @@ test('ecartT : écart de temps lu sur les durées affichées (arrondies)', () =>
   assert.equal(ecartT(60.2, 60.4), 0);     // même durée affichée
 });
 
-import { escalier, rentable, MIN_PAR_EURO, SEUILS } from '../cost.js';
+import { rentable, MIN_PAR_EURO, SEUILS } from '../cost.js';
+// L'escalier sans limite de temps (classer, marchesMax : celui que dessine le graphique).
+const escalier = (t, n) => classer(t, Infinity, n).marchesMax;
 
 test('rentable : au moins 2 € et 1 € toutes les N min (seuil de radinerie)', () => {
   assert.equal(MIN_PAR_EURO, 4); assert.ok(SEUILS.includes(MIN_PAR_EURO));
@@ -541,7 +532,7 @@ test('formulaire : aucun champ numérique à pas fixe (un champ caché hors pas 
   }
 });
 
-import { encode as encodeTrace, a110Limites, limitesParSegment, segmentsTrace, peagesExacts, decoupe, TRACE_MAX_KM, refsExactes, refsKm, classerRefs } from '../cost.js';
+import { encode as encodeTrace, a110Limites, segmentsTrace, peagesExacts, decoupe, TRACE_MAX_KM, refsExactes, refsKm, classerRefs } from '../cost.js';
 import { ouvragesTraverses } from '../ouvrages.js';
 
 test('encode : inverse de decode, identique au tracé du serveur', () => {
@@ -573,7 +564,7 @@ test('a110Limites : Paris → Rouen, l\'estimation seule ne voyait pas les 76 km
   const t = JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage-trace.json', import.meta.url), 'utf8'));
   const r = analyse(j.trip);
   assert.equal(jumeau110(r), null);                       // le serveur compte l'A13 à 100 km/h : pas de jumeau
-  const lim = limitesParSegment(t, r.pts);
+  const lim = segmentsTrace(t, r.pts).map(s => s.v);
   assert.equal(lim.length, r.pts.length - 1);
   r.a110 = a110Limites(r, i => lim[i]);
   near(r.a110.km, 76, 1); near(r.a110.s / 60, 6.4, 0.2);
@@ -582,9 +573,9 @@ test('a110Limites : Paris → Rouen, l\'estimation seule ne voyait pas les 76 km
   near(cost(r, s).eur - cost(tw, s).eur, 2.36, 0.05);      // −2,36 € pour +6,4 min : 1 € toutes les 2,7 min
 });
 
-test('limitesParSegment : point sans arête ou limitation absente : 0', () => {
+test('segmentsTrace : point sans arête ou limitation absente : 0', () => {
   const rep = { edges: [{ speed_limit: 130 }, {}, { speed_limit: 255 }], matched_points: [{ edge_index: 0 }, { edge_index: 1 }, {}, { edge_index: 2 }, { edge_index: 0 }] };
-  assert.deepEqual(limitesParSegment(rep, [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]), [130, 0, 0, 0]);
+  assert.deepEqual(segmentsTrace(rep, [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]).map(s => s.v), [130, 0, 0, 0]);
 });
 
 
@@ -674,7 +665,7 @@ test('refsExactes : un tronçon découpé selon l\'autoroute de ses arêtes', ()
 });
 
 test('decoupe : morceaux de 180 km au plus, qui se touchent', () => {
-  const pts = Array.from({ length: 41 }, (_, k) => [45 + k * 0.08993, 2]);   // 400 km, un point tous les 10 km
+  const pts = Array.from({ length: 41 }, (_, k) => [45 + k * 0.0899, 2]);   // 400 km, un point tous les 10 km (9,997 : pas pile sur la limite)
   const m = decoupe(pts);
   assert.deepEqual(m, [[0, 18], [18, 36], [36, 40]]);
   assert.ok(TRACE_MAX_KM < 200);                          // limite du serveur : 200 km

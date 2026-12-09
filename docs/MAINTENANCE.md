@@ -1,0 +1,93 @@
+# Routier radin : maintenance des chiffres
+
+Ce que l'appli ne peut pas lire en direct, et comment le remettre à jour : quoi, quand, d'où, avec quelle commande.
+Objectif : ne rien laisser à la mémoire d'une conversation. À suivre pas à pas, puis cocher la liste de fin.
+
+Rappel (dépôt public) : aucun lieu, trajet ni coordonnée personnels dans les fichiers, les tests ou les messages de commit.
+
+## Ce qui est déjà en direct
+
+- **Prix du carburant du jour** (`carburant.js`) : moyenne des stations autour du départ, sinon moyenne nationale (flux « Prix des carburants en France », data.economie.gouv.fr).
+- **Itinéraires, limitations de vitesse, kilomètres payants** : serveur Valhalla FOSSGIS (`routing.js`).
+- **Adresses** : Photon (`routing.js`).
+
+Tout le reste est écrit dans le code, et vieillit.
+
+## Calendrier
+
+| Quand | Quoi | Fichiers | Source |
+|---|---|---|---|
+| **Février** (hausse du 1er février ; données publiées dans les semaines qui suivent) | Tarif au km des autoroutes | `peages-data.js`, généré par `outils/peages.mjs` | data.gouv.fr (APRR, AREA, gares), VINCI Autoroutes, grilles Sanef et SAPN |
+| **Février** | Prix des ponts et tunnels | `ouvrages.js` | site de chaque exploitant |
+| **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
+| **Une fois par an**, ou si les prix bougent fort | Prix de repli du carburant | `app.js` `FUEL_DEF`, `cost.js` `DEF.prix` | moyenne nationale du jour (commande plus bas) |
+| **De temps en temps** | Calage des temps, profils types et usure, villes repères, serveurs, Leaflet | voir plus bas | voir plus bas |
+
+Une tâche programmée début février peut rappeler ce fichier (idée notée dans `docs/IDEES.md`).
+
+## 1. Péages au kilomètre (février)
+
+Le script calcule un tarif médian au km par autoroute (voitures, classe 1). Méthode et sources détaillées en tête de `outils/peages.mjs`.
+
+1. **Trouver les nouveaux fichiers.** Les adresses de data.gouv.fr changent à chaque publication. Liste des fichiers d'un jeu de données (APRR et AREA sont dans le même jeu) :
+   ```sh
+   curl -s https://www.data.gouv.fr/api/1/datasets/tarifs-autoroutes-aprr/ \
+     | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{for(const r of JSON.parse(s).resources)console.log(r.title,'|',r.url)})"
+   ```
+   Même commande avec `gares-de-peage-du-reseau-routier-national-concede` pour les gares (référentiel mis à jour plus rarement ; nom tiré de l'adresse actuelle du fichier). Les fichiers VINCI (ASF, Escota, Cofiroute) gardent la même adresse d'une année à l'autre ; vérifier quand même qu'ils sont datés de l'année.
+2. **Mettre à jour `outils/peages.mjs`** : `SOURCES` (nouvelles adresses), `ANNEE`, et revoir `ESTIMATIONS` (Sanef et SAPN, grilles PDF lues à la main : prix d'un long trajet ÷ distance à vol d'oiseau entre les villes × 1,12, comme indiqué dans le script). Une autoroute gratuite hormis un ouvrage payant (l'A75 et le viaduc de Millau) reste dans `GRATUITES` : jamais de tarif au km, l'ouvrage est compté à part.
+3. **Générer**, sans écraser le fichier en place si le script échoue :
+   ```sh
+   node outils/peages.mjs > /tmp/peages-data.js && mv /tmp/peages-data.js peages-data.js
+   ```
+   Derrière un proxy (session Claude Code dans le cloud), préfixer par `NODE_USE_ENV_PROXY=1`. Sans réseau : `node outils/peages.mjs dossier` avec les fichiers téléchargés à la main (noms attendus dans l'en-tête du script).
+4. **Contrôler** : le script écrit sur la sortie d'erreur le facteur de détour et le tarif de chaque autoroute. `git diff peages-data.js` : on attend une hausse de quelques pour cent. Une autoroute qui bouge de plus de 15 %, qui disparaît ou qui passe de « mesuré » à « médiane » est à comprendre avant de publier.
+5. **Textes** : « Méthode de calcul » (`index.html`, rubrique Péage) donne l'année des tarifs et le nombre d'autoroutes au tarif réel. `tests/maintenance.test.js` échoue tant qu'ils ne suivent pas les données.
+
+## 2. Ponts et tunnels (février)
+
+`ouvrages.js` : un prix fixe par ouvrage (voiture, classe 1), à la place du tarif au km.
+
+- Relever chaque prix sur le site de l'exploitant : viaduc de Millau (Compagnie Eiffage du Viaduc de Millau), ponts de Normandie et de Tancarville (CCI Seine Estuaire), tunnel du Mont-Blanc (ATMB), tunnel du Fréjus (SFTRF), pont de l'île de Ré (Département de la Charente-Maritime), tunnel Maurice-Lemaire (APRR), tunnel Prado-Carénage (SMTPC), Duplex A86 (VINCI Autoroutes), tunnel du Puymorens (site de son exploitant).
+- Vérifier aussi les **périodes** des tarifs saisonniers (Millau en été, Ré en été) et le **sens payant** (Ré : vers l'île seulement).
+- `verifier: true` : sources en désaccord, prix affiché « à vérifier ». Le retirer une fois le prix confirmé à la source.
+- Mettre à jour `TARIFS_OUVRAGES` (année) : le test de maintenance vérifie qu'elle suit `TARIFS_ANNEE`.
+
+## 3. Indemnités kilométriques (printemps)
+
+- `cost.js` `DEF.ik` : 6 CV jusqu'à 5 000 km par an (0,665 €/km au barème 2026). Son commentaire donne aussi le 5 CV.
+- `index.html` : le texte d'aide du réglage IK (« Barème 2026… 6 CV 0,665 €/km, 5 CV 0,636 €/km »).
+- Les utilisateurs restés sur l'ancienne valeur par défaut passent seuls à la nouvelle (`app.js`, `ikDef`) ; une valeur saisie à la main n'est pas touchée.
+
+## 4. Prix de repli du carburant (une fois par an)
+
+Valeur du champ Prix tant qu'aucun prix n'a été saisi à la main : c'est elle qui compte quand le flux du jour ne répond pas.
+
+```sh
+NODE_USE_ENV_PROXY=1 node --input-type=module -e "import { prixDuJour } from './carburant.js'; for (const c of ['SP95-E10', 'Gazole']) console.log(c, await prixDuJour(c));"
+```
+
+Reporter des valeurs arrondies dans `app.js` `FUEL_DEF` et `cost.js` `DEF.prix` (essence). Le prix du kWh (électrique) n'a pas de flux officiel : prix moyen d'un kWh à domicile, à revoir à chaque changement de tarif réglementé.
+
+## 5. De temps en temps
+
+- **Calage des temps** (`cost.js` `K_AUTOROUTE`, `K_ROUTE`, `K_VILLE`, `K_VILLAGE`) : le serveur Valhalla évolue. Comparer une vingtaine de trajets variés avec Waze ou Google Maps en circulation normale ; recaler si l'écart moyen dépasse nettement celui du dernier calage (6,8 % sur un trajet laissé hors calage, décembre 2026). Méthode dans le commentaire de `K_AUTOROUTE` ; les relevés ne sont pas dans ce dépôt.
+- **Profils types et usure** (`cost.js` `PROFILS_TYPES`, `USURE_*`) : pour changer une valeur sans perdre les réglages des utilisateurs, ajouter l'ancienne valeur dans `PROFILS_TYPES_ANCIENS` avec `version` = `PROFILS_TYPES_VERSION` + 1, puis augmenter `PROFILS_TYPES_VERSION`. Un nouveau profil prend `depuis` = cette nouvelle version. Les copies enregistrées suivent, sauf les champs modifiés à la main (tests « profils types » dans `tests/cost.test.js`).
+- **Villes repères** (`villes-data.js`, généré par `outils/villes.mjs`, commande en tête du script) : à relancer seulement si l'Insee publie des populations très différentes ou si une ville manque. Versions des paquets à monter dans la commande.
+- **Serveurs** (`routing.js`) : adresses de Valhalla et de Photon, limite de longueur d'un tracé pour `trace_attributes` (200 km, d'où `cost.js` `TRACE_MAX_KM` à 180). Au moindre doute, une vraie recherche (en saisissant des coordonnées « lat, lon », sans passer par Photon), au moins une seconde entre deux requêtes.
+- **Leaflet** (`vendor/leaflet/`, 1.9.4) : copie locale, sans CDN. Une mise à jour = remplacer les fichiers et la licence, puis vérifier la carte en clair et en sombre.
+
+## Tests qui suivent les tarifs
+
+Ils comparent à des prix réels de l'année : à recaler quand les tarifs changent, après avoir vérifié que l'écart vient bien des nouveaux tarifs.
+
+- `tests/cost.test.js`, « peagesExacts : Paris → Rouen » : péage par manœuvre (9,77 € en 2026) et tarifs A14 et A13 écrits en clair.
+- `tests/ouvrages.test.js` : prix du viaduc de Millau et du pont de l'île de Ré, avec leurs dates d'été.
+- `tests/maintenance.test.js` : années et compteurs affichés dans « Méthode de calcul » ; il échoue pour rappeler les textes à suivre.
+
+## Liste de fin
+
+- [ ] `node --test` : tout passe.
+- [ ] `VERSION` en tête de `app.js` augmentée (1.0.x pour une mise à jour de chiffres).
+- [ ] `docs/IDEES.md` : une ligne « Mise à jour des chiffres » avec la date et ce qui a changé.
+- [ ] Après publication : le pied de page affiche la nouvelle version, et une recherche avec péage donne un prix plausible.

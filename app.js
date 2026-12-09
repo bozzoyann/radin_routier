@@ -10,7 +10,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.57.0';
+export const VERSION = '1.57.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -38,7 +38,7 @@ function majMots() {
 }
 $('ver').textContent = `v${VERSION}`;
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];
-const FUEL_DEF = { 'SP95-E10': 2.05, 'Gazole': 2.20, 'Électrique': 0.25 };
+const FUEL_DEF = { 'SP95-E10': 1.95, 'Gazole': 2.05, 'Électrique': 0.25 };   // repli : moyenne nationale de décembre 2026 (1,91 et 2,02) avec un peu de marge
 // Voiture électrique (prototype) : le « carburant » est le kWh, la conso en kWh/100 km ; pas de prix du jour.
 const ELEC = 'Électrique', CONSO_ELEC = { cville: 15, croute: 14, cauto: 19 };
 const unite = c => (c === ELEC ? 'kWh' : 'L');

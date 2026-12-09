@@ -21,6 +21,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Ajouter** : coût par personne dans le partage (P3) ; trajet du boulot ramené à l'année (P3, voir plus bas) ; marge d'erreur (P3, voir plus bas) ; prompt pour l'assistant (P3, voir plus bas).
 - **Gardés tels quels** : saisie, escalier et recommandé, Ouvrir dans Maps, détour acceptable, prix du jour, profils, repères de carte, limitations et péages réels, jumeau à 110, Méthode, partage, installation, GPX, électrique.
 
+### Retirer les trajets plus chers que le plus rapide (graphique et carte)
+*Idée du 9 décembre 2026, pour plus tard.* Un trajet plus lent **et** plus cher que le plus rapide n'a aucun intérêt : il pourrait disparaître du graphique et des tracés en pointillés de la carte.
+- **Mesuré le 9 décembre 2026** (`outils/essai.mjs`, v1.58.0) : Paris → Rouen, 21 des 55 trajets écartés coûtent plus que le plus rapide (41 €), soit 14 tracés sur la carte (les jumeaux à 110 suivent le même tracé) ; Toulouse → Lyon, 12 sur 97 (162 €), soit 9 tracés.
+- Aujourd'hui, le graphique les coupe déjà au-delà d'une petite marge au-dessus du plus rapide (`svgNuage` ymax = prix du plus rapide + 12 % de l'étendue, 2 € au moins) ; ceux de la marge restent visibles, en gris. La carte les dessine tous.
+- À trancher : les retirer aussi du compte du bilan (« 55 écartés ») ? Ils restent « comparés ».
+- **Constat au passage** : « 103 trajets comparés » compte les jumeaux à 110 (47 sur Toulouse → Lyon, 14 sur 58 pour Paris → Rouen) ; le serveur n'a calculé que 56 et 44 tracés.
+
 ### Audit du code : ménage et performance : **faite (v1.57.0)**
 *Audit du 8 décembre 2026, fait le 9 décembre 2026.* Recherche de code mort, de doublons, de tests inutiles et de pertes de temps. 120 tests passent, et le résultat d'une vraie recherche est identique avant et après.
 - **Recherche plus courte** : l'exploration redemandait au serveur les morceaux déjà calculés par la recherche par étapes (départ → ville étape, ville étape → arrivée), car elle avait son propre cache et nommait le réglage « péage modéré » autrement (`alt: 0` contre rien). Un seul cache par recherche (`app.js` morceau, clé `explore.js` cleMorceau normalisée), et les réglages nommés sont définis une seule fois (`routing.js` RAPIDE, LIBRE, MODERE, RAPIDE_VARIANTES). Mesuré sur un long trajet (Toulouse → Lyon, vraie recherche) : 123 → 117 requêtes, 6 doublons → 0, 205 → 196 s.

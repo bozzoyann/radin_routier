@@ -198,6 +198,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 *Constat du 4 décembre 2026.* Un vent de face d'environ 8 km/h a coûté près de 10 % de conso à 130. Open-Meteo donne le vent prévu sans clé d'API.
 - Changerait le coût affiché, mais rarement le choix entre deux trajets (même vent des deux côtés). Faible priorité.
 
+### Dénivelé
+*Idée du 10 décembre 2026.* En montagne, la conso explose : le modèle ne compte que la distance par type de route, sans le relief.
+- Ordre de grandeur : monter 1 000 m avec une compacte d'environ 1 400 kg demande environ 14 MJ aux roues, soit **environ 1,7 L d'essence** (rendement moteur d'environ 25 %). En descente, une partie revient (injection coupée, roue libre), mais tout ce qui est freiné est perdu.
+- Peut **départager deux itinéraires** (col contre vallée, plateau contre détour par la plaine), contrairement au vent.
+- Source possible : le service de relief de Valhalla (`/height`) à partir du tracé, sans clé. Mais c'est une requête de plus par trajet (au moins une seconde entre deux requêtes).
+- Piste : compter le **dénivelé positif cumulé** de chaque trajet et ajouter un coût par 100 m de montée, calé sur des mesures.
+- **À étudier.**
+
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

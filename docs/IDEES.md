@@ -220,6 +220,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ### Vent
 *Constat du 4 décembre 2026.* Un vent de face d'environ 8 km/h a coûté près de 10 % de conso à 130. Open-Meteo donne le vent prévu sans clé d'API.
 - Changerait le coût affiché, mais rarement le choix entre deux trajets (même vent des deux côtés). Faible priorité.
+- **Relancée le 10 décembre 2026 (pour plus tard)** : la résistance de l'air croît avec le carré de la vitesse de l'air ; un vent de face pèse donc plus à 130 qu'à 80 ou 110. Il peut faire basculer le choix autoroute ou nationale, et rendre le trajet « à 110 » plus intéressant. Un modèle simple a été calé sur une voiture (dépôt privé) : conso = a + b × densité relative de l'air × (vitesse air)², vent à 10 m × 0,7 à hauteur de voiture. L'auteur fournira d'autres mesures pour l'affiner. Vent prévu : Open-Meteo, sans clé (regrouper les points dans une seule requête).
 
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.

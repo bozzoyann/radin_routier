@@ -206,6 +206,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Piste : compter le **dénivelé positif cumulé** de chaque trajet et ajouter un coût par 100 m de montée, calé sur des mesures.
 - **À étudier.**
 
+### Petite feuille sur le trajet le plus sobre
+*Idée du 10 décembre 2026.* Un clin d'œil « greenwashing » : un petit pictogramme de feuille (SVG, pas d'émoji) sur le trajet qui brûle le moins de carburant.
+- Critère simple : le moins de litres (donc le moins de CO₂, environ 2,3 kg par litre d'essence). Pas de score écologique inventé.
+- Souvent le même que le moins cher : le radin est écolo malgré lui, c'est le sel de l'idée.
+- Rien à calculer de nouveau : les litres sont déjà dans le détail de chaque trajet.
+- **À étudier**, petite et sans risque.
+
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

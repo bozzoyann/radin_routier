@@ -47,6 +47,21 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Vérifié à 412 × 960, 360 × 840 en sombre et 1031 × 689.
 - **Détour acceptable en tête du volet (v2.4.1, même jour)** : la barre sort de la synthèse (où elle était entre la légende de l'anneau et « Ouvrir dans Maps ») et devient le premier élément du volet des résultats : c'est le réglage qui décide du recommandé, il se lit avant lui. Libellé court « Détour » sur téléphone, comme avant.
 
+### Le recommandé disparaît pendant le recalcul du trafic : **faite (v2.5.0)**
+*Retour d'essai sur téléphone, 11 décembre 2026 : sur un long trajet vers le Sud-Ouest, un trajet intéressant disparaît soudain de la recommandation pendant le calcul.* Journal du recommandé pendant la recherche (outil d'essai, rejeu) :
+- **Cause 1, comparaison boiteuse** : TomTom recalcule les trajets un par un, le plus rapide d'abord. Le plus rapide gagnait 31 min (autoroute : l'appli plus lente que TomTom d'environ 8 %) quand les autres gardaient le temps de l'appli : le détour passait de +21 à +52 min et sortait des 30 min avant d'être lui-même recalculé.
+- **Cause 2, vraie** : recalculé, ce détour (nationale puis autoroute) reste à +40 min du plus rapide avec le trafic. Il sort donc à bon droit du détour de 30 min (« Avec plus de détour »).
+- **Fait (v2.5.0)** :
+  - temps estimé pour les trajets pas encore recalculés : un rapport TomTom / appli par type de route, tiré de ceux qui le sont (`modeleTT`) ;
+  - avant le premier recalcul, rapport mémorisé des recherches précédentes (temps TomTom sans trafic, moyenne glissante) : les premiers résultats sont déjà sur la base TomTom ;
+  - si le recommandé d'avant le trafic sort du détour accepté, une ligne « Trafic » dans la synthèse le dit (« par X : +40 min avec le trafic, hors détour »), avec un lien vers sa carte.
+- Mesure (rejeu) : premier recommandé à +30 min au lieu de +21 (déjà au bord), puis +40 avec le trafic ; temps estimés à 1 à 6 min des temps TomTom.
+- **Écarté** : garder le recommandé d'avant (« collant ») au-delà du détour choisi : cacherait un vrai +40 min.
+- **À suivre** : la mémoire part de zéro sur un nouvel appareil (premier trajet comme avant). L'écart de l'appli sur autoroute (environ 8 %) contredit le calage sur traces réelles (+1 %) : à revoir sur d'autres longs trajets.
+
+### Prix du carburant : interrupteur d'abord : **faite (v2.5.0)**
+*Demande du 11 décembre 2026.* « Carburant » et l'interrupteur « Prix du jour » sur la même ligne ; dessous, le prix : grisé (lecture seule) quand l'interrupteur est mis, à saisir sinon ; la source (stations, date) sous le champ.
+
 ### Audit de la valeur : fonctions et affichage en trop ou manquants
 *Audit du 9 décembre 2026 (v1.57.1), recherche réelle Paris → Rouen sur l'écran de référence (1031 × 689) et sur un téléphone 21:9 (412 × 960) : 2 min 30 de recherche, 58 trajets calculés, 3 montrés ; exploration : 45 essais, aucun trajet meilleur.* Chaque fonction notée de 1 à 5 en valeur et en coût (code, place, attente, requêtes, entretien dans les deux thèmes). Rien n'est décidé : liste à trier.
 - **Décisions du 9 décembre 2026** (utilisateurs : l'auteur et quelques collègues) :

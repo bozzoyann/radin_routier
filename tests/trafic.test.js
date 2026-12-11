@@ -87,3 +87,37 @@ test('dedupe : un trajet recalculé avec le trafic reste le doublon de son jumea
   const a = { km: 500, min: 330, min0: 300 }, b = { km: 501, min: 301 };
   assert.deepEqual(dedupe([a, b]), [a]);
 });
+
+test('compo : autoroute et route lues dans les portions, la ville est le reste', async () => {
+  const { compo } = await import('../trafic.js');
+  const r = { min: 100, air: [{ auto: true, tc: 3600 }, { auto: false, tc: 1200 }, { auto: true, tc: 600 }] };
+  assert.deepEqual(compo(r), [70, 20, 10]);
+  assert.deepEqual(compo(r, 45), [35, 10, 0]);   // portions plus longues que le temps : ramenées au total
+  assert.deepEqual(compo({ min: 30 }), [0, 0, 30]);
+});
+
+test('modeleTT : rapports par type de route, tirés vers 1 quand les données manquent', async () => {
+  const { modeleTT, tempsEstime, RATIO_MIN } = await import('../trafic.js');
+  assert.equal(modeleTT([]), null);
+  // Données variées et cohérentes : autoroute × 0,9, route × 1,2, ville × 1 retrouvés.
+  const vrai = [0.9, 1.2, 1], ms = [[300, 50, 20], [100, 250, 30], [200, 150, 60], [50, 300, 10]];
+  const r = modeleTT(ms.map(m => ({ m, t: tempsEstime(m, vrai) })), 1e-6);
+  r.forEach((x, i) => assert.ok(Math.abs(x - vrai[i]) < 0.01, `${i} : ${x}`));
+  // Un seul trajet, surtout d'autoroute, 8 % plus rapide : l'autoroute apprend, la route reste près de 1.
+  const un = modeleTT([{ m: [350, 30, 8], t: 357 }]);
+  assert.ok(un[0] < 0.95 && un[0] > 0.85, String(un[0]));
+  assert.ok(Math.abs(un[1] - 1) < 0.1, String(un[1]));
+  // Bornes
+  assert.ok(modeleTT([{ m: [100, 0, 0], t: 10 }])[0] >= RATIO_MIN);
+});
+
+test('ratiosTT : mémoire (temps sans trafic) avant le premier recalcul, puis les temps de la recherche', async () => {
+  const { ratiosTT } = await import('../trafic.js');
+  assert.deepEqual(ratiosTT([], null), { ratios: null, source: null, memo: null });
+  assert.deepEqual(ratiosTT([], [0.9, 1, 1]), { ratios: [0.9, 1, 1], source: 'memo', memo: [0.9, 1, 1] });
+  const fait = [{ m: [350, 30, 8], trafic: { min: 357, sansTrafic: 351 } }];
+  const r = ratiosTT(fait, null), avecMemo = ratiosTT(fait, [1, 1, 1]);
+  assert.equal(r.source, 'trafic');
+  assert.ok(r.ratios[0] < 0.95 && r.memo[0] < r.ratios[0], `${r.ratios[0]} ${r.memo[0]}`);   // sans trafic : plus rapide
+  assert.ok(Math.abs(avecMemo.memo[0] - (1 + r.memo[0]) / 2) < 1e-9);   // moyenne avec l'ancienne mémoire
+});

@@ -93,9 +93,10 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px
 legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:10px}
 .prof{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:end}
 .deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.prixauto{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
-.prixauto small{font-size:13px;color:var(--mut)}
-#prix:disabled{opacity:1;color:var(--ink);background:var(--champ)}
+.prixauto{display:flex;align-items:flex-end;padding-bottom:1px}   /* en face du carburant, aligné sur le bas du champ */
+.prix-champ small{font-size:13px;color:var(--mut)}
+/* Prix du jour actif : la valeur est grisée (lue, pas saisie) ; sinon, champ à saisir comme les autres */
+#prix:disabled{opacity:1;color:var(--mut);background:transparent;border-color:var(--line);cursor:default}
 /* Cases à cocher : des interrupteurs */
 .chk{display:flex;gap:12px;align-items:center;min-height:44px;color:var(--ink);font-size:15px;cursor:pointer}
 .chk input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;min-height:0;padding:0;border:0;border-radius:14px;background:var(--pointille);position:relative;cursor:pointer;transition:background .15s}

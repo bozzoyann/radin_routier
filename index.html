@@ -60,9 +60,9 @@
 <label>Gabarit<select id="gabarit"></select></label>
 <div class="deux">
 <label>Carburant<select id="carbu"><option>SP95-E10</option><option>SP98</option><option>Gazole</option><option>E85</option><option>GPL</option><option value="Électrique">Électrique (essai)</option></select></label>
-<label><span id="prixl">Prix du SP95-E10</span><span class="u"><input id="prix" type="number" step="any" min="0" inputmode="decimal"><span id="prixu">€/L</span></span></label>
+<div class="prixauto"><label class="chk"><input type="checkbox" id="prixauto" checked> Prix du jour</label></div>
 </div>
-<div class="prixauto"><label class="chk"><input type="checkbox" id="prixauto" checked> Prix du jour</label><small id="prixinfo"></small></div>
+<label class="prix-champ"><span id="prixl">Prix du SP95-E10</span><span class="u court"><input id="prix" type="number" step="any" min="0" inputmode="decimal"><span id="prixu">€/L</span></span><small id="prixinfo"></small></label>
 <div class="conso"><span class="conso-titre" id="consot">Consommation (<span class="unite">L/100 km</span>)</span>
 <div class="trois">
 <label>Ville<input id="cville" type="number" step="any" min="0" inputmode="decimal"></label>

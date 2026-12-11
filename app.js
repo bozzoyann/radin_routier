@@ -9,10 +9,10 @@ import { ouvragesTraverses } from './ouvrages.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { ventPrevu } from './meteo.js';
-import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.4.1';
+export const VERSION = '2.5.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -46,7 +46,8 @@ let expl = { etat: 'aucun' };     // exploration approfondie : aucun, pret, enco
 let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libelle, fait, total), fini (echecs)
 let vent = null, ventN = 0;      // vent prévu (meteo.js) : champ de la recherche en cours, et son numéro
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
-let dejaFete = 0;                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
+let dejaFete = 0;
+let recoSansTT = null;            // { id, ecart } : le recommandé d'avant le premier temps TomTom (ligne « Trafic »)                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
 let seuil = MIN_PAR_EURO;  // seuil de radinerie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
@@ -67,7 +68,27 @@ const store = {
 const num = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) && v >= 0 ? depuisChamp(id, v) : DEF[id]; };   // usure et péage : champ en €/100 km, valeur en €/km
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pluriel = (n, s = 's') => (n > 1 ? s : '');
-const ranger = liste => dedupe(liste).sort((x, y) => x.min - y.min);   // trajets sans doublon, du plus rapide au plus lent
+const ranger = liste => { estimerTT(liste); return dedupe(liste).sort((x, y) => x.min - y.min); };   // trajets sans doublon, du plus rapide au plus lent
+
+/** Trafic (avec une clé) : les trajets pas (encore) recalculés par TomTom prennent un temps estimé d'après ceux qui
+ *  le sont (trafic.js ratiosTT : un rapport par type de route), pour que tous se comparent sur la même base pendant et
+ *  après le recalcul ; avant le premier recalcul, d'après l'écart mémorisé des recherches précédentes. */
+const MEMO_TT = 'rr-ratios-tt';
+function estimerTT(liste) {
+  if (!cleTT) return;
+  const fait = liste.filter(r => r.trafic).map(r => ({ m: compo(r, r.min0), trafic: r.trafic }));
+  if (!('memo0' in tt)) tt.memo0 = store.get(MEMO_TT);   // mémoire lue une fois par recherche : moyenne sans cumul
+  const { ratios, source, memo } = ratiosTT(fait, tt.memo0);
+  if (source === 'trafic' && fait.length !== tt.memorises) { tt.memorises = fait.length; store.set(MEMO_TT, memo); }
+  const cle = ratios ? `${source} ${ratios.map(x => x.toFixed(3)).join()}` : '';
+  for (const r of liste) {
+    if (r.trafic || (r.estime || '') === cle) continue;
+    r.min0 ??= r.min;
+    r.min = ratios ? tempsEstime(compo(r, r.min0), ratios) : r.min0;
+    if (ratios) { r.estime = cle; r.estimeDe = source; } else { delete r.estime; delete r.estimeDe; }
+    delete r.j110;   // jumeau « à 110 » refait sur le nouveau temps
+  }
+}
 
 // Serveur Valhalla public et partagé : les requêtes passent une par une, au moins DELAI_VALHALLA après la fin de la
 // précédente. Compté depuis la fin de la requête, et non plus après l'affichage : le temps d'afficher ne s'ajoute plus.
@@ -221,6 +242,7 @@ function render() {
   retires = new Set(k.retires.map(j => rows[j].id));
   const rapide = rows[k.rapide], best = rows[k.choix], sugg = k.suggestion >= 0 ? rows[k.suggestion] : null, t0 = rapide.r.min;
   choixId = best.id;
+  if (!rows.some(x => x.r.trafic)) recoSansTT = { id: best.id, ecart: best.r.min - t0 };
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
   const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
   // Les trajets montrés se nomment par leur ville repère la plus distinctive (« par Albi ») ; « Trajet N » sinon.
@@ -275,7 +297,7 @@ ${jauge(c, rapide.c.eur)}
 <div class="refs" aria-label="${esc(nom(x))}">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`}
 <details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix${PIC('M6 9l6 6 6-6', 'pic chevron')}</summary>${r.explore ? '<p>Trouvé par l\'exploration.</p>' : ''}
-${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r.trafic, r.min0)}</p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
+${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r.trafic, r.min0)}</p>` : r.estime && !r.jumeau ? `<p>${r.estimeDe === 'memo' ? 'Recalé sur TomTom (recherches précédentes)' : 'Avec le trafic, estimé d\'après les trajets recalculés'} : ${fmtT(r.min)} ; estimation de l'appli ${fmtT(r.min0)}.</p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b></p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b> <small>(${Math.round(r.km)} km)</small></p>
 <p>${peage}</p>
@@ -340,6 +362,10 @@ ${sobreId === id ? `<p>${FEUILLE}Le plus sobre : ${sobreTxt(c)}</p>` : ''}${reli
     synth += `<div class="ligne"><span class="neuf">Nouveau</span><button type="button" class="sel" data-sel="${top.id}">L'exploration a trouvé ${neufs.length > 1 ? `${neufs.length} trajets` : 'un trajet'} : ${esc(nom(top))}${top === best ? ', désormais recommandé' : ''}</button></div>`;
     if (neufs.length > dejaFete) { dejaFete = neufs.length; pluieDeBillets(); }
   }
+  // Trafic : le recommandé d'avant sort du détour accepté avec les temps TomTom. Une ligne le dit, pour qu'il ne
+  // disparaisse pas sans explication (décision du 11 décembre 2026).
+  const sorti = recoSansTT && recoSansTT.id !== best.id && recoSansTT.ecart <= limite ? montres.find(x => x.id === recoSansTT.id) : null;
+  if (sorti && sorti.r.min - t0 > limite) synth += `<div class="ligne"><span class="puce-trafic">Trafic</span><button type="button" class="sel" data-sel="${sorti.id}">${esc(nom(sorti))} : +${fmtT(ecartT(t0, sorti.r.min))} avec le trafic, hors détour</button></div>`;
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const ecart = best === rapide
     ? `<div class="ecart">${limite === 0 ? 'Aucune minute de plus acceptée' : `Aucun détour rentable${isFinite(limite) ? `<span class="long"> en ${fmtT(limite)} de plus</span>` : ''}`}</div>`
@@ -857,7 +883,7 @@ async function run(e) {
     ventPrevu(a, b).then(c => { if (nV !== ventN || !c) return; vent = c; if (routes.length) render(); });
     const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
-    expl = { etat: 'aucun' }; dejaFete = 0;
+    expl = { etat: 'aucun' }; dejaFete = 0; recoSansTT = null;
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
     const found = []; let fails = 0;
     trouves = found;
@@ -968,7 +994,7 @@ async function tempsTT(r, moi) {
 function appliquerTT(r, t) {
   r.trafic = t;
   if (!t) return;
-  r.min0 ??= r.min; r.min = t.min;
+  r.min0 ??= r.min; r.min = t.min; delete r.estime;
   delete r.j110;   // jumeau « à 110 » refait au prochain affichage, sur le temps avec trafic
 }
 async function majTrafic() {

@@ -355,7 +355,8 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .marche .ecart{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--vert);background:var(--vert-pale);border-radius:12px;padding:4px 12px}
 .marche.m .ecart{color:var(--orange);background:var(--orange-pale)}
 .marche.n .ecart{color:var(--mut);background:var(--champ)}
-.marche .ecart span{font-weight:400;opacity:.8;margin-left:6px}
+/* Le rendement, séparé de l'écart par un filet (2.15.0 : collés, ils se lisaient mal) */
+.marche .ecart .taux{font-weight:400;margin-left:10px;padding-left:10px;border-left:1px solid;border-color:color-mix(in srgb,currentColor 40%,transparent)}
 /* Variantes intermédiaires : un bouton en fin d'escalier */
 .plus button{width:100%;min-height:44px;border:0;border-radius:14px;background:var(--champ);padding:0 14px;font:500 14px var(--police);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .plus button[aria-expanded=true] .pic{transform:rotate(180deg)}

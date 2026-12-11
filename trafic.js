@@ -77,7 +77,7 @@ export const suivi = (t, km) => !!t && km > 0 && Math.abs(t.km - km) / km <= ECA
 /** Nature d'un refus : 'quota' (quota du mois atteint, trop de requêtes), 'cle' (clé refusée), 'autre'. */
 export function refus(status, j) {
   const m = JSON.stringify(j || '').toLowerCase();
-  if (status === 429 || /limit|quota|over the/.test(m)) return 'quota';
+  if (status === 429 || /limit|quota|over (the|rate|qps)/.test(m)) return 'quota';   // « Over the limit », « Developer Over Rate »…
   if (status === 401 || status === 403) return 'cle';
   return 'autre';
 }

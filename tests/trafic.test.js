@@ -54,6 +54,7 @@ test('refus : quota, clé, autre', () => {
   assert.equal(refus(429, {}), 'quota');
   assert.equal(refus(403, { detailedError: { message: 'Over the limit' } }), 'quota');
   assert.equal(refus(403, { detailedError: { code: 'InvalidReferer' } }), 'cle');
+  assert.equal(refus(403, '<h1>Developer Over Rate</h1>'), 'quota');   // page d'erreur, pas du JSON
   assert.equal(refus(401, {}), 'cle');
   assert.equal(refus(500, {}), 'autre');
 });

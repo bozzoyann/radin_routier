@@ -804,7 +804,7 @@ async function run(e) {
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
-    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; vignetteOuverte = true; cartePleine(false);
+    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; dejaFete = 0;
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
@@ -900,8 +900,9 @@ async function appelTT(pts, moi) {
   const { url, corps } = requete(pts);
   moi.requetes++;
   const rep = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
-  const j = await rep.json().catch(() => null);
-  if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j) });
+  const txt = await rep.text().catch(() => ''); let j = null;
+  try { j = JSON.parse(txt); } catch (e) { /* réponse non JSON (page d'erreur) : le texte suffit à reconnaître le quota */ }
+  if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j ?? txt) });
   return lireReponse(j);
 }
 // Le tracé d'un seul tenant ; s'il n'est pas suivi (longueur différente), par morceaux de 150 km.
@@ -944,18 +945,24 @@ async function majTrafic() {
       await sleep(PAUSE_MS);
     }
   } finally {
-    if (moi === tt) { moi.encours = false; majAvancement(); }
+    if (moi === tt) { moi.encours = false; majAvancement(); etatCle(); }
   }
+}
+// État de la clé, sous le champ des réglages : aussi quand TomTom la refuse (sinon, seul le bilan le dirait).
+function etatCle(saisie) {
+  const arret = { cle: 'Clé refusée par TomTom (clé ou domaine autorisé) : temps sans trafic.', quota: 'Quota TomTom atteint : temps sans trafic pour l\'instant.', reseau: 'TomTom injoignable : temps sans trafic pour cette recherche.' };
+  $('cle-etat').textContent = cleTT ? (arret[tt.arret] || 'Clé enregistrée sur cet appareil : temps avec trafic.') : saisie ? 'Clé non valable (lettres et chiffres, 32 caractères).' : 'Sans clé : temps sans trafic.';
 }
 function majCleTT(c, { annoncer = false } = {}) {
   cleTT = cleValide(c) ? c : null;
+  if (cleTT) tt.arret = '';   // nouvelle clé (ou la même, de nouveau) : nouvel essai
   try { cleTT ? localStorage.setItem('vpt-tomtom', cleTT) : localStorage.removeItem('vpt-tomtom'); } catch (e) { /* stockage indisponible */ }
   $('cletomtom').value = cleTT || '';
   $('partcle').hidden = !cleTT;
-  $('cle-etat').textContent = cleTT ? 'Clé enregistrée sur cet appareil : temps avec trafic.' : c ? 'Clé non valable (lettres et chiffres, 32 caractères).' : 'Sans clé : temps sans trafic.';
+  etatCle(c);
   $('src-tt').hidden = !cleTT;
   if (annoncer && cleTT) { $('st').className = ''; $('st').textContent = 'Clé TomTom reçue : temps avec trafic.'; }
-  if (cleTT) { tt.arret = ''; majTrafic(); return; }   // nouvelle clé : nouvel essai
+  if (cleTT) { majTrafic(); return; }
   // Clé retirée : les trajets reprennent les temps de l'appli.
   tt = nouveauTT();
   for (const r of trouves) if (r.trafic !== undefined) { if (r.min0 != null) r.min = r.min0; delete r.min0; delete r.trafic; delete r.j110; }

@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.11.0';
+export const VERSION = '2.12.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -267,6 +267,9 @@ function render() {
   const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
   const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? `\u00a0· ${'à 110'.replace(' ', '\u00a0')}` : ''}`;
 
+  // Ouvrir dans Maps et GPX : la même rangée en tête et sur chaque trajet, recommandé compris (2.12.0).
+  const actions = (x, id) => `<a class="maps" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`
+    + `<button type="button" class="gpx" data-gpx="${id}" data-n="${numero.get(id)}" aria-label="Télécharger le GPX">GPX</button>`;
   const PIC = (d, cls = 'pic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
   // Un trajet : une carte avec sa pastille de couleur, prix puis durée, routes et villes, actions au toucher.
@@ -305,7 +308,7 @@ function render() {
 ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span></div>
 ${jauge(c, rapide.c.eur)}
 <div class="refs" aria-label="${esc(nom(x))}">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
-<div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`}
+<div class="act">${actions({ r, c }, id)}
 <details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix${PIC('M6 9l6 6 6-6', 'pic chevron')}</summary>${r.explore ? '<p>Trouvé par l\'exploration</p>' : ''}
 ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r)}</p>` : r.estime && !r.jumeau ? `<p>Trafic : estimé <small>(d'après ${r.estimeDe === 'memo' ? 'les recherches précédentes' : 'les trajets recalculés'})</small></p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b>${(e => (e ? ` <small>(${e})</small>` : ''))(effetsTxt(r, c))}</p>
@@ -313,7 +316,6 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
 <p>${peage}</p>
 <p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))}` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
 <p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}</p>${r.relief && r.relief.plus >= 50 ? `<p>Dénivelé +${mil(r.relief.plus)} m, −${mil(r.relief.moins)} m</p>` : ''}
-<button type="button" class="gpx" data-gpx="${id}" data-n="${numero.get(id)}">Télécharger le GPX</button>
 </details></div>
 </div>
 </li>`;
@@ -387,7 +389,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
 <div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}</div>${best.r.trafic ? `<div class="trafic-h">Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}</div>` : ''}</div>
 ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 <div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Carburant <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}`;
-  synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
+  synth += `<div class="actions">${actions(best, best.id)}<button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
   // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton.
   if (best.r.jumeau) synth += `<div class="note110">${PANNEAU(22)}<span>Régulateur à <b>110</b> sur l'autoroute : <b>${Math.round(best.r.a110.km)} km</b></span></div>`;
   if (sugg) synth += `<div class="sep"></div><div class="ligne"><span class="tag">Avec plus de détour</span><button type="button" class="sel droite" data-sel="${sugg.id}">${sugg.r.jumeau ? PANNEAU(18) : ''}${esc(nom(sugg))} · ${ecartTxt(ecartE(best.c.eur, sugg.c.eur), ecartT(best.r.min, sugg.r.min))}</button></div>`;

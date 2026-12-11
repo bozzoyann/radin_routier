@@ -64,6 +64,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Fait** : délai maximal sur chaque requête (15 s pour toutes depuis la 2.11.0 : 30 s, « trop long » pour l'auteur) ; « Calcul des itinéraires 1/10… » s'affiche dès les adresses trouvées ; deux échecs d'affilée sans trajet arrêtent la recherche avec « Serveur sans réponse. Réessayer dans une minute. ». Vérifié dans le navigateur d'essai : une première requête figée est abandonnée à 30 s, la recherche continue (un échec compté).
 - **Écarté** : relocaliser « Ma position » à chaque recherche. Gardée d'une visite à l'autre, elle garde ses coordonnées ; l'auteur touche l'icône de visée quand il a bougé (choix du 11 décembre 2026).
 
+### Ouvrir dans Maps et GPX : une seule rangée partout : **faite (2.12.0)**
+- **Demande** (11 décembre 2026) : remplacer le symbole du GPX par le texte « GPX », et faire partout comme en tête.
+- **Fait** : rangée « Ouvrir dans Maps » + bouton texte « GPX » en tête (synthèse) et sur chaque trajet ouvert, trajet recommandé compris ; « Télécharger le GPX » quitte le bas du détail. Vérifié à 360 × 840 (en tête : Maps 160 px, GPX 68 px, partage 48 px) et 1031 × 689.
+- **En attente** : le symbole en tête n'était pas le GPX mais « Partager ce trajet » (lien de la recherche). Gardé en icône à droite ; question posée : le garder, l'écrire « Partager », ou le retirer.
+
 ### Textes du détail plus légers et homogènes : **faite (2.11.0)**
 - **Constat** : quatre façons d'écrire un écart (« +11 min · −33 € », « −63 € pour +54 min », « 63 € de moins que le plus rapide », « plus de 1 € par minute ») ; « Relief : » et « Bouchons : » avec deux-points, « Carburant 61 € » sans ; phrase du trafic à trois durées ; kilomètres répétés (usure, répartition) ; « +3435 m » sans espace des milliers.
 - **Fait** : un écart s'écrit partout « −63 € pour +54 min » (marches, synthèse, graphique, total) ; rendement « 1 € toutes les 3,5 min » ou « 3,8 € par minute » ; faits en « Libellé : valeur (précision) » (« Trafic : +7 min de ralentissement (TomTom) », « À 110 au lieu de 130 : +38 min, −5,8 L (452 km d'autoroute) ») ; relief, vent et bouchons entre parenthèses sur la ligne du carburant ; péage : seul le tarif estimé est signalé ; « Autoroute 534 km · ville 7 km » et « Dénivelé +1 119 m, −1 110 m ».

@@ -243,6 +243,8 @@ body.resultats .leaflet-bottom{bottom:24px}
 .tr.choisi .dt .repart-dt p,.tr.choisi .dt .repart-dt p b{color:var(--ink)}
 .actions{display:flex;gap:10px}
 .actions .partage{width:48px;height:48px;border-radius:14px}
+.gpx{flex:none;border:0;background:var(--champ);color:var(--ink);font:600 15px var(--police);cursor:pointer}
+.actions .gpx{min-height:48px;padding:0 18px;border-radius:14px}
 /* Mode pro : « Pro » à côté du nom, et la note de frais dans la synthèse, comme un ticket */
 .note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:12px;text-align:center;position:relative}
 /* Péage remboursé : un tampon posé sur le bord pointillé du ticket (fond de la carte pour couper le pointillé). */
@@ -320,7 +322,7 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .tr .dt>summary{min-height:44px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--mut);list-style:none}
 .tr .dt>summary::-webkit-details-marker{display:none}
 .tr .dt p{margin:4px 0;font-size:14px;color:var(--mut)}.tr .dt p b{color:var(--ink)}
-.tr .dt .gpx{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--champ);color:var(--ink);font:600 14px var(--police);cursor:pointer}
+.tr .act .gpx{min-height:44px;padding:0 16px;border-radius:12px}
 /* Le trajet choisi : une carte bleue */
 .tr.choisi .corps{background:var(--bleu);color:#fff;box-shadow:0 6px 18px rgb(28 63 148/.35)}
 .tr.choisi .point{box-shadow:0 0 0 2px #fff}
@@ -335,7 +337,7 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .tr.choisi .sobre{stroke:#fff}
 .tr.choisi .c{background:#fff;color:var(--bleu)}
 .tr.choisi .act .maps{background:#fff;color:var(--bleu)}
-.tr.choisi .dt .gpx{background:rgb(255 255 255/.16);color:#fff}
+.tr.choisi .act .gpx{background:rgb(255 255 255/.16);color:#fff}
 .tr.choisi.on .corps{box-shadow:inset 0 0 0 2px #fff,0 6px 18px rgb(28 63 148/.35)}
 /* Variante intermédiaire : en retrait, cadre en pointillés */
 .tr.variante{margin-left:16px}

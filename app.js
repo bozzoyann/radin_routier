@@ -14,7 +14,7 @@ import { notesHtml } from './notes.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.19.0';
+export const VERSION = '2.20.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -147,7 +147,7 @@ function save() {
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
-  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
+  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked, coupe: $('coupe').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(versChamp('usure', s.usure))} €/100 km${s.rembourse ? ' · péage remboursé' : ''}`;
 }
@@ -273,8 +273,8 @@ function render() {
     // Tickets coupés (2.19.0, couperTickets) : une ou deux coupes, sur le trajet et sur son jumeau « à 110 ».
     if (!r.coupesT) r.coupesT = (r.coupes || []).flatMap(o => [r, r.j110].filter(Boolean).map(b => Object.assign(jumeauCoupe(b, o), { id: b.id + COUPE * o.n })));
   }
-  const a110 = $('a110').checked;
-  affiches = routes.flatMap(r => [r, ...(a110 && r.j110 ? [r.j110] : []), ...r.coupesT.filter(t => a110 || !t.jumeau)]);
+  const a110 = $('a110').checked, coupe = $('coupe').checked;   // options des réglages (2.20.0 : ticket coupé)
+  affiches = routes.flatMap(r => [r, ...(a110 && r.j110 ? [r.j110] : []), ...(coupe ? r.coupesT.filter(t => a110 || !t.jumeau) : [])]);
   if (hot !== -1 && !affiches.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
   // Vent prévu : effet sur la conso, calculé une fois par trajet et par champ de vent (le jumeau, à 110 sur l'autoroute).
   // À l'heure de passage (2.13.0) : départ au moment de la recherche, milieu et arrivée selon la durée du plus rapide
@@ -982,10 +982,10 @@ async function verifierCoupe(r, sc, c) {
   }
   return best;
 }
-async function couperTickets(actif, avance) {
+async function couperTickets(actif, avance = () => {}) {
   let faits = 0;
   for (;;) {
-    if (!actif() || !dernierClassement || !reseauGares) return;
+    if (!actif() || !$('coupe').checked || !dernierClassement || !reseauGares) return;   // option coupée : aucune requête
     const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, coupesVues, 3);
     if (!liste.length) return;
     const r = liste[0], tickets = r.tickets, sc = coupesTrajet(r, reseauGares, new Set(r.ouvrages.map(o => o.i)));
@@ -1245,6 +1245,7 @@ function chargerReglages() {
   $('prixauto').checked = c.prixAuto !== false;   // prix du jour par défaut
   pro = c.rembourse === true;
   $('a110').checked = c.a110 !== false;   // jumeaux « à 110 » montrés par défaut
+  $('coupe').checked = c.coupe !== false;   // tickets coupés proposés par défaut
   $('prix').disabled = $('prixauto').checked;
   afficherProfil();
 }
@@ -1343,6 +1344,11 @@ $('prixauto').addEventListener('change', () => {
 });
 for (const k of KEYS) $(k).addEventListener('input', render);
 $('a110').addEventListener('change', render);
+// Ticket coupé remis en route après une recherche faite sans lui : les coupes des trajets se cherchent alors, en silence.
+$('coupe').addEventListener('change', () => {
+  render();
+  if ($('coupe').checked && routes.length && rech.etat !== 'encours' && expl.etat !== 'encours') { const lieux = ends; couperTickets(() => ends === lieux); }
+});
 $('gabarit').addEventListener('change', render);
 $('list').addEventListener('click', e => {
   const b = e.target.closest('.temps button[data-l]'); if (!b) return;

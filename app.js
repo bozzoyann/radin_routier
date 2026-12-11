@@ -13,7 +13,7 @@ import { notesHtml } from './notes.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.17.0';
+export const VERSION = '2.17.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.

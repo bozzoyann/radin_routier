@@ -72,6 +72,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Fait** : délai maximal sur chaque requête (15 s pour toutes depuis la 2.11.0 : 30 s, « trop long » pour l'auteur) ; « Calcul des itinéraires 1/10… » s'affiche dès les adresses trouvées ; deux échecs d'affilée sans trajet arrêtent la recherche avec « Serveur sans réponse. Réessayer dans une minute. ». Vérifié dans le navigateur d'essai : une première requête figée est abandonnée à 30 s, la recherche continue (un échec compté).
 - **Écarté** : relocaliser « Ma position » à chaque recherche. Gardée d'une visite à l'autre, elle garde ses coordonnées ; l'auteur touche l'icône de visée quand il a bougé (choix du 11 décembre 2026).
 
+### Croix de « Méthode de calcul » cachée pendant la recherche : **corrigée (2.17.1)**
+- **Constat de l'auteur** (capture sur téléphone, 11 décembre 2026) : pendant l'exploration, la barre d'avancement épinglée en haut passait par-dessus le plein écran ; la croix était dessous, impossible de refermer. Même défaut pour les notes de version.
+- **Cause** : la barre est hors de `main`, qui forme son propre empilement (`z-index:1`) ; le plein écran, dedans, restait sous elle malgré son `z-index:900`.
+- **Fait** : la barre se masque tant qu'un plein écran est ouvert, et revient à la fermeture. Vérifié en 1031 × 689 et 412 × 960 : la croix est bien l'élément touché.
+
 ### Notes de version au clic sur le numéro : **faite (2.17.0)**
 - **Demande** (11 décembre 2026) : des notes de version complètes, avec l'historique, en touchant le numéro de version.
 - **Fait** : `notes.js`, 162 versions de la 1.0.0 à la 2.17.0, réécrites pour l'utilisateur d'après l'historique Git (une phrase par version) ; par étape de la feuille de route, puis par jour. Plein écran comme « Méthode de calcul » (croix, Échap). Zone de toucher du numéro : 49 × 45 px. `tests/notes.test.js` : première ligne = `VERSION`, ordre des versions et des dates, rendu HTML, espaces insécables.

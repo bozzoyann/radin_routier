@@ -439,6 +439,8 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .fermer svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .calcul[open]>:not(summary){max-width:1100px;margin-left:auto;margin-right:auto}
 body:has(.calcul[open]){overflow:hidden}
+/* Plein écran ouvert (méthode, notes) : la barre d'avancement épinglée, hors de main, passerait par-dessus la croix. */
+body.resultats.plaque-cachee:has(.calcul[open]) .epingle:not(:empty){display:none}
 @media(min-width:720px){
   .calcul[open]{padding:0 24px 24px}.calcul[open]>summary{margin:0 -24px 16px;padding-left:24px;padding-right:16px}
   .calcul[open] .calc-corps{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);column-gap:36px;align-items:start}

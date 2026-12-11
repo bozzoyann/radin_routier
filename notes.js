@@ -10,6 +10,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['2.17.1', '2026-12-11', "Méthode de calcul et notes de version : la croix reste accessible pendant la recherche"],
   ['2.17.0', '2026-12-11', 'Notes de version : un clic sur le numéro de version, en bas de page'],
   ['2.16.3', '2026-12-11', 'Réglages rouverts pendant la recherche : ils restent ouverts'],
   ['2.16.2', '2026-12-11', 'Indemnités km sous l\'interrupteur « Voyage pro » quand il est actif ; mallette des résultats retirée'],

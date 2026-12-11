@@ -129,6 +129,19 @@ export async function route(a, b, prof, fetchFn = fetchValhalla) {
   return [d.trip, ...(d.alternates || []).map(x => x.trip)];
 }
 
+/** Un calcul Valhalla entre des lieux donnés tels quels (cap, type de passage, filtre de recherche) : le trajet
+ *  principal. Sert à vérifier un ticket coupé (tickets.js lireBoucle). */
+export function lieuxUrl(locations, prof = RAPIDE) {
+  return VALHALLA + encodeURIComponent(JSON.stringify({ locations, costing: 'auto', costing_options: { auto: prof.auto }, units: 'kilometers', directions_type: 'maneuvers' }));
+}
+export async function routeLieux(locations, prof = RAPIDE, fetchFn = fetchValhalla) {
+  const r = await fetchFn(lieuxUrl(locations, prof));
+  let d = {};
+  try { d = await r.json(); } catch (e) { /* réponse non JSON (serveur saturé) */ }
+  if (!r.ok || !d.trip) throw new Error(d.error || `erreur ${r.status}`);
+  return d.trip;
+}
+
 /**
  * Lien de partage d'un trajet : …?de=…&dep=lat,lon&a=…&arr=lat,lon&temps=… (temps : minutes en plus acceptées,
  * « inf » : peu importe). Les coordonnées évitent qu'un nom soit mal retrouvé (« Gare d'Orléans » est aussi

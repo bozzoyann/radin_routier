@@ -351,6 +351,11 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .note110{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--mut);background:var(--champ);border-radius:12px;padding:8px 10px}
 .note110 b{color:var(--ink);font-weight:600}
 .panneau110{background:none;border:0}.panneau110 svg{display:block;filter:drop-shadow(0 1px 2px rgb(0 0 0/.35))}
+/* Ticket coupé (2.19.0) : ciseaux devant les routes, dans la synthèse et sur la carte, à chaque coupe. */
+.ciseaux{flex:none;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sel .ciseaux{margin:-3px 6px 0 0}
+.coupe-carte{background:none;border:0}
+.coupe-carte svg{display:block;box-sizing:border-box;width:30px;height:30px;padding:5px;border-radius:50%;background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.35)}
 .marche{display:flex;justify-content:center}
 .marche .ecart{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--vert);background:var(--vert-pale);border-radius:12px;padding:4px 12px}
 .marche.m .ecart{color:var(--orange);background:var(--orange-pale)}

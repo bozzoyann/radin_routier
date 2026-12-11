@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reseau, suites, ticketSuite, ticketsTrajet } from '../tickets.js';
-import { cost, DEF } from '../cost.js';
+import { reseau, suites, ticketSuite, ticketsTrajet, coupesSuite, coupesTrajet, choisirCoupes, jumeauCoupe, lireBoucle, appuis, capDeg, FORFAIT_COUPE, DETOUR_MAX } from '../tickets.js';
+import { cost, DEF, encode } from '../cost.js';
 import { GARES, TICKETS, GARES_ANNEE } from '../gares-data.js';
 import { norm, nomGare, repare, wgs84 } from '../outils/gares.mjs';
 
@@ -84,6 +84,96 @@ test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus 
   const c2 = cost({ ...r2, tickets }, DEF);
   near(c2.toll, 8 + 10 * DEF.peage);
   near(c2.kmMoyen, 10);
+});
+
+// Ticket coupé (2.19.0) : réseau fermé inventé, entrée A, échangeurs X (à côté du tracé) et Y (traversé), sortie C.
+// A → C 10 € ; coupe en X : 2 + 6 ; coupe en Y : 5 + 3 ; deux coupes : 2 + 1,50 + 3.
+const GC = [['A', 'A99', 45, 1.0, 'E'], ['X', 'A99', 45.001, 1.1, 'E'], ['Y', 'A99', 45, 1.25, 'E'], ['C', 'A99', 45, 1.4, 'E']];
+const TC = [[3, 100, 150, 1, 20, 30, 2, 50, 75], [3, 60, 90, 2, 15, 22], [3, 30, 45], []];
+const resC = reseau(GC, TC);
+
+test('coupesSuite : une coupe à chaque échangeur, deux coupes si elles font mieux que chacune seule', () => {
+  const c = coupesSuite(pts, 0, 42, resC);
+  assert.deepEqual(c.base, { billets: [['A', 'C', 10, 15]], p1: 10, p2: 15 });
+  const vue = c.options.map(o => [o.coupes.map(x => GC[x.i][0]).join('+'), o.p1, o.gain]);
+  assert.deepEqual(vue, [['X', 8, 2], ['Y', 8, 2], ['X+Y', 6.5, 3.5]]);
+  assert.deepEqual(c.options[2].billets.map(b => b.slice(0, 3)), [['A', 'X', 2], ['X', 'Y', 1.5], ['Y', 'C', 3]]);
+  assert.equal(c.options[0].coupes[0].cle, '1:2');   // gare X, cap est (2e huitième de tour)
+  // Coupe sans prix jusqu'à la sortie : impossible.
+  const sansXC = reseau(GC, [[3, 100, 150, 1, 20, 30, 2, 50, 75], [2, 15, 22], [3, 30, 45], []]);
+  assert.deepEqual(coupesSuite(pts, 0, 42, sansXC).options.map(o => o.coupes.map(x => GC[x.i][0]).join('+')), ['Y', 'X+Y']);
+});
+
+test('choisirCoupes : vérifier d\'abord les échangeurs retenus, puis les options dont tous le sont', () => {
+  const r = { pts, peages: [{ km: 33, i0: 0, i1: 42, ref: 'A99' }] };
+  const sc = coupesTrajet(r, resC);
+  const p = [45.002, 1.1];
+  // Rien de vérifié : X (le premier à valeur égale) et Y à vérifier.
+  const a = choisirCoupes(sc, resC, () => undefined, 4);
+  assert.deepEqual(a.aVerifier.map(c => GC[c.i][0]), ['X', 'Y']);
+  assert.deepEqual(a.options, []);
+  // Y refusé (demi-échangeur) : il reste la coupe en X, 2 min de détour + l'arrêt.
+  const b = choisirCoupes(sc, resC, cle => (cle.startsWith('1:') ? { min: 2, km: 1, p } : null), 4);
+  assert.deepEqual(b.aVerifier, []);
+  assert.equal(b.options.length, 1);
+  assert.deepEqual({ ...b.options[0], parSuite: undefined }, { n: 1, gain: 2, min: 2 + FORFAIT_COUPE, km: 1, parSuite: undefined, gares: [{ i: 1, nom: 'X', a: 'A99', p, min: 2, km: 1 }] });
+  assert.deepEqual(b.options[0].parSuite[0].p1, 8);
+  // Les deux vérifiés : une coupe (en X, la première) et deux coupes.
+  const c = choisirCoupes(sc, resC, () => ({ min: 1, km: 0.5, p }), 4);
+  assert.deepEqual(c.options.map(o => [o.n, o.gain, o.min]), [[1, 2, 1 + FORFAIT_COUPE], [2, 3.5, 2 * (1 + FORFAIT_COUPE)]]);
+  // Un détour trop long pour ce qu'il rapporte (1 € toutes les 4 min) : rien.
+  assert.deepEqual(choisirCoupes(sc, resC, () => ({ min: 15, km: 9, p }), 4).options, []);
+});
+
+test('jumeauCoupe et cost : tickets coupés, détour en temps et en km', () => {
+  const r = { id: 3, km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 33, i0: 0, i1: 42, ref: 'A99' }] };
+  r.tickets = ticketsTrajet(r, resC);
+  near(cost(r, DEF).toll, 10);
+  const o = choisirCoupes(coupesTrajet(r, resC), resC, () => ({ min: 1, km: 0.5, p: [45.002, 1.1] }), 4).options[1];
+  const j = jumeauCoupe(r, o);
+  near(cost(j, DEF).toll, 6.5);
+  near(cost(j, { ...DEF, gabarit: 'fourgon' }).toll, 3 + 2.2 + 4.5);   // classe 2 : prix de la grille
+  near(j.min, 20 + 2 * (1 + FORFAIT_COUPE));
+  near(j.km, 35);
+  near(j.routeKm, 2);
+  assert.equal(j.src, r);
+  assert.equal(j.id, undefined);
+  assert.deepEqual(r.tickets[0].p1, 10);   // le trajet n'est pas touché
+});
+
+test('appuis et capDeg : 5 km avant et après l\'échangeur, sur la partie payante, avec le cap de la route', () => {
+  near(capDeg(pts, 3), 90, 0.5);
+  const [A, B] = appuis(pts, 20);
+  near(A.lon, 1.19 - 0.07, 0.0001);   // 7 segments de 0,79 km : le premier point à 5 km ou plus
+  near(B.lon, 1.20 + 0.07, 0.0001);
+  assert.equal(A.heading, 90);
+  const [A2] = appuis(pts, 20, 18);   // pas avant le début de la partie payante
+  near(A2.lon, 1.17, 0.0001);
+});
+
+test('lireBoucle : sortie près de la gare, détour en minutes et km ; refusée sinon', () => {
+  const g = [45.01, 1.2];
+  const forme = [[45, 1.15], [45.005, 1.19], [45.01, 1.2], [45.005, 1.21], [45, 1.25]];
+  const trajet = (man, time, length = 12, shape = forme) => ({ summary: { time, length }, legs: [{ shape: encode(shape), maneuvers: man }] });
+  const direct = { summary: { time: 300, length: 10 } };
+  const bonne = trajet([{ toll: true, length: 4, begin_shape_index: 0, end_shape_index: 1 }, { toll: false, length: 0.5, begin_shape_index: 1, end_shape_index: 3 }, { toll: true, length: 4, begin_shape_index: 3, end_shape_index: 4 }, { length: 0, begin_shape_index: 4, end_shape_index: 4 }], 540);
+  const d = lireBoucle(bonne, direct, g);
+  assert.deepEqual({ min: d.min, km: d.km }, { min: 4, km: 2 });
+  assert.deepEqual(d.p, [45.01, 1.2]);
+  // Jamais sortie du réseau payant, ou sortie loin de la gare (un autre échangeur) : refusée.
+  assert.equal(lireBoucle(trajet([{ toll: true, length: 12, begin_shape_index: 0, end_shape_index: 4 }], 540), direct, g), null);
+  assert.equal(lireBoucle(bonne, direct, [45.2, 1.2]), null);
+  // Demi-échangeur : le détour dépasse DETOUR_MAX.
+  assert.equal(lireBoucle({ ...bonne, summary: { time: 300 + (DETOUR_MAX + 1) * 60, length: 40 } }, direct, g), null);
+  assert.equal(lireBoucle(null, direct, g), null);
+});
+
+test('méthode de calcul : le ticket coupé, avec les constantes de tickets.js', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const { MAX_COUPES } = await import('../tickets.js');
+  assert.ok(html.includes(`plus ${FORFAIT_COUPE}&nbsp;min d'arrêt par coupe`), `forfait ${FORFAIT_COUPE} min absent de la méthode`);
+  assert.ok(html.includes(`(au plus ${MAX_COUPES} coupes)`), `${MAX_COUPES} coupes au plus, absent de la méthode`);
 });
 
 test('outils/gares.mjs : noms comparables, nom du référentiel sans le sens', () => {

@@ -10,6 +10,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['2.19.0', '2026-12-11', 'Ticket coupé : sortir au péage et reprendre un ticket, quand deux tickets coûtent moins qu\'un (au plus 2 coupes, détour vérifié)'],
   ['2.18.0', '2026-12-11', 'Péage : prix officiel du ticket de gare à gare (APRR, AREA, ASF, Escota, Cofiroute) au lieu du tarif moyen au km'],
   ['2.17.1', '2026-12-11', "Méthode de calcul et notes de version : la croix reste accessible pendant la recherche"],
   ['2.17.0', '2026-12-11', 'Notes de version : un clic sur le numéro de version, en bas de page'],

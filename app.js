@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.5.0';
+export const VERSION = '2.5.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -46,8 +46,7 @@ let expl = { etat: 'aucun' };     // exploration approfondie : aucun, pret, enco
 let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libelle, fait, total), fini (echecs)
 let vent = null, ventN = 0;      // vent prévu (meteo.js) : champ de la recherche en cours, et son numéro
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
-let dejaFete = 0;
-let recoSansTT = null;            // { id, ecart } : le recommandé d'avant le premier temps TomTom (ligne « Trafic »)                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
+let dejaFete = 0;                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
 let seuil = MIN_PAR_EURO;  // seuil de radinerie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
@@ -242,7 +241,6 @@ function render() {
   retires = new Set(k.retires.map(j => rows[j].id));
   const rapide = rows[k.rapide], best = rows[k.choix], sugg = k.suggestion >= 0 ? rows[k.suggestion] : null, t0 = rapide.r.min;
   choixId = best.id;
-  if (!rows.some(x => x.r.trafic)) recoSansTT = { id: best.id, ecart: best.r.min - t0 };
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
   const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
   // Les trajets montrés se nomment par leur ville repère la plus distinctive (« par Albi ») ; « Trajet N » sinon.
@@ -362,10 +360,6 @@ ${sobreId === id ? `<p>${FEUILLE}Le plus sobre : ${sobreTxt(c)}</p>` : ''}${reli
     synth += `<div class="ligne"><span class="neuf">Nouveau</span><button type="button" class="sel" data-sel="${top.id}">L'exploration a trouvé ${neufs.length > 1 ? `${neufs.length} trajets` : 'un trajet'} : ${esc(nom(top))}${top === best ? ', désormais recommandé' : ''}</button></div>`;
     if (neufs.length > dejaFete) { dejaFete = neufs.length; pluieDeBillets(); }
   }
-  // Trafic : le recommandé d'avant sort du détour accepté avec les temps TomTom. Une ligne le dit, pour qu'il ne
-  // disparaisse pas sans explication (décision du 11 décembre 2026).
-  const sorti = recoSansTT && recoSansTT.id !== best.id && recoSansTT.ecart <= limite ? montres.find(x => x.id === recoSansTT.id) : null;
-  if (sorti && sorti.r.min - t0 > limite) synth += `<div class="ligne"><span class="puce-trafic">Trafic</span><button type="button" class="sel" data-sel="${sorti.id}">${esc(nom(sorti))} : +${fmtT(ecartT(t0, sorti.r.min))} avec le trafic, hors détour</button></div>`;
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const ecart = best === rapide
     ? `<div class="ecart">${limite === 0 ? 'Aucune minute de plus acceptée' : `Aucun détour rentable${isFinite(limite) ? `<span class="long"> en ${fmtT(limite)} de plus</span>` : ''}`}</div>`
@@ -883,7 +877,7 @@ async function run(e) {
     ventPrevu(a, b).then(c => { if (nV !== ventN || !c) return; vent = c; if (routes.length) render(); });
     const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
-    expl = { etat: 'aucun' }; dejaFete = 0; recoSansTT = null;
+    expl = { etat: 'aucun' }; dejaFete = 0;
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
     const found = []; let fails = 0;
     trouves = found;

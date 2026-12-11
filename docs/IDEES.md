@@ -54,7 +54,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Fait (v2.5.0)** :
   - temps estimé pour les trajets pas encore recalculés : un rapport TomTom / appli par type de route, tiré de ceux qui le sont (`modeleTT`) ;
   - avant le premier recalcul, rapport mémorisé des recherches précédentes (temps TomTom sans trafic, moyenne glissante) : les premiers résultats sont déjà sur la base TomTom ;
-  - si le recommandé d'avant le trafic sort du détour accepté, une ligne « Trafic » dans la synthèse le dit (« par X : +40 min avec le trafic, hors détour »), avec un lien vers sa carte.
+  - ~~ligne « Trafic » dans la synthèse quand le recommandé d'avant sort du détour (« par X : +40 min avec le trafic, hors détour »)~~ : **retirée en 2.5.1** (essai sur téléphone, même jour : incomprise, et redondante avec « Avec plus de détour », qui montre déjà ce trajet, compté depuis le recommandé et non depuis le plus rapide).
 - Mesure (rejeu) : premier recommandé à +30 min au lieu de +21 (déjà au bord), puis +40 avec le trafic ; temps estimés à 1 à 6 min des temps TomTom.
 - **Écarté** : garder le recommandé d'avant (« collant ») au-delà du détour choisi : cacherait un vrai +40 min.
 - **À suivre** : la mémoire part de zéro sur un nouvel appareil (premier trajet comme avant). L'écart de l'appli sur autoroute (environ 8 %) contredit le calage sur traces réelles (+1 %) : à revoir sur d'autres longs trajets.

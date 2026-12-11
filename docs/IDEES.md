@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### Garder l'écran allumé pendant la recherche : **à étudier**
+*Idée de l'auteur, 11 décembre 2026.* Une recherche complète (calcul, exploration, trafic) dure plusieurs minutes ; si le téléphone se verrouille, l'appli est mise en pause.
+- **Pourquoi** : écran verrouillé, le navigateur fige ou ralentit fortement la page (minuteries suspendues, requêtes coupées). La recherche s'arrête ou reprend mal, ce qui peut expliquer en partie la recherche bloquée de la 2.10.1.
+- **Comment** : l'API Wake Lock du navigateur (`navigator.wakeLock.request('screen')`), sans permission à demander, sur Chrome Android et Safari récents. Demandée au lancement de la recherche, rendue à la fin (exploration et trafic compris) ou sur « Arrêter » ; redemandée au retour sur l'appli (elle tombe quand la page est cachée). Sans l'API : rien ne change. Une dizaine de lignes.
+- **À trancher** : seulement pendant la recherche, ou tant que les résultats sont affichés (lecture de l'escalier) ? Garder l'écran allumé consomme de la batterie.
+
 ### Public de l'appli et ambitions (décision du 9 décembre 2026)
 - Usage **privé** : l'auteur, quelques amis et collègues. Pas de vocation à s'étendre : un peu d'inconfort est accepté (saisir une clé, suivre une procédure).
 - Si l'appli devait un jour s'ouvrir à plus de monde, une page GitHub Pages qui interroge des serveurs publics ne serait pas la bonne réponse ; elle serait de toute façon vite copiée par les grandes applis de navigation.

@@ -234,6 +234,21 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Relancée le 10 décembre 2026 (pour plus tard)** : la résistance de l'air croît avec le carré de la vitesse de l'air ; un vent de face pèse donc plus à 130 qu'à 80 ou 110. Il peut faire basculer le choix autoroute ou nationale, et rendre le trajet « à 110 » plus intéressant. Un modèle simple a été calé sur une voiture (dépôt privé) : conso = a + b × densité relative de l'air × (vitesse air)², vent à 10 m × 0,7 à hauteur de voiture. L'auteur fournira d'autres mesures pour l'affiner. Vent prévu : Open-Meteo, sans clé (regrouper les points dans une seule requête).
 - **Type de véhicule (idée du 10 décembre 2026)** : l'effet du vent dépend du gabarit (surface frontale × coefficient de traînée, SCx). Ordres de grandeur : berline ≈ 0,6 à 0,7 m², SUV ≈ 0,8 à 1 m², camionnette ≈ 1,1 à 1,5 m². Un type par profil (berline, SUV, camionnette ; pas de camion) donnerait le bon coefficient b. Les profils actuels (compactes, SUV) ont déjà un nom de ce genre. Au passage : une camionnette de plus de 2 m de haut paie le péage en classe 2 (plus cher) ; à prévoir avec ce type. Peu de travail : `outils/peages.mjs` lit déjà les grilles officielles, qui donnent chaque classe (il ne garde aujourd'hui que `tarif_classe_1` et `classe1`) ; un tableau de plus dans `peages-data.js`.
 
+### Dénivelé
+*Idée du 10 décembre 2026.* En montagne, la conso explose : le modèle ne compte que la distance par type de route, sans le relief.
+- Ordre de grandeur : monter 1 000 m avec une compacte d'environ 1 400 kg demande environ 14 MJ aux roues, soit **environ 1,7 L d'essence** (rendement moteur d'environ 25 %). En descente, une partie revient (injection coupée, roue libre), mais tout ce qui est freiné est perdu.
+- Peut **départager deux itinéraires** (col contre vallée, plateau contre détour par la plaine), contrairement au vent.
+- Source possible : le service de relief de Valhalla (`/height`) à partir du tracé, sans clé. Mais c'est une requête de plus par trajet (au moins une seconde entre deux requêtes).
+- Piste : compter le **dénivelé positif cumulé** de chaque trajet et ajouter un coût par 100 m de montée, calé sur des mesures.
+- **À étudier.**
+
+### Petite feuille sur le trajet le plus sobre
+*Idée du 10 décembre 2026.* Un clin d'œil « greenwashing » : un petit pictogramme de feuille (SVG, pas d'émoji) sur le trajet qui brûle le moins de carburant.
+- Critère simple : le moins de litres (donc le moins de CO₂, environ 2,3 kg par litre d'essence). Pas de score écologique inventé.
+- Souvent le même que le moins cher : le radin est écolo malgré lui, c'est le sel de l'idée.
+- Rien à calculer de nouveau : les litres sont déjà dans le détail de chaque trajet.
+- **À étudier**, petite et sans risque.
+
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

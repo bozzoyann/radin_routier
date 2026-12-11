@@ -41,12 +41,17 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Demande** : « C'est quand même une v3 ça non ? ». Recommandation : ouvrir une étape v3 (une version X.0.0 marque une étape du brief).
 - **Choix de l'auteur** : le nom « Et si on sort et qu'on re-rentre ? » ; l'étape regroupe les ruses du radin (à 110, prix réel du ticket, ticket coupé), pas encore les stations-service. « Publier sur GitHub Pages » coché en v1 (l'appli est en ligne).
 - **Fait** : 2.20.0 renumérotée 3.0.0 (jamais publiée) ; `ETAPES[3]` dans `notes.js` ; v3 et ses critères de fin dans `docs/BRIEF.md` ; règle des versions dans `CLAUDE.md`.
-- **Audit** (critères du brief) : couverture 90 % (au moins 80 %) ; prix au centime sur les trois trajets publiés par la presse ; coupe proposée seulement après vérification, point de sortie dans « Ouvrir dans Maps » ; interrupteur décoché : aucune requête ; 7 s de plus ; affichage vérifié à 1031 × 689, 412 × 960 et 360 × 840, clair et sombre ; 181 tests.
+- **Audit** (critères du brief) : couverture 90 % (au moins 80 %) ; prix au centime sur les trois trajets publiés par la presse, 3 % d'écart sur un quatrième (comparateur), un doute non tranché (un blog, 11 % sous la grille officielle) ; simulateurs des sociétés injoignables depuis la session d'essai ; coupe proposée seulement après vérification, point de sortie dans « Ouvrir dans Maps » ; interrupteur décoché : aucune requête ; 7 s de plus ; affichage vérifié à 1031 × 689, 412 × 960 et 360 × 840, clair et sombre ; 181 tests.
+
+### Mise à jour annuelle des tickets : **outillée (3.0.0)**
+- **Demande** : « pense à mettre à jour le skill » (après le travail sur les péages).
+- **Fait** : `outils/axes.mjs` (12 grands axes : le plus rapide, péages exacts, chaîne des tickets, écart au prix publié par la presse ; `--coupes` vérifie le ticket coupé ; 40 requêtes, environ 1 min) ; `docs/MAINTENANCE.md` (1 bis : alias de grille, base 2026 à retrouver : 91 % des km au ticket, trois prix au centime, un seul ticket sur Paris–Lyon et Narbonne–Lyon, une coupe sur Paris–Lyon) ; test de l'alias dans `tests/maintenance.test.js` ; skill `maj-annuelle` : contrôle des axes après les grilles, demande de fusion ouverte pour relecture sans proposer de fusionner (règle de `CLAUDE.md`).
 
 ### Barre d'avancement : toutes les étapes d'emblée : **faite (3.0.0)**
 - **Demande** : « au lieu d'afficher les étapes les unes après les autres, montre tout ce que tu vas faire tout de suite et fais disparaître au fur et à mesure ».
 - **Fait** : sous la plaque du trajet (et dans la barre épinglée), une pilule par étape dès le clic : Itinéraires, Combinaisons, Étapes, Péages exacts, Tickets coupés (si l'option est cochée), Exploration, Trafic (avec une clé). Celle en cours est en bleu avec son compte (« Itinéraires 2/6 », « Exploration · 12 testés ») ; une étape faite s'efface en fondu (0,6 s, sans animation si le système la réduit). La barre suit l'étape en cours.
-- **Essai** (rejeu, Paris–Lyon) : 6 pilules sur deux lignes à 412 px, trois lignes à 360 px au début, puis une seule ligne ; lisible en mode sombre.
+- **Essai** (rejeu, Paris–Lyon) : 6 pilules sur deux lignes à 412 px, trois lignes à 360 px au début, puis une seule ligne ; lisible en mode sombre. Barre épinglée (page défilée pendant la recherche) : mêmes pilules, pourcentage et arrêt de l'exploration. Avec une clé de trafic (1031 × 689) : « Trafic » dès le départ, active en même temps que l'exploration, puis seule.
+- **Cas limite corrigé** : une étape absente de la liste du départ (ticket coupé coché pendant la recherche) se montre seule, sans ramener les étapes faites.
 - **Écarté pour l'instant** : une seule barre pour toute la recherche (la durée de l'exploration et du trafic n'est pas connue au départ).
 
 ### Options de l'API TomTom (exploration du 11 décembre 2026) : **conso et « à 110 » testés, écartés ; ZFE et heure de départ pas retenus pour l'instant**

@@ -792,7 +792,8 @@ function blocAvancement(nouveaux = derniersNeufs) {
   // « pret » : la recherche vient de finir, l'exploration part dans la foulée (sans elle, l'étape passe à « fini »).
   const occupee = rech.etat === 'encours' || expl.etat === 'encours' || expl.etat === 'pret';
   const liste = [
-    ...(rech.etat === 'encours' ? rech.phases.slice(Math.max(0, rech.phases.indexOf(rech.cle))) : []),
+    // Une étape hors de la liste du départ (option cochée pendant la recherche) se montre seule, sans ramener les faites.
+    ...(rech.etat === 'encours' ? (i => i < 0 ? [rech.cle] : rech.phases.slice(i))(rech.phases.indexOf(rech.cle)) : []),
     ...(occupee ? ['expl'] : []),
     ...(cleTT && !tt.arret && (occupee || tt.encours) ? ['trafic'] : []),
   ];

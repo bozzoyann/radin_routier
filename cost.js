@@ -186,7 +186,7 @@ export function a110Limites(r, limite) {
 export function jumeau110(r) {
   const a = r.a110;
   if (!a || a.km < MIN_KM_110 || a.s < 60) return null;
-  const { id, j110, passage, ...base } = r;
+  const { id, j110, passage, vent, ventVu, ...base } = r;   // vent : refait pour le jumeau, à 110 sur l'autoroute
   return { ...base, min: r.min + a.s / 60, jumeau: true, src: r };
 }
 
@@ -307,6 +307,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   const peages = [];   // tronçons payants : {km, i0, i1, ref} (indices dans pts, numéro d'autoroute)
   let gain = 0;   // secondes retirées par la correction (négatif si les villes ralentissent plus qu'on ne gagne)
   const hwm = [];   // manœuvres d'autoroute : indices dans pts, km, temps corrigé (s), pour le jumeau « à 110 » (a110Limites)
+  const air = [];   // manœuvres d'autoroute et de route : indices, km, temps corrigé (s), pour le vent (ventKm)
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
     const hw = c === 'autoroute';
@@ -314,8 +315,13 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     if (hw) {
       gain += t * (1 - kAuto);
       hwm.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc: t * kAuto });
+      air.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc: t * kAuto, auto: true });
     }
-    else if (c === 'route') gain += t - Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
+    else if (c === 'route') {
+      const tc = Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
+      gain += t - tc;
+      air.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc, auto: false });
+    }
     else {
       // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
       const bout = (debut && sum < boutKm) || (fin && long - sum - L < boutKm);
@@ -340,7 +346,10 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
     refs: refsOf(man), refsKm: refsKm(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
     // Jumeau « à 110 » (jumeau110) estimé d'après la vitesse moyenne ; revu avec les limitations réelles quand elles arrivent.
-    a110: a110Limites({ pts, hw }, () => 0), hw
+    a110: a110Limites({ pts, hw }, () => 0), hw,
+    air: air.map(a => ({ ...a, L: a.L * f })),
+    // Relief : altitudes du serveur d'itinéraires (elevation_interval), dénivelé lissé ; null si absentes.
+    relief: leg.elevation && leg.elevation.length > 1 ? denivele(leg.elevation, leg.elevation_interval || PAS_RELIEF) : null
   };
 }
 
@@ -359,7 +368,9 @@ export function dedupe(list, tol = 0.01) {
 export function cost(r, s, tarifs = TARIFS_KM) {
   // Jumeau « à 110 » : une partie de l'autoroute consomme 20 % de moins (a110.eco : km d'autoroute « économisés »).
   const hwConso = r.jumeau ? r.hwKm - r.a110.eco : r.hwKm;
-  const litres = (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100;
+  // Relief (montées moins une part des descentes) et vent (de face ou de dos) : des litres en plus ou en moins.
+  const relief = litresRelief(r.relief, s.carbu), vent = r.vent ? (r.vent.auto * s.cauto + r.vent.route * s.croute) / 100 : 0;
+  const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent);
   // Péage : chaque tronçon payant au tarif réel de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
   const ouv = r.ouvrages || [], surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();
@@ -376,7 +387,99 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   const fuel = litres * s.prix, wear = r.km * s.usure;
   const toll = peageTroncons + Math.max(0, r.tollKm - kmTroncons) * s.peage + prixOuv;
   const eur = fuel + wear + (s.rembourse ? 0 : toll);
-  return { litres, fuel, wear, toll, eur, rembourse: !!s.rembourse, tarifsReels: [...reels] };
+  return { litres, relief, vent, fuel, wear, toll, eur, rembourse: !!s.rembourse, tarifsReels: [...reels] };
+}
+
+/* ---------- Feuille : le trajet le plus sobre ---------- */
+
+/** CO₂ par litre brûlé (kg, combustion seule) : essence ≈ 2,3, gazole ≈ 2,6. Électrique : non compté. */
+export const CO2_L = { 'SP95-E10': 2.3, 'Gazole': 2.6 };
+
+/** Indice du trajet qui brûle le moins (litres ou kWh) ; à égalité, le premier ; -1 si la liste est vide. */
+export function plusSobre(litres) {
+  let k = -1;
+  litres.forEach((l, j) => { if (k < 0 || l < litres[k]) k = j; });
+  return k;
+}
+
+/* ---------- Relief ---------- */
+
+/** Pas des altitudes demandées au serveur (m), lissage (m) et seuil d'hystérésis (m) : le relief numérique est
+ *  bruité (quelques mètres d'un point à l'autre) : sans lissage, une vallée de 60 km comptait 850 m de montée. Les bosses de moins de 20 m, rendues par l'élan et déjà dans la conso mesurée, ne comptent pas.
+ *  Un long trajet par autoroute en plaine : 1 960 m avec 300 m et 5 m, 1 120 m ainsi. */
+export const PAS_RELIEF = 100, LISSAGE_RELIEF = 500, SEUIL_RELIEF = 20;
+
+/** Dénivelé cumulé d'une suite d'altitudes espacées de `pas` m : {plus, moins} en mètres. */
+export function denivele(alt, pas = PAS_RELIEF, lissage = LISSAGE_RELIEF, seuil = SEUIL_RELIEF) {
+  const n = alt.length, k = Math.max(0, Math.round(lissage / pas / 2));
+  const lisse = alt.map((_, i) => {
+    let t = 0, c = 0;
+    for (let j = Math.max(0, i - k); j <= Math.min(n - 1, i + k); j++) { t += alt[j]; c++; }
+    return t / c;
+  });
+  let plus = 0, moins = 0, ref = lisse[0];
+  for (const x of lisse) {
+    if (x - ref >= seuil) { plus += x - ref; ref = x; }
+    else if (ref - x >= seuil) { moins += ref - x; ref = x; }
+  }
+  return { plus, moins };
+}
+
+/** Monter coûte m·g·h ; en descente, une partie revient (injection coupée, roue libre, recharge), le reste part
+ *  dans les freins. Voiture chargée de 1,5 t ; rendement moteur ≈ 27 % (déduit des mesures d'une compacte turbo),
+ *  essence 32 MJ/L, gazole 36 MJ/L avec un rendement de 30 % ; électrique : 85 % de la batterie aux roues.
+ *  Soit environ 0,17 L d'essence, 0,14 L de gazole ou 0,48 kWh par 100 m de montée. À caler sur des mesures. */
+export const MASSE = 1500, G = 9.81;
+export const RELIEF = {
+  'SP95-E10': { parM: MASSE * G / (0.27 * 32e6), rendu: 0.5 },
+  'Gazole': { parM: MASSE * G / (0.30 * 36e6), rendu: 0.5 },
+  'Électrique': { parM: MASSE * G / (0.85 * 3.6e6), rendu: 0.6 }
+};
+
+/** Litres (ou kWh) en plus dus au relief : montées moins la part rendue des descentes (négatif si l'on descend). */
+export function litresRelief(rel, carbu = 'SP95-E10') {
+  if (!rel) return 0;
+  const k = RELIEF[carbu] || RELIEF['SP95-E10'];
+  return k.parM * (rel.plus - k.rendu * rel.moins);
+}
+
+/* ---------- Vent ---------- */
+
+/** Modèle calé sur une compacte (mesures de décembre 2026) : conso = a + b × (vitesse air)², a/b ≈ 6 900 (km/h)².
+ *  À la vitesse v, la part de l'air dans la conso vaut v² / (v² + A_SUR_B) : ≈ 70 % à 130, 54 % à 90. Le vent de
+ *  face w (à hauteur de voiture : vent à 10 m × 0,7) change cette part de (v + w)² / v². Vent de travers : ignoré. */
+export const A_SUR_B = 6900, VENT_HAUTEUR = 0.7, V_MIN_VENT = 20;
+const RAD = Math.PI / 180;
+/** Cap (degrés, 0 = nord, sens horaire) et longueur (km) d'un pas de tracé. */
+function pasTrace(a, b) {
+  const la1 = a[0] * RAD, la2 = b[0] * RAD, dl = (b[1] - a[1]) * RAD;
+  const y = Math.sin(dl) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dl);
+  const dy = (b[0] - a[0]) * 111.2, dx = (b[1] - a[1]) * 111.2 * Math.cos((la1 + la2) / 2);
+  return { cap: Math.atan2(y, x) / RAD, km: Math.hypot(dx, dy) };
+}
+
+/** Effet du vent sur un trajet analysé : {auto, route}, en « km de conso » (litres = (auto × cauto + route × croute) / 100).
+ *  `champ(lat, lon)` donne le vent à 10 m : {v: km/h, dir: degrés d'où il vient}. `vAuto` : vitesse plafond sur
+ *  l'autoroute (110 pour le jumeau « à 110 »). La ville (moins de 50 km/h) est ignorée. */
+export function ventKm(r, champ, vAuto = Infinity) {
+  const out = { auto: 0, route: 0 };
+  for (const p of r.air || []) {
+    if (!(p.tc > 0) || !(p.L > 0)) continue;
+    // v0 : vitesse du trajet (celle de la conso du profil) ; v : vitesse roulée (plafonnée à 110 pour le jumeau).
+    // Surplus d'air b·((v + w)² − v²), rapporté à la conso à v0, a + b·v0² : (… ) / (v0² + A_SUR_B).
+    const v0 = p.L / p.tc * 3600, v = Math.min(v0, p.auto ? vAuto : Infinity);
+    if (v < V_MIN_VENT) continue;
+    let somme = 0, long = 0;
+    for (let i = p.i0; i < p.i1 && i + 1 < r.pts.length; i++) {
+      const { cap, km } = pasTrace(r.pts[i], r.pts[i + 1]);
+      if (!km) continue;
+      const w = champ(r.pts[i][0], r.pts[i][1]);
+      const face = w ? VENT_HAUTEUR * w.v * Math.cos((w.dir - cap) * RAD) : 0;
+      somme += km * ((v + face) ** 2 - v * v); long += km;
+    }
+    if (long > 0) out[p.auto ? 'auto' : 'route'] += somme * (p.L / long) / (v0 * v0 + A_SUR_B);
+  }
+  return out;
 }
 
 /** Points situés à des fractions données de la longueur du tracé (pour les points de passage). */

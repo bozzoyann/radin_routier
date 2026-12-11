@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, CO2_L, ventKm, V_110 } from './cost.js';
 import { PROFILES, RAPIDE_VARIANTES, MODERE, DELAI_VALHALLA, traceSegments, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -8,10 +8,11 @@ import { planExploration, coutPlan, produit, assembler, cleMorceau, RAPIDE, LIBR
 import { ouvragesTraverses } from './ouvrages.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
+import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.0.2';
+export const VERSION = '2.1.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -41,6 +42,7 @@ let routes = [], ends = null, hot = -1, voirDomines = false;
 let trouves = [];                 // tous les trajets calculés pour la recherche en cours
 let expl = { etat: 'aucun' };     // exploration approfondie : aucun, pret, encours, fini
 let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libelle, fait, total), fini (echecs)
+let vent = null, ventN = 0;      // vent prévu (meteo.js) : champ de la recherche en cours, et son numéro
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
 let dejaFete = 0;                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
@@ -95,7 +97,7 @@ const fmtE = e => `${Math.round(e)} €`;
 // Voyage pro (péage remboursé) : un seul état, basculé par le bouton de l'accueil ou la mallette des résultats
 // (la case des réglages a disparu en v1.58.0 ; les indemnités km s'y affichent quand le mode est actif).
 let pro = false;
-function settings() { const s = { rembourse: pro }; for (const k of KEYS) s[k] = num(k); return s; }
+function settings() { const s = { rembourse: pro, carbu: $('carbu').value }; for (const k of KEYS) s[k] = num(k); return s; }
 const actif = () => profils.list.find(p => p.id === profils.actif) || profils.list[0];
 
 /** Recopie les champs dans le profil actif et les critères, puis mémorise. */
@@ -198,6 +200,9 @@ function render() {
   }
   affiches = $('a110').checked ? routes.flatMap(r => (r.j110 ? [r, r.j110] : [r])) : routes;
   if (hot !== -1 && !affiches.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
+  // Vent prévu : effet sur la conso, calculé une fois par trajet et par champ de vent (le jumeau, à 110 sur l'autoroute).
+  const cleVent = vent ? ventN : 0;
+  for (const r of affiches) if (r.ventVu !== cleVent) { r.vent = vent ? ventKm(r, vent, r.jumeau ? V_110 : Infinity) : null; r.ventVu = cleVent; }
   const rows = affiches.map(r => ({ r, id: r.id, c: cost(r, s) }));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
   const k = classer(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), limite, seuil);
@@ -217,6 +222,9 @@ function render() {
   for (const o of traces) if (!o.villes) o.villes = villesTraversees(o.pts);   // calculé une fois par tracé
   for (const x of montres) x.r.villes = (x.r.src || x.r).villes;
   const nomsT = new Map(nomsTrajets(traces.map(o => o.villes), traces.map(o => o.refs)).map((n, j) => [traces[j], n]));
+  // Feuille : le trajet montré qui brûle le moins de carburant.
+  const sobreId = montres[plusSobre(montres.map(x => x.c.litres))]?.id;
+  const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" role="img" aria-label="Le plus sobre"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
   const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? `\u00a0· ${'à 110'.replace(' ', '\u00a0')}` : ''}`;
 
   const PIC = (d, cls = 'pic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -243,7 +251,7 @@ function render() {
     return `<li class="${cls}" data-i="${id}" style="--rc:${couleur}"${estDomine && !voirDomines ? ' hidden' : ''}>
 <div class="rail"><span class="point" style="background:${couleur}"></span></div>
 <div class="corps">
-<div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><span class="role">${role || nom(x)}</span></div>
+<div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><span class="role">${sobreId === id ? FEUILLE : ''}${role || nom(x)}</span></div>
 ${jauge(c, rapide.c.eur)}
 <div class="refs">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`}
@@ -252,7 +260,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b></p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b> <small>(${Math.round(r.km)} km)</small></p>
 <p>${peage}</p>
-<p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${eco} € de moins que le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
+${sobreId === id ? `<p>${FEUILLE}Le plus sobre : ${sobreTxt(c)}</p>` : ''}${reliefTxt(r, c)}${ventTxt(c)}<p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${eco} € de moins que le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
 <p>${Math.round(r.km)} km : ${[['autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)}`).join(' · ')}</p>
 <button type="button" class="gpx" data-gpx="${id}" data-n="${numero.get(id)}">Télécharger le GPX</button>
 </details></div>
@@ -260,6 +268,12 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
 </li>`;
   };
 
+  // Feuille, relief et vent, dans le détail : « 23,4 L, environ 54 kg de CO₂ », « Relief : +640 m, −580 m (+0,6 L) ».
+  const u = unite(s.carbu), dec = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '−');
+  const signe = x => (x >= 0 ? '+' : '') + dec(x);
+  const sobreTxt = c => `${dec(c.litres)} ${u}${CO2_L[s.carbu] ? `, environ ${Math.round(c.litres * CO2_L[s.carbu])} kg de CO₂` : ''}`;
+  const reliefTxt = (r, c) => r.relief && r.relief.plus >= 50 ? `<p>Relief : +${Math.round(r.relief.plus)} m, −${Math.round(r.relief.moins)} m <small>(${signe(c.relief)} ${u})</small></p>` : '';
+  const ventTxt = c => Math.abs(c.vent) >= 0.1 ? `<p>Vent ${c.vent > 0 ? 'de face' : 'de dos'} : ${signe(c.vent)} ${u}</p>` : '';
   // Jumeau « à 110 », dans le détail : « À 110 sur 335 km d'autoroute : +28 min et −5,1 L par rapport à 130 ».
   const a110Txt = (r, c) => {
     const l = String(Math.round((cost(r.src, s).litres - c.litres) * 10) / 10).replace('.', ',');
@@ -817,6 +831,8 @@ async function run(e) {
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
+    const nV = ++ventN; vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
+    ventPrevu(a, b).then(c => { if (nV !== ventN || !c) return; vent = c; if (routes.length) render(); });
     const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; dejaFete = 0;

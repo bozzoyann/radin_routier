@@ -225,29 +225,33 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 *Idée du 4 décembre 2026.* Pour un trajet court et répété, ramener le résultat à l'année : « Trajet du boulot : 1 150 € par an ; par la rocade : −260 € par an pour +4 min par jour ». Une économie de 0,60 € par jour ne parle à personne ; 260 € par an, si.
 - Faisable sans rien de nouveau : le résultat actuel × 2 trajets × nombre de jours travaillés.
 - **Pas à l'ordre du jour** (9 décembre 2026). Si on y vient : badge de télépéage « trajets fréquents » (−30 % après 20 passages par mois sur un trajet déclaré, chez un seul concessionnaire), qui peut inverser le choix.
-- **Point faible** : aux heures de pointe, le trafic pèse plus que tout (voir « Trafic pour les grands départs » : sources gratuites avec clé). Le temps affiché reste celui d'une route dégagée : l'utilisateur seul sait ce que vaut sa rocade à 8 h.
+- **Point faible** : aux heures de pointe, le trafic pèse plus que tout. **Levé en partie (v2.0.0)** : avec une clé TomTom, le temps tient compte du trafic du moment ; pour la rocade à 8 h, il faut chercher à 8 h (pas d'heure de départ choisie).
 - Piste faible pour l'instant.
 
-### Vent
+### Vent : **faite (v2.1.0)**
 *Constat du 4 décembre 2026.* Un vent de face d'environ 8 km/h a coûté près de 10 % de conso à 130. Open-Meteo donne le vent prévu sans clé d'API.
 - Changerait le coût affiché, mais rarement le choix entre deux trajets (même vent des deux côtés). Faible priorité.
 - **Relancée le 10 décembre 2026 (pour plus tard)** : la résistance de l'air croît avec le carré de la vitesse de l'air ; un vent de face pèse donc plus à 130 qu'à 80 ou 110. Il peut faire basculer le choix autoroute ou nationale, et rendre le trajet « à 110 » plus intéressant. Un modèle simple a été calé sur une voiture (dépôt privé) : conso = a + b × densité relative de l'air × (vitesse air)², vent à 10 m × 0,7 à hauteur de voiture. L'auteur fournira d'autres mesures pour l'affiner. Vent prévu : Open-Meteo, sans clé (regrouper les points dans une seule requête).
-- **Type de véhicule (idée du 10 décembre 2026)** : l'effet du vent dépend du gabarit (surface frontale × coefficient de traînée, SCx). Ordres de grandeur : berline ≈ 0,6 à 0,7 m², SUV ≈ 0,8 à 1 m², camionnette ≈ 1,1 à 1,5 m². Un type par profil (berline, SUV, camionnette ; pas de camion) donnerait le bon coefficient b. Les profils actuels (compactes, SUV) ont déjà un nom de ce genre. Au passage : une camionnette de plus de 2 m de haut paie le péage en classe 2 (plus cher) ; à prévoir avec ce type. Peu de travail : `outils/peages.mjs` lit déjà les grilles officielles, qui donnent chaque classe (il ne garde aujourd'hui que `tarif_classe_1` et `classe1`) ; un tableau de plus dans `peages-data.js`.
+- **Type de véhicule (idée du 10 décembre 2026)** : l'effet du vent dépend du gabarit (surface frontale × coefficient de traînée, SCx). Ordres de grandeur : berline ≈ 0,6 à 0,7 m², SUV ≈ 0,8 à 1 m², camionnette ≈ 1,1 à 1,5 m². Un type par profil (berline, SUV, camionnette ; pas de camion) donnerait le bon coefficient b. Les profils actuels (compactes, SUV) ont déjà un nom de ce genre. Au passage : une camionnette de plus de 2 m de haut paie le péage en classe 2 (plus cher) ; à prévoir avec ce type. Peu de travail : `outils/peages.mjs` lit déjà les grilles officielles, qui donnent chaque classe (il ne garde aujourd'hui que `tarif_classe_1` et `classe1`) ; un tableau de plus dans `peages-data.js`. **Reste à étudier** (le vent v2.1.0 suppose le gabarit de la compacte mesurée).
+- **Fait (v2.1.0, 11 décembre 2026)** : `meteo.js` demande le vent actuel à 10 m à Open-Meteo, **une seule requête par recherche** pour une grille de points (pas de 0,5°, au plus 60 points, élargi d'un pas autour du départ et de l'arrivée), lancée en parallèle des itinéraires ; sans réponse, le calcul se fait sans vent. `cost.js` ventKm : pour chaque portion d'autoroute ou de route (la ville est ignorée), vent du point de grille le plus proche, composante de face à hauteur de voiture (× 0,7), surplus d'air b·((v + w)² − v²) rapporté à la conso du profil (a/b ≈ 6 900 (km/h)², tiré du modèle calé : l'air fait ≈ 70 % de la conso à 130, 54 % à 90). Le jumeau « à 110 » est refait à 110 (moins sensible). Détail du prix : « Vent de face : +0,8 L » ou « de dos ». Méthode et pied de page (attribution Open-Meteo, CC BY 4.0) suivent. Tests : `tests/relief-vent.test.js`.
+- **Limites** : vent du moment, pas celui de l'heure de passage ; vent de travers et densité de l'air (température) ignorés ; gabarit unique (voir « Type de véhicule »).
 
-### Dénivelé
+### Dénivelé : **faite (v2.1.0)**
 *Idée du 10 décembre 2026.* En montagne, la conso explose : le modèle ne compte que la distance par type de route, sans le relief.
 - Ordre de grandeur : monter 1 000 m avec une compacte d'environ 1 400 kg demande environ 14 MJ aux roues, soit **environ 1,7 L d'essence** (rendement moteur d'environ 25 %). En descente, une partie revient (injection coupée, roue libre), mais tout ce qui est freiné est perdu.
 - Peut **départager deux itinéraires** (col contre vallée, plateau contre détour par la plaine), contrairement au vent.
 - Source possible : le service de relief de Valhalla (`/height`) à partir du tracé, sans clé. Mais c'est une requête de plus par trajet (au moins une seconde entre deux requêtes).
 - Piste : compter le **dénivelé positif cumulé** de chaque trajet et ajouter un coût par 100 m de montée, calé sur des mesures.
-- **À étudier.**
+- **Fait (v2.1.0, 11 décembre 2026)** : **sans requête de plus**. Le serveur d'itinéraires renvoie les altitudes dans la réponse même (`elevation_interval: 100`, vérifié sur le serveur public), y compris pour les variantes. `cost.js` denivele : moyenne glissante sur 500 m puis seuil de 20 m (le relief numérique est bruité : une vallée de 60 km comptait 850 m de montée brute ; un long trajet par autoroute en plaine, 1 960 m avec 300 m et 5 m, 1 120 m avec 500 m et 20 m ; les petites bosses, rendues par l'élan et déjà dans la conso mesurée, ne comptent pas). litresRelief : m·g·(montée − ½ descente) / (rendement × énergie du litre), voiture chargée de 1,5 t, rendement 27 % (déduit des mesures de la compacte turbo) : **≈ 0,17 L d'essence par 100 m de montée**, 0,14 de gazole, 0,48 kWh en électrique (60 % rendu en descente). Détail du prix : « Relief : +640 m, −580 m (+0,6 L) » au-delà de 50 m de montée. Trajets assemblés (mixtes, exploration) : dénivelés additionnés.
+- **Essai réel du 11 décembre 2026 (Toulouse → Lyon, 101 trajets)** : le plus rapide par l'A9 et l'A7, +1 120 m (+1 L) ; le recommandé par Clermont-Ferrand, +4 170 m (+3,6 L) ; par Mende, +3 440 m (+2,9 L). Le recommandé passe de 127 à 134 € (la v2.0.2 l'affichait à 127 €) et le détour rapporte 30 € au lieu de 35 : le relief rogne l'avantage des trajets de montagne sans renverser l'escalier. Vent essayé avec une réponse factice (Open-Meteo refusait l'adresse partagée du serveur d'essai, limite du jour atteinte) : 30 km/h du nord-nord-est, +5,4 L sur le plus rapide, +4,4 L sur le plus sobre à 110.
+- **Limites** : les tunnels et viaducs suivent le relief du terrain, pas la route (fausse montée sous une colline) ; masse et part rendue en descente non mesurées. **En attente** : une trace de montagne (pleins ou ordinateur de bord sur un col dans les deux sens) pour caler ces deux chiffres ; les tunnels pourraient se repérer avec les attributs déjà lus pour les limitations (`trace_attributes`, `edge.tunnel`).
 
-### Petite feuille sur le trajet le plus sobre
+### Petite feuille sur le trajet le plus sobre : **faite (v2.1.0)**
 *Idée du 10 décembre 2026.* Un clin d'œil « greenwashing » : un petit pictogramme de feuille (SVG, pas d'émoji) sur le trajet qui brûle le moins de carburant.
 - Critère simple : le moins de litres (donc le moins de CO₂, environ 2,3 kg par litre d'essence). Pas de score écologique inventé.
 - Souvent le même que le moins cher : le radin est écolo malgré lui, c'est le sel de l'idée.
 - Rien à calculer de nouveau : les litres sont déjà dans le détail de chaque trajet.
-- **À étudier**, petite et sans risque.
+- **Fait (v2.1.0, 11 décembre 2026)** : feuille verte (SVG `.sobre`, jeton `--vert`, blanche sur la carte bleue du recommandé) devant le rôle du trajet montré (escalier ou « Voir N trajets de plus ») qui brûle le moins ; dans son détail : « Le plus sobre : 23,4 L, environ 54 kg de CO₂ » (2,3 kg/L d'essence, 2,6 de gazole ; rien pour l'électrique). Elle tient compte du relief et du vent. `cost.js` plusSobre, testé.
 
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
@@ -257,6 +261,7 @@ Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l
 
 ### Heures de pointe
 Ralentir les traversées de grandes villes selon l'heure de départ. Pas de données pour le caler.
+- **Couvert en partie (v2.0.0)** : avec une clé TomTom, les temps tiennent compte du trafic habituel à l'heure du départ et des incidents du moment. Reste : un départ à une autre heure que maintenant.
 
 ### Temps en ville aux deux bouts du trajet
 **Fait (v1.39.5).** *Diagnostic du 4 décembre 2026 : trace GPS rejouée dans Valhalla (`trace_route`) puis passée dans `analyse`, sur un trajet de 270 km (départementale puis autoroute).*

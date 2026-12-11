@@ -57,7 +57,8 @@ export function routeUrl(a, b, prof) {
   const req = {
     locations: [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }],
     costing: 'auto', costing_options: { auto: prof.auto },
-    units: 'kilometers', language: 'fr-FR', directions_type: 'maneuvers'
+    units: 'kilometers', language: 'fr-FR', directions_type: 'maneuvers',
+    elevation_interval: 100   // altitudes tous les 100 m le long du tracé, pour le relief (cost.js denivele)
   };
   if (prof.alt) req.alternates = prof.alt;
   return VALHALLA + encodeURIComponent(JSON.stringify(req));

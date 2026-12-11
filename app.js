@@ -11,7 +11,7 @@ import { prixDuJour } from './carburant.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.60.0';
+export const VERSION = '2.0.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -884,7 +884,7 @@ async function run(e) {
   } finally { go.disabled = false; }
 }
 
-// ---------- Trafic (TomTom, v1.60.0 ; trafic.js) ----------
+// ---------- Trafic (TomTom, v2.0.0 ; trafic.js) ----------
 // Avec une clé (réglages, ou lien privé `#cle=…`), l'escalier, les variantes et les 10 premiers écartés sont
 // recalculés par TomTom sur le même tracé, avec le trafic du moment ; le classement repart de ces temps (le temps
 // de l'appli reste dans min0). Une requête à la fois, après la recherche puis au fil de l'exploration ; au plus

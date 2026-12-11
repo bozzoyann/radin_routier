@@ -1,4 +1,4 @@
-// Trafic (TomTom, API Orbis, v1.60.0) : temps d'un trajet de l'appli avec le trafic du moment, sur le même tracé.
+// Trafic (TomTom, API Orbis, v2.0.0) : temps d'un trajet de l'appli avec le trafic du moment, sur le même tracé.
 // Le tracé part en points d'appui (un tous les 300 m) : TomTom reconstruit le même chemin et rend son temps (trafic
 // habituel à cette heure et incidents du moment), son retard dû au trafic et sa longueur, qui sert de contrôle.
 // La clé est celle de l'utilisateur : gardée dans son navigateur, jamais dans le code ; envoyée en en-tête.

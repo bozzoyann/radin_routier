@@ -708,8 +708,9 @@ test('classer : les trajets sans 1 € de gain sur le plus rapide sont retirés,
   assert.deepEqual(tous, items.map((_, i) => i));
 });
 
-test('detourAuto : 10 % de la durée du plus rapide, arrondi au détour proposé au-dessus', async () => {
+test('detourAuto : 20 % de la durée du plus rapide, arrondi au détour proposé le plus proche', async () => {
   const { detourAuto, DETOURS } = await import('../cost.js');
   assert.deepEqual(DETOURS, [30, 60, 120]);
-  for (const [min, d] of [[60, 30], [300, 30], [301, 60], [388, 60], [600, 60], [601, 120], [1200, 120], [3000, 120]]) assert.equal(detourAuto(min), d, `${min} min`);
+  // 30 min jusqu'à 3 h 45 (9 min de détour à 45), 1 h jusqu'à 7 h 30, 2 h au-delà ; à égalité, le plus long.
+  for (const [min, d] of [[60, 30], [224, 30], [225, 60], [305, 60], [388, 60], [449, 60], [450, 120], [1200, 120]]) assert.equal(detourAuto(min), d, `${min} min`);
 });

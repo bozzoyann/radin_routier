@@ -304,7 +304,7 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 /* Distinctions : pastilles (rôle dans le classement, feuille du plus sobre) */
 .pil{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:600 12px var(--police);white-space:nowrap;background:var(--champ);color:var(--ink)}
 .pil-rec{background:var(--bleu);color:#fff}
-.pil-sobre{padding:0 5px;background:var(--vert-pale)}
+.pil-sobre{background:var(--vert-pale);color:var(--vert)}   /* « Le plus écologique » et sa feuille (2.9.0) */
 .tr .via b{font-weight:700;color:var(--ink)}
 .c.nomme{outline:2px solid var(--ink);outline-offset:1px}
 .tr .km{font-size:13px;color:var(--mut)}
@@ -333,7 +333,7 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .tr.choisi .km{color:#fff}
 .tr.choisi .pil{background:rgb(255 255 255/.18);color:#fff}.tr.choisi .pil-rec{background:#fff;color:var(--bleu)}
 .tr.choisi .c.nomme{outline-color:#fff}
-/* Feuille : le trajet le plus sobre (moins de carburant) */
+/* Feuille : le trajet le plus écologique (le moins de carburant) */
 .sobre{width:14px;height:14px;fill:none;stroke:var(--vert);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;flex:none}
 .dt .sobre{margin-right:4px}
 .tr.choisi .sobre{stroke:#fff}

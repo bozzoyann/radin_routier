@@ -721,13 +721,17 @@ export const LIMITE_DEF = 30;
 
 /** Détours proposés (minutes), en plus de « Max ». 15 min retiré en 2.7.0. */
 export const DETOURS = [30, 60, 120];
+/** Part de la durée du plus rapide acceptée en détour, par défaut (2.9.0 : 20 % ; 10 % en 2.8.0, peu visible). */
+export const PART_DETOUR = 0.2;
 /**
- * Détour acceptable par défaut (2.8.0) : 10 % de la durée du trajet le plus rapide, arrondi au détour proposé
- * au-dessus (30 min jusqu'à 5 h, 1 h jusqu'à 10 h, 2 h au-delà). Durée de l'appli, sans trafic : le choix ne bouge
+ * Détour acceptable par défaut : 20 % de la durée du trajet le plus rapide, arrondi au détour proposé le plus proche
+ * (à égalité, le plus long) : 30 min jusqu'à 3 h 45, 1 h jusqu'à 7 h 30, 2 h au-delà. Le détour choisi reste ainsi
+ * entre 13 et 27 % du temps (pour les trajets de plus de 2 h 30). Durée de l'appli, sans trafic : le choix ne bouge
  * pas quand les temps TomTom arrivent.
  */
 export function detourAuto(minRapide) {
-  return DETOURS.find(v => v >= minRapide / 10) ?? DETOURS[DETOURS.length - 1];
+  const c = minRapide * PART_DETOUR;
+  return DETOURS.reduce((m, v) => (Math.abs(v - c) <= Math.abs(m - c) ? v : m));
 }
 
 /** « Avec plus de détour » : l'escalier continue jusqu'à 3 fois le détour acceptable (2 fois, ou 3 fois pour 20 %
@@ -775,7 +779,7 @@ function chemin(items, depart, maxMin, n) {
  * plus acceptées (Infinity : peu importe) ; `n` : seuil de radinerie (1 € toutes les `n` min).
  * Depuis le plus rapide, on descend marche par marche, d'abord dans la limite : la dernière marche atteinte est
  * le choix (« Recommandé »). On continue jusqu'à 3 fois la limite : la suggestion (« Avec plus de détour »).
- * Puis sans limite : la dernière marche est « le moins cher rentable ».
+ * Puis sans limite : la dernière marche est « le plus économique ».
  * Renvoie {choix, suggestion (-1 s'il n'y en a pas), marches (indices de l'escalier, le plus rapide en tête)}.
  */
 export function choixLimite(items, limite, n = MIN_PAR_EURO) {

@@ -459,8 +459,10 @@ test('profils types : valeurs plausibles, ajout sans doublon et une seule fois',
   assert.equal(profilsAAjouter([]).length, PROFILS_TYPES.length);
   assert.deepEqual(profilsAAjouter(['Ma voiture', 'compacte essence']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
   assert.deepEqual(profilsAAjouter(['Ma voiture'], PROFILS_TYPES_VERSION), []);
-  // Catalogue v1 déjà vu : un profil type supprimé depuis ne revient pas avec la v2.
-  assert.deepEqual(profilsAAjouter(['Ma voiture'], 1), []);
+  // Catalogue v1 déjà vu : un profil type supprimé depuis ne revient pas ; seuls arrivent les profils nouveaux (v4 : fourgon).
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], 1).map(t => t.nom), ['Fourgon diesel']);
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], 3).map(t => t.nom), ['Fourgon diesel']);
+  assert.deepEqual(profilsAAjouter(['Ma voiture', 'Fourgon diesel'], 3), []);
 });
 
 test('profils types : les copies enregistrées suivent le catalogue, sauf les champs modifiés', async () => {

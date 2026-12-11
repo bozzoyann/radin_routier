@@ -573,6 +573,28 @@ export const USURE_TURBO = {
   revision: { actif: false, prix: 150, km: 20000 }
 };
 
+/**
+ * Détail de l'assistant pour « Fourgon diesel » (utilitaire 2.0 diesel d'une dizaine d'années, fort kilométrage,
+ * ordres de grandeur de devis garage relevés en décembre 2026) : pneus renforcés 16 pouces, freins plus lourds,
+ * embrayage et volant bimasse, bougies de préchauffage, imprévus d'un diesel (filtre à particules, vanne EGR,
+ * injecteurs), décote d'un utilitaire recherché. Total ≈ 11 c€/km. Mêmes lignes que l'assistant par défaut.
+ */
+export const USURE_FOURGON = {
+  postes: [
+    { nom: 'Pneus', prix: 560, km: 40000 },
+    { nom: 'Géométrie', prix: 80, km: 40000 },
+    { nom: 'Freins', prix: 1100, km: 80000 },
+    { nom: 'Embrayage et volant moteur', prix: 1300, km: 160000 },
+    { nom: 'Amortisseurs', prix: 700, km: 120000 },
+    { nom: 'Distribution et pompe à eau', prix: 900, km: 150000 },
+    { nom: "Appoint d'huile (1 L)", prix: 12, km: 6000 },
+    { nom: "Bougies et courroie d'accessoires", prix: 350, km: 100000 },
+    { nom: 'Autres pièces et imprévus', prix: 1500, km: 100000 }
+  ],
+  decote: { actuelle: 12000, future: 8000, km: 100000 },
+  revision: { actif: false, prix: 150, km: 20000 }
+};
+
 /** Profils types proposés d'office : consommations réelles moyennes (L ou kWh/100 km, pas les chiffres constructeur),
  *  usure en €/km. « Compacte essence » reprend DEF. « Compacte turbo 115 ch » est mesurée (décembre 2026, petit turbo
  *  essence à fort kilométrage) : plein à plein, ordinateur de bord corrigé de son optimisme (≈ 9 %), autoroute à 130
@@ -587,9 +609,11 @@ export const PROFILS_TYPES = [
   { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.09, depuis: 1 },
   { nom: 'SUV essence', gabarit: 'suv', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105, depuis: 1 },
   { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.075, depuis: 1 },
-  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055, depuis: 1 }
+  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055, depuis: 1 },
+  // Fourgon (v2.3.0) : utilitaire 2.0 diesel, consommations réelles moyennes ; classe 2 au péage (gabarit).
+  { nom: 'Fourgon diesel', gabarit: 'fourgon', carbu: 'Gazole', cville: 10, croute: 7.5, cauto: 10.5, usure: 0.11, wiz: USURE_FOURGON, depuis: 4 }
 ];
-export const PROFILS_TYPES_VERSION = 3;
+export const PROFILS_TYPES_VERSION = 4;
 
 /** Valeurs remplacées dans le catalogue : `version` est celle qui les a changées. Sert à mettre à jour les copies
  *  enregistrées dans le navigateur, champ par champ, tant que l'utilisateur ne les a pas modifiées. */

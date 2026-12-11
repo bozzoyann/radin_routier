@@ -116,3 +116,12 @@ test('gabaritDe : choisi, sinon deviné par le nom, sinon compacte', () => {
   assert.equal(gabaritDe({ nom: 'Compacte turbo 115 ch', gabarit: 'bidon' }), 'compacte');
   assert.equal(gabaritDe(null), 'compacte');
 });
+
+test('profil type « Fourgon diesel » : gabarit fourgon, gazole, usure égale à son assistant', async () => {
+  const { PROFILS_TYPES, USURE_FOURGON, USURE_DEF, usureParKm } = await import('../cost.js');
+  const f = PROFILS_TYPES.find(t => t.nom === 'Fourgon diesel');
+  assert.equal(f.gabarit, 'fourgon'); assert.equal(f.carbu, 'Gazole'); assert.equal(gabaritDe(f), 'fourgon');
+  assert.equal(f.wiz, USURE_FOURGON);
+  presque(usureParKm(USURE_FOURGON).total, f.usure, 0.002);
+  assert.deepEqual(USURE_FOURGON.postes.map(p => p.nom), USURE_DEF.postes.map(p => p.nom));
+});

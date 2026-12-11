@@ -57,8 +57,14 @@ Le script calcule un tarif médian au km par autoroute (voitures, classe 1). Mé
    NODE_USE_ENV_PROXY=1 node outils/gares.mjs > /tmp/gares-data.js && mv /tmp/gares-data.js gares-data.js
    ```
    Sans réseau (data.gouv.fr coupe souvent la liaison) : `node outils/gares.mjs dossier`, avec les fichiers de la section 1.
-3. **Contrôler** la sortie d'erreur : couples APRR réparés (le fichier 2026 coupe le nom d'entrée au premier espace ; si la réparation perd plus de quelques dizaines de lignes, le format a changé), noms de grille placés sur une gare (494 sur 583 en 2026), couples placés (environ 84 %), couples retirés pour prix contradictoires (environ 540 en 2026, presque tous autour de deux points frontières). Un recul net de l'un de ces chiffres est à comprendre avant de publier.
-4. **Vérifier un ou deux trajets** avec l'outil d'essai du dépôt privé (`window.__tickets()` en évaluation) : prix plausibles, aucune suite payante de plusieurs centaines de km pour quelques euros.
+3. **Contrôler** la sortie d'erreur : couples APRR réparés (le fichier 2026 coupe le nom d'entrée au premier espace ; si la réparation perd plus de quelques dizaines de lignes, le format a changé), noms de grille placés sur une gare (493 sur 583 en 2026), couples placés (environ 85 %), couples retirés pour prix contradictoires (550 en 2026, presque tous autour de deux points frontières). Un recul net de l'un de ces chiffres est à comprendre avant de publier.
+   - **Alias** (3.0.0) : une barrière dont la grille porte un autre nom que le référentiel est placée à la main par `ALIAS` (`outils/gares.mjs`). En 2026 : la barrière de l'A10 et de l'A11 près de Paris (« PARIS (LA FOLIE BESSIN) » chez Cofiroute, « LA FOLIE-B/PARIS » chez APRR, « Saint-Arnoult » au référentiel) ; sans elle, aucun ticket depuis Paris vers le sud-ouest. `tests/maintenance.test.js` échoue si elle disparaît de `gares-data.js`. Une grande barrière qui manque dans la liste « Sans position » : lui ajouter un alias.
+4. **Contrôler les grands axes** (3.0.0) : `NODE_USE_ENV_PROXY=1 node outils/axes.mjs --coupes` (12 axes, 1 à 3 min, serveur Valhalla public). Pour chaque axe : km payants, km au prix du ticket, tickets et prix, écart au prix publié par la presse, coupes vérifiées. Attendu (base 2026) :
+   - Paris–Lyon 41,30 €, Lyon–Marseille 28,10 €, Paris–Bordeaux 60,90 € au centime, plus la hausse de l'année (quelques %). Chercher les prix de l'année dans la presse (« prix péage Paris Lyon 2027 ») et les reporter dans `REFERENCES` du script ;
+   - un seul ticket de bout en bout sur Paris–Lyon et Narbonne–Lyon (la barrière de la bretelle de l'A38 et celles de l'A709 à Montpellier ne sont pas sur le chemin) ;
+   - au moins 85 % des km payants au ticket (91 % en 2026) ; Paris–Rouen et Marseille–Nice au tarif au km (pas de grille Sanef ; gares Escota absentes du référentiel) ;
+   - un ticket coupé rentable au moins sur Paris–Lyon (en 2026 : −2,70 € pour +4,8 min).
+   Un axe qui retombe au tarif au km : chercher la gare d'entrée ou de sortie dans « Sans position » (alias), ou un prix hors des bornes du garde-fou (`tickets.js` `PRIX_KM`, `PRIX_FIXE`). L'outil d'essai du dépôt privé (`window.__tickets()`, `window.__coupes()`) montre les mêmes tickets dans l'appli.
 5. `tests/maintenance.test.js` vérifie que `GARES_ANNEE` suit `TARIFS_ANNEE`.
 
 ## 2. Ponts et tunnels (février)

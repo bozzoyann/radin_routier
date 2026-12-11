@@ -12,7 +12,7 @@ import { ventPrevu, lireVent } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.16.2';
+export const VERSION = '2.16.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -950,10 +950,14 @@ async function run(e) {
         routes = ranger(found);
         $('res').hidden = false; $('fond').hidden = false;
         document.body.classList.add('resultats');
-        $('pDep').textContent = a.name; $('pArr').textContent = b.name; $('f').classList.add('replie'); $('regl').open = false;
+        $('pDep').textContent = a.name; $('pArr').textContent = b.name;
+        // Aux premiers trajets seulement, on replie la saisie et les réglages : rouverts pendant la recherche, ils restent
+        // ouverts (2.16.3 ; avant, chaque trajet trouvé les refermait).
+        const premiers = !defile;
+        if (premiers) { $('f').classList.add('replie'); $('regl').open = false; }
         render();
         // Aux premiers trajets, on remonte en haut : la carte plein écran et la synthèse en haut du panneau.
-        if (!defile) {
+        if (premiers) {
           defile = true;
           defilerDoux(behavior => scrollTo({ top: 0, behavior }));
         }

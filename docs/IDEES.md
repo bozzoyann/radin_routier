@@ -72,6 +72,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Fait** : délai maximal sur chaque requête (15 s pour toutes depuis la 2.11.0 : 30 s, « trop long » pour l'auteur) ; « Calcul des itinéraires 1/10… » s'affiche dès les adresses trouvées ; deux échecs d'affilée sans trajet arrêtent la recherche avec « Serveur sans réponse. Réessayer dans une minute. ». Vérifié dans le navigateur d'essai : une première requête figée est abandonnée à 30 s, la recherche continue (un échec compté).
 - **Écarté** : relocaliser « Ma position » à chaque recherche. Gardée d'une visite à l'autre, elle garde ses coordonnées ; l'auteur touche l'icône de visée quand il a bougé (choix du 11 décembre 2026).
 
+### Réglages refermés à chaque trajet trouvé : **corrigé (2.16.3)**
+- **Constat de l'auteur** : rouverts pendant la recherche, les réglages se refermaient à chaque trajet trouvé (« c'est chiant ») ; la saisie rouverte au crayon aussi.
+- **Corrigé** : la saisie et les réglages ne se replient qu'aux premiers trajets. Vérifié dans le navigateur d'essai : ouverts au premier trajet, ils restent ouverts jusqu'à la fin.
+
 ### Voyage pro dans les réglages : **faite (2.16.0)**
 - **Demande** (11 décembre 2026) : passer « Voyage pro » dans les réglages, parmi ceux qu'on voit sans déplier « Plus de réglages », pour qu'il reste facile à trouver.
 - **Fait** : interrupteur « Voyage pro : péage remboursé » sous le véhicule ; la pilule de l'en-tête disparaît.

@@ -9,10 +9,11 @@ import { ouvragesTraverses } from './ouvrages.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
+import { notesHtml } from './notes.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.16.3';
+export const VERSION = '2.17.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -20,6 +21,8 @@ const sonde = document.createElement('i');
 sonde.hidden = true; document.body.appendChild(sonde);
 const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
 $('ver').textContent = `v${VERSION}`;
+// Notes de version : tout l'historique (notes.js), en plein écran au clic sur le numéro, rempli à la première ouverture.
+$('ver').addEventListener('click', () => { if (!$('notes-corps').innerHTML) $('notes-corps').innerHTML = notesHtml(); $('notes').open = true; $('notes').scrollTop = 0; });
 // Gabarits du véhicule (cost.js GABARITS) : la liste avant le premier affichage d'un profil.
 $('gabarit').innerHTML = Object.entries(GABARITS).map(([k, g]) => `<option value="${k}">${g.nom}</option>`).join('');
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];
@@ -1292,8 +1295,8 @@ $('v-graph').addEventListener('click', choisirDansNuage);
 $('v-graph').addEventListener('keydown', choisirDansNuage);
 $('v-ouvrir').addEventListener('click', () => { vignetteOuverte = !vignetteOuverte; redessinerNuage(); recadrerCarte(); });
 addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(redessinerNuage, 150); });
-// « Méthode de calcul » : plein écran une fois ouverte (styles.css) ; Échap la referme.
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('calcul').open) $('calcul').open = false; });
+// « Méthode de calcul » et notes de version : plein écran une fois ouvertes (styles.css) ; Échap les referme.
+addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of [$('calcul'), $('notes')]) if (d.open) d.open = false; });
 
 // ---------- Assistant usure ----------
 const cent = v => `${(v * 100).toFixed(2).replace('.', ',')} €/100 km`;   // 0,0844 €/km → « 8,44 €/100 km »

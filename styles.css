@@ -446,6 +446,17 @@ body:has(.calcul[open]){overflow:hidden}
   .calcul[open] .defs-bloc{margin-top:0}
 }
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
+/* Notes de version (2.17.0) : le numéro de version du pied les ouvre (zone de toucher agrandie sans bouger la ligne) ;
+   fermées, invisibles ; ouvertes, le plein écran de la méthode de calcul. */
+.pied .ver{border:0;background:none;padding:14px 6px;margin:-14px -6px;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+.notes:not([open]){display:none}
+.notes[open]>.notes-corps{max-width:720px}
+.notes-corps h2{margin:18px 0 2px;font-size:16px;color:var(--ink)}
+.notes-corps .etape:first-child h2{margin-top:4px}
+.notes-corps h3{margin:14px 0 2px;font-size:13px;font-weight:600;color:var(--mut)}
+.notes-corps ul{list-style:none;margin:0;padding:0}
+.notes-corps li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--ink)}
+.notes-corps li b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--bleu-txt)}
 
 /* Résultats affichés, sur tous les écrans : plus de ligne du haut (décisions du 8 décembre 2026 : d'abord téléphone et
    pliant fermé, où la carte gagne 54 px, puis pliant ouvert, où la liste remonte d'autant). L'accueil garde la ligne du

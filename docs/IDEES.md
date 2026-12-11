@@ -72,6 +72,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Fait** : délai maximal sur chaque requête (15 s pour toutes depuis la 2.11.0 : 30 s, « trop long » pour l'auteur) ; « Calcul des itinéraires 1/10… » s'affiche dès les adresses trouvées ; deux échecs d'affilée sans trajet arrêtent la recherche avec « Serveur sans réponse. Réessayer dans une minute. ». Vérifié dans le navigateur d'essai : une première requête figée est abandonnée à 30 s, la recherche continue (un échec compté).
 - **Écarté** : relocaliser « Ma position » à chaque recherche. Gardée d'une visite à l'autre, elle garde ses coordonnées ; l'auteur touche l'icône de visée quand il a bougé (choix du 11 décembre 2026).
 
+### Notes de version au clic sur le numéro : **faite (2.17.0)**
+- **Demande** (11 décembre 2026) : des notes de version complètes, avec l'historique, en touchant le numéro de version.
+- **Fait** : `notes.js`, 162 versions de la 1.0.0 à la 2.17.0, réécrites pour l'utilisateur d'après l'historique Git (une phrase par version) ; par étape de la feuille de route, puis par jour. Plein écran comme « Méthode de calcul » (croix, Échap). Zone de toucher du numéro : 49 × 45 px. `tests/notes.test.js` : première ligne = `VERSION`, ordre des versions et des dates, rendu HTML, espaces insécables.
+- **Règle** (`CLAUDE.md`) : chaque version publiée ajoute sa ligne en tête de `notes.js`.
+
 ### Réglages refermés à chaque trajet trouvé : **corrigé (2.16.3)**
 - **Constat de l'auteur** : rouverts pendant la recherche, les réglages se refermaient à chaque trajet trouvé (« c'est chiant ») ; la saisie rouverte au crayon aussi.
 - **Corrigé** : la saisie et les réglages ne se replient qu'aux premiers trajets. Vérifié dans le navigateur d'essai : ouverts au premier trajet, ils restent ouverts jusqu'à la fin.

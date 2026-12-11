@@ -12,7 +12,7 @@ import { ventPrevu, lireVent } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.13.0';
+export const VERSION = '2.14.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -753,6 +753,30 @@ function blocBilan() {
   }
   return `<div id="bilan" class="avance-txt">${h}</div>`;
 }
+// Écran allumé pendant la recherche, du clic sur « Comparer » à la fin de l'exploration et du trafic : verrouillé, le
+// téléphone met la page en pause et la recherche s'arrête (idée de l'auteur, 2.14.0). API Wake Lock (Chrome, Safari et
+// Firefox récents) ; sans elle, ou si le téléphone refuse (économie de batterie), rien ne change. Rendue 3 s après la
+// fin : le trafic suit l'exploration de près. Elle tombe quand la page est cachée : redemandée au retour.
+let eveil = null, eveilT = 0;
+const occupe = () => $('go').disabled || rech.etat === 'encours' || expl.etat === 'encours' || tt.encours;
+async function majEveil() {
+  if (!('wakeLock' in navigator)) return;
+  if (occupe()) {
+    clearTimeout(eveilT); eveilT = 0;
+    if (eveil || document.visibilityState !== 'visible') return;
+    eveil = 'demande';   // une demande à la fois
+    try {
+      const v = await navigator.wakeLock.request('screen');
+      v.addEventListener('release', () => { if (eveil === v) eveil = null; });
+      eveil = v;
+      if (!occupe()) majEveil();   // fini pendant la demande
+    } catch (e) { eveil = null; }
+  } else if (eveil && eveil !== 'demande' && !eveilT) {
+    eveilT = setTimeout(() => { eveilT = 0; if (!occupe() && eveil && eveil !== 'demande') { const v = eveil; eveil = null; v.release().catch(() => {}); } }, 3000);
+  }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') majEveil(); });
+
 function majAvancement() {
   const lu = reperesLecture(), h = blocAvancement();
   $('avancement').innerHTML = h;
@@ -761,6 +785,7 @@ function majAvancement() {
   $('stopx').hidden = expl.etat !== 'encours';
   const el = $('bilan'); if (el) el.outerHTML = blocBilan();
   recaler(lu);
+  majEveil();
 }
 
 // Ce qu'on lit ne bouge pas quand la liste est refaite (exploration, trafic : toutes les 400 ms au plus). La liste est
@@ -891,6 +916,7 @@ const HORS_LIGNE = 'hors ligne';
 async function run(e) {
   e.preventDefault();
   const st = $('st'), go = $('go'); st.className = ''; go.disabled = true;
+  majEveil();   // tout de suite, dans le geste du clic
   clearTimeout(suggTimer.from); clearTimeout(suggTimer.to);
   for (const u of document.querySelectorAll('.sugg')) u.hidden = true;
   if (document.activeElement) document.activeElement.blur();   // referme le clavier du téléphone
@@ -985,7 +1011,7 @@ async function run(e) {
       ? 'Hors connexion : le calcul des trajets nécessite internet.'
       : err && (err.name === 'TimeoutError' || err.name === 'AbortError') ? 'Serveur sans réponse. Réessayer dans une minute.'
       : 'Échec du calcul : ' + (err && err.message ? err.message : 'erreur réseau') + '.';
-  } finally { go.disabled = false; }
+  } finally { go.disabled = false; majEveil(); }
 }
 
 // ---------- Trafic (TomTom, v2.0.0 ; trafic.js) ----------

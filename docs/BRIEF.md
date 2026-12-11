@@ -123,6 +123,7 @@ La page appelle directement Photon et Valhalla depuis le navigateur. Les réglag
 
 - **Itinéraires** : Valhalla, moteur libre basé sur OpenStreetMap, via le serveur public FOSSGIS (`https://valhalla1.openstreetmap.de/route?json=…`, en GET pour éviter les requêtes préalables CORS). Champs utilisés : `trip.summary.length` / `time` / `has_toll`, et pour chaque manœuvre `length`, `time`, `toll`, `highway`, `street_names`, plus le tracé `shape` (polyline à 6 décimales). La [référence de l'API](https://valhalla.github.io/valhalla/api/turn-by-turn/api-reference) décrit tous ces champs.
 - **Adresses** : Photon (`https://photon.komoot.io/api/?q=…&lang=fr`), recherche orientée vers le centre de la France.
+- **Écran allumé pendant la recherche** (v2.14.0, `app.js` majEveil) : API Wake Lock, du clic sur « Comparer » à la fin de l'exploration et du trafic ; sans l'API, rien ne change.
 - **Délai maximal par requête** (v2.10.1, `routing.js` fetchDelai ; 15 s pour toutes depuis la 2.11.0, décision de l'auteur : 30 s, trop long à attendre). Une requête sans réponse est abandonnée : la recherche continue (deux échecs d'affilée sans aucun trajet arrêtent tout, avec « Serveur sans réponse. Réessayer dans une minute. »).
 - **Pile technique** : HTML, CSS et JavaScript simples, sans framework. Des tests en Node. Une publication sur GitHub Pages depuis la branche principale.
 - **Attribution** obligatoire : « © contributeurs OpenStreetMap », visible dans la page.

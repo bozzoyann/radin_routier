@@ -19,6 +19,7 @@ Tout le reste est écrit dans le code, et vieillit.
 | Quand | Quoi | Fichiers | Source |
 |---|---|---|---|
 | **Février** (hausse du 1er février ; données publiées dans les semaines qui suivent) | Tarif au km des autoroutes | `peages-data.js`, généré par `outils/peages.mjs` | data.gouv.fr (APRR, AREA, gares), VINCI Autoroutes, grilles Sanef et SAPN |
+| **Février** | Prix du ticket de gare à gare (2.18.0) | `gares-data.js`, généré par `outils/gares.mjs` | mêmes fichiers que la ligne précédente (sans Sanef ni SAPN) |
 | **Février** | Prix des ponts et tunnels | `ouvrages.js` | site de chaque exploitant |
 | **Février** | Péage classe 2 (fourgons de plus de 2 m) | `cost.js` `PEAGE_CLASSE2` (1,5 en 2026) | grilles des sociétés d'autoroutes : comparer classe 1 et classe 2 sur quelques trajets |
 | **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
@@ -45,6 +46,20 @@ Le script calcule un tarif médian au km par autoroute (voitures, classe 1). Mé
    Derrière un proxy (session Claude Code dans le cloud), préfixer par `NODE_USE_ENV_PROXY=1`. Sans réseau : `node outils/peages.mjs dossier` avec les fichiers téléchargés à la main (noms attendus dans l'en-tête du script).
 4. **Contrôler** : le script écrit sur la sortie d'erreur le facteur de détour et le tarif de chaque autoroute. `git diff peages-data.js` : on attend une hausse de quelques pour cent. Une autoroute qui bouge de plus de 15 %, qui disparaît ou qui passe de « mesuré » à « médiane » est à comprendre avant de publier.
 5. **Textes** : « Méthode de calcul » (`index.html`, rubrique Péage) donne l'année des tarifs et le nombre d'autoroutes au tarif réel. `tests/maintenance.test.js` échoue tant qu'ils ne suivent pas les données.
+
+## 1 bis. Tickets de gare à gare (février, 2.18.0)
+
+`gares-data.js` : position de chaque gare (référentiel des gares de péage) et prix de chaque couple entrée-sortie, classes 1 et 2 (grilles APRR, AREA, ASF, Escota, Cofiroute). L'appli s'en sert d'abord (`tickets.js`) ; le tarif au km reste pour le reste.
+
+1. **Mêmes fichiers que la section 1** : reporter les nouvelles adresses dans `SOURCES` de `outils/gares.mjs` et l'année dans `ANNEE`.
+2. **Générer**, sans écraser le fichier en place si le script échoue :
+   ```sh
+   NODE_USE_ENV_PROXY=1 node outils/gares.mjs > /tmp/gares-data.js && mv /tmp/gares-data.js gares-data.js
+   ```
+   Sans réseau (data.gouv.fr coupe souvent la liaison) : `node outils/gares.mjs dossier`, avec les fichiers de la section 1.
+3. **Contrôler** la sortie d'erreur : couples APRR réparés (le fichier 2026 coupe le nom d'entrée au premier espace ; si la réparation perd plus de quelques dizaines de lignes, le format a changé), noms de grille placés sur une gare (494 sur 583 en 2026), couples placés (environ 84 %), couples retirés pour prix contradictoires (environ 540 en 2026, presque tous autour de deux points frontières). Un recul net de l'un de ces chiffres est à comprendre avant de publier.
+4. **Vérifier un ou deux trajets** avec l'outil d'essai du dépôt privé (`window.__tickets()` en évaluation) : prix plausibles, aucune suite payante de plusieurs centaines de km pour quelques euros.
+5. `tests/maintenance.test.js` vérifie que `GARES_ANNEE` suit `TARIFS_ANNEE`.
 
 ## 2. Ponts et tunnels (février)
 

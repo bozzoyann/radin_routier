@@ -6,6 +6,7 @@ import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
 import { etapes, villesDePassage } from './etapes.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau, RAPIDE, LIBRE } from './explore.js';
 import { ouvragesTraverses } from './ouvrages.js';
+import { reseau, ticketsTrajet } from './tickets.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
@@ -13,7 +14,7 @@ import { notesHtml } from './notes.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.17.1';
+export const VERSION = '2.18.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -227,6 +228,16 @@ function barreTemps() {
     + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t.replace(/ (min|h)$/, ' <span class="unite">$1</span>')}</button>`).join('')
     + '</div></div>';
 }
+// Grilles des tickets de gare à gare (gares-data.js, environ 110 Ko compressé) : chargées à la demande, au premier
+// trajet à péage ; l'affichage est refait à l'arrivée. En cas d'échec, le tarif au km reste.
+let reseauGares = null, grillesDemandees = false;
+function grilles() {
+  if (!reseauGares && !grillesDemandees) {
+    grillesDemandees = true;
+    import('./gares-data.js').then(m => { reseauGares = reseau(m.GARES, m.TICKETS); render(); }).catch(() => {});
+  }
+  return reseauGares;
+}
 function render() {
   save();
   majSeuil();
@@ -236,6 +247,11 @@ function render() {
   for (const r of routes) {
     if (r.id == null) r.id = seq++;   // identifiant stable : couleur et sélection ne bougent pas quand la liste se réordonne
     if (!r.ouvrages) r.ouvrages = ouvragesTraverses(r, auj);   // ponts et tunnels : prix fixe, calculé une fois
+    // Tickets de gare à gare (2.18.0) : grilles chargées au premier trajet à péage, puis calculés une fois par trajet.
+    if (!r.tickets && r.tollKm >= 1) {
+      const res = grilles();
+      if (res) { r.tickets = ticketsTrajet(r, res, new Set(r.ouvrages.map(o => o.i))); delete r.j110; }
+    }
     // Jumeau « à 110 » (cost.js jumeau110) : même tracé, régulateur à 110 sur l'autoroute ; un trajet à part entière.
     if (!('j110' in r)) { r.j110 = jumeau110(r); if (r.j110) r.j110.id = r.id + J110; }
   }
@@ -301,10 +317,12 @@ function render() {
     const estime = a => String(TARIFS_KM[a]?.[2] || '').startsWith('estimé');
     const reels = c.tarifsReels.filter(a => !estime(a)), estimes = c.tarifsReels.filter(estime);
     // Le tarif réel est la règle : seul l'estimé est signalé (2.11.0).
-    const exact = reels.length || estimes.length || payants.length;
+    // Tickets de gare à gare (2.18.0) : prix officiel ; le reste au tarif moyen au km, signalé.
+    const exact = c.tickets || reels.length || estimes.length || payants.length;
     const p = parts(c), eco = ecartE(rapide.c.eur, c.eur);
-    const quoi = [exact ? `${Math.round(r.tollKm)} km payants` : `environ ${Math.round(r.tollKm)} km payants, tarif estimé`, dont,
-      estimes.length ? `tarif estimé ${estimes.join(', ')}` : '', c.classe === 2 ? 'classe 2 estimée' : ''].filter(Boolean).join(', ');
+    const moyen = c.tickets && c.kmMoyen >= 1 ? `dont ${Math.round(c.kmMoyen)} km au tarif moyen` : '';
+    const quoi = [exact ? `${Math.round(r.tollKm)} km payants` : `environ ${Math.round(r.tollKm)} km payants, tarif estimé`, moyen, dont,
+      estimes.length ? `tarif estimé ${estimes.join(', ')}` : '', c.classe === 2 && c.kmMoyen >= 1 ? 'classe 2 estimée' : ''].filter(Boolean).join(', ');
     const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
       : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Sans péage';
     const couleur = COLORS[(r.src || r).id % COLORS.length];   // un jumeau garde la couleur de son tracé
@@ -886,7 +904,7 @@ function exactifier() {   // trajets dont tous les segments utiles sont connus (
   for (const r of routes) if (!r.exact && segsUtiles(r).size && !manque(r)) {
     const at = i => segs.get(cleSeg(r.pts, i));
     if (r.hw && r.hw.length) r.a110 = a110Limites(r, i => (at(i) || {}).v || 0);
-    if (r.peages && r.peages.length) { Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; }
+    if (r.peages && r.peages.length) { Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; delete r.tickets; }
     const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et étiquettes de la carte
     if (m.troncons !== r.troncons) { Object.assign(r, m); delete r.etapes; delete r.villesPassage; }
     r.exact = true; delete r.j110; n++;   // ponts, tunnels et jumeau refaits au prochain affichage

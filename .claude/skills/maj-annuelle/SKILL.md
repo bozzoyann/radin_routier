@@ -20,6 +20,7 @@ Faire chaque étape seulement si sa source est publiée ; sinon la noter « en a
 | Étape | Quand c'est publié | Section de `docs/MAINTENANCE.md` |
 |---|---|---|
 | Péages au km (`outils/peages.mjs` → `peages-data.js`) | février, quelques semaines après le 1er | 1 |
+| Tickets de gare à gare (`outils/gares.mjs` → `gares-data.js`) | février, mêmes fichiers que les péages au km | 1 bis |
 | Ponts et tunnels (`ouvrages.js`) | février | 2 |
 | Classe 2 (`cost.js` `PEAGE_CLASSE2`, 1,5 en 2026) | février : comparer 3 ou 4 trajets classe 1 et classe 2 sur les grilles publiées | 1 |
 | Indemnités km (`cost.js` `DEF.ik`, aide du réglage) | printemps (barème fiscal) | 3 |

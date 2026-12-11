@@ -373,24 +373,31 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   const relief = litresRelief(r.relief, s.carbu, g.masse), vent = r.vent ? (r.vent.auto * s.cauto + r.vent.route * s.croute) / 100 : 0;
   const bouchon = litresBouchon(r, s.carbu);
   const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent + bouchon);
-  // Péage : chaque tronçon payant au tarif réel de son autoroute s'il est connu (peages-data.js), sinon au tarif
+  // Péage (2.18.0) : d'abord les tickets de gare à gare (grilles officielles, tickets.js), classe 1 ou 2 exacte ;
+  // puis chaque tronçon restant au tarif médian au km de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
   const ouv = r.ouvrages || [], surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();
-  let peageTroncons = 0, kmTroncons = 0;
+  const tickets = r.tickets || [], parTicket = new Set(tickets.flatMap(t => t.troncons));
+  const prixTickets = tickets.reduce((t, x) => t + (g.classe === 2 ? x.p2 : x.p1), 0);
+  let peageTroncons = 0, kmTroncons = 0, kmMoyen = 0;
   (r.peages || []).forEach((seg, k) => {
     kmTroncons += seg.km;
-    if (surOuvrage.has(k)) return;
+    if (surOuvrage.has(k) || parTicket.has(k)) return;
     const t = seg.ref && tarifs[seg.ref];
     if (t) reels.add(seg.ref);
     peageTroncons += seg.km * (t ? t[0] : s.peage);
+    kmMoyen += seg.km;
   });
   const prixOuv = ouv.reduce((t, o) => t + o.prix, 0);
   // Kilomètres payants sans tronçon identifié (résumé « péage » sans manœuvre marquée) : tarif estimé.
+  const sansTroncon = Math.max(0, r.tollKm - kmTroncons);
+  kmMoyen += sansTroncon;
   const fuel = litres * s.prix, wear = r.km * s.usure;
-  // Fourgon de plus de 2 m : classe 2, tarif de la classe 1 × PEAGE_CLASSE2 (estimé, ponts et tunnels compris).
-  const toll = (peageTroncons + Math.max(0, r.tollKm - kmTroncons) * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1);
+  // Fourgon de plus de 2 m : classe 2. Tickets : prix de la classe 2 ; le reste : classe 1 × PEAGE_CLASSE2 (estimé).
+  const toll = prixTickets + (peageTroncons + sansTroncon * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1);
   const eur = fuel + wear + (s.rembourse ? 0 : toll);
-  return { litres, relief, vent, bouchon, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels] };
+  return { litres, relief, vent, bouchon, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels],
+    tickets: tickets.length, kmMoyen };
 }
 
 /* ---------- Feuille : le trajet le plus sobre ---------- */

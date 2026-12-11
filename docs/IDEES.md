@@ -5,11 +5,28 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
-### Ticket coupé (sortir puis reprendre l'autoroute) : **en attente (plan proposé le 11 décembre 2026)**
-- **Demande** : reprendre le principe d'un site gratuit de calcul de péage : sortir à une gare, reprendre aussitôt un ticket ; deux tickets coûtent parfois moins qu'un seul (presse : jusqu'à 20 %, quelques minutes perdues). Ce site ne calcule pas d'itinéraire ; son adresse est bloquée par le réseau de l'environnement de travail, lu d'après la presse.
-- **Constat** : impossible avec le modèle actuel (tarif médian au km × km payants : couper ne change rien). Préalable : le prix réel de gare à gare, en attente depuis le 8 décembre 2026 (accès aux données). Les données répondent maintenant : grilles APRR et AREA (data.gouv.fr, liaison parfois coupée), VINCI (ASF : 2 055 couples, 108 Ko). Sanef et SAPN : grilles en PDF seulement (l'A1 en fait partie).
-- **Plan** : 1) prix du ticket de gare à gare sur le trajet (repli sur l'estimation au km ailleurs) ; 2) meilleure coupe sur le trajet (1 ou 2 sorties), proposée comme une marche de l'escalier, avec vérification de la boucle sortie-retour par le serveur d'itinéraires (demi-échangeurs).
-- **Points ouverts** : licence de redistribution des tarifs VINCI ; temps perdu par coupe ; poids des grilles sur téléphone (chargées seulement pour un trajet à péage).
+### Ticket coupé (sortir puis reprendre l'autoroute) : **étape 1 faite (2.18.0), étape 2 à faire**
+- **Demande** : reprendre le principe d'un site gratuit de calcul de péage : sortir à une gare, reprendre aussitôt un ticket ; deux tickets coûtent parfois moins qu'un seul (presse : jusqu'à 20 %, quelques minutes perdues). Ce site ne calcule pas d'itinéraire.
+- **Constat** : impossible avec le tarif médian au km (couper ne change rien). Préalable : le prix réel de gare à gare.
+- **Choix de l'auteur** (11 décembre 2026) : les grilles officielles, sans clé (« option de radin »), plutôt qu'un service payant (HERE, Google, TollGuru). TomTom ne donne pas le montant des péages (essai sur la vraie API : portions payantes seulement).
+- **Fait, étape 1 (2.18.0)** : prix du ticket de gare à gare (`outils/gares.mjs` → `gares-data.js`, `tickets.js`).
+  - Données : grilles APRR, AREA (data.gouv.fr), ASF, Escota, Cofiroute (VINCI) ; 583 noms de grille, 494 placés sur une gare du référentiel (nom, puis début de nom ; un nom peut couvrir plusieurs gares au même prix) ; 24 500 couples. Le fichier APRR 2026 coupe le nom d'entrée au premier espace : recollé (21 479 lignes sur 21 505). Les noms d'une même gare dans deux grilles sont fusionnés ; 544 couples à deux prix (une gare et sa barrière confondues) retirés.
+  - Sur le tracé : gares traversées à moins de 250 m, dans l'ordre ; l'entrée au début du tronçon payant (ou une barrière), la sortie à la fin ; entre les deux, seules les barrières comptent (un échangeur voisin du tracé est ignoré). Une barrière se paie si la grille donne un prix depuis le ticket en cours, sinon elle se franchit ; après une barrière payée, le ticket suivant part de la gare d'après. Entrée douteuse, ou plus de 30 km payants après le dernier paiement : tarif au km.
+  - Vérifié : long trajet par l'A10 avec tickets réels (dépôt privé) : deux tickets exacts au centime ; écart au prix payé de −18 % à −2 % (une barrière manque au référentiel). Trajet de test de 500 km sur trois réseaux à barrières : 49 € au km, 61 € en tickets (28,20 + 32,80).
+  - Détail du prix : « dont 18 km au tarif moyen » pour la part hors ticket ; classe 2 : prix de la grille.
+  - Défauts trouvés en route et corrigés : un échangeur voisin pris pour l'entrée (337 km payants pour 6 €), des noms à barre oblique confondus (sud-est et sud-ouest d'une même ville).
+- **À faire, étape 2** : meilleure coupe sur le trajet (1 ou 2 sorties), proposée comme une marche de l'escalier (« −2,90 € pour +4 min, sortir à X ») ; vérifier la boucle sortie-retour auprès du serveur d'itinéraires (demi-échangeurs) ; temps perdu par coupe à décider.
+- **Points ouverts** : Sanef et SAPN (grilles en PDF) ; licence de redistribution des tarifs VINCI (publiés par la société) ; les barrières absentes du référentiel des gares.
+
+### Options de l'API TomTom (exploration du 11 décembre 2026) : **en attente du choix de l'auteur**
+- **Demande** : « explore toute la doc de TomTom, si y'a la moindre option intéressante on lui saute dessus ».
+- **Essayé sur la vraie API** (un trajet de 225 km, clé de l'appli) :
+  - modèle de consommation thermique (courbe L/100 km selon la vitesse, masse, rendements en accélération et en côte) : rend des litres par trajet, avec les vraies vitesses et le trafic ; peut passer dans la requête trafic déjà envoyée (sans requête de plus) ; à comparer d'abord aux mesures réelles du dépôt privé ;
+  - vitesse maximale (`vehicleMaxSpeed=110`) : +10 min et −1,6 L sur ce trajet ; un temps « à 110 » plus juste, trafic compris (une requête de plus par jumeau) ;
+  - zones à faibles émissions (`sectionType=lowEmissionZone`) : 2 zones repérées ; alerte possible sans requête de plus ;
+  - départ à une heure choisie (`departAt`, trafic habituel) : pour comparer deux heures de départ ;
+  - aussi : limitations de vitesse et zones urbaines par portion, routes à éviter (péages, autoroutes), jusqu'à 5 variantes, route « économe » (`routeType=efficient`, ici le même tracé).
+- **Écarté** : prix des carburants TomTom (réservé aux constructeurs), recalage de traces GPS (rien à gagner ici), montant des péages (n'existe pas).
 
 ### Garder l'écran allumé pendant la recherche : **faite (2.14.0)**
 *Idée de l'auteur, 11 décembre 2026.* Une recherche complète (calcul, exploration, trafic) dure plusieurs minutes ; si le téléphone se verrouille, l'appli est mise en pause.
@@ -268,7 +285,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Paris → Rouen (fixture de test)** : 110 km payants comptés, 56 réels ; l'A14 (manœuvre nommée « N 1014 », comptée au tarif par défaut) est reconnue : péage 9,77 → 12,22 € (le péage de l'A14 seul coûte 6,60 à 10,80 €).
 - **Corrigé au passage** : le serveur refuse un tracé de plus de 200 km (« max distance limit ») ; en v1.48.0, les limitations réelles échouaient donc sans bruit sur les longs trajets (l'estimation restait). Le tracé est maintenant découpé en morceaux de 180 km (`cost.js` decoupe, une requête par morceau utile, une seconde d'écart). Autre surprise : quand le serveur suit le tracé arête par arête (le cas normal), il ne rattache pas les points aux arêtes ; on répartit alors les segments par la longueur des arêtes (accord de 95 % avec le rattachement exact pour la limitation, 100 % pour le péage).
 - **Vérifié sur un long trajet par l'A10 avec tickets réels** (dépôt privé) : 184 → 169 km payants ; péage calculé 18,15 → 16,81 €, payé 21,30 €. L'écart restant vient du tarif médian au km de l'autoroute, plus bas que sur cette portion, pas des kilomètres. Jumeau à 110 avec les limitations réelles : +13,8 min et −4,39 € (estimation seule : +8,5 min ; mesuré : environ 16 min).
-- **En attente** : le prix réel de gare à gare (tarifs officiels par couple d'entrée et de sortie, et position des gares) corrigerait l'écart de tarif ; il faut l'accès aux sites des données (data.gouv.fr, sociétés d'autoroute). Prévu dans une autre session (décision du 8 décembre 2026).
+- **Fait (2.18.0)** : le prix réel de gare à gare (tarifs officiels par couple d'entrée et de sortie, et position des gares) ; voir « Ticket coupé » plus haut. Sur ce trajet, l'écart au prix payé passe de −18 % à −2 %.
 - **Fait (v1.56.3, 8 décembre 2026) : pastilles « N1014 » pour l'A14.** Le serveur nomme toute une manœuvre d'après sa première rue : sur Paris → Rouen, « N 1014 » couvre 39 km, dont 1,7 de vraie N1014 (tunnel de la Défense), 18 d'A14 et 19 d'A13. Avec les arêtes déjà lues (même requête que péages et limitations), chaque tronçon est découpé selon l'autoroute de ses arêtes (`cost.js` refsExactes ; morceau de moins de 1 km rattaché à son plus grand voisin) ; les km passent aux vrais numéros. Pastilles « A13 N1014 N338 » → « A13 A14 N338 », étiquette de carte « A14 par Sartrouville ». Seulement pour les trajets dont les arêtes sont lues (autoroute ou péage) ; sinon, le nom de la manœuvre reste.
 
 ### Mieux accompagner l'estimation (conso et usure) : un prompt à copier dans son propre assistant

@@ -1,0 +1,192 @@
+// Génère gares-data.js : prix du ticket de gare à gare (voitures classe 1 et fourgons classe 2) et position des gares.
+// À lancer une fois par an, après la hausse du 1er février, comme outils/peages.mjs (mêmes sources).
+//
+// Sources :
+//   - data.gouv.fr « Tarifs autoroutes APRR » : grilles APRR et AREA par couple entrée-sortie (Licence Ouverte 2.0).
+//     Défaut du fichier APRR 2026 : le nom de la gare d'entrée est coupé au premier espace (« AUXERRE » | « NORD
+//     ST JULIEN SANCY ») ; on recolle les deux colonnes et on recoupe entre deux noms connus (repare).
+//   - VINCI Autoroutes, tarifs internes publiés au format texte : ASF, Escota, Cofiroute / Arcour.
+//   - data.gouv.fr « Gares de péage du réseau routier national concédé » (ODC-BY) : position (Lambert 93), autoroute
+//     et type (échangeur ou barrière pleine voie) de chaque gare.
+// Sanef et SAPN : grilles en PDF, absentes ; l'appli garde l'estimation au km (peages-data.js) pour ces autoroutes.
+//
+// Usage : node outils/gares.mjs > gares-data.js
+//   Ou : node outils/gares.mjs dossier > gares-data.js, le dossier contenant aprr.csv, area.csv, gares.csv,
+//   asf.txt, escota.txt et cofiroute.txt.
+import { readFileSync } from 'node:fs';
+
+const VINCI = 'https://public-content.vinci-autoroutes.com/PDF';
+const SOURCES = {
+  aprr: 'https://static.data.gouv.fr/resources/tarifs-autoroutes-aprr/20260802-131933/2026-02.csv',
+  area: 'https://static.data.gouv.fr/resources/tarifs-autoroutes-aprr/20260802-131936/2026-02.csv',
+  gares: 'https://static.data.gouv.fr/resources/gares-de-peage-du-reseau-routier-national-concede/20250728-140859/gares-peage-2025.csv',
+  asf: `${VINCI}/Tarifs-peage-asf/Tarifs_ASF.txt`,
+  escota: `${VINCI}/Tarifs-peage-Escota/Tarifs_ESCOTA.txt`,
+  cofiroute: `${VINCI}/Tarifs-peage-Cofiroute/Tarifs_Cofiroute_Arcour.txt`
+};
+const EXT = { aprr: 'csv', area: 'csv', gares: 'csv', asf: 'txt', escota: 'txt', cofiroute: 'txt' };
+const ANNEE = 2026;
+
+const dossier = process.argv[2];
+async function lire(nom) {
+  if (dossier) return readFileSync(`${dossier}/${nom}.${EXT[nom]}`, 'utf8');
+  for (let essai = 1; ; essai++) {
+    try { const r = await fetch(SOURCES[nom]); if (r.ok) return await r.text(); throw new Error(`HTTP ${r.status}`); }
+    catch (e) { if (essai >= 5) throw new Error(`${nom} : ${e.message}`); await new Promise(ok => setTimeout(ok, 3000 * essai)); }
+  }
+}
+function csv(texte, sep) {
+  const [tete, ...lignes] = texte.replace(/^﻿/, '').trim().split(/\r?\n/).map(l => l.split(sep));
+  return lignes.map(l => Object.fromEntries(tete.map((c, i) => [c.trim(), (l[i] || '').trim()])));
+}
+const nombre = s => parseFloat(String(s).replace(',', '.'));
+
+/** Nom comparable : sans accent ni ponctuation, « ST » → SAINT, mots de service retirés. */
+export function norm(s) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+    .replace(/\(LIM\.?CONC\.?\)/g, ' ').replace(/N[°O]\s*\d+/g, ' ').replace(/S\//g, ' SUR ')
+    .replace(/[^A-Z0-9]+/g, ' ').replace(/\bSTE\b/g, 'SAINTE').replace(/\bST\b/g, 'SAINT')
+    .replace(/\b(BARRIERE|BPV|PV|SENS [12]|SORTIE|ENTREE|PEAGE|GARE|DE|DU|DES|LA|LE|LES|L|D|SUR|AUX|AU|EN)\b/g, ' ')
+    .replace(/\s+/g, '');
+}
+/** Nom d'une gare du référentiel sans l'indication de sens (« Gace 1 », « Coudoux S », « Thenon vers Brives »). */
+export const nomGare = s => s.replace(/\s+(vers|depuis|direction)\s.*$/i, '').replace(/\s+(BPV|Sens\s*\d|Sortie sens\s*\d|Entrée sens\s*\d).*$/i, '')
+  .replace(/\s+(\d|S|N)$/i, '').trim();
+/** Abréviations des grilles : « NIMES-O » → NIMES OUEST. */
+const developpe = s => s.replace(/[-\s]O\.?$/, ' OUEST').replace(/[-\s]E\.?$/, ' EST').replace(/[-\s]N\.?$/, ' NORD').replace(/[-\s]S\.?$/, ' SUD');
+/** Variantes d'un nom de grille, de la plus sûre à la moins sûre : tel quel ; sans la parenthèse ou la parenthèse
+ *  seule (« JANVILLE (ALLAINES) ») ; chaque morceau autour d'une barre oblique (« SILLE LE GUILLAUME / SABLE »),
+ *  par nom exact seulement (« X-SUD/OUEST » ne doit pas tomber sur la gare X Sud Est). */
+const variantes = nom => {
+  const m = nom.match(/^(.*?)\s*\((.*?)\)\s*(.*)$/);
+  const n = l => [...new Set(l.map(norm).filter(x => x.length >= 3))];
+  return [n([nom, developpe(nom)]), n(m ? [`${m[1]} ${m[3]}`, m[2]] : []), n(nom.includes('/') ? nom.split(/\s*\/\s*/) : [])];
+};
+
+/** Lambert 93 → [lat, lon] (formules IGN, ellipsoïde GRS80). */
+export function wgs84(x, y) {
+  const n = 0.7256077650532670, C = 11754255.426096, Xs = 700000, Ys = 12655612.049876, e = 0.0818191910428158;
+  const dx = x - Xs, dy = y - Ys, R = Math.hypot(dx, dy), g = Math.atan(dx / -dy);
+  const lon = 3 * Math.PI / 180 + g / n, L = -Math.log(Math.abs(R / C)) / n;
+  let phi = 2 * Math.atan(Math.exp(L)) - Math.PI / 2;
+  for (let i = 0; i < 12; i++) {
+    const es = e * Math.sin(phi);
+    phi = 2 * Math.atan(((1 + es) / (1 - es)) ** (e / 2) * Math.exp(L)) - Math.PI / 2;
+  }
+  return [+(phi * 180 / Math.PI).toFixed(5), +(lon * 180 / Math.PI).toFixed(5)];
+}
+const dkm = (a, b) => Math.hypot((b[1] - a[1]) * 111.32 * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180), (b[0] - a[0]) * 110.57);
+
+/** Fichier APRR : entrée coupée au premier espace. Recolle et recoupe entre deux noms connus (vus comme sortie). */
+export function repare(lignes) {
+  const vus = new Map();
+  for (const r of lignes) vus.set(r.gare_sortie, (vus.get(r.gare_sortie) || 0) + 1);
+  const connus = new Set([...vus].filter(([, c]) => c >= 5).map(([n]) => n));
+  const out = [];
+  let perdus = 0;
+  for (const r of lignes) {
+    const mots = `${r.gare_entree} ${r.gare_sortie}`.split(' ');
+    const coupes = [];
+    for (let k = 1; k < mots.length; k++) {
+      const e = mots.slice(0, k).join(' '), s = mots.slice(k).join(' ');
+      if (connus.has(e) && connus.has(s)) coupes.push([e, s]);
+    }
+    if (coupes.length === 1) out.push({ ...r, gare_entree: coupes[0][0], gare_sortie: coupes[0][1] });
+    else perdus++;
+  }
+  return { lignes: out, perdus };
+}
+
+async function main() {
+  // 1. Gares du référentiel, regroupées par autoroute, nom et type (les deux sens d'une barrière : une gare).
+  const brutes = new Map();
+  for (const g of csv(await lire('gares'), ';')) {
+    const r = g.route || '';
+    const a = r[0] === 'A' ? 'A' + parseInt(r.slice(1, 5), 10) : r.slice(2, 4) === 'A9' ? 'A' + parseInt(r.slice(4, 7), 10) : null;
+    if (!a) continue;
+    const nom = nomGare(g.nomGare);
+    const k = `${a}|${norm(nom)}|${g.typeGare}`;
+    if (!brutes.has(k)) brutes.set(k, { a, nom, n: norm(nom), type: g.typeGare === 'Bpv' ? 'B' : 'E', x: 0, y: 0, c: 0 });
+    const s = brutes.get(k); s.x += nombre(g.x); s.y += nombre(g.y); s.c++;
+  }
+  const stations = [...brutes.values()].map(s => ({ ...s, p: wgs84(s.x / s.c, s.y / s.c) }));
+
+  // 2. Grilles : couples entrée → sortie, classes 1 et 2.
+  const couples = [], autorouteDe = new Map();   // nom de grille → autoroutes citées (Vinci)
+  const noter = (nom, a) => { if (!a) return; if (!autorouteDe.has(nom)) autorouteDe.set(nom, new Set()); autorouteDe.get(nom).add(a); };
+  const aprr = repare(csv(await lire('aprr'), ','));
+  console.error(`APRR : ${aprr.lignes.length} couples réparés, ${aprr.perdus} perdus`);
+  for (const r of aprr.lignes) couples.push({ e: r.gare_entree, s: r.gare_sortie, p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'aprr' });
+  for (const r of csv(await lire('area'), ',')) couples.push({ e: r.libelle_gare_entree, s: r.libelle_gare_sortie, p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'area' });
+  for (const soc of ['asf', 'escota', 'cofiroute']) {
+    for (const r of csv(await lire(soc), ';')) {
+      const e = r.nom_entree.trim(), s = r.nom_sortie.trim();
+      noter(e, r.autoroute_entree); noter(s, r.autoroute_sortie);
+      couples.push({ e, s, p1: nombre(r.classe1), p2: nombre(r.classe2), src: soc });
+    }
+  }
+
+  // 3. Position de chaque nom de grille : gare du référentiel au même nom (sur la même autoroute si on la connaît).
+  const noms = [...new Set(couples.flatMap(c => [c.e, c.s]))];
+  const place = new Map();
+  let sans = [];
+  for (const nom of noms) {
+    const as = autorouteDe.get(nom), [v1, v2, v3] = variantes(nom);
+    // Même nom, sur l'autoroute de la grille d'abord ; à défaut ailleurs (la gare de « NIMES-O », grille de l'A9, est
+    // rangée sur l'A54 dans le référentiel) ; puis par début de nom ; la première variante qui trouve l'emporte.
+    const exact = (vs, ok) => stations.filter(s => ok(s) && vs.includes(s.n));
+    const debut = (vs, ok) => stations.filter(s => ok(s) && vs.some(v => (s.n.startsWith(v) && v.length >= 5) || (v.startsWith(s.n) && s.n.length >= 5)));
+    const surA = s => !as || as.has(s.a), partout = () => true;
+    let cand = [];
+    for (const essai of [() => exact(v1, surA), () => exact(v1, partout), () => exact(v2, surA), () => exact(v2, partout),
+      () => debut(v1, surA), () => debut(v1, partout), () => debut(v2, surA), () => debut(v2, partout), () => exact(v3, surA), () => exact(v3, partout)]) {
+      cand = essai();
+      if (cand.length) break;
+    }
+    // Un nom de grille peut couvrir plusieurs gares (« ORANGE » : Orange Nord, Centre et Sud, même prix) : toutes
+    // gardées, à moins de 15 km les unes des autres ; au-delà, homonymes sur deux autoroutes : ambigu, on s'abstient.
+    if (cand.length && cand.every(s => dkm(s.p, cand[0].p) < 15)) {
+      place.set(nom, { pos: cand.map(s => [s.p[0], s.p[1], s.type]), a: cand[0].a });
+    } else sans.push(nom);
+  }
+  const placesCouples = couples.filter(c => place.has(c.e) && place.has(c.s)).length;
+  console.error(`Noms de grille : ${noms.length}, placés ${place.size}, sans position ${sans.length} ; couples dont les deux gares sont placées : ${placesCouples} / ${couples.length}`);
+  console.error('Sans position (extrait) : ' + sans.slice(0, 80).join(' · '));
+
+  // 4. Sortie compacte : gares [nom, lat, lon, type, autoroute] ; couples par entrée : [sortie, classe 1 ×10, classe 2 ×10].
+  // Noms qui tombent sur les mêmes gares (« VIERZON-NORD » chez APRR, « VIERZON NORD » chez Cofiroute) : une gare.
+  const index = new Map(), gares = [], parPosition = new Map();
+  for (const nom of noms) {
+    if (!place.has(nom)) continue;
+    const q = place.get(nom), cle = q.pos.map(([la, lo]) => `${la},${lo}`).sort().join(';');
+    if (!parPosition.has(cle)) { parPosition.set(cle, gares.length); gares.push([nom, q.a, ...q.pos.flat()]); }
+    index.set(nom, parPosition.get(cle));
+  }
+  // Un couple vu avec deux prix (deux points de péage confondus : une gare et sa barrière, « SILLE LE GUILLAUME /
+  // SABLE » et « / MAMERS ») est retiré : douteux, le tarif au km reste pour lui.
+  const tarifs = new Map(), douteux = new Set();
+  let ecarts = 0;
+  for (const c of couples) {
+    const i = index.get(c.e), j = index.get(c.s);
+    if (i === undefined || j === undefined || i === j || !(c.p1 > 0)) continue;
+    const k = `${i}>${j}`;
+    if (!tarifs.has(k)) tarifs.set(k, [i, j, Math.round(c.p1 * 10), Math.round(c.p2 * 10), c.src]);
+    else if (tarifs.get(k)[2] !== Math.round(c.p1 * 10)) { ecarts++; douteux.add(k); if (process.env.ECARTS) console.error(`écart ${c.e} → ${c.s} : ${tarifs.get(k)[2] / 10} (${tarifs.get(k)[4]}) / ${c.p1} (${c.src})`); }
+  }
+  for (const k of douteux) tarifs.delete(k);
+  console.error(`Couples vus avec deux prix différents : ${douteux.size}, retirés`);
+  const parEntree = gares.map(() => []);
+  for (const [i, j, p1, p2] of tarifs.values()) parEntree[i].push(j, p1, p2);
+  console.log(`// Fichier généré par outils/gares.mjs : ne pas modifier à la main.
+// Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
+// Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
+// routier national concédé », ODC-BY) et tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour).
+export const GARES_ANNEE = ${ANNEE};
+/** Gares : [nom, autoroute, puis lat, lon, type (E échangeur, B barrière pleine voie) de chaque gare de ce nom]. */
+export const GARES = ${JSON.stringify(gares)};
+/** Pour chaque gare d'entrée (même indice que GARES) : sortie, prix classe 1, prix classe 2, à la suite. */
+export const TICKETS = ${JSON.stringify(parEntree)};`);
+  console.error(`${gares.length} gares, ${tarifs.size} couples`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();

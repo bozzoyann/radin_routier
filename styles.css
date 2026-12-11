@@ -286,7 +286,14 @@ body.resultats .leaflet-bottom{bottom:24px}
 .tr .tete-tr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .tr .prix{font:700 24px/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .tr .duree{font:600 18px/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
-.tr .role{margin-left:auto;font-size:12px;color:var(--mut)}
+.tr .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.tr.distingue .rail{top:40px}   /* la pastille de couleur reste en face du prix */
+/* Distinctions : pastilles (rôle dans le classement, feuille du plus sobre) */
+.pil{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:600 12px var(--police);white-space:nowrap;background:var(--champ);color:var(--ink)}
+.pil-rec{background:var(--bleu);color:#fff}
+.pil-sobre{padding:0 5px;background:var(--vert-pale)}
+.tr .via b{font-weight:700;color:var(--ink)}
+.c.nomme{outline:2px solid var(--ink);outline-offset:1px}
 .tr .km{font-size:13px;color:var(--mut)}
 .tr .refs{display:flex;gap:4px;align-items:center;min-width:0;overflow:hidden}
 .tr .via{font-size:13px;color:var(--mut);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -308,12 +315,14 @@ body.resultats .leaflet-bottom{bottom:24px}
 /* Le trajet choisi : une carte bleue */
 .tr.choisi .corps{background:var(--bleu);color:#fff;box-shadow:0 6px 18px rgb(28 63 148/.35)}
 .tr.choisi .point{box-shadow:0 0 0 2px #fff}
-.tr.choisi .duree,.tr.choisi .role,.tr.choisi .via,.tr.choisi .note,.tr.choisi .dt>summary,.tr.choisi .dt p,.tr.choisi .dt p b{color:#fff}
+.tr.choisi .duree,.tr.choisi .via,.tr.choisi .via b,.tr.choisi .note,.tr.choisi .dt>summary,.tr.choisi .dt p,.tr.choisi .dt p b{color:#fff}
 .tr.choisi .duree,.tr.choisi .via,.tr.choisi .note,.tr.choisi .km{opacity:.88}
 .tr.choisi .km{color:#fff}
-.tr.choisi .role{font-weight:600}
+.tr.choisi .pil{background:rgb(255 255 255/.18);color:#fff}.tr.choisi .pil-rec{background:#fff;color:var(--bleu)}
+.tr.choisi .c.nomme{outline-color:#fff}
 /* Feuille : le trajet le plus sobre (moins de carburant) */
-.sobre{width:14px;height:14px;fill:none;stroke:var(--vert);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px;flex:none}
+.sobre{width:14px;height:14px;fill:none;stroke:var(--vert);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;flex:none}
+.dt .sobre{margin-right:4px}
 .tr.choisi .sobre{stroke:#fff}
 .tr.choisi .c{background:#fff;color:var(--bleu)}
 .tr.choisi .act .maps{background:#fff;color:var(--bleu)}

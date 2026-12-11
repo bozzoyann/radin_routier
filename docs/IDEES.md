@@ -38,6 +38,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Mesure (long trajet, 11 décembre 2026, vraies requêtes) : 38 → 23 requêtes au serveur public ; recherche complète 76 → 48 s ; phase « péages et limitations » 40 → 33 s seulement (les trajets qui comptent sont ceux qui ont le plus d'autoroute à lire). Recommandation identique.
 - Le reste du temps tient au nombre de morceaux de 180 km d'autoroute à lire : pas de gain sans enfreindre la pause d'une seconde.
 
+### Une place par information sur les cartes : **faite (v2.4.0)**
+*Retour d'essai sur téléphone, 11 décembre 2026 : « c'est un peu le bazar ».* Le coin droit de la ligne du prix montrait tantôt le rôle (« Recommandé », « Le plus rapide », « Le moins cher rentable »), tantôt le nom du trajet (« par Vierzon · à 110 »), parfois avec la feuille ; la bulle d'une marche finissait tantôt par le rendement, tantôt par « même tracé à 110 ». Règle retenue : **un emplacement ne change jamais de nature**.
+- **Distinctions** (rôle dans le classement, feuille du plus sobre) : pastilles sur leur propre ligne, en tête de carte, seulement s'il y en a une. « Recommandé » pleine (bleue, blanche sur la carte bleue), les autres grises, la feuille dans une pastille vert pâle. Essai d'abord à droite du prix : elles débordaient à 412 px (« Le moins cher rentable » + feuille), d'où la ligne à part.
+- **Chiffres** : prix, durée, km, seuls sur leur ligne. **Coût** : la jauge.
+- **Itinéraire** : panneau 110 (allure), numéros de route, villes. Le nom du trajet n'est plus écrit dans la carte : ce qui le donne est mis en évidence (« par Vierzon » : Vierzon en gras ; « par la D2020 » : la D2020 cerclée, ajoutée si elle n'était pas parmi les trois routes montrées). Le nom complet reste dans la synthèse, le graphique et l'étiquette d'accessibilité de la ligne.
+- **Marches** : écart (temps et euros) puis toujours le rendement ; « même tracé à 110 » disparaît (le panneau 110 et les mêmes villes le disent).
+- Vérifié à 412 × 960, 360 × 840 en sombre et 1031 × 689.
+
 ### Audit de la valeur : fonctions et affichage en trop ou manquants
 *Audit du 9 décembre 2026 (v1.57.1), recherche réelle Paris → Rouen sur l'écran de référence (1031 × 689) et sur un téléphone 21:9 (412 × 960) : 2 min 30 de recherche, 58 trajets calculés, 3 montrés ; exploration : 45 essais, aucun trajet meilleur.* Chaque fonction notée de 1 à 5 en valeur et en coût (code, place, attente, requêtes, entretien dans les deux thèmes). Rien n'est décidé : liste à trier.
 - **Décisions du 9 décembre 2026** (utilisateurs : l'auteur et quelques collègues) :

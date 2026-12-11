@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.3.0';
+export const VERSION = '2.4.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -172,6 +172,13 @@ function anneau(c, ref, { taille = 104, centre = true, etiquette = '' } = {}) {
     + `${texte}</svg>`;
 }
 // Ce que rapporte une marche, en minutes perdues par euro gagné : « 1 € toutes les 2,7 min ».
+/** Ce qui donne son nom à un trajet (villes.js nomsTrajets) : ses villes (« par Albi · Mende ») ou sa route
+ *  (« par la D342 », « par l'A75 »), pour les mettre en évidence dans la carte. */
+const nomme = nom => {
+  const t = String(nom).replace(/^par /, '').replace(/ \(\d+\)$/, '');
+  const route = /^(?:la |l')([AND]\d+\w*)$/.exec(t);
+  return route ? { villes: new Set(), route: route[1] } : { villes: new Set(t ? t.split(' · ') : []), route: null };
+};
 const tauxTxt = (dt, de) => {
   if (dt <= 0.5 || de <= 0) return '';
   const mpe = dt / de;
@@ -227,7 +234,7 @@ function render() {
   const sobreId = montres[plusSobre(montres.map(x => x.c.litres))]?.id;
   // Le plus sobre reste affiché, même parmi les trajets repliés (liste et carte) : décision du 11 décembre 2026.
   domMap = new Set(autres.filter(x => x.id !== sobreId).map(x => x.id));
-  const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" role="img" aria-label="Le plus sobre"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
+  const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
   const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? `\u00a0· ${'à 110'.replace(' ', '\u00a0')}` : ''}`;
 
   const PIC = (d, cls = 'pic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -235,9 +242,18 @@ function render() {
   // Un trajet : une carte avec sa pastille de couleur, prix puis durée, routes et villes, actions au toucher.
   const carte = x => {
     const { r, id, c, dom: estDomine } = x;
+    // Une carte, quatre emplacements qui ne changent jamais de nature (décision du 11 décembre 2026) :
+    // 0. distinctions en pastilles, sur leur propre ligne et seulement s'il y en a (rôle, feuille du plus sobre) ;
+    // 1. chiffres (prix, durée, km) ; 2. coût (jauge) ; 3. itinéraire : allure (panneau 110), routes, villes, avec en gras ce qui donne son nom
+    // au trajet (« par Vierzon » : Vierzon en gras ; « par la D2020 » : la D2020 cerclée) ; 4. actions, au toucher.
     const role = best.id === id ? 'Recommandé' : id === rapide.id ? 'Le plus rapide' : id === utiles.at(-1).id ? 'Le moins cher rentable' : '';   // la dernière marche : une variante dépliée peut coûter moins, sans valoir le temps perdu
-    const via = r.villes.length ? `<span class="via">${r.villes.map(esc).join(' · ')}</span>` : '';
-    const refs = r.refs.slice(0, 3).map(x => `<span class="c${x[0] === 'D' ? ' cD' : ''}">${esc(x)}</span>`).join('');
+    const dist = (role ? `<span class="pil${best.id === id ? ' pil-rec' : ''}">${role}</span>` : '')
+      + (sobreId === id ? `<span class="pil pil-sobre" role="img" aria-label="Le plus sobre" title="Le plus sobre">${FEUILLE}</span>` : '');
+    const n = nomme(nomsT.get(r.src || r) || '');
+    const via = r.villes.length ? `<span class="via">${r.villes.map(v => (n.villes.has(v) ? `<b>${esc(v)}</b>` : esc(v))).join(' · ')}</span>` : '';
+    const vues = r.refs.slice(0, 3);
+    if (n.route && !vues.includes(n.route)) vues.splice(Math.min(2, vues.length), 1, n.route);   // la route du nom toujours visible
+    const refs = vues.map(x => `<span class="c${x[0] === 'D' ? ' cD' : ''}${x === n.route ? ' nomme' : ''}">${esc(x)}</span>`).join('');
     const payants = r.ouvrages.filter(o => !o.gratuit);
     const dont = payants.map(o => `dont ${esc(o.nom)} ${fmtEur(o.prix)}${o.verifier ? ' (à vérifier)' : ''}`).join(', ');
     const gratuits = r.ouvrages.filter(o => o.gratuit).map(o => `${esc(o.nom)} gratuit dans ce sens`).join(', ');
@@ -250,13 +266,13 @@ function render() {
     const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
       : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Sans péage';
     const couleur = COLORS[(r.src || r).id % COLORS.length];   // un jumeau garde la couleur de son tracé
-    const cls = ['tr', hot === id ? 'on' : '', best.id === id ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
+    const cls = ['tr', hot === id ? 'on' : '', best.id === id ? 'choisi' : '', estDomine ? 'variante' : '', dist ? 'distingue' : ''].filter(Boolean).join(' ');
     return `<li class="${cls}" data-i="${id}" style="--rc:${couleur}"${estDomine && !voirDomines && id !== sobreId ? ' hidden' : ''}>
 <div class="rail"><span class="point" style="background:${couleur}"></span></div>
 <div class="corps">
-<div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><span class="role">${sobreId === id ? FEUILLE : ''}${role || nom(x)}</span></div>
+${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span></div>
 ${jauge(c, rapide.c.eur)}
-<div class="refs">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+<div class="refs" aria-label="${esc(nom(x))}">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`}
 <details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix${PIC('M6 9l6 6 6-6', 'pic chevron')}</summary>${r.explore ? '<p>Trouvé par l\'exploration.</p>' : ''}
 ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r.trafic, r.min0)}</p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
@@ -289,7 +305,7 @@ ${sobreId === id ? `<p>${FEUILLE}Le plus sobre : ${sobreTxt(c)}</p>` : ''}${reli
     const dt = ecartT(haut.r.min, bas.r.min), de = ecartE(haut.c.eur, bas.c.eur);
     const cls = bas.r.min <= best.r.min ? 'y' : sugg && bas.r.min <= sugg.r.min ? 'm' : 'n';
     const temps = dt >= 1 ? `+${fmtT(dt)}` : 'même durée';
-    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${temps} · ${de >= 1 ? `−${de} €` : 'même prix'}<span>${bas.r.src === haut.r ? 'même tracé à 110' : tauxTxt(dt, de)}</span></span></li>`;
+    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${temps} · ${de >= 1 ? `−${de} €` : 'même prix'}<span>${tauxTxt(dt, de)}</span></span></li>`;
   };
 
   // L'escalier, avec les variantes intermédiaires en retrait à leur place (si dépliées).

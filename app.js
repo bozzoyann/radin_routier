@@ -11,7 +11,7 @@ import { prixDuJour } from './carburant.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.0.1';
+export const VERSION = '2.0.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -747,7 +747,8 @@ async function explorer() {
   }
   // Limitations de vitesse et péages des nouveaux trajets (le plus souvent déjà connus : mêmes autoroutes).
   const enCours = () => expl === moi && !moi.stop;
-  if (enCours()) await lireTraces(enCours, (k, n) => { if (!k) moi.total += n; else moi.fait++; majAvancement(); });
+  const t0 = moi.total, f0 = moi.fait;
+  if (enCours()) await lireTraces(enCours, (lus, n, part) => { moi.total = t0 + n; moi.fait = f0 + lus + part; majAvancement(); });
   if (expl === moi) { moi.etat = 'fini'; render(); }
 }
 
@@ -761,30 +762,42 @@ const cleSeg = (pts, i) => `${pts[i]}>${pts[i + 1]}`;
 const indicesSegs = list => (list || []).flatMap(h => Array.from({ length: Math.max(0, h.i1 - h.i0) }, (_, k) => h.i0 + k));
 const segsUtiles = r => new Set([...(r.hwKm >= MIN_KM_110 ? indicesSegs(r.hw) : []), ...indicesSegs(r.peages)]);
 const manque = (r, u = segsUtiles(r), a = 0, b = r.pts.length - 1) => [...u].some(i => i >= a && i < b && !segs.has(cleSeg(r.pts, i)));
-async function lireTraces(actif, avance) {
-  const aFaire = routes.filter(r => !r.exact && manque(r));
-  avance(0, aFaire.length);
-  for (const [k, r] of aFaire.entries()) {
-    const u = segsUtiles(r);
-    for (const [a, b] of decoupe(r.pts)) {
-      if (!actif()) return;
-      if (!manque(r, u, a, b)) continue;   // déjà connu (un trajet précédent a pu tout couvrir)
-      const bout = r.pts.slice(a, b + 1);
-      try { segmentsTrace(await valhalla(() => traceSegments(encode(bout))), bout).forEach((x, i) => segs.set(cleSeg(bout, i), x)); }
-      catch (err) { /* indisponible : les estimations restent pour ce trajet */ }
-    }
-    avance(k + 1, aFaire.length);
-  }
-  if (!actif()) return;
+// Seuls les trajets qui comptent sont lus (escalier, autres choix, 10 premiers écartés : trafic.js aRecalculer),
+// un par un, l'escalier d'abord ; le classement est refait après chaque lecture (un trajet peut y entrer). Les
+// autres gardent les estimations (2.0.2 : avant, tous les trajets, et la recherche traînait sans dire pourquoi).
+const traceLue = r => r.exact || r.lu || !manque(r);
+function exactifier() {   // trajets dont tous les segments utiles sont connus (lus, ou partagés avec un trajet lu)
+  let n = 0;
   for (const r of routes) if (!r.exact && segsUtiles(r).size && !manque(r)) {
     const at = i => segs.get(cleSeg(r.pts, i));
     if (r.hw && r.hw.length) r.a110 = a110Limites(r, i => (at(i) || {}).v || 0);
     if (r.peages && r.peages.length) { Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; }
-    const n = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et étiquettes de la carte
-    if (n.troncons !== r.troncons) { Object.assign(r, n); delete r.etapes; delete r.villesPassage; }
-    r.exact = true; delete r.j110;   // ponts, tunnels et jumeau refaits au prochain affichage
+    const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et étiquettes de la carte
+    if (m.troncons !== r.troncons) { Object.assign(r, m); delete r.etapes; delete r.villesPassage; }
+    r.exact = true; delete r.j110; n++;   // ponts, tunnels et jumeau refaits au prochain affichage
   }
-  render();
+  return n;
+}
+/** avance(lus, total, part du trajet en cours) : le total grandit si le classement fait entrer un trajet. */
+async function lireTraces(actif, avance) {
+  let lus = 0;
+  for (;;) {
+    if (!actif()) return;
+    if (exactifier()) render();   // nouveau classement (dernierClassement)
+    if (!dernierClassement) return;
+    const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, traceLue);
+    if (!liste.length) return;
+    const r = liste[0], u = segsUtiles(r), bouts = decoupe(r.pts).filter(([a, b]) => manque(r, u, a, b));
+    for (const [n, [a, b]] of bouts.entries()) {
+      avance(lus, lus + liste.length, n / bouts.length);   // un long trajet : plusieurs requêtes, la barre avance
+      if (!actif()) return;
+      if (!manque(r, u, a, b)) continue;   // déjà connu (le morceau précédent a pu le couvrir)
+      const bout = r.pts.slice(a, b + 1);
+      try { segmentsTrace(await valhalla(() => traceSegments(encode(bout))), bout).forEach((x, i) => segs.set(cleSeg(bout, i), x)); }
+      catch (err) { /* indisponible : les estimations restent pour ce trajet */ }
+    }
+    r.lu = true; lus++;
+  }
 }
 
 const HORS_LIGNE = 'hors ligne';
@@ -865,10 +878,10 @@ async function run(e) {
       } catch (err) { /* une étape ratée n'empêche pas les autres */ }
     }
     // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants).
-    let base = 0;
-    await lireTraces(() => ends === lieux, (k, n) => {
-      if (!k) { base = rech.fait; rech.total = base + n; }
-      rech.fait = base + k; rech.libelle = `Limitations et péages ${k}/${n}…`; majAvancement();
+    const base = rech.fait;
+    await lireTraces(() => ends === lieux, (lus, n, part) => {
+      rech.total = base + n; rech.fait = base + lus + part;
+      rech.libelle = `Péages et limitations exacts ${lus + 1}/${n}…`; majAvancement();
     });
     if (ends !== lieux) return;   // une autre recherche a pris la main
     rech = { etat: 'fini', echecs: fails };

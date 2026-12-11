@@ -32,6 +32,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - Essai (rejeu, trajet moyen, vendredi matin) : 24 trajets recalculés en 24 requêtes ; le recommandé passe de « par Cergy, −16 € pour +27 min » à « le plus rapide » (par Cergy : +43 min avec le trafic, au-delà des 30 min de détour acceptable ; proposé en « Avec plus de détour »).
 - **Piège** : ne recalculer que les 3 à 5 trajets montrés peut rater une nationale écartée qui gagnerait dans les bouchons ; recalculer aussi une dizaine de candidats.
 
+### « Limitations et péages » trop long et muet : **faite (2.0.2)**
+*Constat du 11 décembre 2026, essai sur téléphone d'un très long trajet (environ 1 200 km).* Les trajets sont affichés, mais la recherche traîne encore sur « Limitations et péages 0/10 » sans dire pourquoi : le compteur compte les trajets, et le premier, à lui seul, demande environ 7 requêtes (une par morceau de 180 km, limite du serveur ; environ 0,7 s de serveur plus 1,1 s de pause chacune).
+- **Fait (2.0.2)** : ne sont lus que les trajets qui comptent (escalier, autres choix, 10 premiers écartés, comme pour le trafic), un par un, l'escalier d'abord ; le classement est refait après chaque lecture (un trajet peut y entrer). Les autres gardent les estimations (jumeau « à 110 » par la vitesse, péage par manœuvre). Même règle pendant l'exploration. Libellé « Péages et limitations exacts 2/9… », compté à partir de 1, et barre qui avance à chaque requête, pas seulement à chaque trajet.
+- Mesure (long trajet, 11 décembre 2026, vraies requêtes) : 38 → 23 requêtes au serveur public ; recherche complète 76 → 48 s ; phase « péages et limitations » 40 → 33 s seulement (les trajets qui comptent sont ceux qui ont le plus d'autoroute à lire). Recommandation identique.
+- Le reste du temps tient au nombre de morceaux de 180 km d'autoroute à lire : pas de gain sans enfreindre la pause d'une seconde.
+
 ### Audit de la valeur : fonctions et affichage en trop ou manquants
 *Audit du 9 décembre 2026 (v1.57.1), recherche réelle Paris → Rouen sur l'écran de référence (1031 × 689) et sur un téléphone 21:9 (412 × 960) : 2 min 30 de recherche, 58 trajets calculés, 3 montrés ; exploration : 45 essais, aucun trajet meilleur.* Chaque fonction notée de 1 à 5 en valeur et en coût (code, place, attente, requêtes, entretien dans les deux thèmes). Rien n'est décidé : liste à trier.
 - **Décisions du 9 décembre 2026** (utilisateurs : l'auteur et quelques collègues) :

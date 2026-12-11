@@ -21,7 +21,6 @@
 <header class="tete">
 <span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Routier radin</span></span></span>
 <button type="button" class="installer" id="installer" hidden>Installer l'application</button>
-<button type="button" class="pilule pro-bascule" id="proRapide" aria-pressed="false" aria-label="Voyage pro : péage remboursé">Voyage pro</button>
 </header>
 <form id="f">
 <!-- Après la recherche : départ et arrivée repliés en plaque, avec un crayon pour les modifier -->
@@ -43,12 +42,13 @@
 <details class="regl" id="regl">
 <summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="regl-corps">
-<!-- Mode simple : ouvert avant de lancer la recherche, il ne montre que le véhicule ; le reste est dans « Plus de réglages » -->
+<!-- Mode simple : ouvert avant de lancer la recherche, il ne montre que le véhicule et le voyage pro (2.16.0) ; le reste est dans « Plus de réglages » -->
 <div class="prof">
 <label><span>Véhicule</span><select id="prof"></select></label>
 <button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
+<label class="chk"><input type="checkbox" id="proChk"> Voyage pro : péage remboursé</label>
 <!-- Résultats affichés : la ligne du haut disparaît, l'interrupteur du thème vient ici -->
 <details class="plus-regl" id="plusregl">
 <summary><span>Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>

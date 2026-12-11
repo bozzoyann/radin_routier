@@ -72,6 +72,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Fait** : délai maximal sur chaque requête (15 s pour toutes depuis la 2.11.0 : 30 s, « trop long » pour l'auteur) ; « Calcul des itinéraires 1/10… » s'affiche dès les adresses trouvées ; deux échecs d'affilée sans trajet arrêtent la recherche avec « Serveur sans réponse. Réessayer dans une minute. ». Vérifié dans le navigateur d'essai : une première requête figée est abandonnée à 30 s, la recherche continue (un échec compté).
 - **Écarté** : relocaliser « Ma position » à chaque recherche. Gardée d'une visite à l'autre, elle garde ses coordonnées ; l'auteur touche l'icône de visée quand il a bougé (choix du 11 décembre 2026).
 
+### Voyage pro dans les réglages : **faite (2.16.0)**
+- **Demande** (11 décembre 2026) : passer « Voyage pro » dans les réglages, parmi ceux qu'on voit sans déplier « Plus de réglages », pour qu'il reste facile à trouver.
+- **Fait** : interrupteur « Voyage pro : péage remboursé » sous le véhicule ; la pilule de l'en-tête disparaît. La mallette de la plaque reste sur les résultats. Sur les résultats, l'interrupteur referme les réglages simples, comme le choix du véhicule.
+
 ### Bulles des marches plus lisibles : **faite (2.15.0)**
 - **Demande** (11 décembre 2026, sur téléphone) : un seul format « 1 € toutes les X min », et de l'espace entre l'écart et le rendement (« un peu dur à lire »).
 - **Fait** : « 2,1 € par minute » devient « 1 € toutes les 0,5 min » ; « gain négligeable » devient « 1 € toutes les 45 min » ; un filet vertical sépare « −21 € pour +10 min » du rendement.

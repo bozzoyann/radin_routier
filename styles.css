@@ -500,5 +500,4 @@ body.resultats .pro-plaque{display:inline-flex}
 :root[data-theme=dark] .tuiles{filter:grayscale(1) invert(1) brightness(.85) contrast(.85)}
 
 /* « Voyage pro », en haut à droite de l'accueil : le bouton s'allume quand le mode est actif */
-.pro-bascule{margin-left:auto;flex:none}.installer:not([hidden])+.pro-bascule{margin-left:6px}
-body.resultats .pro-bascule{pointer-events:auto}
+

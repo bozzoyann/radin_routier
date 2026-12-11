@@ -59,6 +59,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Écarté** : garder le recommandé d'avant (« collant ») au-delà du détour choisi : cacherait un vrai +40 min.
 - **À suivre** : la mémoire part de zéro sur un nouvel appareil (premier trajet comme avant). L'écart de l'appli sur autoroute (environ 8 %) contredit le calage sur traces réelles (+1 %) : à revoir sur d'autres longs trajets.
 
+### Lire l'escalier pendant l'exploration : **faite (v2.6.0)**
+*Retour d'essai sur téléphone, 11 décembre 2026 : « ça arrête pas de sauter et remonter quand on veut lire l'escalier avant la fin de l'exploration ».* Demande : épingler la barre d'avancement en haut quand on fait défiler les résultats.
+- **Mesure** (outil d'essai, long trajet, panneau défilé jusqu'à l'escalier) : le défilement ne bougeait pas, mais la carte lue glissait vers le bas à chaque affichage (+29, +56, +29 px… jusqu'à +260 px pendant l'exploration). La liste est réécrite d'un bloc toutes les 400 ms au plus : l'ancrage du navigateur perd son repère ; tout ce qui grandit au-dessus (ligne « Nouveau » de la synthèse, cartes ajoutées) pousse ce qu'on lit.
+- **Fait** :
+  - ce qu'on lit garde sa place : avant chaque affichage, l'appli note la place des premiers éléments lus (cartes, synthèse, graphique ; d'abord ce qui commence à l'écran), puis rétablit celle du premier encore là (`reperesLecture`, `recaler`) ; ancrage du navigateur coupé pendant les résultats ; rien pendant un défilement lancé par l'appli (remonter en haut, aller à un trajet) ;
+  - barre d'avancement épinglée en haut de l'écran dès que la plaque en sort (téléphone et écran large), seulement pendant le calcul.
+- Mesure après : la première carte lue reste au pixel près. Reste un décalage quand l'exploration insère un trajet **entre** deux cartes visibles : c'est le contenu qui change, pas un saut.
+
 ### Prix du carburant : interrupteur d'abord : **faite (v2.5.0)**
 *Demande du 11 décembre 2026.* « Carburant » et l'interrupteur « Prix du jour » sur la même ligne ; dessous, le prix : grisé (lecture seule) quand l'interrupteur est mis, à saisir sinon ; la source (stations, date) sous le champ.
 

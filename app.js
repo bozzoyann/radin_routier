@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.5.1';
+export const VERSION = '2.6.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -47,6 +47,7 @@ let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libell
 let vent = null, ventN = 0;      // vent prévu (meteo.js) : champ de la recherche en cours, et son numéro
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
 let dejaFete = 0;                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
+let defileAppli = 0;              // fin d'un défilement lancé par l'appli (defilerDoux) : la liste n'est pas recalée pendant
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
 let seuil = MIN_PAR_EURO;  // seuil de radinerie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
@@ -388,9 +389,11 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // d'abord, le graphique pour qui veut comprendre (décision du 9 décembre 2026). En écran large, il est sur la carte.
   // Détour acceptable : tout en haut du volet, au-dessus de la synthèse (décision du 11 décembre 2026) ; c'est le
   // réglage qui décide du trajet recommandé.
+  const lu = reperesLecture();
   $('list').innerHTML = `<li class="temps-li">${barreTemps()}</li><li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom);
+  recaler(lu);
   draw();
   dernierClassement = { rows, k };
   majTrafic();   // sans effet sans clé, pendant la recherche, ou si le recalcul tourne déjà
@@ -694,7 +697,7 @@ function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
 function choisirSurCarte(id) {
   hot = id; render();
   const li = document.querySelector(`#list .tr[data-i="${hot}"]`);
-  if (li) li.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+  if (li) defilerDoux(behavior => li.scrollIntoView({ behavior, block: 'nearest' }));
 }
 
 // Montagne de billets : ils tombent du haut de l'écran et s'empilent en pyramide, puis s'effacent.
@@ -757,9 +760,41 @@ function blocBilan() {
   return `<div id="bilan" class="avance-txt">${h}</div>`;
 }
 function majAvancement() {
-  $('avancement').innerHTML = blocAvancement();
+  const lu = reperesLecture(), h = blocAvancement();
+  $('avancement').innerHTML = h;
+  $('epingle').innerHTML = h;   // la même, épinglée en haut de l'écran quand la plaque est sortie de l'écran
   $('stopx').hidden = expl.etat !== 'encours';
   const el = $('bilan'); if (el) el.outerHTML = blocBilan();
+  recaler(lu);
+}
+
+// Ce qu'on lit ne bouge pas quand la liste est refaite (exploration, trafic : toutes les 400 ms au plus). La liste est
+// réécrite d'un bloc : l'ancrage du navigateur perd son repère et la carte lue glissait de plusieurs centaines de pixels
+// (retour d'essai du 11 décembre 2026). On note la place des premiers éléments lus (cartes des trajets, synthèse,
+// graphique), puis on rétablit celle du premier encore là. Pas pendant un défilement lancé par l'appli (remonter, aller
+// à un trajet) : il serait interrompu.
+function defilerDoux(fn) { defileAppli = performance.now() + 900; fn(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'); }
+function reperesLecture() {
+  if (scrollY < 1 || performance.now() < defileAppli) return [];
+  const ep = $('epingle'), haut = ep.getClientRects().length ? ep.getBoundingClientRect().bottom : 0, out = [], coupes = [];
+  for (const li of $('list').children) {
+    if (li.hidden) continue;
+    const r = li.getBoundingClientRect();
+    if (r.bottom <= haut) continue;
+    if (r.top > innerHeight) break;
+    const sel = li.dataset.i !== undefined ? `.tr[data-i="${li.dataset.i}"]` : ['synth', 'nuage-li', 'bilan-li'].filter(c => li.classList.contains(c)).map(c => '.' + c)[0];
+    if (sel) (r.top >= haut ? out : coupes).push({ sel, top: r.top });
+  }
+  return [...out, ...coupes];   // d'abord ce qui commence à l'écran : la synthèse à moitié sortie ne sert de repère qu'en dernier
+}
+function recaler(reperes) {
+  for (const { sel, top } of reperes) {
+    const li = $('list').querySelector(`:scope > ${sel}`);
+    if (!li || li.hidden) continue;
+    const d = li.getBoundingClientRect().top - top;
+    if (Math.abs(d) >= 1) scrollBy({ top: d, behavior: 'instant' });
+    return;
+  }
 }
 
 // Plan d'exploration des trajets trouvés, calculé une fois par recherche (40 ms et plus : il était refait trois fois).
@@ -896,7 +931,7 @@ async function run(e) {
         // Aux premiers trajets, on remonte en haut : la carte plein écran et la synthèse en haut du panneau.
         if (!defile) {
           defile = true;
-          scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          defilerDoux(behavior => scrollTo({ top: 0, behavior }));
         }
       } catch (err) { fails++; }
     }
@@ -1202,9 +1237,12 @@ function cartePleine(oui) {
   clearTimeout(cartePleine.t); cartePleine.t = setTimeout(() => document.body.classList.remove('remonte'), 300);
   $('poignee').setAttribute('aria-expanded', oui);
   $('poignee').setAttribute('aria-label', oui ? 'Remonter le panneau' : 'Agrandir la carte');
-  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  defilerDoux(behavior => scrollTo({ top: 0, behavior }));
   setTimeout(recadrerCarte, oui ? 0 : 300);
 }
+// Barre d'avancement épinglée en haut de l'écran dès que la plaque (départ, arrivée, barre) en sort (demande du
+// 11 décembre 2026 : suivre l'exploration en lisant l'escalier).
+new IntersectionObserver(([e]) => document.body.classList.toggle('plaque-cachee', !e.isIntersecting)).observe($('plaque'));
 let glisse = { y: null, ignorer: false };
 $('poignee').addEventListener('pointerdown', e => { glisse.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); });   // le doigt peut sortir de la poignée
 $('poignee').addEventListener('pointercancel', () => { glisse.y = null; });
@@ -1343,7 +1381,7 @@ $('list').addEventListener('click', e => {
   if (sel) {
     hot = +sel.dataset.sel; render();
     const li = document.querySelector(`#list .tr[data-i="${hot}"]`);
-    if (li) li.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    if (li) defilerDoux(behavior => li.scrollIntoView({ behavior, block: 'nearest' }));
     return;
   }
   const g = e.target.closest('[data-gpx]'); if (g) { gpx(affiches.find(r => r.id === +g.dataset.gpx), g.dataset.n); return; }

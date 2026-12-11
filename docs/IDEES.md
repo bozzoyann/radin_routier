@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### Ticket coupé (sortir puis reprendre l'autoroute) : **en attente (plan proposé le 11 décembre 2026)**
+- **Demande** : reprendre le principe d'un site gratuit de calcul de péage : sortir à une gare, reprendre aussitôt un ticket ; deux tickets coûtent parfois moins qu'un seul (presse : jusqu'à 20 %, quelques minutes perdues). Ce site ne calcule pas d'itinéraire ; son adresse est bloquée par le réseau de l'environnement de travail, lu d'après la presse.
+- **Constat** : impossible avec le modèle actuel (tarif médian au km × km payants : couper ne change rien). Préalable : le prix réel de gare à gare, en attente depuis le 8 décembre 2026 (accès aux données). Les données répondent maintenant : grilles APRR et AREA (data.gouv.fr, liaison parfois coupée), VINCI (ASF : 2 055 couples, 108 Ko). Sanef et SAPN : grilles en PDF seulement (l'A1 en fait partie).
+- **Plan** : 1) prix du ticket de gare à gare sur le trajet (repli sur l'estimation au km ailleurs) ; 2) meilleure coupe sur le trajet (1 ou 2 sorties), proposée comme une marche de l'escalier, avec vérification de la boucle sortie-retour par le serveur d'itinéraires (demi-échangeurs).
+- **Points ouverts** : licence de redistribution des tarifs VINCI ; temps perdu par coupe ; poids des grilles sur téléphone (chargées seulement pour un trajet à péage).
+
 ### Garder l'écran allumé pendant la recherche : **faite (2.14.0)**
 *Idée de l'auteur, 11 décembre 2026.* Une recherche complète (calcul, exploration, trafic) dure plusieurs minutes ; si le téléphone se verrouille, l'appli est mise en pause.
 - **Pourquoi** : écran verrouillé, le navigateur fige ou ralentit fortement la page (minuteries suspendues, requêtes coupées). La recherche s'arrête ou reprend mal, ce qui peut expliquer en partie la recherche bloquée de la 2.10.1.

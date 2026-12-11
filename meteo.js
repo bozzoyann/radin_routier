@@ -1,4 +1,4 @@
-// Vent prévu (Open-Meteo, sans clé) : un vent moyen pour tout le trajet, une seule requête par recherche.
+// Vent prévu (Open-Meteo, sans clé) : un vent moyen pour tout le trajet, à l'heure de passage, une seule requête par recherche.
 
 import { fetchDelai } from './routing.js';
 
@@ -10,31 +10,55 @@ export function pointsVent(a, b) {
   return [a, { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 }, b].map(p => ({ lat: r(p.lat), lon: r(p.lon) }));
 }
 
-/** URL de la requête : vent actuel à 10 m (km/h, direction d'où il vient) pour tous les points. */
+/** URL de la requête : vent à 10 m heure par heure (km/h, direction d'où il vient), de l'heure passée aux 24 suivantes,
+ *  pour tous les points (2.13.0 ; avant : le vent du moment). Trois points, 24 heures, deux variables : trois appels
+ *  comptés par Open-Meteo, comme avant. */
 export const urlVent = pts => `${OPEN_METEO}?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}`
-  + '&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh';
+  + '&hourly=wind_speed_10m,wind_direction_10m&past_hours=1&forecast_hours=24&timeformat=unixtime&wind_speed_unit=kmh';
 
-/** Lit la réponse (un objet pour un point, une liste sinon) et fait la moyenne des vents en vecteurs (un vent d'ouest
- *  et un vent d'est s'annulent). Renvoie le champ de vent, le même partout ({v: km/h, dir: degrés d'où il vient}),
- *  ou null si la réponse est inutilisable. */
-export function lireVent(json) {
-  const vents = (Array.isArray(json) ? json : [json]).map(d => d?.current)
-    .filter(c => Number.isFinite(c?.wind_speed_10m) && Number.isFinite(c?.wind_direction_10m));
+/** Le vent d'un point à l'instant t (secondes) : l'heure prévue la plus proche ({v, dir, t}), sinon le vent du moment
+ *  (réponse `current`), sinon null. */
+function ventA(d, t) {
+  const h = d?.hourly, ok = (v, dir) => Number.isFinite(v) && Number.isFinite(dir);
+  let mieux = null;
+  if (h && Array.isArray(h.time)) {
+    h.time.forEach((ti, i) => {
+      const v = h.wind_speed_10m?.[i], dir = h.wind_direction_10m?.[i];
+      if (ok(v, dir) && (!mieux || Math.abs(ti - t) < Math.abs(mieux.t - t))) mieux = { v, dir, t: ti };
+    });
+  }
+  if (!mieux && ok(d?.current?.wind_speed_10m, d?.current?.wind_direction_10m)) mieux = { v: d.current.wind_speed_10m, dir: d.current.wind_direction_10m, t: 0 };
+  return mieux;
+}
+
+/**
+ * Vent moyen à l'heure de passage : départ à t0, milieu à mi-parcours, arrivée à t0 + `minutes` (points répartis
+ * ainsi dans l'ordre de la réponse : un objet pour un point, une liste sinon). Moyenne en vecteurs (un vent d'ouest et
+ * un vent d'est s'annulent). Renvoie le champ de vent, le même partout ({v: km/h, dir: degrés d'où il vient}), avec
+ * `cle` (les heures lues : le calcul n'est refait que si elles changent), ou null si la réponse est inutilisable.
+ */
+export function lireVent(json, minutes = 0, t0 = Date.now()) {
+  const pts = Array.isArray(json) ? json : [json], n = pts.length;
+  const vents = pts.map((d, i) => ventA(d, t0 / 1000 + minutes * 60 * (n > 1 ? i / (n - 1) : 0))).filter(Boolean);
   if (!vents.length) return null;
   const rad = Math.PI / 180;
   let x = 0, y = 0;
-  for (const c of vents) { x += c.wind_speed_10m * Math.sin(c.wind_direction_10m * rad); y += c.wind_speed_10m * Math.cos(c.wind_direction_10m * rad); }
+  for (const c of vents) { x += c.v * Math.sin(c.dir * rad); y += c.v * Math.cos(c.dir * rad); }
   x /= vents.length; y /= vents.length;
   const moyen = { v: Math.hypot(x, y), dir: (Math.atan2(x, y) / rad + 360) % 360 };
   const champ = () => moyen;
   champ.moyen = moyen;
+  champ.cle = vents.map(c => c.t).join(',');
   return champ;
 }
 
-/** Vent moyen prévu sur le trajet a → b : le champ (lireVent), ou null en cas d'échec (le calcul se fait alors sans vent). */
+/** Prévision de vent sur le trajet a → b : la réponse d'Open-Meteo, à lire avec lireVent une fois la durée connue ; null
+ *  en cas d'échec (le calcul se fait alors sans vent). */
 export async function ventPrevu(a, b, fetchFn = fetchDelai()) {
   try {
     const r = await fetchFn(urlVent(pointsVent(a, b)));
-    return r.ok ? lireVent(await r.json()) : null;
+    if (!r.ok) return null;
+    const json = await r.json();
+    return lireVent(json) ? json : null;
   } catch (e) { return null; }
 }

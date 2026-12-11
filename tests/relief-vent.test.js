@@ -85,7 +85,7 @@ test('routeUrl : altitudes demandées tous les 100 m', () => {
 test('pointsVent : départ, milieu, arrivée ; une seule URL', () => {
   const p = pointsVent({ lat: 45, lon: 5 }, { lat: 46, lon: 6 });
   assert.deepEqual(p, [{ lat: 45, lon: 5 }, { lat: 45.5, lon: 5.5 }, { lat: 46, lon: 6 }]);
-  assert.match(urlVent(p), /latitude=45,45\.5,46&longitude=5,5\.5,6&current=wind_speed_10m,wind_direction_10m/);
+  assert.match(urlVent(p), /latitude=45,45\.5,46&longitude=5,5\.5,6&hourly=wind_speed_10m,wind_direction_10m&past_hours=1&forecast_hours=24&timeformat=unixtime/);
 });
 
 test('lireVent : moyenne en vecteurs, réponse unique ou liste, réponse inutilisable', () => {
@@ -95,6 +95,26 @@ test('lireVent : moyenne en vecteurs, réponse unique ou liste, réponse inutili
   presque(oppose.moyen.v, 0);   // ouest et est s'annulent
   presque(lireVent({ current: { wind_speed_10m: 5, wind_direction_10m: 350 } }).moyen.dir, 350);
   assert.equal(lireVent({ error: true }), null);
+});
+
+test('lireVent : vent à l\'heure de passage (départ, mi-parcours, arrivée)', () => {
+  // Trois points, heures à 0, 1, 2, 3 h (secondes) : vent d'ouest de 10 km/h qui tourne à l'est (30 km/h) à partir de 2 h.
+  const h = { time: [0, 3600, 7200, 10800], wind_speed_10m: [10, 10, 30, 30], wind_direction_10m: [270, 270, 90, 90] };
+  const prev = [{ hourly: h }, { hourly: h }, { hourly: h }];
+  const t0 = 600 * 1000;   // départ à 0 h 10 : heure la plus proche, 0 h
+  const court = lireVent(prev, 60, t0);   // départ 0 h, milieu 0 h 40 (→ 1 h), arrivée 1 h 10 (→ 1 h) : ouest partout
+  presque(court.moyen.v, 10); presque(court.moyen.dir, 270);
+  assert.equal(court.cle, '0,3600,3600');
+  const long = lireVent(prev, 180, t0);   // départ 0 h, milieu 1 h 40 (→ 2 h, est), arrivée 3 h 10 (→ 3 h, est)
+  presque(long.moyen.v, (30 + 30 - 10) / 3); presque(long.moyen.dir, 90);
+  assert.equal(long.cle, '0,7200,10800');
+  // Au-delà de la prévision : la dernière heure ; sans durée : tout au départ.
+  assert.equal(lireVent(prev, 6000, t0).cle, '0,10800,10800');
+  assert.equal(lireVent(prev, undefined, t0).cle, '0,0,0');
+  // Valeurs manquantes ignorées ; heures inutilisables : null.
+  const trou = { time: [0, 3600], wind_speed_10m: [null, 20], wind_direction_10m: [0, 180] };
+  presque(lireVent({ hourly: trou }, 0, 0).moyen.v, 20);
+  assert.equal(lireVent({ hourly: { time: [0], wind_speed_10m: [null], wind_direction_10m: [null] } }), null);
 });
 
 test('gabarit : masse (relief), part de l\'air (vent), péage classe 2', () => {

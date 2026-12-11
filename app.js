@@ -14,7 +14,7 @@ import { notesHtml } from './notes.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.20.0';
+export const VERSION = '3.0.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -273,7 +273,7 @@ function render() {
     // Tickets coupés (2.19.0, couperTickets) : une ou deux coupes, sur le trajet et sur son jumeau « à 110 ».
     if (!r.coupesT) r.coupesT = (r.coupes || []).flatMap(o => [r, r.j110].filter(Boolean).map(b => Object.assign(jumeauCoupe(b, o), { id: b.id + COUPE * o.n })));
   }
-  const a110 = $('a110').checked, coupe = $('coupe').checked;   // options des réglages (2.20.0 : ticket coupé)
+  const a110 = $('a110').checked, coupe = $('coupe').checked;   // options des réglages (3.0.0 : ticket coupé)
   affiches = routes.flatMap(r => [r, ...(a110 && r.j110 ? [r.j110] : []), ...(coupe ? r.coupesT.filter(t => a110 || !t.jumeau) : [])]);
   if (hot !== -1 && !affiches.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
   // Vent prévu : effet sur la conso, calculé une fois par trajet et par champ de vent (le jumeau, à 110 sur l'autoroute).
@@ -763,23 +763,48 @@ function choisirSurCarte(id) {
 // Avancement de la recherche puis de l'exploration : texte et barre dans la plaque du trajet, en haut ; pendant
 // l'exploration, « Arrêter » est l'icône ■ de la plaque. Le panneau des résultats ne bouge donc pas : « Ouvrir dans
 // Maps » reste à l'écran sur un petit téléphone, et ne se dérobe pas sous le doigt quand l'avancement disparaît.
-const barre = (pc, txt) => `<div class="avance-txt"><span>${txt}</span><span class="pc">${pc} %</span></div>
+const barre = (pc, txt) => `<div class="avance-txt"><span class="phases">${txt}</span><span class="pc">${pc} %</span></div>
 <div class="route-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span class="trace" style="width:${pc}%"></span><span class="voiture" style="left:${pc}%"></span></div>`;
 let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancement
+// Étapes de la recherche, toutes montrées dès le clic sur « Comparer » ; chacune s'efface une fois faite (3.0.0, demande
+// de l'auteur : voir d'emblée tout ce qui reste à faire). L'étape en cours porte son compte (« Itinéraires 2/6 ») ; la
+// barre, elle, suit l'étape en cours (recherche, puis exploration, puis trafic).
+const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', peage: 'Péages exacts', coupe: 'Tickets coupés', expl: 'Exploration', trafic: 'Trafic' };
+const FONDU_MS = 600;   // une étape faite s'efface en fondu
+let phasesVues = [], fondus = new Map();   // étapes du dernier affichage ; étapes faites → heure de fin
 function blocAvancement(nouveaux = derniersNeufs) {
-  let h = '';
+  const cpt = {};
+  let pc = null;
   if (rech.etat === 'encours') {
-    h = barre(Math.min(99, Math.round(100 * rech.fait / Math.max(1, rech.total))), esc(rech.libelle));
+    pc = Math.min(99, Math.round(100 * rech.fait / Math.max(1, rech.total)));
+    cpt[rech.cle] = rech.compte || '';
   } else if (expl.etat === 'encours') {
-    const pc = Math.round(100 * expl.fait / Math.max(1, expl.total));
-    // Court, pour tenir sur une ligne à 344 px : « Exploration · 12 testés · 2 nouveaux ». Pas de « 0 testé » : le compteur
-    // ne compte que les trajets terminés (il peut rester à zéro un moment) ; le pourcentage montre déjà que ça avance.
+    pc = Math.round(100 * expl.fait / Math.max(1, expl.total));
+    // Court : « Exploration · 12 testés · 2 nouveaux ». Pas de « 0 testé » : le compteur ne compte que les trajets
+    // terminés (il peut rester à zéro un moment) ; le pourcentage montre déjà que ça avance.
     const n = expl.testes;
-    h = barre(pc, `Exploration${n ? ` · ${n} testé${pluriel(n)}` : ''}${nouveaux ? ` · ${nouveaux} nouveau${pluriel(nouveaux, 'x')}` : ''}`);
-  } else if (tt.encours && tt.total) {
-    h = barre(Math.min(99, Math.round(100 * tt.fait / tt.total)), `Trafic ${Math.min(tt.fait + 1, tt.total)}/${tt.total}`);
+    cpt.expl = `${n ? ` · ${n} testé${pluriel(n)}` : ''}${nouveaux ? ` · ${nouveaux} nouveau${pluriel(nouveaux, 'x')}` : ''}`;
   }
-  return h;
+  if (tt.encours && tt.total) {
+    cpt.trafic = `${Math.min(tt.fait + 1, tt.total)}/${tt.total}`;
+    pc ??= Math.min(99, Math.round(100 * tt.fait / tt.total));
+  }
+  // « pret » : la recherche vient de finir, l'exploration part dans la foulée (sans elle, l'étape passe à « fini »).
+  const occupee = rech.etat === 'encours' || expl.etat === 'encours' || expl.etat === 'pret';
+  const liste = [
+    ...(rech.etat === 'encours' ? rech.phases.slice(Math.max(0, rech.phases.indexOf(rech.cle))) : []),
+    ...(occupee ? ['expl'] : []),
+    ...(cleTT && !tt.arret && (occupee || tt.encours) ? ['trafic'] : []),
+  ];
+  const t = performance.now();
+  for (const k of phasesVues) if (!liste.includes(k)) { fondus.set(k, t); setTimeout(majAvancement, FONDU_MS + 50); }
+  for (const [k, t0] of fondus) if (t - t0 > FONDU_MS || liste.includes(k)) fondus.delete(k);
+  phasesVues = liste;
+  if (pc === null) return '';
+  const txt = Object.keys(PHASES).filter(k => liste.includes(k) || fondus.has(k)).map(k => fondus.has(k)
+    ? `<span class="ph fait" style="animation-delay:${Math.round(fondus.get(k) - t)}ms">${PHASES[k]}</span>`
+    : `<span class="ph${k in cpt ? ' en' : ''}">${PHASES[k]}${cpt[k] ? ` ${cpt[k].trim()}` : ''}</span>`).join('');
+  return barre(pc, txt);
 }
 // Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 en pointillés »,
 // la preuve de tout ce qui a été cherché et la légende des pointillés de la carte (les écartés). « · exploration arrêtée »
@@ -1030,12 +1055,13 @@ async function run(e) {
     const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
-    rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
+    rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6,   // total affiné en route
+      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '' };
     const found = []; let fails = 0;
     trouves = found;
     const calcul = async (...args) => { try { return await morceau(...args); } finally { rech.fait++; majAvancement(); } };
     for (let p = 0; p < PROFILES.length; p++) {
-      rech.libelle = `Calcul des itinéraires ${p + 1}/${PROFILES.length}…`; majAvancement();
+      rech.libelle = `Calcul des itinéraires ${p + 1}/${PROFILES.length}…`; rech.compte = `${p + 1}/${PROFILES.length}`; majAvancement();
       if (!found.length && !st.classList.contains('err')) st.textContent = rech.libelle;   // la synthèse n'est pas encore là
       try {
         found.push(...(await calcul(a, b, PROFILES[p])).map(analyse));
@@ -1061,9 +1087,9 @@ async function run(e) {
 
     // Phase 2 : trajets mixtes, là où un trajet sans autoroute rejoint (ou quitte) un trajet par autoroute.
     const pts = candidats(dedupe(found));
-    rech.total = rech.fait + 2 * pts.length + 6;
+    rech.cle = 'comb'; rech.compte = ''; rech.total = rech.fait + 2 * pts.length + 6;
     for (let k = 0; k < pts.length; k++) {
-      rech.libelle = `Recherche de combinaisons ${k + 1}/${pts.length}…`; majAvancement();
+      rech.cle = 'comb'; rech.compte = `${k + 1}/${pts.length}`; majAvancement();
       const c = pts[k], P = { lat: c.p[0], lon: c.p[1] }, [r1, r2] = reglagesMixte(c.sens, RAPIDE, LIBRE);
       try {
         const m1 = analyse((await calcul(a, P, r1))[0], { fin: false });
@@ -1077,10 +1103,10 @@ async function run(e) {
     // Phase 3 : couper le trajet à une grande ville traversée. Sur le premier morceau, plus court,
     // le serveur propose des variantes qu'il ignore sur le trajet complet ; on finit par le plus rapide.
     const etapes = villesEtapes(dedupe(found));
-    rech.total = rech.fait + 3 * etapes.length;
+    rech.cle = 'etap'; rech.compte = ''; rech.total = rech.fait + 3 * etapes.length;
     for (let k = 0; k < etapes.length; k++) {
       const v = etapes[k], V = { lat: v.lat, lon: v.lon };
-      rech.libelle = `Recherche par étapes (${v.nom}) ${k + 1}/${etapes.length}…`; majAvancement();
+      rech.cle = 'etap'; rech.compte = `${k + 1}/${etapes.length}`; majAvancement();
       try {
         const debuts = [];
         for (const p of [RAPIDE_VARIANTES, MODERE]) {   // rapide avec variantes, puis péage modéré (repris par l'exploration)
@@ -1094,21 +1120,23 @@ async function run(e) {
     }
     // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants).
     const base = rech.fait;
+    rech.cle = 'peage'; rech.compte = ''; majAvancement();
     await lireTraces(() => ends === lieux, (lus, n, part) => {
       rech.total = base + n; rech.fait = base + lus + part;
-      rech.libelle = `Péages et limitations exacts ${lus + 1}/${n}…`; majAvancement();
+      rech.cle = 'peage'; rech.compte = `${lus + 1}/${n}`; majAvancement();
     });
     // Phase 5 : tickets coupés (2.19.0), sur les péages exacts.
     const base5 = rech.fait;
+    rech.cle = 'coupe'; rech.compte = ''; majAvancement();
     await couperTickets(() => ends === lieux, (lus, n, part) => {
       rech.total = base5 + n; rech.fait = base5 + lus + part;
-      rech.libelle = `Tickets coupés ${lus + 1}/${n}…`; majAvancement();
+      rech.cle = 'coupe'; rech.compte = `${lus + 1}/${n}`; majAvancement();
     });
     if (ends !== lieux) return;   // une autre recherche a pris la main
     rech = { etat: 'fini', echecs: fails };
     expl = { etat: 'pret' }; render();
     // L'exploration démarre seule, à chaque recherche (bouton « Arrêter » pendant).
-    if (coutPlan(plan(), morceaux) > 0) explorer();
+    if (coutPlan(plan(), morceaux) > 0) explorer(); else { expl = { etat: 'fini' }; majAvancement(); }
   } catch (err) {
     rech = { etat: 'aucune' }; majAvancement();
     st.className = 'err';

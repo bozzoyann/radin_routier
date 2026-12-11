@@ -132,7 +132,7 @@ La page appelle directement Photon et Valhalla depuis le navigateur. Les réglag
 
 ## Feuille de route
 
-La v1 consiste à remettre le prototype au propre et à le mettre en ligne. La v2 rend les chiffres plus justes. Il faut finir chaque version avant d'attaquer la suivante.
+La v1 consiste à remettre le prototype au propre et à le mettre en ligne. La v2 rend les chiffres plus justes. La v3 ajoute les ruses du radin que les GPS ne proposent pas. Il faut finir chaque version avant d'attaquer la suivante.
 
 **v1 : une appli fiable, utilisable sur téléphone**
 
@@ -141,7 +141,7 @@ La v1 consiste à remettre le prototype au propre et à le mettre en ligne. La v
 - [x] Écrire des tests unitaires sous Node, sans dépendance, pour le décodage des tracés, le classement des tronçons, les totaux et la suppression des doublons.
 - [x] Ajouter le profil véhicule et l'assistant usure.
 - [x] Ajouter les suggestions d'adresses pendant la saisie.
-- [ ] Publier sur GitHub Pages.
+- [x] Publier sur GitHub Pages (en ligne depuis la v1 ; coché le 11 décembre 2026).
 
 La v1 est terminée quand, sur téléphone, Toulouse → Lyon affiche au moins 3 trajets différents en moins de 15 secondes, et que chaque total se retrouve à la main à partir de son détail.
 
@@ -163,14 +163,24 @@ La v1 est terminée quand, sur téléphone, Toulouse → Lyon affiche au moins 3
 - [x] Prix du carburant du jour (`carburant.js`) : moyenne des stations à moins de 30 km du départ ayant mis leur prix à jour depuis moins de 7 jours (flux « Prix des carburants en France », data.economie.gouv.fr), sinon moyenne nationale ; case « Prix du jour » cochée par défaut, le prix manuel reste mémorisé.
 - [x] Ponts et tunnels à péage à leur prix réel (`ouvrages.js`, tarifs 2026, à mettre à jour chaque 1er février) : viaduc de Millau (tarif d'été), ponts de Normandie, de Tancarville et de l'île de Ré (payant vers l'île), tunnels du Mont-Blanc, du Fréjus, Maurice-Lemaire, du Puymorens, Prado-Carénage, Duplex A86. Un ouvrage remplace le prix au kilomètre du tronçon payant qui le contient : Valhalla marque parfois tout un axe comme payant (329 km d'A75 pour le seul viaduc de Millau).
 - [x] Tarif réel au kilomètre de 39 autoroutes (`outils/peages.mjs`, à relancer chaque année) : APRR et AREA à partir des grilles entrée-sortie de data.gouv.fr (avec distance tarifaire) ; ASF, Escota et Cofiroute à partir des tarifs internes publiés en texte par VINCI Autoroutes, la distance étant estimée à vol d'oiseau entre les gares (coordonnées data.gouv.fr) × un facteur de détour de 1,12 mesuré sur APRR. Autoroute peu mesurée : médiane de sa société. L'A75 reste gratuite (seul le viaduc est payant). Sanef et SAPN (A1, A2, A4, A13, A14, A16, A29) : grilles PDF difficiles à lire automatiquement, estimation à la main sur de longs trajets (environ 0,10 €/km, 0,54 €/km pour l'A14), affichée « tarif estimé ».
-- [x] Prix officiel du ticket de gare à gare (v2.18.0, `outils/gares.mjs` → `gares-data.js`, `tickets.js`) : grilles APRR, AREA, ASF, Escota et Cofiroute (classes 1 et 2), gares placées grâce au référentiel des gares de péage ; sur le tracé, gares traversées (entrée, barrières pleine voie, sortie), puis prix de chaque ticket. Le tarif au km reste pour le reste (Sanef, SAPN, gare non reconnue), signalé dans le détail (« dont 18 km au tarif moyen »). Grilles chargées au premier trajet à péage (environ 110 Ko compressé). Vérifié : un long trajet par l'A10 passe de −18 % à −2 % du prix payé ; un trajet de test de 500 km sur trois réseaux à barrières de 49 € (tarif au km) à 61 €. Pas de clé de service : TomTom ne donne pas le montant des péages (essai du 11 décembre 2026).
-- [x] Ticket coupé (v2.19.0, `tickets.js`) : sortir à un échangeur, payer, reprendre aussitôt un ticket quand deux tickets coûtent moins qu'un ; au plus 2 coupes. Détour vérifié par le serveur d'itinéraires (boucle sortie-retour contre trajet direct ; demi-échangeur refusé), plus 2 min d'arrêt par coupe. Chaque coupe rentable donne un trajet à part (« · ticket coupé »), classé comme les autres, sur le trajet et sur son jumeau « à 110 ». Le nom de l'échangeur est dans le détail, la synthèse et sur la carte (ciseaux) ; le lien Maps et le GPX passent par lui ; interrupteur dans les réglages (v2.20.0) (voir `docs/IDEES.md`).
 - [x] Un vrai fond de carte : Leaflet 1.9.4 copié dans `vendor/leaflet/` (licence BSD-2, pas de CDN), tuiles OpenStreetMap passées en gris (filtre CSS ; anthracite en mode sombre) pour que la couleur reste aux tracés ; CARTO, plus sobre, a été écarté : il exige désormais une clé nominative qui serait publique dans le dépôt ; la carte se recadre quand de nouveaux trajets élargissent la zone, pas à chaque sélection.
 - [x] Appli installable sur l'écran d'accueil (PWA) : manifeste, icônes (dont une « maskable » pour Android), service worker minimal sans cache (il ne sert qu'à l'installation : hors ligne, l'appli ne peut rien calculer ; message « Pas de connexion » clair), bouton « Installer l'appli » quand le navigateur le propose.
 
 - [x] Voiture électrique, en prototype (27 novembre 2026) : carburant « Électrique (essai) », prix du kWh saisi (pas de flux officiel du jour), conso en kWh/100 km (15 en ville, 14 sur route, 19 sur autoroute par défaut) ; même modèle de coût.
 - [x] Temps avec le trafic (v2.0.0, 11 décembre 2026) : clé TomTom de l'utilisateur, voir « Limites connues » et `docs/IDEES.md`.
 - [x] Trajet « à 110 » (v1.40.0, 4 décembre 2026) : un jumeau de chaque trajet avec de l'autoroute, même tracé à 110, en concurrent à part entière ; option pour le couper.
+
+**v3 : « Et si on sort et qu'on re-rentre ? » (version 3.0.0, 11 décembre 2026)**
+
+Les ruses du radin : payer le péage à son vrai prix, puis le payer moins cher, comme un habitué le ferait.
+
+- [x] Prix officiel du ticket de gare à gare (v2.18.0, `outils/gares.mjs` → `gares-data.js`, `tickets.js`) : grilles APRR, AREA, ASF, Escota et Cofiroute (classes 1 et 2), gares placées grâce au référentiel des gares de péage ; sur le tracé, gares traversées (entrée, barrières pleine voie, sortie), puis prix de chaque ticket. Le tarif au km reste pour le reste (Sanef, SAPN, gare non reconnue), signalé dans le détail (« dont 18 km au tarif moyen »). Grilles chargées au premier trajet à péage (environ 110 Ko compressé). Vérifié : un long trajet par l'A10 passe de −18 % à −2 % du prix payé ; un trajet de test de 500 km sur trois réseaux à barrières de 49 € (tarif au km) à 61 €. Pas de clé de service : TomTom ne donne pas le montant des péages (essai du 11 décembre 2026).
+- [x] Ticket coupé (v2.19.0, `tickets.js`) : sortir à un échangeur, payer, reprendre aussitôt un ticket quand deux tickets coûtent moins qu'un ; au plus 2 coupes. Détour vérifié par le serveur d'itinéraires (boucle sortie-retour contre trajet direct ; demi-échangeur refusé), plus 2 min d'arrêt par coupe. Chaque coupe rentable donne un trajet à part (« · ticket coupé »), classé comme les autres, sur le trajet et sur son jumeau « à 110 ». Le nom de l'échangeur est dans le détail, la synthèse et sur la carte (ciseaux) ; le lien Maps et le GPX passent par lui ; interrupteur dans les réglages (v3.0.0) (voir `docs/IDEES.md`).
+- [x] Trajet « à 110 » (v1.40.0) : rattaché à la v3, c'est la première ruse (voir plus haut).
+- [x] Toutes les étapes de la recherche affichées d'emblée, chacune s'efface une fois faite (v3.0.0).
+- [ ] Plus tard : les stations-service près des sorties (pas dans la 3.0.0).
+
+La v3 est terminée quand : le prix réel du ticket couvre au moins 80 % des km payants d'une douzaine de grands trajets ; aucun ticket n'est faux de plus de 5 % sur ces trajets (comparé au simulateur de la société) ; un ticket coupé n'est proposé qu'après vérification du détour par le serveur d'itinéraires, avec le point de sortie dans « Ouvrir dans Maps » ; décoché, l'interrupteur ne coûte aucune requête ; la recherche ne prend pas plus de 20 s de plus ; et l'affichage tient à 1031 × 689, 412 × 960 et 360 × 840, en clair comme en sombre.
 
 **Plus tard, des idées** : des étapes intermédiaires, l'historique des trajets, le trafic en temps réel (fait en v2.0.0 avec une clé TomTom par utilisateur, voir `docs/IDEES.md`), « ton trajet habituel » repéré d'une recherche à l'autre, l'heure d'arrivée, un bouton aller-retour, une exigence qui suit la pilule (« patience » : 1 € toutes les 2 min avec 15 min, toutes les 8 min sans limite ; à décider sur un trajet où la pilule ne change rien), un mode pro complet (IK au barème). Fait : l'interrupteur « Voyage pro (péage remboursé) » (même réglage que le bouton du haut) retire le péage des prix et du classement, en le laissant dans le détail, et affiche ta marge : note de frais (IK au barème, 0,665 €/km par défaut, soit 6 CV, sur la distance du trajet le plus rapide, plus le péage) moins le coût réel (`cost.js` margePro).
 

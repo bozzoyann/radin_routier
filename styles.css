@@ -272,7 +272,14 @@ body.resultats .leaflet-bottom{bottom:24px}
 .synth .tag{white-space:nowrap}
 /* Avancement dans la plaque du trajet, sous les noms et les boutons, sur toute la largeur */
 #avancement{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:2px 10px 2px 0}#avancement:empty{display:none}
-:is(#avancement,.epingle) .avance-txt{font-size:12px;flex-wrap:nowrap}:is(#avancement,.epingle) .pc{flex:none;white-space:nowrap}:is(#avancement,.epingle) .avance-txt span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#avancement,.epingle) .avance-txt{font-size:12px;flex-wrap:nowrap;align-items:flex-start}:is(#avancement,.epingle) .pc{flex:none;white-space:nowrap;line-height:20px}
+/* Étapes de la recherche (3.0.0) : toutes d'emblée, en pilules ; celle en cours en bleu ; une étape faite s'efface */
+.phases{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.ph{white-space:nowrap;line-height:20px;padding:0 8px;border-radius:10px;background:var(--champ);color:var(--mut)}
+.ph.en{background:var(--bleu-pale);color:var(--bleu-txt);font-weight:600}
+.ph.fait{animation:ph-fin 600ms ease-in forwards}
+@keyframes ph-fin{to{opacity:0;transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.ph.fait{animation:none;opacity:0}}
 /* Barre épinglée : la même que dans la plaque, en haut de l'écran quand la plaque en est sortie (pendant le calcul) */
 .epingle{display:none}
 body.resultats.plaque-cachee .epingle:not(:empty){display:flex;align-items:center;gap:10px;position:fixed;top:max(8px,env(safe-area-inset-top));left:12px;right:12px;z-index:10;padding:8px 14px 10px;background:var(--surf);border-radius:14px;box-shadow:var(--ombre-pt)}

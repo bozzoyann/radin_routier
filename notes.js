@@ -4,13 +4,14 @@
 
 /** Les étapes de la feuille de route (docs/BRIEF.md), par numéro majeur. */
 export const ETAPES = {
+  3: 'Et si on sort et qu\'on re-rentre ?',
   2: 'Des chiffres plus justes',
   1: 'Une appli fiable, utilisable sur téléphone'
 };
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
-  ['2.20.0', '2026-12-11', 'Réglages : interrupteur « Proposer le ticket coupé » (décoché : ni trajets coupés, ni requêtes)'],
+  ['3.0.0', '2026-12-11', 'Ticket coupé en option des réglages ; prix réel du ticket sur bien plus de trajets ; toutes les étapes de la recherche affichées d\'emblée'],
   ['2.19.0', '2026-12-11', 'Ticket coupé : sortir au péage et reprendre un ticket, quand deux tickets coûtent moins qu\'un (au plus 2 coupes, détour vérifié)'],
   ['2.18.0', '2026-12-11', 'Péage : prix officiel du ticket de gare à gare (APRR, AREA, ASF, Escota, Cofiroute) au lieu du tarif moyen au km'],
   ['2.17.1', '2026-12-11', "Méthode de calcul et notes de version : la croix reste accessible pendant la recherche"],

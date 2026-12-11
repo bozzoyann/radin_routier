@@ -59,12 +59,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Écarté** : garder le recommandé d'avant (« collant ») au-delà du détour choisi : cacherait un vrai +40 min.
 - **À suivre** : la mémoire part de zéro sur un nouvel appareil (premier trajet comme avant). L'écart de l'appli sur autoroute (environ 8 %) contredit le calage sur traces réelles (+1 %) : à revoir sur d'autres longs trajets.
 
-### Micro-ajustements du 11 décembre 2026 (soir) : **2.9.0**
+### Micro-ajustements du 11 décembre 2026 (soir) : **2.9.0 à 2.10.0**
 - **Détour par défaut : 20 %** (10 % « pas assez ambitieux, pas très significatif ») de la durée du plus rapide, arrondi au détour **le plus proche** (à égalité, le plus long) : 30 min jusqu'à 3 h 45, 1 h jusqu'à 7 h 30, 2 h au-delà. Le détour choisi reste ainsi entre 13 et 27 % du temps (au-delà de 2 h 30) ; « arrondi au-dessus » donnait jusqu'à 40 % (2 h dès 5 h de trajet). Le saut d'une pilule à l'autre (« la marche ») est inévitable avec trois pilules.
 - **« Le moins cher rentable » → « Le plus économique »** (pastille, graphique, méthode).
 - **Feuille → « Le plus écologique »** : la pastille porte le texte et la feuille.
 - **Détail du prix** : ligne « Le plus sobre : 23,4 L, environ 54 kg de CO₂ » retirée (« ça n'apporte rien ») ; relief et vent restent.
-- **Idée : surconsommation dans les bouchons** (en étude) : TomTom donne déjà le retard dû au trafic ; ordre de grandeur ≈ 1 L d'essence par heure de retard (ralenti et relances au pas), soit +0,1 à +0,2 L pour les 5 à 10 min habituels, ≈ +0,8 L pour 45 min de bouchon. Facile à ajouter (une constante par carburant, testée) ; effet faible, sauf aux abords des grandes villes aux heures de pointe.
+- **Surconsommation dans les bouchons : faite (2.10.0)** : temps perdu = durée TomTom avec trafic moins sans trafic ; ≈ 1 L d'essence par heure (0,8 L de gazole, 0,5 kWh en électrique ; hypothèse acceptée par l'auteur, à mesurer moteur tournant à l'arrêt) ; ligne « Bouchons : +0,1 L » dans le détail. Effet : +0,1 à +0,2 L pour les 5 à 10 min habituels, ≈ +0,8 L pour 45 min. Limite : les trajets pas recalculés par TomTom (temps estimés) n'en ont pas.
+- **Relief et vent dans le détail du prix** : gardés.
+- **« Le plus économique » et « Le plus écologique » souvent en bas de l'escalier** : voulu (« c'est le calcul qui le dit »).
+- **Animations** : glissement du recommandé retiré (2.9.1, invisible) ; **pluie de billets retirée (2.10.0)** (« ça ne sert à rien ») ; la voiture de la barre d'avancement reste.
 
 ### Réponses du 11 décembre 2026 (fin de journée) : **2.7.0 et 2.8.0**
 - **Détour acceptable** : 15 min retiré (« un quart d'heure, c'est trop peu ») ; pilules 30 min, 1 h, 2 h, Max ; un ancien choix ou un lien à 15 min passe à 30. Libellé « Détour acceptable » toujours entier, téléphone compris (« Détour » seul ne dit pas à quoi ça sert) : il tient avec quatre pilules jusqu'à 360 px.

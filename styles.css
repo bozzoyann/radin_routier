@@ -497,14 +497,6 @@ body.resultats .pro-plaque{display:inline-flex}
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tuiles{filter:grayscale(1) invert(1) brightness(.85) contrast(.85)}}
 :root[data-theme=dark] .tuiles{filter:grayscale(1) invert(1) brightness(.85) contrast(.85)}
 
-/* Montagne de billets (trouvaille de l'exploration) : des billets dessinés, pas d'émoji */
-.fete{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden;transition:opacity .6s}
-.fete.fin{opacity:0}
-.fete span{position:absolute;left:50%;bottom:12vh;width:30px;height:16px;border-radius:3px;background:#2f8f4e;border:1.5px solid #1d5e32;color:#e8f5ec;font:700 11px/13px var(--chiffres);text-align:center;transform:translate(calc(var(--x) - 50%),-110vh) rotate(var(--r));animation:tombe .8s cubic-bezier(.25,.7,.35,1.15) var(--d) forwards}
-.fete b{position:absolute;left:50%;bottom:calc(12vh + 150px);transform:translateX(-50%) scale(0);font:700 34px var(--chiffres);color:var(--jaune);text-shadow:0 2px 6px rgb(0 0 0/.5);animation:kaching .5s 1.7s cubic-bezier(.3,1.6,.5,1) forwards}
-@keyframes tombe{to{transform:translate(calc(var(--x) - 50%),var(--y)) rotate(var(--r2))}}
-@keyframes kaching{to{transform:translateX(-50%) scale(1)}}
-
 /* « Voyage pro », en haut à droite de l'accueil : le bouton s'allume quand le mode est actif */
 .pro-bascule{margin-left:auto;flex:none}.installer:not([hidden])+.pro-bascule{margin-left:6px}
 body.resultats .pro-bascule{pointer-events:auto}

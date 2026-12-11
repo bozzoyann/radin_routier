@@ -125,3 +125,20 @@ test('profil type « Fourgon diesel » : gabarit fourgon, gazole, usure égale �
   presque(usureParKm(USURE_FOURGON).total, f.usure, 0.002);
   assert.deepEqual(USURE_FOURGON.postes.map(p => p.nom), USURE_DEF.postes.map(p => p.nom));
 });
+
+test('bouchons : temps perdu (avec trafic moins sans trafic) × conso par heure de bouchon', async () => {
+  const { litresBouchon, minutesBouchon, BOUCHON_H, cost } = await import('../cost.js');
+  assert.equal(minutesBouchon({}), 0);
+  assert.equal(minutesBouchon({ trafic: { min: 95, sansTrafic: 100 } }), 0);   // plus rapide que sans trafic : rien
+  const r = { trafic: { min: 130, sansTrafic: 100 } };
+  assert.equal(minutesBouchon(r), 30);
+  assert.equal(litresBouchon(r), 0.5);                       // 30 min × 1 L/h
+  assert.equal(litresBouchon(r, 'Gazole'), 0.4);
+  assert.equal(litresBouchon(r, 'E85'), 0.5 * BOUCHON_H['SP95-E10']);   // carburant inconnu : comme l'essence
+  // Dans le coût : les litres en plus, payés au prix du carburant.
+  const base = { km: 100, hwKm: 0, routeKm: 100, villeKm: 0, min: 100, toll: 0 };
+  const s = { carbu: 'SP95-E10', cville: 7, croute: 5, cauto: 6, usure: 0.08, peage: 0.09, prix: 2 };
+  const a = cost(base, s), b = cost({ ...base, ...r }, s);
+  assert.equal(b.bouchon, 0.5);
+  assert.ok(Math.abs(b.litres - a.litres - 0.5) < 1e-9 && Math.abs(b.fuel - a.fuel - 1) < 1e-9, `${a.fuel} ${b.fuel}`);
+});

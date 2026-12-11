@@ -371,7 +371,8 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   // Relief (montées moins une part des descentes) et vent (de face ou de dos) : des litres en plus ou en moins.
   const g = GABARITS[s.gabarit] || GABARITS.compacte;
   const relief = litresRelief(r.relief, s.carbu, g.masse), vent = r.vent ? (r.vent.auto * s.cauto + r.vent.route * s.croute) / 100 : 0;
-  const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent);
+  const bouchon = litresBouchon(r, s.carbu);
+  const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent + bouchon);
   // Péage : chaque tronçon payant au tarif réel de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
   const ouv = r.ouvrages || [], surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();
@@ -389,7 +390,7 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   // Fourgon de plus de 2 m : classe 2, tarif de la classe 1 × PEAGE_CLASSE2 (estimé, ponts et tunnels compris).
   const toll = (peageTroncons + Math.max(0, r.tollKm - kmTroncons) * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1);
   const eur = fuel + wear + (s.rembourse ? 0 : toll);
-  return { litres, relief, vent, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels] };
+  return { litres, relief, vent, bouchon, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels] };
 }
 
 /* ---------- Feuille : le trajet le plus sobre ---------- */
@@ -444,6 +445,19 @@ export function litresRelief(rel, carbu = 'SP95-E10', masse = MASSE) {
   if (!rel) return 0;
   const k = RELIEF[carbu] || RELIEF['SP95-E10'];
   return k.parM * (masse / MASSE) * (rel.plus - k.rendu * rel.moins);
+}
+
+/* ---------- Bouchons (2.10.0) ---------- */
+
+/** Conso pendant le temps perdu dans le trafic (ralenti et relances au pas), par heure. Hypothèse du 11 décembre
+ *  2026, à mesurer (moteur tournant à l'arrêt, ordinateur de bord) : ≈ 1 L/h pour une essence, un peu moins en gazole ;
+ *  électrique : pas de ralenti, chauffage et accessoires. */
+export const BOUCHON_H = { 'SP95-E10': 1.0, 'Gazole': 0.8, 'Électrique': 0.5 };
+/** Minutes perdues dans le trafic : temps TomTom avec trafic moins sans trafic ; 0 sans temps TomTom. */
+export const minutesBouchon = r => (r.trafic ? Math.max(0, r.trafic.min - r.trafic.sansTrafic) : 0);
+/** Litres (ou kWh) en plus dus aux bouchons. Le temps, lui, est déjà dans la durée avec trafic. */
+export function litresBouchon(r, carbu = 'SP95-E10') {
+  return minutesBouchon(r) / 60 * (BOUCHON_H[carbu] ?? BOUCHON_H['SP95-E10']);
 }
 
 /* ---------- Gabarit du véhicule ---------- */

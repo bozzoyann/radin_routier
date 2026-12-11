@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.9.1';
+export const VERSION = '2.10.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -46,7 +46,6 @@ let expl = { etat: 'aucun' };     // exploration approfondie : aucun, pret, enco
 let rech = { etat: 'aucune' };    // recherche normale : aucune, encours (libelle, fait, total), fini (echecs)
 let vent = null, ventN = 0;      // vent prévu (meteo.js) : champ de la recherche en cours, et son numéro
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
-let dejaFete = 0;                 // nombre de trouvailles déjà fêtées (une montagne de billets par nouvelle trouvaille)
 let defileAppli = 0;              // fin d'un défilement lancé par l'appli (defilerDoux) : la liste n'est pas recalée pendant
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
 let limiteAuto = true;     // détour choisi par l'appli (detourAuto) tant qu'aucune pilule n'est touchée dans la recherche
@@ -307,7 +306,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b></p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b> <small>(${Math.round(r.km)} km)</small></p>
 <p>${peage}</p>
-${reliefTxt(r, c)}${ventTxt(c)}<p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${eco} € de moins que le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
+${reliefTxt(r, c)}${ventTxt(c)}${bouchonTxt(c)}<p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${eco} € de moins que le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
 <p>${Math.round(r.km)} km : ${[['autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)}`).join(' · ')}</p>
 <button type="button" class="gpx" data-gpx="${id}" data-n="${numero.get(id)}">Télécharger le GPX</button>
 </details></div>
@@ -320,6 +319,7 @@ ${reliefTxt(r, c)}${ventTxt(c)}<p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${e
   const u = unite(s.carbu), dec = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '−');
   const signe = x => (x >= 0 ? '+' : '') + dec(x);
   const reliefTxt = (r, c) => r.relief && r.relief.plus >= 50 ? `<p>Relief : +${Math.round(r.relief.plus)} m, −${Math.round(r.relief.moins)} m <small>(${signe(c.relief)} ${u})</small></p>` : '';
+  const bouchonTxt = c => (c.bouchon >= 0.1 ? `<p>Bouchons : +${dec(c.bouchon)} ${u}</p>` : '');   // 2.10.0
   const ventTxt = c => Math.abs(c.vent) >= 0.1 ? `<p>Vent ${c.vent > 0 ? 'de face' : 'de dos'} : ${signe(c.vent)} ${u}</p>` : '';
   // Jumeau « à 110 », dans le détail : « À 110 sur 335 km d'autoroute : +28 min et −5,1 L par rapport à 130 ».
   const a110Txt = (r, c) => {
@@ -358,15 +358,13 @@ ${reliefTxt(r, c)}${ventTxt(c)}<p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${e
   const pli = (voirDomines ? autres.length : replies) ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}">${PIC('M6 9l6 6 6-6')}${voirDomines ? (autres.length > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : replies > 1 ? `Voir ${replies} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
 
   // Synthèse : en tête du panneau. Ton choix, au-delà, avancement et exploration, compteur.
-  // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps : changer de pilule
-  // ne relance pas la pluie de billets.
+  // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps (pluie de billets retirée en 2.10.0).
   const neufs = k.marchesMax.map(j => rows[j]).filter(x => x.r.explore);
   derniersNeufs = neufs.length;
   let synth = '';
   if (neufs.length) {
     const top = [best, sugg].find(x => x && x.r.explore) || neufs.reduce((p, q) => q.c.eur < p.c.eur ? q : p);
     synth += `<div class="ligne"><span class="neuf">Nouveau</span><button type="button" class="sel" data-sel="${top.id}">L'exploration a trouvé ${neufs.length > 1 ? `${neufs.length} trajets` : 'un trajet'} : ${esc(nom(top))}${top === best ? ', désormais recommandé' : ''}</button></div>`;
-    if (neufs.length > dejaFete) { dejaFete = neufs.length; pluieDeBillets(); }
   }
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const ecart = best === rapide
@@ -707,25 +705,6 @@ function choisirSurCarte(id) {
   if (li) defilerDoux(behavior => li.scrollIntoView({ behavior, block: 'nearest' }));
 }
 
-// Montagne de billets : ils tombent du haut de l'écran et s'empilent en pyramide, puis s'effacent.
-function pluieDeBillets() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const fete = document.createElement('div');
-  fete.className = 'fete'; fete.setAttribute('aria-hidden', 'true');
-  let html = '', k = 0;
-  for (let rang = 0; rang < 7; rang++) {            // 7 rangées : 7 billets en bas, 1 au sommet
-    const n = 7 - rang;
-    for (let j = 0; j < n; j++, k++) {
-      const x = (j - (n - 1) / 2) * 30, y = -rang * 20;
-      html += `<span style="--x:${x}px;--y:${y}px;--r:${Math.round(Math.random() * 360)}deg;--r2:${Math.round(Math.random() * 30 - 15)}deg;--d:${(k * 0.06).toFixed(2)}s">€</span>`;
-    }
-  }
-  fete.innerHTML = html + '<b>Ka-ching !</b>';
-  document.body.appendChild(fete);
-  setTimeout(() => fete.classList.add('fin'), 3200);
-  setTimeout(() => fete.remove(), 3900);
-}
-
 // ---------- Exploration approfondie (automatique, à chaque recherche) ----------
 // Avancement de la recherche puis de l'exploration : texte et barre dans la plaque du trajet, en haut ; pendant
 // l'exploration, « Arrêter » est l'icône ■ de la plaque. Le panneau des résultats ne bouge donc pas : « Ouvrir dans
@@ -921,7 +900,7 @@ async function run(e) {
     limiteAuto = !limiteLien; limiteLien = false;
     const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
-    expl = { etat: 'aucun' }; dejaFete = 0;
+    expl = { etat: 'aucun' };
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
     const found = []; let fails = 0;
     trouves = found;

@@ -182,5 +182,6 @@ Le prototype a été testé contre les vrais serveurs le 25 novembre 2026 : Toul
 - **Seuil « ville » à 50 km/h de moyenne** : c'est une approximation, à ajuster après quelques trajets réels.
 - **Usure et décote** : ce sont des estimations, à remplacer par les vraies factures.
 - **Relief et vent** (v2.1.0) : masse (1,5 t), rendement et part rendue en descente supposés, pas mesurés ; tunnels et viaducs suivent le terrain ; vent moyen du moment (trois points), de face seulement ; gabarits autres que la compacte déduits, pas mesurés ; classe 2 estimée.
+- **Bouchons** (v2.10.0, `cost.js` litresBouchon) : avec une clé TomTom, le temps perdu dans le trafic (durée avec trafic moins sans trafic) coûte ≈ 1 L d'essence par heure (0,8 L de gazole, 0,5 kWh en électrique) : hypothèse, pas une mesure ; les trajets pas recalculés par TomTom n'en ont pas.
 - **Prix du carburant** : moyenne des stations (prix du jour) ; 1,95 €/L (gazole 2,05) seulement si le service est injoignable. La moyenne locale peut s'écarter du prix de la station où l'on fait réellement le plein.
 - **Lien Google Maps** : Google peut recalculer son propre tracé entre les 3 points de passage (sauf les péages, évités si le trajet n'en a pas). À vérifier : que « Éviter les péages » ne reste pas coché dans Maps après un lien.

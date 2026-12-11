@@ -12,7 +12,7 @@ import { ventPrevu, lireVent } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.16.1';
+export const VERSION = '2.16.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -119,7 +119,7 @@ function morceau(de, vers, prof) {
 const fmtT = min => { const m = Math.round(min), h = Math.floor(m / 60), r = m % 60; return h ? `${h} h ${String(r).padStart(2, '0')}` : `${r} min`; };
 const fmtE = e => `${Math.round(e)} €`;
 
-// Voyage pro (péage remboursé) : un seul état, basculé par l'interrupteur des réglages ou la mallette des résultats
+// Voyage pro (péage remboursé) : un seul état, basculé par l'interrupteur des réglages
 // (la case des réglages a disparu en v1.58.0 ; les indemnités km s'y affichent quand le mode est actif).
 let pro = false;
 function settings() { const s = { rembourse: pro, carbu: $('carbu').value, gabarit: $('gabarit').value }; for (const k of KEYS) s[k] = num(k); return s; }
@@ -133,7 +133,7 @@ function save() {
   if (!$('prixauto').checked) prices[p.carbu] = s.prix;   // le prix du jour ne remplace pas ton prix manuel
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
-  $('proPlaque').setAttribute('aria-pressed', String(s.rembourse)); $('proChk').checked = s.rembourse;
+  $('proChk').checked = s.rembourse;
   store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(versChamp('usure', s.usure))} €/100 km${s.rembourse ? ' · péage remboursé' : ''}`;
@@ -1190,14 +1190,9 @@ $('prof').addEventListener('change', () => {
   if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
 });
 // « Voyage pro » : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
-// Interrupteur dans les réglages simples, sous le véhicule (2.16.0 ; avant : pilule en haut de l'accueil) ; une fois
-// les résultats affichés, aussi la mallette de la plaque (styles.css). Sur les résultats, l'interrupteur referme les
-// réglages simples, comme le choix du véhicule : le nouveau prix est aussitôt sous les yeux.
-$('proPlaque').addEventListener('click', () => { pro = !pro; render(); });
-$('proChk').addEventListener('change', e => {
-  pro = e.target.checked; render();
-  if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
-});
+// Interrupteur dans les réglages simples, sous le véhicule (2.16.0 ; avant : pilule en haut de l'accueil, et mallette
+// des résultats jusqu'en 2.16.1). Les indemnités km apparaissent juste dessous : les réglages restent ouverts.
+$('proChk').addEventListener('change', e => { pro = e.target.checked; render(); });
 $('pnom').addEventListener('input', () => {
   actif().nom = $('pnom').value.trim() || 'Sans nom';
   $('prof').selectedOptions[0].textContent = actif().nom; save(); majTypes();

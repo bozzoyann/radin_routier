@@ -74,7 +74,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ### Voyage pro dans les réglages : **faite (2.16.0)**
 - **Demande** (11 décembre 2026) : passer « Voyage pro » dans les réglages, parmi ceux qu'on voit sans déplier « Plus de réglages », pour qu'il reste facile à trouver.
-- **Fait** : interrupteur « Voyage pro : péage remboursé » sous le véhicule ; la pilule de l'en-tête disparaît. La mallette de la plaque reste sur les résultats. Sur les résultats, l'interrupteur referme les réglages simples, comme le choix du véhicule.
+- **Fait** : interrupteur « Voyage pro : péage remboursé » sous le véhicule ; la pilule de l'en-tête disparaît.
+- **Puis (2.16.2, choix de l'auteur)** : mallette des résultats retirée (l'interrupteur suffit) ; mode pro actif, « Indemnités km » et le barème apparaissent juste sous l'interrupteur (avant : sous « Plus de réglages ») ; les réglages restent ouverts quand on le bascule.
 
 ### Bulles des marches plus lisibles : **faite (2.15.0)**
 - **Demande** (11 décembre 2026, sur téléphone) : un seul format « 1 € toutes les X min », et de l'espace entre l'écart et le rendement (« un peu dur à lire »).

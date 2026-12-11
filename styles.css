@@ -448,12 +448,9 @@ body:has(.calcul[open]){overflow:hidden}
 .pied{margin:12px 0 0;font-size:12px;color:var(--mut)}.pied a{color:inherit}
 
 /* Résultats affichés, sur tous les écrans : plus de ligne du haut (décisions du 8 décembre 2026 : d'abord téléphone et
-   pliant fermé, où la carte gagne 54 px, puis pliant ouvert, où la liste remonte d'autant). « Voyage pro » devient une
-   mallette dans la plaque. L'accueil garde la ligne du haut. */
-.pro-plaque{display:none}
-#proPlaque[aria-pressed=true]{background:var(--bleu);color:#fff}   /* id : passe devant le fond des icônes de la plaque */
+   pliant fermé, où la carte gagne 54 px, puis pliant ouvert, où la liste remonte d'autant). L'accueil garde la ligne du
+   haut. (« Voyage pro » : interrupteur des réglages depuis la 2.16.0, plus de mallette dans la plaque depuis la 2.16.2.) */
 body.resultats .tete{display:none}
-body.resultats .pro-plaque{display:inline-flex}
 
 /* Écran large (pliant ouvert, ordinateur) : le graphique quitte le panneau pour une vignette sur la carte, en bas à
    droite, au-dessus de l'attribution ; réductible en pilule « Graphique ». Sur téléphone, il reste dans le panneau. */

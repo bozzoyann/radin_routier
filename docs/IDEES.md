@@ -76,6 +76,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Demande** (11 décembre 2026) : des notes de version complètes, avec l'historique, en touchant le numéro de version.
 - **Fait** : `notes.js`, 162 versions de la 1.0.0 à la 2.17.0, réécrites pour l'utilisateur d'après l'historique Git (une phrase par version) ; par étape de la feuille de route, puis par jour. Plein écran comme « Méthode de calcul » (croix, Échap). Zone de toucher du numéro : 49 × 45 px. `tests/notes.test.js` : première ligne = `VERSION`, ordre des versions et des dates, rendu HTML, espaces insécables.
 - **Règle** (`CLAUDE.md`) : chaque version publiée ajoute sa ligne en tête de `notes.js`.
+- **Décisions de l'auteur** : une ligne par version, correctifs compris ; les fonctions retirées depuis (thème luxe, partage, pluie de billets…) restent dans l'historique.
 
 ### Réglages refermés à chaque trajet trouvé : **corrigé (2.16.3)**
 - **Constat de l'auteur** : rouverts pendant la recherche, les réglages se refermaient à chaque trajet trouvé (« c'est chiant ») ; la saisie rouverte au crayon aussi.

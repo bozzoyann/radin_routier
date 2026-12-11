@@ -79,6 +79,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ### Bulles des marches plus lisibles : **faite (2.15.0)**
 - **Demande** (11 décembre 2026, sur téléphone) : un seul format « 1 € toutes les X min », et de l'espace entre l'écart et le rendement (« un peu dur à lire »).
 - **Fait** : « 2,1 € par minute » devient « 1 € toutes les 0,5 min » ; « gain négligeable » devient « 1 € toutes les 45 min » ; un filet vertical sépare « −21 € pour +10 min » du rendement.
+- **Puis (2.16.1)** : sous la minute, en secondes (« 1 € toutes les 29 s ») ; filet vertical gardé (choix de l'auteur).
 
 ### Ouvrir dans Maps et GPX : une seule rangée partout : **faite (2.12.0)**
 - **Demande** (11 décembre 2026) : remplacer le symbole du GPX par le texte « GPX », et faire partout comme en tête.

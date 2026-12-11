@@ -12,7 +12,7 @@ import { ventPrevu, lireVent } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.16.0';
+export const VERSION = '2.16.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -205,10 +205,12 @@ const nomme = nom => {
 // Un écart entre deux trajets s'écrit partout de la même façon : « −63 € pour +54 min » (marches, synthèse, graphique,
 // total du détail ; décision du 11 décembre 2026).
 const ecartTxt = (de, dt) => (de >= 1 && dt >= 1 ? `−${de} € pour +${fmtT(dt)}` : de >= 1 ? `−${de} €, même durée` : dt >= 1 ? `même prix, +${fmtT(dt)}` : 'même prix, même durée');
-// Toujours sous cette forme (2.15.0, demande de l'auteur : « 2,1 € par minute » et « gain négligeable » retirés).
+// Toujours sous cette forme (2.15.0, demande de l'auteur : « 2,1 € par minute » et « gain négligeable » retirés) ;
+// sous la minute, en secondes (2.16.1) : « 1 € toutes les 29 s » plutôt que « 0,5 min ».
 const tauxTxt = (dt, de) => {
   if (dt <= 0.5 || de <= 0) return '';
-  const mpe = Math.max(0.1, dt / de);
+  const mpe = dt / de, sec = Math.max(1, Math.round(mpe * 60));
+  if (sec < 60) return `1 € toutes les ${sec} s`;
   return `1 € toutes les ${mpe < 10 ? String(Math.round(mpe * 10) / 10).replace('.', ',') : Math.round(mpe)} min`;   // « 4 min », pas « 4,0 min »
 };
 

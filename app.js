@@ -11,7 +11,7 @@ import { prixDuJour } from './carburant.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -321,7 +321,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   const etiquette = `Trajet recommandé : ${pb.tot} € : carburant ${pb.conso} €, usure ${pb.usure} €, ${pb.peage >= 1 ? `péage ${pb.peage} €` : remb ? `péage ${fmtE(best.c.toll)} remboursé, hors du total` : 'sans péage'}${eco >= 1 ? `, soit ${eco} € de moins que le plus rapide` : ''}.`;
   synth += `<div class="choix-tete"><div class="choix-g">
 <div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${best.r.jumeau ? PANNEAU(22) : ''}${esc(best === rapide ? `Le plus rapide${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
-<div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}${best.r.trafic ? '<span class="puce-trafic">Avec trafic</span>' : ''}</div></div>
+<div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}${best.r.trafic ? '<span class="puce-trafic">Trafic pris en compte</span>' : ''}</div></div>
 ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 <div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Carburant <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}${barreTemps()}`;
   synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
@@ -692,7 +692,7 @@ function blocBilan() {
     const bouts = [`${compte} trajets comparés`];
     if (masques.size) bouts.push(`${masques.size} en pointillés`);
     const nTT = routes.filter(r => r.trafic).length;
-    if (nTT) bouts.push(`${nTT} avec trafic`);
+    if (nTT) bouts.push("trafic pris en compte");   // « N avec trafic » se lisait « N embouteillés » (2.0.1) ; une ligne dès 412 px
     if (tt.arret) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible' }[tt.arret]);
     if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
     if (rech.echecs) bouts.push(`${rech.echecs} échec${pluriel(rech.echecs)}`);

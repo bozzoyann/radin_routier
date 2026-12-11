@@ -16,9 +16,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - Détail du prix : « dont 18 km au tarif moyen » pour la part hors ticket ; classe 2 : prix de la grille.
   - Défauts trouvés en route et corrigés : un échangeur voisin pris pour l'entrée (337 km payants pour 6 €), des noms à barre oblique confondus (sud-est et sud-ouest d'une même ville).
 - **À faire, étape 2** : meilleure coupe sur le trajet (1 ou 2 sorties), proposée comme une marche de l'escalier (« −2,90 € pour +4 min, sortir à X ») ; vérifier la boucle sortie-retour auprès du serveur d'itinéraires (demi-échangeurs) ; temps perdu par coupe à décider.
+- **Comment fait le site d'origine** (lu le 11 décembre 2026) : aucun temps compté. Pour une entrée et une sortie, il liste la meilleure solution à 1, 2, 3, 4 et 5 paiements, avec l'économie et les sorties (exemple de la page d'accueil : 18,90 € → 15,90 € en 2 paiements, −28 % en 5). Il ne calcule pas d'itinéraire, ignore les systèmes ouverts (pas de coupe possible), gère les tarifs modulés d'un concessionnaire, et propose stations-service et bornes près des sorties.
+- **Décision de l'auteur** : pas de nom de gare dans le détail du prix (le prix suffit).
 - **Points ouverts** : Sanef et SAPN (grilles en PDF) ; licence de redistribution des tarifs VINCI (publiés par la société) ; les barrières absentes du référentiel des gares.
 
-### Options de l'API TomTom (exploration du 11 décembre 2026) : **en attente du choix de l'auteur**
+### Options de l'API TomTom (exploration du 11 décembre 2026) : **conso et « à 110 » testés, écartés ; ZFE et heure de départ pas retenus pour l'instant**
 - **Demande** : « explore toute la doc de TomTom, si y'a la moindre option intéressante on lui saute dessus ».
 - **Essayé sur la vraie API** (un trajet de 225 km, clé de l'appli) :
   - modèle de consommation thermique (courbe L/100 km selon la vitesse, masse, rendements en accélération et en côte) : rend des litres par trajet, avec les vraies vitesses et le trafic ; peut passer dans la requête trafic déjà envoyée (sans requête de plus) ; à comparer d'abord aux mesures réelles du dépôt privé ;
@@ -27,6 +29,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - départ à une heure choisie (`departAt`, trafic habituel) : pour comparer deux heures de départ ;
   - aussi : limitations de vitesse et zones urbaines par portion, routes à éviter (péages, autoroutes), jusqu'à 5 variantes, route « économe » (`routeType=efficient`, ici le même tracé).
 - **Écarté** : prix des carburants TomTom (réservé aux constructeurs), recalage de traces GPS (rien à gagner ici), montant des péages (n'existe pas).
+- **Choix de l'auteur** : tester la conso et le temps « à 110 » ; pas les ZFE ni l'heure de départ pour l'instant.
+- **Essai (11 décembre 2026)** contre les mesures réelles du dépôt privé (trajet de 262 km, aller à 110 plein à plein, retour à 130 avec trace GPS ; courbe de conso de la voiture tirée de ces mesures, masse 1 400 kg, rendements par défaut de TomTom) :
+  - temps à 130 : TomTom juste à la minute (portion par portion et au total), comme le trafic (2.0.0) ;
+  - conso à 130 : 19,5 L, égale à l'estimation réelle, mais par compensation (+20 % sur la départementale, −4 % sur l'autoroute, vent de face ignoré) ; à 110 : 17,7 L contre 15,5 mesurés (+14 %). L'appli : +5 % et −3 % ;
+  - écart 110/130 : TomTom +11 min et −2 L ; l'appli (limitations réelles) +13,8 min ; mesuré environ 16 min ;
+  - piège : une trace renvoyée à l'envers tombe sur la chaussée d'en face (demi-tours, 3 h 57 au lieu de 2 h 44) ; points d'appui espacés de 4 km : tracé juste.
+- **Verdict** : pas mieux que le modèle de l'appli, déjà calé sur ces mesures ; aucun intérêt à ajouter des requêtes. Le temps de TomTom reste utile par le trafic (2.0.0).
 
 ### Garder l'écran allumé pendant la recherche : **faite (2.14.0)**
 *Idée de l'auteur, 11 décembre 2026.* Une recherche complète (calcul, exploration, trafic) dure plusieurs minutes ; si le téléphone se verrouille, l'appli est mise en pause.

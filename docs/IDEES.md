@@ -45,6 +45,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Itinéraire** : panneau 110 (allure), numéros de route, villes. Le nom du trajet n'est plus écrit dans la carte : ce qui le donne est mis en évidence (« par Vierzon » : Vierzon en gras ; « par la D2020 » : la D2020 cerclée, ajoutée si elle n'était pas parmi les trois routes montrées). Le nom complet reste dans la synthèse, le graphique et l'étiquette d'accessibilité de la ligne.
 - **Marches** : écart (temps et euros) puis toujours le rendement ; « même tracé à 110 » disparaît (le panneau 110 et les mêmes villes le disent).
 - Vérifié à 412 × 960, 360 × 840 en sombre et 1031 × 689.
+- **Détour acceptable en tête du volet (v2.4.1, même jour)** : la barre sort de la synthèse (où elle était entre la légende de l'anneau et « Ouvrir dans Maps ») et devient le premier élément du volet des résultats : c'est le réglage qui décide du recommandé, il se lit avant lui. Libellé court « Détour » sur téléphone, comme avant.
 
 ### Audit de la valeur : fonctions et affichage en trop ou manquants
 *Audit du 9 décembre 2026 (v1.57.1), recherche réelle Paris → Rouen sur l'écran de référence (1031 × 689) et sur un téléphone 21:9 (412 × 960) : 2 min 30 de recherche, 58 trajets calculés, 3 montrés ; exploration : 45 essais, aucun trajet meilleur.* Chaque fonction notée de 1 à 5 en valeur et en coût (code, place, attente, requêtes, entretien dans les deux thèmes). Rien n'est décidé : liste à trier.

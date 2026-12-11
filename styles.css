@@ -205,7 +205,8 @@ body.resultats .leaflet-bottom{bottom:24px}
 .choix-tete{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .choix-g{display:flex;flex-direction:column;gap:6px}
 /* « Détour acceptable » : une barre segmentée dans la synthèse ; le titre passe au-dessus si la place manque */
-.temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:8px;border-top:1px solid var(--line)}
+.temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.temps-li{padding:2px 2px 0}   /* en tête du volet, au-dessus de la synthèse */
 .temps-tit{font-size:13px;color:var(--mut);white-space:nowrap}.temps-tit .court{display:none}
 .temps .seg{flex:1 1 230px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--champ);border-radius:12px}
 .temps button{min-height:44px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 13px var(--police);white-space:nowrap;cursor:pointer;padding:0 2px;font-variant-numeric:tabular-nums}

@@ -719,6 +719,17 @@ export const MEME_PRIX = 1;
 /** Temps en plus accepté par défaut (minutes), par rapport au trajet le plus rapide. */
 export const LIMITE_DEF = 30;
 
+/** Détours proposés (minutes), en plus de « Max ». 15 min retiré en 2.7.0. */
+export const DETOURS = [30, 60, 120];
+/**
+ * Détour acceptable par défaut (2.8.0) : 10 % de la durée du trajet le plus rapide, arrondi au détour proposé
+ * au-dessus (30 min jusqu'à 5 h, 1 h jusqu'à 10 h, 2 h au-delà). Durée de l'appli, sans trafic : le choix ne bouge
+ * pas quand les temps TomTom arrivent.
+ */
+export function detourAuto(minRapide) {
+  return DETOURS.find(v => v >= minRapide / 10) ?? DETOURS[DETOURS.length - 1];
+}
+
 /** « Avec plus de détour » : l'escalier continue jusqu'à 3 fois le détour acceptable (2 fois, ou 3 fois pour 20 %
  *  d'économie, jusqu'au 7 décembre 2026 : simplifié). */
 export const FOIS_SUGGESTION = 3;

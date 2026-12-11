@@ -200,7 +200,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 14px var(--police);cursor:pointer;text-align:left;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .synth .compte{font-size:13px;color:var(--mut)}
-.puce-trafic{font-size:12px;font-weight:600;color:var(--mut);background:var(--champ);border-radius:8px;padding:3px 8px}
+.trafic-h{font-size:13px;color:var(--mut)}   /* « Durée selon le trafic de 17 h 03 », sous le prix du recommandé (2.8.0) */
 .synth .neuf{font-size:12px;font-weight:700;background:var(--jaune);color:#111827;border-radius:8px;padding:3px 8px}
 .synth.bravo .prix{color:var(--vert)}
 .choix-tete{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -279,7 +279,7 @@ body.resultats.plaque-cachee .epingle:not(:empty){display:flex;align-items:cente
 .ep-barre{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .epingle .icone{flex:none;margin:-4px -6px -4px 0}
 body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée par app.js (recaler) */
-/* Le recommandé vient de changer (après la recherche) : sa carte glisse en place, une fois (prototype 2.7.0) */
+/* Le recommandé vient de changer (après la recherche) : sa carte glisse en place, une fois (2.7.0, gardé) */
 .synth.bouge .choix-tete{animation:bouge .45s cubic-bezier(.2,.8,.2,1) var(--retard,0ms) both}
 @keyframes bouge{from{transform:translateX(36px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.synth.bouge .choix-tete{animation:none}}

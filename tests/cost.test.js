@@ -707,3 +707,9 @@ test('classer : les trajets sans 1 € de gain sur le plus rapide sont retirés,
   const tous = [...k.escalier, ...k.variantes, ...k.masques, ...k.retires].sort((a, b) => a - b);
   assert.deepEqual(tous, items.map((_, i) => i));
 });
+
+test('detourAuto : 10 % de la durée du plus rapide, arrondi au détour proposé au-dessus', async () => {
+  const { detourAuto, DETOURS } = await import('../cost.js');
+  assert.deepEqual(DETOURS, [30, 60, 120]);
+  for (const [min, d] of [[60, 30], [300, 30], [301, 60], [388, 60], [600, 60], [601, 120], [1200, 120], [3000, 120]]) assert.equal(detourAuto(min), d, `${min} min`);
+});

@@ -8,9 +8,10 @@ import { planExploration, coutPlan, produit, assembler, cleMorceau, RAPIDE, LIBR
 import { ouvragesTraverses } from './ouvrages.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '1.59.3';
+export const VERSION = '1.60.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -247,7 +248,7 @@ ${jauge(c, rapide.c.eur)}
 <div class="refs">${r.jumeau ? PANNEAU(18) : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div class="act">${best.id === id ? '' : `<a class="maps" href="${gmaps({ r, c }, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`}
 <details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix${PIC('M6 9l6 6 6-6', 'pic chevron')}</summary>${r.explore ? '<p>Trouvé par l\'exploration.</p>' : ''}
-${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
+${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r.trafic, r.min0)}</p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b></p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b> <small>(${Math.round(r.km)} km)</small></p>
 <p>${peage}</p>
@@ -320,7 +321,7 @@ ${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)
   const etiquette = `Trajet recommandé : ${pb.tot} € : carburant ${pb.conso} €, usure ${pb.usure} €, ${pb.peage >= 1 ? `péage ${pb.peage} €` : remb ? `péage ${fmtE(best.c.toll)} remboursé, hors du total` : 'sans péage'}${eco >= 1 ? `, soit ${eco} € de moins que le plus rapide` : ''}.`;
   synth += `<div class="choix-tete"><div class="choix-g">
 <div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${best.r.jumeau ? PANNEAU(22) : ''}${esc(best === rapide ? `Le plus rapide${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
-<div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}</div></div>
+<div class="ligne"><span class="prix">${pb.tot} €</span><span class="duree">${fmtT(best.r.min)}</span></div><div class="chips">${ecart}${best.r.trafic ? '<span class="puce-trafic">Avec trafic</span>' : ''}</div></div>
 ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 <div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Carburant <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}${barreTemps()}`;
   synth += `<div class="actions"><a class="maps" href="${gmaps(best, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a><button type="button" class="icone partage" id="partage" aria-label="Partager ce trajet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M12 3v12M7 8l5-5 5 5"/></svg></button></div>`;
@@ -335,6 +336,8 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   majAvancement();
   nuage(rows, k, nom);
   draw();
+  dernierClassement = { rows, k };
+  majTrafic();   // sans effet sans clé, pendant la recherche, ou si le recalcul tourne déjà
 }
 
 // « Méthode de calcul » : le seuil de radinerie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
@@ -674,6 +677,8 @@ function blocAvancement(nouveaux = derniersNeufs) {
     // ne compte que les trajets terminés (il peut rester à zéro un moment) ; le pourcentage montre déjà que ça avance.
     const n = expl.testes;
     h = barre(pc, `Exploration${n ? ` · ${n} testé${pluriel(n)}` : ''}${nouveaux ? ` · ${nouveaux} nouveau${pluriel(nouveaux, 'x')}` : ''}`);
+  } else if (tt.encours && tt.total) {
+    h = barre(Math.min(99, Math.round(100 * tt.fait / tt.total)), `Trafic ${Math.min(tt.fait + 1, tt.total)}/${tt.total}`);
   }
   return h;
 }
@@ -686,6 +691,9 @@ function blocBilan() {
   if (rech.etat === 'fini' && expl.etat !== 'encours') {
     const bouts = [`${compte} trajets comparés`];
     if (masques.size) bouts.push(`${masques.size} en pointillés`);
+    const nTT = routes.filter(r => r.trafic).length;
+    if (nTT) bouts.push(`${nTT} avec trafic`);
+    if (tt.arret) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible' }[tt.arret]);
     if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
     if (rech.echecs) bouts.push(`${rech.echecs} échec${pluriel(rech.echecs)}`);
     h = `<span>${bouts.join(' · ')}</span>`;
@@ -796,7 +804,7 @@ async function run(e) {
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
-    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; vignetteOuverte = true; cartePleine(false);
+    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; dejaFete = 0;
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6 };   // total affiné en route
@@ -874,6 +882,92 @@ async function run(e) {
       ? 'Hors connexion : le calcul des trajets nécessite internet.'
       : 'Échec du calcul : ' + (err && err.message ? err.message : 'erreur réseau') + '.';
   } finally { go.disabled = false; }
+}
+
+// ---------- Trafic (TomTom, v1.60.0 ; trafic.js) ----------
+// Avec une clé (réglages, ou lien privé `#cle=…`), l'escalier, les variantes et les 10 premiers écartés sont
+// recalculés par TomTom sur le même tracé, avec le trafic du moment ; le classement repart de ces temps (le temps
+// de l'appli reste dans min0). Une requête à la fois, après la recherche puis au fil de l'exploration ; au plus
+// BUDGET par recherche. Sans clé, quota atteint ou clé refusée : temps de l'appli, sans trafic.
+let cleTT = null;
+const nouveauTT = () => ({ cache: new Map(), fait: 0, total: 0, requetes: 0, echecs: 0, encours: false, arret: '' });
+let tt = nouveauTT();
+let dernierClassement = null;   // { rows, k } du dernier affichage : les trajets à recalculer en dépendent
+const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec (null)
+const traficTxt = (t, min0) => `Avec le trafic (TomTom) : ${fmtT(t.min)}${t.retard >= 1 ? `, dont ${fmtT(t.retard)} de ralentissements` : ''} ; sans trafic ${fmtT(t.sansTrafic)} ; estimation de l'appli ${fmtT(min0)}.`;
+
+async function appelTT(pts, moi) {
+  const { url, corps } = requete(pts);
+  moi.requetes++;
+  const rep = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
+  const j = await rep.json().catch(() => null);
+  if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j) });
+  return lireReponse(j);
+}
+// Le tracé d'un seul tenant ; s'il n'est pas suivi (longueur différente), par morceaux de 150 km.
+async function tempsTT(r, moi) {
+  const t = await appelTT(r.pts, moi);
+  if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
+  const parts = [];
+  for (const m of morceauxTT(r.pts)) { await sleep(PAUSE_MS); parts.push(await appelTT(m, moi)); }
+  const somme = parts.every(Boolean) ? sommer(parts) : null;
+  return suivi(somme, r.km) ? somme : null;
+}
+function appliquerTT(r, t) {
+  r.trafic = t;
+  if (!t) return;
+  r.min0 ??= r.min; r.min = t.min;
+  delete r.j110;   // jumeau « à 110 » refait au prochain affichage, sur le temps avec trafic
+}
+async function majTrafic() {
+  if (!cleTT || tt.encours || tt.arret || rech.etat !== 'fini' || !dernierClassement) return;
+  const moi = tt;
+  moi.encours = true;
+  try {
+    while (moi === tt && moi.requetes < BUDGET) {
+      for (const r of routes) if (!faitTT(r) && moi.cache.has(cleTrace(r))) appliquerTT(r, moi.cache.get(cleTrace(r)));
+      const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, faitTT);
+      moi.total = moi.fait + liste.length; majAvancement();
+      if (!liste.length) break;
+      const r = liste[0];
+      let t = null;
+      try { t = await tempsTT(r, moi); }
+      catch (e) {
+        if (moi !== tt) return;
+        if (e.refus === 'quota' || e.refus === 'cle') { moi.arret = e.refus; break; }
+        if (++moi.echecs >= 3) { moi.arret = 'reseau'; break; }   // réseau : trois échecs, on arrête
+      }
+      if (moi !== tt) return;
+      moi.cache.set(cleTrace(r), t); appliquerTT(r, t); moi.fait++;
+      routes = ranger(trouves);   // nouvel ordre des durées
+      render();
+      await sleep(PAUSE_MS);
+    }
+  } finally {
+    if (moi === tt) { moi.encours = false; majAvancement(); }
+  }
+}
+function majCleTT(c, { annoncer = false } = {}) {
+  cleTT = cleValide(c) ? c : null;
+  try { cleTT ? localStorage.setItem('vpt-tomtom', cleTT) : localStorage.removeItem('vpt-tomtom'); } catch (e) { /* stockage indisponible */ }
+  $('cletomtom').value = cleTT || '';
+  $('partcle').hidden = !cleTT;
+  $('cle-etat').textContent = cleTT ? 'Clé enregistrée sur cet appareil : temps avec trafic.' : c ? 'Clé non valable (lettres et chiffres, 32 caractères).' : 'Sans clé : temps sans trafic.';
+  $('src-tt').hidden = !cleTT;
+  if (annoncer && cleTT) { $('st').className = ''; $('st').textContent = 'Clé TomTom reçue : temps avec trafic.'; }
+  if (cleTT) { tt.arret = ''; majTrafic(); return; }   // nouvelle clé : nouvel essai
+  // Clé retirée : les trajets reprennent les temps de l'appli.
+  tt = nouveauTT();
+  for (const r of trouves) if (r.trafic !== undefined) { if (r.min0 != null) r.min = r.min0; delete r.min0; delete r.trafic; delete r.j110; }
+  if (routes.length) { routes = ranger(trouves); render(); }
+}
+async function partagerCle() {
+  if (!cleTT) return;
+  const url = lienCle(location.href, cleTT), st = $('cle-etat');
+  try { if (navigator.share) { await navigator.share({ title: 'Routier radin : clé trafic', url }); return; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); st.textContent = 'Lien privé copié : il donne la clé, à n\'envoyer qu\'à des proches.'; }
+  catch (e) { prompt('Lien privé (il donne la clé) :', url); }
 }
 
 // ---------- Profils véhicule ----------
@@ -1137,6 +1231,15 @@ async function partager() {
   try { await navigator.clipboard.writeText(url); st.className = ''; st.textContent = 'Lien copié.'; setTimeout(() => { if (st.textContent === 'Lien copié.') st.textContent = ''; }, 3000); }
   catch (e) { prompt('Lien du trajet :', url); }
 }
+// Clé TomTom : reçue par lien privé (`#cle=…`, jamais envoyé au serveur de la page), sinon celle du navigateur.
+{
+  const recue = cleDuLien(location.hash);
+  let gardee = null; try { gardee = localStorage.getItem('vpt-tomtom'); } catch (e) { /* stockage indisponible */ }
+  if (location.hash.includes('cle=')) history.replaceState(null, '', location.pathname + location.search);   // la clé quitte l'adresse
+  majCleTT(recue || gardee, { annoncer: !!recue });
+}
+$('cletomtom').addEventListener('change', e => majCleTT(e.target.value.trim()));
+$('partcle').addEventListener('click', partagerCle);
 const lien = lireTrajet(location.search);
 const od = store.get('vpt-od');
 if (od) { $('from').value = od.from || ''; $('to').value = od.to || ''; choix = { from: od.cfrom || null, to: od.cto || null }; }

@@ -8,6 +8,7 @@
 - Pile technique : HTML, CSS et JavaScript simples, sans framework, sans dépendance et sans étape de compilation. L'appli doit rester publiable telle quelle sur GitHub Pages.
 - Tests : sous Node, sans dépendance (`node --test`). Le modèle de coût doit être testé : décodage des tracés, classement des tronçons, totaux, suppression des doublons.
 - Garde visible l'attribution « © contributeurs OpenStreetMap ».
+- Trafic (TomTom, v1.60.0) : **aucune clé dans le dépôt ni dans la page**. Chaque utilisateur colle la sienne (gardée dans son navigateur) ou la reçoit par lien privé `#cle=…`. Essais : clé en secret réseau de l'environnement (voir le dépôt privé).
 - Ne bombarde pas le serveur public Valhalla : laisse au moins une seconde entre deux requêtes.
 - Essais dans le navigateur : l'outil d'essai, qui garde les réponses des serveurs en cache le temps d'une session, est dans le dépôt privé (voir ses consignes). Préférer son rejeu à une nouvelle recherche réelle.
 - Mobile d'abord : boutons d'au moins 44 px, et un affichage lisible en mode clair comme en mode sombre.

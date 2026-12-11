@@ -1,0 +1,88 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { distance, appuis, morceaux, requete, lireReponse, sommer, suivi, refus, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, ECART_KM } from '../trafic.js';
+import { dedupe } from '../cost.js';
+
+// Ligne droite vers le nord : un point tous les 100 m (0,0009° de latitude ≈ 100 m)
+const ligne = (n, pas = 0.0009) => Array.from({ length: n }, (_, i) => [45 + i * pas, 2]);
+
+test('distance : 1° de latitude ≈ 111 km', () => {
+  assert.ok(Math.abs(distance([45, 2], [46, 2]) - 111195) < 50);
+});
+
+test('appuis : un point tous les 300 m, premier et dernier gardés', () => {
+  const pts = ligne(31), ap = appuis(pts);   // 3 km
+  assert.deepEqual(ap[0], pts[0]);
+  assert.deepEqual(ap.at(-1), pts.at(-1));
+  assert.ok(ap.length >= 10 && ap.length <= 12, `${ap.length} appuis`);
+  for (let i = 1; i < ap.length - 1; i++) assert.ok(distance(ap[i - 1], ap[i]) >= 299);
+  assert.deepEqual(appuis([[45, 2]]), [[45, 2]]);
+});
+
+test('morceaux : environ 150 km chacun, bornes partagées, rien de perdu', () => {
+  const pts = ligne(4001, 0.009);   // 4 000 × 1 km
+  const m = morceaux(pts);
+  assert.equal(m.length, 27);
+  for (let i = 1; i < m.length; i++) assert.deepEqual(m[i][0], m[i - 1].at(-1));
+  assert.deepEqual(m[0][0], pts[0]); assert.deepEqual(m.at(-1).at(-1), pts.at(-1));
+  assert.equal(morceaux(ligne(10)).length, 1);
+});
+
+test('requête : départ et arrivée dans l\'adresse, points d\'appui dans le corps, sans clé', () => {
+  const { url, corps } = requete(ligne(31));
+  assert.match(url, /calculateRoute\/45\.00000,2\.00000:45\.02700,2\.00000\/json\?apiVersion=2&/);
+  assert.match(url, /traffic=live/); assert.match(url, /routeRepresentation=encodedPolyline/);
+  assert.doesNotMatch(url, /key=/);
+  const b = JSON.parse(corps);
+  assert.equal(b.supportingPoints[0].latitude, 45);
+  assert.equal(b.supportingPoints.at(-1).latitude, 45.027);
+});
+
+test('lecture de la réponse, somme des morceaux, contrôle de la longueur', () => {
+  const j = { routes: [{ summary: { lengthInMeters: 137000, travelTimeInSeconds: 7080, trafficDelayInSeconds: 240, noTrafficTravelTimeInSeconds: 6060 } }] };
+  const t = lireReponse(j);
+  assert.deepEqual(t, { min: 118, retard: 4, sansTrafic: 101, km: 137 });
+  assert.equal(lireReponse({}), null);
+  assert.equal(lireReponse({ routes: [{ summary: { lengthInMeters: 0, travelTimeInSeconds: 10 } }] }), null);
+  assert.deepEqual(sommer([t, t]), { min: 236, retard: 8, sansTrafic: 202, km: 274 });
+  assert.ok(suivi(t, 137 * (1 + ECART_KM * 0.9)));
+  assert.ok(!suivi(t, 137 * 1.1));   // reparti sur un autre chemin
+  assert.ok(!suivi(null, 137));
+});
+
+test('refus : quota, clé, autre', () => {
+  assert.equal(refus(429, {}), 'quota');
+  assert.equal(refus(403, { detailedError: { message: 'Over the limit' } }), 'quota');
+  assert.equal(refus(403, { detailedError: { code: 'InvalidReferer' } }), 'cle');
+  assert.equal(refus(401, {}), 'cle');
+  assert.equal(refus(500, {}), 'autre');
+});
+
+test('clé : validité, lien privé (ancre), lecture du lien', () => {
+  const c = 'AbCd1234EfGh5678IjKl9012MnOp3456';
+  assert.ok(cleValide(c));
+  assert.ok(!cleValide('court')); assert.ok(!cleValide('avec espace 1234567890')); assert.ok(!cleValide(null));
+  const lien = lienCle('https://exemple.github.io/appli/?de=a&a=b#x', c);
+  assert.equal(lien, `https://exemple.github.io/appli/#cle=${c}`);
+  assert.equal(cleDuLien(`#cle=${c}`), c);
+  assert.equal(cleDuLien(`#x=1&cle=${c}`), c);
+  assert.equal(cleDuLien('#cle=<script>'), null);
+  assert.equal(cleDuLien(''), null);
+});
+
+test('même tracé, même clé ; à recalculer : escalier, variantes, puis 10 écartés, jumeau ramené à son tracé', () => {
+  const r = i => ({ km: 100 + i, pts: [[45, 2], [45 + i, 2], [46, 3]] });
+  assert.equal(cleTrace(r(1)), cleTrace(r(1)));
+  assert.notEqual(cleTrace(r(1)), cleTrace(r(2)));
+  const R = Array.from({ length: 16 }, (_, i) => r(i));
+  const j110 = { ...R[0], jumeau: true, src: R[0] };
+  const rows = [...R, j110].map(x => ({ r: x }));
+  const k = { escalier: [0, 16, 3], variantes: [5], masques: [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14] };
+  const out = aRecalculer(rows, k, x => x === R[3]);
+  assert.deepEqual(out.map(x => R.indexOf(x)), [0, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12]);   // 16 = jumeau de 0 ; 3 déjà fait
+});
+
+test('dedupe : un trajet recalculé avec le trafic reste le doublon de son jumeau de calcul', () => {
+  const a = { km: 500, min: 330, min0: 300 }, b = { km: 501, min: 301 };
+  assert.deepEqual(dedupe([a, b]), [a]);
+});

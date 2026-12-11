@@ -346,9 +346,10 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
 
 /** Supprime les doublons : moins de 1 % d'écart en distance ET en temps. Garde le premier vu. */
 export function dedupe(list, tol = 0.01) {
-  const out = [];
+  // Temps de l'appli (min0, gardé quand le trafic remplace min) : deux doublons restent doublons, recalculés ou non.
+  const t = r => r.min0 ?? r.min, out = [];
   for (const r of list) {
-    if (!out.some(o => Math.abs(o.km - r.km) / o.km < tol && Math.abs(o.min - r.min) / o.min < tol)) out.push(r);
+    if (!out.some(o => Math.abs(o.km - r.km) / o.km < tol && Math.abs(t(o) - t(r)) / t(o) < tol)) out.push(r);
   }
   return out;
 }

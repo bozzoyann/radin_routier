@@ -29,7 +29,19 @@ test('reseau : prix dans les deux sens, positions', () => {
 });
 
 test('ticketSuite : entrée, barrière traversée, sortie ; l\'échangeur voisin du tracé est ignoré', () => {
-  assert.deepEqual(ticketSuite(pts, 0, 42, res), { billets: [['A', 'B', 5, 7.5], ['B', 'C', 3, 4.5]], p1: 8, p2: 12 });
+  // Pas de ticket direct de A à C : la barrière B se paie (A → B, puis B → C).
+  const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);
+  assert.deepEqual(ticketSuite(pts, 0, 42, sansAC), { billets: [['A', 'B', 5, 7.5], ['B', 'C', 3, 4.5]], p1: 8, p2: 12 });
+});
+
+test('ticketSuite : un seul ticket jusqu\'à la sortie, la barrière croisée n\'est pas payée (3.0.0)', () => {
+  // La société vend A → C d'un seul ticket : la barrière B est sur une bretelle voisine du tracé.
+  assert.deepEqual(ticketSuite(pts, 0, 42, res), { billets: [['A', 'C', 9.9, 15]], p1: 9.9, p2: 15 });
+});
+
+test('ticketSuite : prix sans rapport avec la longueur payante, rejeté (le tarif au km reste)', () => {
+  assert.equal(ticketSuite(pts, 0, 42, reseau(G, [[3, 5, 8], [], [], [], []])), null);      // 0,50 € pour 33 km
+  assert.equal(ticketSuite(pts, 0, 42, reseau(G, [[3, 250, 380], [], [], [], []])), null);  // 25 € pour 33 km
 });
 
 test('ticketSuite : barrière sans prix depuis l\'entrée, le ticket va jusqu\'à la sortie', () => {
@@ -56,8 +68,15 @@ test('ticketSuite : barrière payée, le ticket suivant part de la barrière d\'
 });
 
 test('ticketSuite : entrée loin du début du tronçon payant, ou trop de route payante après le dernier paiement', () => {
-  const avant = ligne(0.9, 1.41, 51);   // 8 km payants avant A (un échangeur) : entrée douteuse
-  assert.equal(ticketSuite(avant, 0, 51, res), null);
+  // 11 km payants avant A, échangeur frôlé : ce n'est pas l'entrée ; la barrière B l'est (3.0.0), sinon rien.
+  const avant = ligne(0.86, 1.41, 55);
+  assert.deepEqual(ticketSuite(avant, 0, 55, res), { billets: [['B', 'C', 3, 4.5]], p1: 3, p2: 4.5 });
+  const sansBarriere = reseau(G.map(g => (g[0] === 'B' ? [...g.slice(0, 4), 'E'] : g)), T);
+  assert.equal(ticketSuite(avant, 0, 55, sansBarriere), null);
+  // À 6 km du début, l'échangeur est pris pour l'entrée (la carte marque parfois du payant avant la gare).
+  assert.deepEqual(ticketSuite(ligne(0.92, 1.41, 49), 0, 49, sansBarriere).p1, 9.9);
+  // Un échangeur frôlé à 9 km de la fin n'est pas la sortie : sans barrière près de la fin, rien.
+  assert.equal(ticketSuite(ligne(0.99, 1.52, 53), 0, 53, sansBarriere), null);
   const ouvert = reseau(G, [[2, 50, 75], [], [], [], []]);
   const apres = ligne(0.99, 1.7, 71);   // 40 km payants après la barrière B, sortie C sans prix : inconnu
   assert.equal(ticketSuite(apres, 0, 71, ouvert), null);
@@ -71,7 +90,8 @@ test('suites : tronçons qui se suivent regroupés, un ouvrage coupe la suite', 
 
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {
   const r = { km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 16, i0: 0, i1: 21, ref: 'A99' }, { km: 17, i0: 21, i1: 42, ref: 'A99' }] };
-  const tickets = ticketsTrajet(r, res);
+  const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);
+  const tickets = ticketsTrajet(r, sansAC);
   assert.deepEqual(tickets, [{ troncons: [0, 1], billets: [['A', 'B', 5, 7.5], ['B', 'C', 3, 4.5]], p1: 8, p2: 12 }]);
   near(cost(r, DEF).toll, 33 * DEF.peage);                       // sans ticket : tarif au km
   const c = cost({ ...r, tickets }, DEF);

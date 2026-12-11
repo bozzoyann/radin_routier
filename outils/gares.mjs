@@ -63,6 +63,11 @@ const variantes = nom => {
   return [n([nom, developpe(nom)]), n(m ? [`${m[1]} ${m[3]}`, m[2]] : []), n(nom.includes('/') ? nom.split(/\s*\/\s*/) : [])];
 };
 
+/** Noms de grille absents du référentiel sous ce nom : le nom du référentiel (après nomGare), et son autoroute.
+ *  La barrière de Saint-Arnoult, porte de l'A10 et de l'A11 depuis Paris, s'appelle « PARIS (LA FOLIE BESSIN) » chez
+ *  Cofiroute et « LA FOLIE-B/PARIS » chez APRR (3.0.0 : sans elle, aucun ticket depuis Paris vers le sud-ouest). */
+export const ALIAS = { 'PARIS (LA FOLIE BESSIN)': ['Saint-Arnoult', 'A10'], 'LA FOLIE-B/PARIS': ['Saint-Arnoult', 'A10'] };
+
 /** Lambert 93 → [lat, lon] (formules IGN, ellipsoïde GRS80). */
 export function wgs84(x, y) {
   const n = 0.7256077650532670, C = 11754255.426096, Xs = 700000, Ys = 12655612.049876, e = 0.0818191910428158;
@@ -131,6 +136,10 @@ async function main() {
   const place = new Map();
   let sans = [];
   for (const nom of noms) {
+    if (ALIAS[nom]) {   // nom du référentiel donné à la main
+      const [n, a] = ALIAS[nom], cand = stations.filter(s => s.a === a && s.n === norm(n));
+      if (cand.length) { place.set(nom, { pos: cand.map(s => [s.p[0], s.p[1], s.type]), a }); continue; }
+    }
     const as = autorouteDe.get(nom), [v1, v2, v3] = variantes(nom);
     // Même nom, sur l'autoroute de la grille d'abord ; à défaut ailleurs (la gare de « NIMES-O », grille de l'A9, est
     // rangée sur l'A54 dans le référentiel) ; puis par début de nom ; la première variante qui trouve l'emporte.

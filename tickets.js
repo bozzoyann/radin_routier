@@ -7,6 +7,9 @@ import { decode, MIN_PAR_EURO } from './cost.js';
 export const RAYON_PASSE = 0.25;   // km : gare traversée par le tracé (à cette distance au plus)
 export const BOUT_KM = 2;          // km : gare d'entrée au plus à cette distance du début du tronçon payant
 export const RESTE_KM = 30;        // km : route payante tolérée avant une barrière d'entrée ou après le dernier paiement
+export const BOUT_LOIN = 8;        // km : à défaut, une gare d'entrée ou de sortie jusqu'à cette distance du bout (3.0.0)
+export const PRIX_KM = [0.03, 0.5]; // €/km (classe 1) : un ticket hors de ces bornes sur sa suite est rejeté (3.0.0)
+export const PRIX_FIXE = 3;       // € : en plus de la borne haute (une barrière d'agglomération coûte vite 2 à 3 € pour peu de km)
 
 /** Réseau prêt à l'emploi : gares (positions) et prix d'un couple, dans un sens ou dans l'autre. */
 export function reseau(GARES, TICKETS) {
@@ -71,23 +74,38 @@ function traversees(proches, rayon) {
 }
 
 /**
- * La chaîne des tickets d'une suite : la première gare traversée est l'entrée (au début du tronçon, ou une barrière),
- * la dernière la sortie ; entre les deux, seules les barrières pleine voie comptent (un échangeur voisin du tracé
- * n'est pas pris). Chaque barrière se paie si la grille donne un prix depuis le ticket en cours ; sinon elle se
- * franchit avec ce ticket ; après une barrière payée, le ticket suivant part de la gare traversée suivante.
- * `coupes` (ticket coupé, 2.19.0) : échangeurs où l'on sort payer pour reprendre aussitôt un ticket ; chacun doit
- * avoir un prix depuis le ticket en cours, sinon la chaîne est impossible (null).
+ * Entrée et sortie d'une suite, parmi les gares proches du tracé (dans l'ordre) : l'entrée est une gare au début du
+ * tronçon payant (à `bout` km au plus), sinon la première barrière traversée à `reste` km au plus (avant elle, la
+ * route peut être gratuite) ; la sortie, de même, à la fin. Aux bouts, une gare compte jusqu'à 2 × rayon du tracé
+ * (la position du référentiel est parfois décalée) ; à défaut, une gare jusqu'à BOUT_LOIN km du bout (la carte marque
+ * parfois l'autoroute payante quelques km au-delà de la dernière gare). Un échangeur frôlé plus loin d'un bout n'est
+ * ni une entrée ni une sortie (3.0.0 : sur un long trajet par l'A7, un échangeur frôlé avant la barrière d'entrée
+ * faisait perdre le prix réel de tout le trajet). Renvoie {u (gares traversées), E, S} ou null.
  */
-function chaine(uniques, L, res, coupes = [], { bout = BOUT_KM, reste = RESTE_KM } = {}) {
-  if (uniques.length < 2) return null;
+function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM, loin = BOUT_LOIN } = {}) {
+  const u = traversees(proches, rayon), pres = proches.filter(q => q.d <= 2 * rayon);
+  const E = pres.find(q => q.km <= bout) || u.find(q => q.type === 'B' && q.km <= reste) || pres.find(q => q.km <= loin);
+  const S = pres.findLast(q => q.km >= L - bout) || u.findLast(q => q.type === 'B' && q.km >= L - reste) || pres.findLast(q => q.km >= L - loin);
+  return E && S && S.km > E.km && E.i !== S.i ? { u, E, S } : null;
+}
+
+/**
+ * La chaîne des tickets d'une suite, de l'entrée E à la sortie S (voir bornes) : entre les deux, seules les barrières
+ * pleine voie comptent (un échangeur voisin du tracé n'est pas pris). Une barrière se paie si la grille donne un prix
+ * depuis le ticket en cours jusqu'à elle, mais pas jusqu'à la sortie : quand la société vend le trajet d'un seul
+ * ticket, la barrière est sur une bretelle voisine du tracé (3.0.0 : Paris → Lyon payé en deux tickets à la barrière
+ * de la bretelle de l'A38, 1 € de moins que le vrai ticket). Sinon elle se franchit avec ce ticket ; après une
+ * barrière payée, le ticket suivant part de la gare traversée suivante. `coupes` (ticket coupé, 2.19.0) :
+ * échangeurs où l'on sort payer pour reprendre aussitôt un ticket ; chacun doit avoir un prix depuis le ticket en
+ * cours, sinon la chaîne est impossible (null).
+ */
+function chaine({ u, E, S }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
   const C = new Set(coupes);
-  const arrets = [...uniques.filter((q, k) => k === 0 || k === uniques.length - 1 || q.type === 'B'), ...coupes].sort((a, b) => a.km - b.km);
-  // Entrée : au début du tronçon payant, sauf une barrière (avant elle, la route peut être gratuite).
-  const E = arrets[0];
-  if (C.has(E) || E.km > (E.type === 'B' ? reste : bout)) return null;
+  const milieu = [...u.filter(q => q.type === 'B' && q.km > E.km && q.km < S.km && q.i !== E.i && q.i !== S.i), ...coupes].sort((a, b) => a.km - b.km);
   const billets = [];
   let cur = E, paye = false, p1 = 0, p2 = 0, finPaye = 0;
-  for (const X of arrets.slice(1)) {
+  for (const X of [...milieu, S]) {
+    if (X !== S && !C.has(X) && res.prix(cur.i, S.i)) continue;   // un seul ticket jusqu'à la sortie
     const t = res.prix(cur.i, X.i);
     if (t) {
       billets.push([res.gares[cur.i].nom, res.gares[X.i].nom, t[0], t[1]]);
@@ -98,6 +116,9 @@ function chaine(uniques, L, res, coupes = [], { bout = BOUT_KM, reste = RESTE_KM
   // Rien de payé, ou trop de route payante après le dernier paiement (une sortie sans prix) : inconnu. Le ticket
   // repris à une coupe doit se payer plus loin (sinon la coupe paraîtrait gagner tout le reste du trajet).
   if (!paye || L - finPaye > reste || C.has(cur)) return null;
+  // Garde-fou : un prix sans rapport avec la longueur payante (une gare voisine prise pour l'entrée : 337 km pour
+  // 6,10 € en 2.18) laisse le tarif au km. Une coupe, elle, peut baisser le prix sous le minimum : jugée sur la base.
+  if (!coupes.length && (p1 < PRIX_KM[0] * L || p1 > PRIX_FIXE + PRIX_KM[1] * L)) return null;
   return { billets, p1: +p1.toFixed(2), p2: +p2.toFixed(2) };
 }
 
@@ -107,9 +128,10 @@ function chaine(uniques, L, res, coupes = [], { bout = BOUT_KM, reste = RESTE_KM
  * le tracé traverse, dans l'ordre (voir chaine). Renvoie {billets: [[de, à, classe 1, classe 2]], p1, p2} ou null si
  * l'entrée, la sortie ou un prix manque (le tarif au km reste alors).
  */
-export function ticketSuite(pts, i0, i1, res, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM } = {}) {
-  const { L, proches } = garesProches(pts, i0, i1, res, rayon);
-  return chaine(traversees(proches, rayon), L, res, [], { bout, reste });
+export function ticketSuite(pts, i0, i1, res, opts = {}) {
+  const { L, proches } = garesProches(pts, i0, i1, res, 2 * (opts.rayon || RAYON_PASSE));
+  const b = bornes(proches, L, opts);
+  return b && chaine(b, L, res, [], opts);
 }
 
 /**
@@ -156,10 +178,10 @@ export function capDeg(pts, i) {
  * et le sens de passage (le détour vérifié vaut pour tous les trajets qui y passent dans ce sens).
  */
 export function coupesSuite(pts, i0, i1, res, { rayon = RAYON_PASSE, rayonCoupe = RAYON_COUPE, ...opts } = {}) {
-  const { L, proches } = garesProches(pts, i0, i1, res, Math.max(rayon, rayonCoupe));
-  const u = traversees(proches, rayon), base = chaine(u, L, res, [], opts);
+  const { L, proches } = garesProches(pts, i0, i1, res, Math.max(2 * rayon, rayonCoupe));
+  const bo = bornes(proches, L, { rayon, ...opts }), base = bo && chaine(bo, L, res, [], opts);
   if (!base) return null;
-  const E = u[0], S = u.at(-1), parGare = new Map();
+  const { E, S } = bo, parGare = new Map();
   for (const q of [...proches].sort((a, b) => a.d - b.d)) {
     if (q.type !== 'E' || q.i === E.i || q.i === S.i || q.km < E.km + MARGE_BOUT || q.km > S.km - MARGE_BOUT) continue;
     if (!parGare.has(q.i)) parGare.set(q.i, { i: q.i, km: q.km, type: 'E', cle: `${q.i}:${Math.round(capDeg(pts, q.seg) / 45) % 8}`, pos: [] });
@@ -167,14 +189,14 @@ export function coupesSuite(pts, i0, i1, res, { rayon = RAYON_PASSE, rayonCoupe 
   }
   const cands = [...parGare.values()].sort((a, b) => a.km - b.km), options = [];
   const essai = coupes => {
-    const c = chaine(u, L, res, coupes, opts), gain = c && +(base.p1 - c.p1).toFixed(2);
+    const c = chaine(bo, L, res, coupes, opts), gain = c && +(base.p1 - c.p1).toFixed(2);
     if (c && gain > 0) options.push({ coupes, ...c, gain });
     return c;
   };
   const seules = cands.map(c => essai([c]));
   if (MAX_COUPES >= 2) {
     for (let a = 0; a < cands.length; a++) for (let b = a + 1; b < cands.length; b++) {
-      const c = chaine(u, L, res, [cands[a], cands[b]], opts), gain = c && +(base.p1 - c.p1).toFixed(2);
+      const c = chaine(bo, L, res, [cands[a], cands[b]], opts), gain = c && +(base.p1 - c.p1).toFixed(2);
       // Deux coupes : seulement si elles font mieux que chacune seule.
       if (c && gain > 0 && [seules[a], seules[b]].every(x => !x || c.p1 < x.p1 - 0.005)) options.push({ coupes: [cands[a], cands[b]], ...c, gain });
     }

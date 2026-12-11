@@ -21,6 +21,8 @@ Les euros d'un trajet = carburant + usure + péage.
 - **Usure** : 8,5 €/100 km par défaut, estimé poste par poste (prix garage) pour une compacte essence à fort kilométrage.
 - **Péage** : estimé à 9 €/100 km sur les tronçons payants.
 
+**Trafic (facultatif)** : avec une clé TomTom gratuite (réglages, ou lien privé reçu d'un proche), les trajets utiles sont recalculés par TomTom sur le même tracé, avec le trafic du moment, et le classement repart de ces temps. La clé reste dans le navigateur ; elle n'est jamais dans ce dépôt ni dans la page.
+
 Le classement « compromis » ajoute le temps passé, compté au prix de ton heure. Le détail est dans [`docs/BRIEF.md`](docs/BRIEF.md).
 
 ## État du projet
@@ -43,6 +45,7 @@ Tarifs des péages, ponts et tunnels, indemnités kilométriques, prix de repli 
 
 - Itinéraires : [Valhalla](https://valhalla.github.io/valhalla/), via le serveur public FOSSGIS.
 - Adresses : [Photon](https://photon.komoot.io).
+- Trafic (avec une clé) : [TomTom](https://developer.tomtom.com), API Orbis de calcul d'itinéraire.
 - Carte : [Leaflet](https://leafletjs.com) (licence BSD-2, copié dans `vendor/leaflet/`) et tuiles OpenStreetMap.
 - Données : © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright).
 

@@ -32,7 +32,7 @@ export function lireVent(json) {
 }
 
 /** Vent moyen prévu sur le trajet a → b : le champ (lireVent), ou null en cas d'échec (le calcul se fait alors sans vent). */
-export async function ventPrevu(a, b, fetchFn = fetchDelai(20000)) {
+export async function ventPrevu(a, b, fetchFn = fetchDelai()) {
   try {
     const r = await fetchFn(urlVent(pointsVent(a, b)));
     return r.ok ? lireVent(await r.json()) : null;

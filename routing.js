@@ -13,7 +13,8 @@ export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attribut
  * téléphone qui change, serveur figé) bloquait la recherche pour de bon, et toute la file Valhalla derrière elle
  * (retour d'essai du 11 décembre 2026). Le dépassement rejette avec une erreur nommée « TimeoutError ».
  */
-export function fetchDelai(ms) {
+export const DELAI_MAX = 15000;   // 15 s : décision du 11 décembre 2026 (30 s, c'était trop long à attendre)
+export function fetchDelai(ms = DELAI_MAX) {
   return (url, opts = {}) => {
     if (opts.signal || typeof AbortController === 'undefined') return fetch(url, opts);
     const c = new AbortController();
@@ -21,7 +22,7 @@ export function fetchDelai(ms) {
     return fetch(url, { ...opts, signal: c.signal });
   };
 }
-const fetchPhoton = fetchDelai(15000), fetchValhalla = fetchDelai(30000);
+const fetchPhoton = fetchDelai(), fetchValhalla = fetchDelai();
 
 /** Corps de la requête trace_attributes : limitation de vitesse, péage et noms de chaque arête le long d'un tracé
  *  (polyline encodée, précision 6), et l'arête de chaque point du tracé. */

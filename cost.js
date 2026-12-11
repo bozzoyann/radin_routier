@@ -369,7 +369,8 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   // Jumeau « à 110 » : une partie de l'autoroute consomme 20 % de moins (a110.eco : km d'autoroute « économisés »).
   const hwConso = r.jumeau ? r.hwKm - r.a110.eco : r.hwKm;
   // Relief (montées moins une part des descentes) et vent (de face ou de dos) : des litres en plus ou en moins.
-  const relief = litresRelief(r.relief, s.carbu), vent = r.vent ? (r.vent.auto * s.cauto + r.vent.route * s.croute) / 100 : 0;
+  const g = GABARITS[s.gabarit] || GABARITS.compacte;
+  const relief = litresRelief(r.relief, s.carbu, g.masse), vent = r.vent ? (r.vent.auto * s.cauto + r.vent.route * s.croute) / 100 : 0;
   const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent);
   // Péage : chaque tronçon payant au tarif réel de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
@@ -385,9 +386,10 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   const prixOuv = ouv.reduce((t, o) => t + o.prix, 0);
   // Kilomètres payants sans tronçon identifié (résumé « péage » sans manœuvre marquée) : tarif estimé.
   const fuel = litres * s.prix, wear = r.km * s.usure;
-  const toll = peageTroncons + Math.max(0, r.tollKm - kmTroncons) * s.peage + prixOuv;
+  // Fourgon de plus de 2 m : classe 2, tarif de la classe 1 × PEAGE_CLASSE2 (estimé, ponts et tunnels compris).
+  const toll = (peageTroncons + Math.max(0, r.tollKm - kmTroncons) * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1);
   const eur = fuel + wear + (s.rembourse ? 0 : toll);
-  return { litres, relief, vent, fuel, wear, toll, eur, rembourse: !!s.rembourse, tarifsReels: [...reels] };
+  return { litres, relief, vent, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels] };
 }
 
 /* ---------- Feuille : le trajet le plus sobre ---------- */
@@ -436,11 +438,36 @@ export const RELIEF = {
   'Électrique': { parM: MASSE * G / (0.85 * 3.6e6), rendu: 0.6 }
 };
 
-/** Litres (ou kWh) en plus dus au relief : montées moins la part rendue des descentes (négatif si l'on descend). */
-export function litresRelief(rel, carbu = 'SP95-E10') {
+/** Litres (ou kWh) en plus dus au relief : montées moins la part rendue des descentes (négatif si l'on descend),
+ *  pour une voiture chargée de `masse` kg (gabarit). */
+export function litresRelief(rel, carbu = 'SP95-E10', masse = MASSE) {
   if (!rel) return 0;
   const k = RELIEF[carbu] || RELIEF['SP95-E10'];
-  return k.parM * (rel.plus - k.rendu * rel.moins);
+  return k.parM * (masse / MASSE) * (rel.plus - k.rendu * rel.moins);
+}
+
+/* ---------- Gabarit du véhicule ---------- */
+
+/** Gabarit (décision du 11 décembre 2026) : masse chargée (relief), rapport a/b du modèle de conso (vent : plus il est
+ *  petit, plus l'air pèse) et classe de péage. Compacte : mesurée. Les autres sont déduits de la compacte (décembre
+ *  2026, ordres de grandeur) : b suit le SCx (compacte ≈ 0,63 m², SUV ≈ 0,85, ludospace ≈ 0,85, fourgon ≈ 1,3), a la
+ *  masse (frottement des pneus). Citadine : plus légère, l'air y pèse un peu plus. Fourgon de plus de 2 m : classe 2. */
+export const GABARITS = {
+  citadine: { nom: 'Citadine', masse: 1250, aSurB: 6000, classe: 1 },
+  compacte: { nom: 'Compacte ou berline', masse: 1500, aSurB: 6900, classe: 1 },
+  suv: { nom: 'SUV', masse: 1750, aSurB: 6000, classe: 1 },
+  ludospace: { nom: 'Ludospace', masse: 1650, aSurB: 5600, classe: 1 },
+  fourgon: { nom: 'Fourgon de plus de 2 m', masse: 2200, aSurB: 4900, classe: 2 }
+};
+/** Classe 2 : environ 1,5 fois la classe 1 sur les grilles des sociétés d'autoroutes (estimation). */
+export const PEAGE_CLASSE2 = 1.5;
+
+/** Gabarit d'un profil : celui choisi, sinon deviné d'après son nom, sinon compacte. */
+export function gabaritDe(p) {
+  if (p && GABARITS[p.gabarit]) return p.gabarit;
+  const n = String(p?.nom || '');
+  return /citadine/i.test(n) ? 'citadine' : /\bsuv\b|4x4/i.test(n) ? 'suv' : /fourgon|utilitaire|\bvan\b|camping/i.test(n) ? 'fourgon'
+    : /ludospace|kangoo|berlingo|partner/i.test(n) ? 'ludospace' : 'compacte';
 }
 
 /* ---------- Vent ---------- */
@@ -461,7 +488,7 @@ function pasTrace(a, b) {
 /** Effet du vent sur un trajet analysé : {auto, route}, en « km de conso » (litres = (auto × cauto + route × croute) / 100).
  *  `champ(lat, lon)` donne le vent à 10 m : {v: km/h, dir: degrés d'où il vient}. `vAuto` : vitesse plafond sur
  *  l'autoroute (110 pour le jumeau « à 110 »). La ville (moins de 50 km/h) est ignorée. */
-export function ventKm(r, champ, vAuto = Infinity) {
+export function ventKm(r, champ, vAuto = Infinity, aSurB = A_SUR_B) {
   const out = { auto: 0, route: 0 };
   for (const p of r.air || []) {
     if (!(p.tc > 0) || !(p.L > 0)) continue;
@@ -477,7 +504,7 @@ export function ventKm(r, champ, vAuto = Infinity) {
       const face = w ? VENT_HAUTEUR * w.v * Math.cos((w.dir - cap) * RAD) : 0;
       somme += km * ((v + face) ** 2 - v * v); long += km;
     }
-    if (long > 0) out[p.auto ? 'auto' : 'route'] += somme * (p.L / long) / (v0 * v0 + A_SUR_B);
+    if (long > 0) out[p.auto ? 'auto' : 'route'] += somme * (p.L / long) / (v0 * v0 + aSurB);
   }
   return out;
 }
@@ -554,11 +581,11 @@ export const USURE_TURBO = {
  *  appoint d'huile, bougies, géométrie, amortisseurs au prix garage), un peu moins pour l'électrique (ni distribution,
  *  ni huile, ni embrayage). `depuis` : version du catalogue qui a introduit le profil. */
 export const PROFILS_TYPES = [
-  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.07, depuis: 1 },
+  { nom: 'Citadine essence', gabarit: 'citadine', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.07, depuis: 1 },
   { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure, depuis: 1 },
   { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.09, wiz: USURE_TURBO, depuis: 1 },
   { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.09, depuis: 1 },
-  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105, depuis: 1 },
+  { nom: 'SUV essence', gabarit: 'suv', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105, depuis: 1 },
   { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.075, depuis: 1 },
   { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055, depuis: 1 }
 ];

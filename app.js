@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, CO2_L, ventKm, V_110 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, CO2_L, ventKm, V_110, GABARITS, gabaritDe } from './cost.js';
 import { PROFILES, RAPIDE_VARIANTES, MODERE, DELAI_VALHALLA, traceSegments, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.1.0';
+export const VERSION = '2.2.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -20,6 +20,8 @@ const sonde = document.createElement('i');
 sonde.hidden = true; document.body.appendChild(sonde);
 const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
 $('ver').textContent = `v${VERSION}`;
+// Gabarits du véhicule (cost.js GABARITS) : la liste avant le premier affichage d'un profil.
+$('gabarit').innerHTML = Object.entries(GABARITS).map(([k, g]) => `<option value="${k}">${g.nom}</option>`).join('');
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#c98500', '#d55181', '#6250d6', '#e34948'];
 const FUEL_DEF = { 'SP95-E10': 1.95, 'Gazole': 2.05, 'Électrique': 0.25 };   // repli : moyenne nationale de décembre 2026 (1,91 et 2,02) avec un peu de marge
 // Voiture électrique (prototype) : le « carburant » est le kWh, la conso en kWh/100 km ; pas de prix du jour.
@@ -97,14 +99,14 @@ const fmtE = e => `${Math.round(e)} €`;
 // Voyage pro (péage remboursé) : un seul état, basculé par le bouton de l'accueil ou la mallette des résultats
 // (la case des réglages a disparu en v1.58.0 ; les indemnités km s'y affichent quand le mode est actif).
 let pro = false;
-function settings() { const s = { rembourse: pro, carbu: $('carbu').value }; for (const k of KEYS) s[k] = num(k); return s; }
+function settings() { const s = { rembourse: pro, carbu: $('carbu').value, gabarit: $('gabarit').value }; for (const k of KEYS) s[k] = num(k); return s; }
 const actif = () => profils.list.find(p => p.id === profils.actif) || profils.list[0];
 
 /** Recopie les champs dans le profil actif et les critères, puis mémorise. */
 function save() {
   const s = settings(), p = actif();
   for (const k of PROF_KEYS) p[k] = s[k];
-  p.carbu = $('carbu').value;
+  p.carbu = $('carbu').value; p.gabarit = $('gabarit').value;
   if (!$('prixauto').checked) prices[p.carbu] = s.prix;   // le prix du jour ne remplace pas ton prix manuel
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
@@ -201,8 +203,8 @@ function render() {
   affiches = $('a110').checked ? routes.flatMap(r => (r.j110 ? [r, r.j110] : [r])) : routes;
   if (hot !== -1 && !affiches.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
   // Vent prévu : effet sur la conso, calculé une fois par trajet et par champ de vent (le jumeau, à 110 sur l'autoroute).
-  const cleVent = vent ? ventN : 0;
-  for (const r of affiches) if (r.ventVu !== cleVent) { r.vent = vent ? ventKm(r, vent, r.jumeau ? V_110 : Infinity) : null; r.ventVu = cleVent; }
+  const cleVent = vent ? `${ventN} ${s.gabarit}` : 0;   // le gabarit change la part de l'air
+  for (const r of affiches) if (r.ventVu !== cleVent) { r.vent = vent ? ventKm(r, vent, r.jumeau ? V_110 : Infinity, (GABARITS[s.gabarit] || GABARITS.compacte).aSurB) : null; r.ventVu = cleVent; }
   const rows = affiches.map(r => ({ r, id: r.id, c: cost(r, s) }));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
   const k = classer(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), limite, seuil);
@@ -210,7 +212,6 @@ function render() {
   for (const x of autres) x.dom = true;
   masques = new Set(k.masques.map(j => rows[j].id));
   retires = new Set(k.retires.map(j => rows[j].id));
-  domMap = new Set(autres.map(x => x.id));
   const rapide = rows[k.rapide], best = rows[k.choix], sugg = k.suggestion >= 0 ? rows[k.suggestion] : null, t0 = rapide.r.min;
   choixId = best.id;
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
@@ -224,6 +225,8 @@ function render() {
   const nomsT = new Map(nomsTrajets(traces.map(o => o.villes), traces.map(o => o.refs)).map((n, j) => [traces[j], n]));
   // Feuille : le trajet montré qui brûle le moins de carburant.
   const sobreId = montres[plusSobre(montres.map(x => x.c.litres))]?.id;
+  // Le plus sobre reste affiché, même parmi les trajets repliés (liste et carte) : décision du 11 décembre 2026.
+  domMap = new Set(autres.filter(x => x.id !== sobreId).map(x => x.id));
   const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" role="img" aria-label="Le plus sobre"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
   const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? `\u00a0· ${'à 110'.replace(' ', '\u00a0')}` : ''}`;
 
@@ -243,12 +246,12 @@ function render() {
     const reels = c.tarifsReels.filter(a => !estime(a)), estimes = c.tarifsReels.filter(estime);
     const precis = [dont, reels.length ? `tarif réel ${reels.join(', ')}` : '', estimes.length ? `tarif estimé ${estimes.join(', ')}` : ''].filter(Boolean).join(' ; ');
     const p = parts(c), eco = ecartE(rapide.c.eur, c.eur);
-    const quoi = precis ? `${Math.round(r.tollKm)} km payants ; ${precis}` : `environ ${Math.round(r.tollKm)} km au tarif estimé`;
+    const quoi = (precis ? `${Math.round(r.tollKm)} km payants ; ${precis}` : `environ ${Math.round(r.tollKm)} km au tarif estimé`) + (c.classe === 2 ? ' ; classe 2, estimée' : '');
     const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
       : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Sans péage';
     const couleur = COLORS[(r.src || r).id % COLORS.length];   // un jumeau garde la couleur de son tracé
     const cls = ['tr', hot === id ? 'on' : '', best.id === id ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
-    return `<li class="${cls}" data-i="${id}" style="--rc:${couleur}"${estDomine && !voirDomines ? ' hidden' : ''}>
+    return `<li class="${cls}" data-i="${id}" style="--rc:${couleur}"${estDomine && !voirDomines && id !== sobreId ? ' hidden' : ''}>
 <div class="rail"><span class="point" style="background:${couleur}"></span></div>
 <div class="corps">
 <div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><span class="role">${sobreId === id ? FEUILLE : ''}${role || nom(x)}</span></div>
@@ -307,7 +310,8 @@ ${sobreId === id ? `<p>${FEUILLE}Le plus sobre : ${sobreTxt(c)}</p>` : ''}${reli
   });
   // Les variantes (trajets montrables mais pas dans l'escalier) : repliées. Les trajets écartés, eux, ne sont
   // que comptés dans le bilan et dessinés en pointillés sur la carte.
-  const pli = autres.length ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}">${PIC('M6 9l6 6 6-6')}${voirDomines ? (autres.length > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : autres.length > 1 ? `Voir ${autres.length} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
+  const replies = autres.filter(x => x.id !== sobreId).length;   // le plus sobre est déjà affiché
+  const pli = (voirDomines ? autres.length : replies) ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}">${PIC('M6 9l6 6 6-6')}${voirDomines ? (autres.length > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : replies > 1 ? `Voir ${replies} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
 
   // Synthèse : en tête du panneau. Ton choix, au-delà, avancement et exploration, compteur.
   // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps : changer de pilule
@@ -1067,6 +1071,7 @@ function afficherProfil() {
   $('prof').value = p.id;
   $('pnom').value = p.nom;
   $('carbu').value = p.carbu;
+  $('gabarit').value = gabaritDe(p);
   majLibelles(p.carbu);
   $('prix').value = prixManuel(p.carbu);
   if ($('prixauto').checked) majPrixDuJour();
@@ -1132,6 +1137,7 @@ $('prixauto').addEventListener('change', () => {
 });
 for (const k of KEYS) $(k).addEventListener('input', render);
 $('a110').addEventListener('change', render);
+$('gabarit').addEventListener('change', render);
 $('list').addEventListener('click', e => {
   const b = e.target.closest('.temps button[data-l]'); if (!b) return;
   limite = b.dataset.l === 'inf' ? Infinity : +b.dataset.l; render();

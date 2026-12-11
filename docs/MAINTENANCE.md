@@ -10,6 +10,7 @@ Rappel (dépôt public) : aucun lieu, trajet ni coordonnée personnels dans les 
 - **Prix du carburant du jour** (`carburant.js`) : moyenne des stations autour du départ, sinon moyenne nationale (flux « Prix des carburants en France », data.economie.gouv.fr).
 - **Itinéraires, limitations de vitesse, kilomètres payants** : serveur Valhalla FOSSGIS (`routing.js`).
 - **Adresses** : Photon (`routing.js`).
+- **Altitudes** : dans la réponse de Valhalla (`elevation_interval`). **Vent** : Open-Meteo (`meteo.js`), sans clé ; limite d'usage gratuite (10 000 appels par jour et par adresse, trois par recherche).
 
 Tout le reste est écrit dans le code, et vieillit.
 
@@ -19,11 +20,12 @@ Tout le reste est écrit dans le code, et vieillit.
 |---|---|---|---|
 | **Février** (hausse du 1er février ; données publiées dans les semaines qui suivent) | Tarif au km des autoroutes | `peages-data.js`, généré par `outils/peages.mjs` | data.gouv.fr (APRR, AREA, gares), VINCI Autoroutes, grilles Sanef et SAPN |
 | **Février** | Prix des ponts et tunnels | `ouvrages.js` | site de chaque exploitant |
+| **Février** | Péage classe 2 (fourgons de plus de 2 m) | `cost.js` `PEAGE_CLASSE2` (1,5 en 2026) | grilles des sociétés d'autoroutes : comparer classe 1 et classe 2 sur quelques trajets |
 | **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
 | **Une fois par an**, ou si les prix bougent fort | Prix de repli du carburant | `app.js` `FUEL_DEF`, `cost.js` `DEF.prix` | moyenne nationale du jour (commande plus bas) |
 | **De temps en temps** | Calage des temps, profils types et usure, villes repères, serveurs, Leaflet | voir plus bas | voir plus bas |
 
-Une tâche programmée début février peut rappeler ce fichier (idée notée dans `docs/IDEES.md`).
+Le skill `.claude/skills/maj-annuelle` suit ce fichier pas à pas ; une tâche programmée le lance le 3 février et le 3 mai (v2.2.0).
 
 ## 1. Péages au kilomètre (février)
 
@@ -88,6 +90,6 @@ Ils comparent à des prix réels de l'année : à recaler quand les tarifs chang
 ## Liste de fin
 
 - [ ] `node --test` : tout passe.
-- [ ] `VERSION` en tête de `app.js` augmentée (1.0.x pour une mise à jour de chiffres).
+- [ ] `VERSION` en tête de `app.js` augmentée (x.y.Z + 1 pour une mise à jour de chiffres).
 - [ ] `docs/IDEES.md` : une ligne « Mise à jour des chiffres » avec la date et ce qui a changé.
 - [ ] Après publication : le pied de page affiche la nouvelle version, et une recherche avec péage donne un prix plausible.

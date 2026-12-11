@@ -1,8 +1,8 @@
 // Feuille (trajet le plus sobre), relief (dénivelé) et vent : cost.js et meteo.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { plusSobre, CO2_L, denivele, litresRelief, RELIEF, ventKm, cost, jumeau110, A_SUR_B, DEF } from '../cost.js';
-import { grilleVent, urlVent, lireVent, MAX_POINTS } from '../meteo.js';
+import { plusSobre, CO2_L, denivele, litresRelief, RELIEF, ventKm, cost, jumeau110, A_SUR_B, DEF, GABARITS, PEAGE_CLASSE2, gabaritDe } from '../cost.js';
+import { pointsVent, urlVent, lireVent } from '../meteo.js';
 import { joindre } from '../mixtes.js';
 import { routeUrl, PROFILES, VALHALLA } from '../routing.js';
 
@@ -82,19 +82,37 @@ test('routeUrl : altitudes demandées tous les 100 m', () => {
   assert.equal(req.elevation_interval, 100);
 });
 
-test('grilleVent : rectangle élargi, pas plus de MAX_POINTS', () => {
-  const g = grilleVent({ lat: 45, lon: 5 }, { lat: 45.5, lon: 6 });
-  assert.equal(g.length, 4 * 5);   // 44,5 → 46 (4) × 4,5 → 6,5 (5)
-  const loin = grilleVent({ lat: 43, lon: -1 }, { lat: 50, lon: 7 });
-  assert.ok(loin.length <= MAX_POINTS && loin.length > 10, String(loin.length));
-  assert.match(urlVent(g.slice(0, 2)), /latitude=44\.5,44\.5&longitude=4\.5,5&current=wind_speed_10m,wind_direction_10m/);
+test('pointsVent : départ, milieu, arrivée ; une seule URL', () => {
+  const p = pointsVent({ lat: 45, lon: 5 }, { lat: 46, lon: 6 });
+  assert.deepEqual(p, [{ lat: 45, lon: 5 }, { lat: 45.5, lon: 5.5 }, { lat: 46, lon: 6 }]);
+  assert.match(urlVent(p), /latitude=45,45\.5,46&longitude=5,5\.5,6&current=wind_speed_10m,wind_direction_10m/);
 });
 
-test('lireVent : point le plus proche, réponse unique ou liste, réponse inutilisable', () => {
-  const pts = [{ lat: 45, lon: 5 }, { lat: 46, lon: 5 }];
-  const c = lireVent([{ current: { wind_speed_10m: 10, wind_direction_10m: 90 } }, { current: { wind_speed_10m: 30, wind_direction_10m: 270 } }], pts);
-  assert.equal(c(45.2, 5.1).v, 10); assert.equal(c(45.9, 4.8).dir, 270);
-  assert.equal(c.moyen, 20);
-  assert.equal(lireVent({ current: { wind_speed_10m: 5, wind_direction_10m: 0 } }, pts.slice(0, 1))(0, 0).v, 5);
-  assert.equal(lireVent({ error: true }, pts), null);
+test('lireVent : moyenne en vecteurs, réponse unique ou liste, réponse inutilisable', () => {
+  const c = lireVent([{ current: { wind_speed_10m: 10, wind_direction_10m: 90 } }, { current: { wind_speed_10m: 30, wind_direction_10m: 90 } }]);
+  presque(c(0, 0).v, 20); presque(c(50, 3).dir, 90);
+  const oppose = lireVent([{ current: { wind_speed_10m: 10, wind_direction_10m: 270 } }, { current: { wind_speed_10m: 10, wind_direction_10m: 90 } }]);
+  presque(oppose.moyen.v, 0);   // ouest et est s'annulent
+  presque(lireVent({ current: { wind_speed_10m: 5, wind_direction_10m: 350 } }).moyen.dir, 350);
+  assert.equal(lireVent({ error: true }), null);
+});
+
+test('gabarit : masse (relief), part de l\'air (vent), péage classe 2', () => {
+  const s = { ...DEF, carbu: 'SP95-E10' };
+  const r = { ...trajet, tollKm: 100, relief: { plus: 1000, moins: 0 } };
+  const compacte = cost(r, s), fourgon = cost(r, { ...s, gabarit: 'fourgon' }), inconnu = cost(r, { ...s, gabarit: 'char' });
+  presque(fourgon.toll, compacte.toll * PEAGE_CLASSE2);
+  assert.equal(fourgon.classe, 2); assert.equal(compacte.classe, 1);
+  presque(fourgon.relief, compacte.relief * GABARITS.fourgon.masse / GABARITS.compacte.masse);
+  assert.deepEqual(inconnu, compacte);
+  assert.ok(ventKm(trajet, venant(90), Infinity, GABARITS.fourgon.aSurB).auto > ventKm(trajet, venant(90)).auto);
+});
+
+test('gabaritDe : choisi, sinon deviné par le nom, sinon compacte', () => {
+  assert.equal(gabaritDe({ nom: 'Ma voiture', gabarit: 'suv' }), 'suv');
+  assert.equal(gabaritDe({ nom: 'Citadine essence' }), 'citadine');
+  assert.equal(gabaritDe({ nom: 'SUV essence' }), 'suv');
+  assert.equal(gabaritDe({ nom: 'Fourgon aménagé' }), 'fourgon');
+  assert.equal(gabaritDe({ nom: 'Compacte turbo 115 ch', gabarit: 'bidon' }), 'compacte');
+  assert.equal(gabaritDe(null), 'compacte');
 });

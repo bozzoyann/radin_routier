@@ -1,50 +1,38 @@
-// Vent prévu (Open-Meteo, sans clé) : une seule requête par recherche, pour une grille de points autour du trajet.
+// Vent prévu (Open-Meteo, sans clé) : un vent moyen pour tout le trajet, une seule requête par recherche.
 
 export const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
-/** Pas de la grille (degrés, ≈ 55 km en latitude) et nombre de points au plus (on élargit le pas au-delà). */
-export const PAS_GRILLE = 0.5, MAX_POINTS = 60;
 
-/** Grille de points couvrant le rectangle des deux lieux, élargi d'un pas de chaque côté (les détours en sortent peu). */
-export function grilleVent(a, b, pas = PAS_GRILLE, max = MAX_POINTS) {
-  const s = Math.min(a.lat, b.lat) - pas, n = Math.max(a.lat, b.lat) + pas;
-  const o = Math.min(a.lon, b.lon) - pas, e = Math.max(a.lon, b.lon) + pas;
-  const nLat = Math.floor((n - s) / pas) + 1, nLon = Math.floor((e - o) / pas) + 1;
-  if (nLat * nLon > max) return grilleVent(a, b, pas * 1.5, max);
-  const pts = [];
-  for (let i = 0; i < nLat; i++) for (let j = 0; j < nLon; j++)
-    pts.push({ lat: +(s + i * pas).toFixed(3), lon: +(o + j * pas).toFixed(3) });
-  return pts;
+/** Trois points : départ, milieu, arrivée (décision du 11 décembre 2026 : un vent moyen suffit, pas de grille). */
+export function pointsVent(a, b) {
+  const r = x => +x.toFixed(3);
+  return [a, { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 }, b].map(p => ({ lat: r(p.lat), lon: r(p.lon) }));
 }
 
 /** URL de la requête : vent actuel à 10 m (km/h, direction d'où il vient) pour tous les points. */
 export const urlVent = pts => `${OPEN_METEO}?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}`
   + '&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh';
 
-/** Lit la réponse (un objet pour un point, une liste sinon) : le champ de vent, vent du point de grille le plus proche,
+/** Lit la réponse (un objet pour un point, une liste sinon) et fait la moyenne des vents en vecteurs (un vent d'ouest
+ *  et un vent d'est s'annulent). Renvoie le champ de vent, le même partout ({v: km/h, dir: degrés d'où il vient}),
  *  ou null si la réponse est inutilisable. */
-export function lireVent(json, pts) {
-  const liste = Array.isArray(json) ? json : [json];
-  const vents = liste.map((d, k) => ({ ...pts[k], v: d?.current?.wind_speed_10m, dir: d?.current?.wind_direction_10m }))
-    .filter(p => Number.isFinite(p.v) && Number.isFinite(p.dir) && Number.isFinite(p.lat));
+export function lireVent(json) {
+  const vents = (Array.isArray(json) ? json : [json]).map(d => d?.current)
+    .filter(c => Number.isFinite(c?.wind_speed_10m) && Number.isFinite(c?.wind_direction_10m));
   if (!vents.length) return null;
-  const champ = (lat, lon) => {
-    let best = null, d0 = Infinity;
-    const c = Math.cos(lat * Math.PI / 180);
-    for (const p of vents) {
-      const d = (p.lat - lat) ** 2 + ((p.lon - lon) * c) ** 2;
-      if (d < d0) { d0 = d; best = p; }
-    }
-    return best;
-  };
-  champ.moyen = vents.reduce((t, p) => t + p.v, 0) / vents.length;   // km/h, pour l'affichage
+  const rad = Math.PI / 180;
+  let x = 0, y = 0;
+  for (const c of vents) { x += c.wind_speed_10m * Math.sin(c.wind_direction_10m * rad); y += c.wind_speed_10m * Math.cos(c.wind_direction_10m * rad); }
+  x /= vents.length; y /= vents.length;
+  const moyen = { v: Math.hypot(x, y), dir: (Math.atan2(x, y) / rad + 360) % 360 };
+  const champ = () => moyen;
+  champ.moyen = moyen;
   return champ;
 }
 
-/** Vent prévu autour du trajet a → b : le champ (lireVent), ou null en cas d'échec (le calcul se fait alors sans vent). */
+/** Vent moyen prévu sur le trajet a → b : le champ (lireVent), ou null en cas d'échec (le calcul se fait alors sans vent). */
 export async function ventPrevu(a, b, fetchFn = fetch) {
-  const pts = grilleVent(a, b);
   try {
-    const r = await fetchFn(urlVent(pts));
-    return r.ok ? lireVent(await r.json(), pts) : null;
+    const r = await fetchFn(urlVent(pointsVent(a, b)));
+    return r.ok ? lireVent(await r.json()) : null;
   } catch (e) { return null; }
 }

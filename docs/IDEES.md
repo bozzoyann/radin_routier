@@ -59,6 +59,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Écarté** : garder le recommandé d'avant (« collant ») au-delà du détour choisi : cacherait un vrai +40 min.
 - **À suivre** : la mémoire part de zéro sur un nouvel appareil (premier trajet comme avant). L'écart de l'appli sur autoroute (environ 8 %) contredit le calage sur traces réelles (+1 %) : à revoir sur d'autres longs trajets.
 
+### Réponses du 11 décembre 2026 (fin de journée) : **2.7.0**
+- **Détour acceptable** : 15 min retiré (« un quart d'heure, c'est trop peu ») ; pilules 30 min, 1 h, 2 h, Max ; un ancien choix ou un lien à 15 min passe à 30. Libellé « Détour acceptable » toujours entier, téléphone compris (« Détour » seul ne dit pas à quoi ça sert) : il tient avec quatre pilules jusqu'à 360 px.
+- **Détour par défaut selon la durée** (idée de l'auteur, en attente de décision) : présélectionner la pilule qui couvre 10 % du temps du plus rapide (palier au-dessus : 30 min jusqu'à 5 h, 1 h jusqu'à 10 h, 2 h au-delà). Effet : sur un long trajet vers le Sud-Ouest (6 h), 1 h au lieu de 30 min, et le détour à +40 min redevient recommandé. Doute : le choix de l'utilisateur serait remplacé à chaque recherche. Parler en pourcentage est écarté (difficile à comprendre).
+- **Barre épinglée** : juste la barre, sans départ ni arrivée (fait en 2.6.0), avec « Arrêter » (■) pendant l'exploration (fait).
+- **Changement de recommandé** : prototype, la carte du recommandé glisse en place (0,45 s, une fois) quand il change après la recherche (exploration, trafic, autre détour) ; rien pendant la recherche (les trajets arrivent en rafale), rien si l'utilisateur a demandé moins d'animations. À juger à l'usage.
+- **« Trafic pris en compte »** : gardé dans le principe ; maquettes sans pictogramme (pastille avec l'heure « Trafic de 17 h 03 », ligne sous le prix « Durée selon le trafic de 17 h 03 », mention à côté de la durée) : choix en attente.
+- **Écart de l'appli sur autoroute (≈ 8 % plus lente que TomTom sur un long trajet)** : chantier de calage sur de vrais trajets ; nouvelle série de relevés Waze proposée (anciens trajets de référence pour mesurer la dérive, longs trajets d'autoroute, trajets où l'appli et TomTom divergent).
+- Pastilles des distinctions sur leur propre ligne : validées (« c'est joli »).
+
 ### Lire l'escalier pendant l'exploration : **faite (v2.6.0)**
 *Retour d'essai sur téléphone, 11 décembre 2026 : « ça arrête pas de sauter et remonter quand on veut lire l'escalier avant la fin de l'exploration ».* Demande : épingler la barre d'avancement en haut quand on fait défiler les résultats.
 - **Mesure** (outil d'essai, long trajet, panneau défilé jusqu'à l'escalier) : le défilement ne bougeait pas, mais la carte lue glissait vers le bas à chaque affichage (+29, +56, +29 px… jusqu'à +260 px pendant l'exploration). La liste est réécrite d'un bloc toutes les 400 ms au plus : l'ancrage du navigateur perd son repère ; tout ce qui grandit au-dessus (ligne « Nouveau » de la synthèse, cartes ajoutées) pousse ce qu'on lit.

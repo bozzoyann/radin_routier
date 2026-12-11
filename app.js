@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.6.0';
+export const VERSION = '2.7.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -209,10 +209,12 @@ const tauxTxt = (dt, de) => {
 };
 
 // « Détour acceptable » (temps en plus accepté) : une barre en tête du volet des résultats, au-dessus de la synthèse (v2.4.1).
-const LIMITES = [['15', '15 min'], ['30', '30 min'], ['60', '1 h'], ['120', '2 h'], ['inf', 'Max']];
+// De 30 min à 2 h, plus « Max » : 15 min retiré (2.7.0, « un quart d'heure, c'est trop peu ») ; libellé toujours entier.
+const LIMITES = [['30', '30 min'], ['60', '1 h'], ['120', '2 h'], ['inf', 'Max']];
+const pilule = l => (isFinite(l) ? LIMITES.map(([v]) => +v).find(v => v >= l) ?? Infinity : Infinity);   // 15 (ancien choix, lien) → 30
 function barreTemps() {
   const cle = isFinite(limite) ? String(limite) : 'inf';
-  return `<div class="temps" role="group" aria-label="Détour acceptable"><span class="temps-tit"><span class="long">Détour acceptable</span><span class="court">Détour</span></span><div class="seg">`
+  return `<div class="temps" role="group" aria-label="Détour acceptable"><span class="temps-tit">Détour acceptable</span><div class="seg">`
     + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t.replace(/ (min|h)$/, ' <span class="unite">$1</span>')}</button>`).join('')
     + '</div></div>';
 }
@@ -241,6 +243,10 @@ function render() {
   masques = new Set(k.masques.map(j => rows[j].id));
   retires = new Set(k.retires.map(j => rows[j].id));
   const rapide = rows[k.rapide], best = rows[k.choix], sugg = k.suggestion >= 0 ? rows[k.suggestion] : null, t0 = rapide.r.min;
+  // Le recommandé change après la recherche (exploration, trafic, autre détour) : sa carte glisse en place (prototype
+  // 2.7.0, « je demande à voir »). Pas pendant la recherche, où les trajets arrivent en rafale.
+  if (rech.etat === 'fini' && choixId !== -1 && choixId !== best.id) bougeT = performance.now();
+  const bouge = performance.now() - bougeT;   // un nouvel affichage pendant le glissement le reprend où il en était
   choixId = best.id;
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
   const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
@@ -390,7 +396,7 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Détour acceptable : tout en haut du volet, au-dessus de la synthèse (décision du 11 décembre 2026) ; c'est le
   // réglage qui décide du trajet recommandé.
   const lu = reperesLecture();
-  $('list').innerHTML = `<li class="temps-li">${barreTemps()}</li><li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
+  $('list').innerHTML = `<li class="temps-li">${barreTemps()}</li><li class="synth${neufs.length ? ' bravo' : ''}${bouge < 450 ? ` bouge" style="--retard:-${Math.round(bouge)}ms` : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom);
   recaler(lu);
@@ -484,6 +490,7 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); };
 let domMap = new Set();     // identifiants des variantes intermédiaires
 let masques = new Set();   // identifiants des trajets sans intérêt : hors de la liste, en pointillés sur la carte
 let retires = new Set();   // identifiants des trajets sans 1 € de gain sur le plus rapide : nulle part (v1.59.0)
+let bougeT = -1e9;        // dernier changement du recommandé après la recherche (glissement de sa carte)
 let choixId = -1;          // identifiant de « ton choix »
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
 let carte = null, calque = null, cadrage = '';
@@ -762,7 +769,8 @@ function blocBilan() {
 function majAvancement() {
   const lu = reperesLecture(), h = blocAvancement();
   $('avancement').innerHTML = h;
-  $('epingle').innerHTML = h;   // la même, épinglée en haut de l'écran quand la plaque est sortie de l'écran
+  // La même, épinglée en haut de l'écran quand la plaque en est sortie, avec « Arrêter » pendant l'exploration.
+  $('epingle').innerHTML = h && `<div class="ep-barre" aria-hidden="true">${h}</div>${expl.etat === 'encours' ? `<button type="button" class="icone" data-stop aria-label="Arrêter l'exploration">${$('stopx').innerHTML}</button>` : ''}`;
   $('stopx').hidden = expl.etat !== 'encours';
   const el = $('bilan'); if (el) el.outerHTML = blocBilan();
   recaler(lu);
@@ -1107,7 +1115,7 @@ function chargerReglages() {
   if (c.ik != null && c.ik === (c.ikDef ?? 0.636) && c.ikDef !== DEF.ik) c.ik = DEF.ik;
   prices = c.prices || {};
   for (const k of CRIT_KEYS) $(k).value = versChamp(k, c[k] != null ? c[k] : DEF[k]);
-  limite = 'limite' in c ? (c.limite === null ? Infinity : c.limite) : LIMITE_DEF;
+  limite = pilule('limite' in c ? (c.limite === null ? Infinity : c.limite) : LIMITE_DEF);
   seuil = SEUILS.includes(c.seuil) ? c.seuil : MIN_PAR_EURO;
   majSeuil();
   $('prixauto').checked = c.prixAuto !== false;   // prix du jour par défaut
@@ -1368,12 +1376,13 @@ if (lien) {
   // sa voiture et le mode pro (raccourcis au-dessus du bouton).
   const lieu = l => (l.lat != null ? { lat: l.lat, lon: l.lon, name: l.nom } : null);
   $('from').value = lien.de.nom; $('to').value = lien.a.nom; choix = { from: lieu(lien.de), to: lieu(lien.a) };
-  if (lien.limite !== null) limite = lien.limite;
+  if (lien.limite !== null) limite = pilule(lien.limite);
   history.replaceState(null, '', location.pathname);
   $('st').className = ''; $('st').textContent = 'Trajet reçu. Vérifier le véhicule et le mode, puis « Comparer ».';
 }
 $('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; });
 $('stopx').addEventListener('click', () => { expl.stop = true; });
+$('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]')) expl.stop = true; });
 $('list').addEventListener('click', e => {
   if (e.target.closest('#vdom')) { voirDomines = !voirDomines; render(); return; }
   if (e.target.closest('#partage')) { partager(); return; }

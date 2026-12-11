@@ -1,5 +1,7 @@
 // Vent prévu (Open-Meteo, sans clé) : un vent moyen pour tout le trajet, une seule requête par recherche.
 
+import { fetchDelai } from './routing.js';
+
 export const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
 
 /** Trois points : départ, milieu, arrivée (décision du 11 décembre 2026 : un vent moyen suffit, pas de grille). */
@@ -30,7 +32,7 @@ export function lireVent(json) {
 }
 
 /** Vent moyen prévu sur le trajet a → b : le champ (lireVent), ou null en cas d'échec (le calcul se fait alors sans vent). */
-export async function ventPrevu(a, b, fetchFn = fetch) {
+export async function ventPrevu(a, b, fetchFn = fetchDelai(20000)) {
   try {
     const r = await fetchFn(urlVent(pointsVent(a, b)));
     return r.ok ? lireVent(await r.json()) : null;

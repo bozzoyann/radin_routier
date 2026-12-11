@@ -59,6 +59,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Écarté** : garder le recommandé d'avant (« collant ») au-delà du détour choisi : cacherait un vrai +40 min.
 - **À suivre** : la mémoire part de zéro sur un nouvel appareil (premier trajet comme avant). L'écart de l'appli sur autoroute (environ 8 %) contredit le calage sur traces réelles (+1 %) : à revoir sur d'autres longs trajets.
 
+### Recherche bloquée sur « Recherche des adresses… » : **corrigée (2.10.1)**
+- **Constat** (essai sur téléphone, 11 décembre 2026) : départ « Ma position », arrivée choisie dans les suggestions ; bouton grisé, message figé. Serveurs rapides au même moment (0,4 à 1,2 s par calcul) : une requête restée sans réponse (réseau du téléphone, serveur figé) bloquait la recherche pour de bon, et toute la file Valhalla derrière elle. Le message ne changeait qu'à la première réponse : « Recherche des adresses… » restait affiché pendant le calcul.
+- **Fait** : délai maximal sur chaque requête (15 s Photon, 30 s Valhalla et TomTom, 20 s météo et carburant) ; « Calcul des itinéraires 1/10… » s'affiche dès les adresses trouvées ; deux échecs d'affilée sans trajet arrêtent la recherche avec « Serveur sans réponse. Réessayer dans une minute. ». Vérifié dans le navigateur d'essai : une première requête figée est abandonnée à 30 s, la recherche continue (un échec compté).
+- **En attente** : « Ma position » gardée d'une visite à l'autre garde aussi ses coordonnées : partie ailleurs, l'appli calcule depuis l'ancienne position. Relocaliser à chaque recherche ? (question posée à l'auteur.)
+
 ### Micro-ajustements du 11 décembre 2026 (soir) : **2.9.0 à 2.10.0**
 - **Détour par défaut : 20 %** (10 % « pas assez ambitieux, pas très significatif ») de la durée du plus rapide, arrondi au détour **le plus proche** (à égalité, le plus long) : 30 min jusqu'à 3 h 45, 1 h jusqu'à 7 h 30, 2 h au-delà. Le détour choisi reste ainsi entre 13 et 27 % du temps (au-delà de 2 h 30) ; « arrondi au-dessus » donnait jusqu'à 40 % (2 h dès 5 h de trajet). Le saut d'une pilule à l'autre (« la marche ») est inévitable avec trois pilules.
 - **« Le moins cher rentable » → « Le plus économique »** (pastille, graphique, méthode).

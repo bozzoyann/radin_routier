@@ -1,6 +1,6 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
 import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, DETOURS, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe } from './cost.js';
-import { PROFILES, RAPIDE_VARIANTES, MODERE, DELAI_VALHALLA, traceSegments, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
+import { PROFILES, RAPIDE_VARIANTES, MODERE, DELAI_VALHALLA, fetchDelai, traceSegments, geocode, route, suggest, lienMaps, lienTrajet, lireTrajet, lieuPourLien } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
 import { etapes, villesDePassage } from './etapes.js';
@@ -12,7 +12,7 @@ import { ventPrevu } from './meteo.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '2.10.0';
+export const VERSION = '2.10.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -907,6 +907,7 @@ async function run(e) {
     const calcul = async (...args) => { try { return await morceau(...args); } finally { rech.fait++; majAvancement(); } };
     for (let p = 0; p < PROFILES.length; p++) {
       rech.libelle = `Calcul des itinéraires ${p + 1}/${PROFILES.length}…`; majAvancement();
+      if (!found.length && !st.classList.contains('err')) st.textContent = rech.libelle;   // la synthèse n'est pas encore là
       try {
         found.push(...(await calcul(a, b, PROFILES[p])).map(analyse));
         if (!st.classList.contains('err')) st.textContent = '';   // l'avancement passe dans la synthèse
@@ -921,7 +922,7 @@ async function run(e) {
           defile = true;
           defilerDoux(behavior => scrollTo({ top: 0, behavior }));
         }
-      } catch (err) { fails++; }
+      } catch (err) { fails++; if (!found.length && fails >= 2) break; }   // deux échecs d'affilée : inutile d'insister
     }
     if (!found.length) throw new Error('aucune réponse du serveur d\'itinéraires (connexion coupée ou serveur saturé). Réessayer dans une minute');
 
@@ -974,6 +975,7 @@ async function run(e) {
     st.className = 'err';
     st.textContent = !navigator.onLine || (err && err.message === HORS_LIGNE)
       ? 'Hors connexion : le calcul des trajets nécessite internet.'
+      : err && (err.name === 'TimeoutError' || err.name === 'AbortError') ? 'Serveur sans réponse. Réessayer dans une minute.'
       : 'Échec du calcul : ' + (err && err.message ? err.message : 'erreur réseau') + '.';
   } finally { go.disabled = false; }
 }
@@ -990,10 +992,11 @@ let dernierClassement = null;   // { rows, k } du dernier affichage : les trajet
 const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec (null)
 const traficTxt = (t, min0) => `Avec le trafic (TomTom) : ${fmtT(t.min)}${t.retard >= 1 ? `, dont ${fmtT(t.retard)} de ralentissements` : ''} ; sans trafic ${fmtT(t.sansTrafic)} ; estimation de l'appli ${fmtT(min0)}.`;
 
+const fetchTT = fetchDelai(30000);
 async function appelTT(pts, moi) {
   const { url, corps } = requete(pts);
   moi.requetes++;
-  const rep = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
+  const rep = await fetchTT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
   const txt = await rep.text().catch(() => ''); let j = null;
   try { j = JSON.parse(txt); } catch (e) { /* réponse non JSON (page d'erreur) : le texte suffit à reconnaître le quota */ }
   if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j ?? txt) });

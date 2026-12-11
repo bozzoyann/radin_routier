@@ -105,3 +105,16 @@ test('lienMaps : départ, 3 points de passage au plus, péages évités si le tr
   assert.equal(v.searchParams.get('avoid'), 'tolls');
   assert.equal(v.searchParams.get('waypoints'), '43.90000,2.10000');
 });
+
+import { fetchDelai } from '../routing.js';
+test('fetchDelai : une requête sans réponse est abandonnée après le délai', async () => {
+  const vrai = globalThis.fetch;
+  // Serveur figé : la réponse ne vient jamais, seule l'annulation termine la requête.
+  globalThis.fetch = (url, { signal }) => new Promise((ok, ko) => signal.addEventListener('abort', () => ko(signal.reason)));
+  try {
+    await assert.rejects(fetchDelai(30)('https://exemple.invalid/'), e => e.name === 'TimeoutError');
+    // Un signal fourni par l'appelant (suggestions annulées à la frappe) est gardé tel quel.
+    const c = new AbortController(), p = fetchDelai(10000)('https://exemple.invalid/', { signal: c.signal });
+    c.abort(); await assert.rejects(p, e => e.name === 'AbortError');
+  } finally { globalThis.fetch = vrai; }
+});

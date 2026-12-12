@@ -132,7 +132,8 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
 /**
  * La chaîne des tickets d'une suite, de l'entrée E à la sortie S (voir bornes) : entre les deux, seules les barrières
  * pleine voie comptent (un échangeur voisin du tracé n'est pas pris). Une barrière se paie si la grille donne un prix
- * depuis le ticket en cours jusqu'à elle, mais pas jusqu'à la sortie : quand la société vend le trajet d'un seul
+ * depuis le ticket en cours jusqu'à elle, mais pas jusqu'à la sortie, ni jusqu'à une barrière plus loin (3.10.1 : la
+ * dernière qui a un prix ; Paris → Annecy payait à la bretelle de l'A38, à Pouilly, au lieu de Fleury → Viry) : quand la société vend le trajet d'un seul
  * ticket, la barrière est sur une bretelle voisine du tracé (3.0.0 : Paris → Lyon payé en deux tickets à la barrière
  * de la bretelle de l'A38, 1 € de moins que le vrai ticket). Sinon elle se franchit avec ce ticket ; après une
  * barrière payée, le ticket suivant part de la gare traversée suivante ; repris à une barrière et jamais payé, il
@@ -156,8 +157,15 @@ function chaine({ u, E, S, fixes = new Map() }, L, res, coupes = [], { reste = R
     p1 += t[0]; p2 += t[1]; cur = X; paye = true; finPaye = X.km; libre = de === X; repris = false;
   };
   if (fixes.has(E.i)) { const B = fixes.get(E.i); payer(B, B, res.fixe(B.i)); }   // entrée par une barrière à prix fixe
-  for (const X of [...milieu, S]) {
+  const liste = [...milieu, S];
+  const plusLoin = k => {
+    for (const Y of liste.slice(k + 1)) { if (Y === S || C.has(Y) || fixes.has(Y.i)) return false; if (res.prix(cur.i, Y.i)) return true; }
+    return false;
+  };
+  for (const [k, X] of liste.entries()) {
     if (X !== S && !C.has(X) && !libre && res.prix(cur.i, S.i)) continue;   // un seul ticket jusqu'à la sortie
+    // Le ticket va jusqu'à une barrière plus loin (avant une coupe ou une barrière à prix fixe) : on ne paie pas ici.
+    if (X !== S && !C.has(X) && !fixes.has(X.i) && !libre && plusLoin(k)) continue;
     if (!C.has(X) && fixes.has(X.i)) { const B = fixes.get(X.i); payer(B, B, res.fixe(B.i)); continue; }
     const t = libre ? null : res.prix(cur.i, X.i);
     if (t) payer(cur, X, t);

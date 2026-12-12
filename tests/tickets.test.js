@@ -77,6 +77,14 @@ test('ticketSuite : ticket repris à une barrière et jamais payé, loin de la f
   assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G3, [[2, 50, 75], [], [], [], []])), { billets: [['A', 'B', 5, 7.5]], p1: 5, p2: 7.5 });
 });
 
+test('ticketSuite : sans prix jusqu\'à la sortie, le ticket se paie à la dernière barrière qui en a un (3.10.1)', () => {
+  // A → K et A → F ont un prix, pas A → C : on paie à F (K est une barrière de bretelle voisine), puis F → C.
+  // 3.10.1 : Paris → Annecy payait à la barrière de la bretelle de l'A38 (Pouilly), 2,20 € de moins que Fleury → Viry.
+  const G4 = [['A', 'A99', 45, 1.0, 'E'], ['K', 'A99', 45, 1.15, 'B'], ['F', 'A99', 45, 1.3, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  const r4 = reseau(G4, [[1, 50, 75, 2, 80, 120], [], [3, 20, 30], []]);
+  assert.deepEqual(ticketSuite(pts, 0, 42, r4), { billets: [['A', 'F', 8, 12], ['F', 'C', 2, 3]], p1: 10, p2: 15 });
+});
+
 test('ticketSuite : entrée loin du début du tronçon payant, ou trop de route payante après le dernier paiement', () => {
   // 11 km payants avant A, échangeur frôlé : ce n'est pas l'entrée ; la barrière B l'est (3.0.0), sinon rien.
   const avant = ligne(0.86, 1.41, 55);

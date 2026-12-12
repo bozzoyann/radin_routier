@@ -41,6 +41,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Constat** (12 décembre 2026) : GitHub Pages publie la branche de travail de la session, pas `main` : chaque envoi est en ligne aussitôt (la 3.0.0 l'était, contrairement à ce qui avait été dit). D'où la 3.1.0 pour ces changements.
 - **Comment fait le site d'origine** (lu le 11 décembre 2026) : aucun temps compté. Pour une entrée et une sortie, il liste la meilleure solution à 1, 2, 3, 4 et 5 paiements, avec l'économie et les sorties (exemple de la page d'accueil : 18,90 € → 15,90 € en 2 paiements, −28 % en 5). Il ne calcule pas d'itinéraire, ignore les systèmes ouverts (pas de coupe possible), gère les tarifs modulés d'un concessionnaire, et propose stations-service et bornes près des sorties.
 - **Décision de l'auteur** : pas de nom de gare dans le détail du prix (le prix suffit).
+- **En attente (questions posées à l'auteur le 12 décembre 2026, sans réponse)** :
+  - numéro de sortie absent de la réponse du serveur : le nom seul s'affiche pour l'instant (autre choix : « sortie inconnue ») ;
+  - stations-service près des sorties : en 3.2 ou plus tard ;
+  - Montpellier–Perpignan : 17,40 € dans la grille officielle contre 15,40 € sur un blog ; la grille fait foi tant qu'une autre source ne la contredit pas.
+- **Fusion** : versions 2.1.0 à 3.1.0 fusionnées dans `main` le 12 décembre 2026, sur ordre de l'auteur (demande de fusion n° 18).
 - **Points ouverts** : Sanef et SAPN (grilles en PDF) ; Escota (gares absentes du référentiel) ; Atlandes ; licence de redistribution des tarifs VINCI (publiés par la société) ; les barrières absentes du référentiel des gares ; stations-service près des sorties (pas dans la 3.0.0, décision de l'auteur).
 
 ### Étape v3 « Les ruses du radin » (« Et si on sort et qu'on re-rentre ? ») : **ouverte et couronnée (3.0.0, 11 décembre 2026)**

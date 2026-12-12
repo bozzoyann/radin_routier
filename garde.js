@@ -47,6 +47,8 @@ function magasinIDB() {
     };
   }).catch(() => {});
   return {
+    vider: () => tx('readwrite', m => m.clear()).catch(() => {}),
+    compter: () => tx('readonly', m => m.count()).catch(() => null),
     lire: cle => tx('readonly', m => m.get(`${session} ${cle}`)).catch(() => undefined),
     ecrire: (cle, rep) => tx('readwrite', m => m.put({ ...rep, session }, `${session} ${cle}`)).catch(() => {})
   };
@@ -54,6 +56,21 @@ function magasinIDB() {
 
 let magasinPartage;
 const magasinDefaut = () => (magasinPartage === undefined ? (magasinPartage = magasinIDB()) : magasinPartage);
+const memoires = new Set();   // mémoire de chaque garde, vidée par viderGarde
+
+/** Nombre de réponses dans le magasin (toutes sessions), ou null s'il manque (3.19.0). `magasin` : pour les tests. */
+export async function compterGarde(magasin) {
+  const m = magasin === undefined ? magasinDefaut() : magasin;
+  return m && m.compter ? m.compter() : null;
+}
+
+/** Vide le cache des réponses (bouton des réglages, 3.18.0) : mémoire des gardes et tout le magasin (toutes sessions).
+ *  La recherche suivante redemande les serveurs. `magasin` : pour les tests. */
+export async function viderGarde(magasin) {
+  for (const m of memoires) m.clear();
+  const m = magasin === undefined ? magasinDefaut() : magasin;
+  if (m && m.vider) await m.vider();
+}
 
 /**
  * fetch qui garde les réponses réussies le temps de la session, et espace les vraies requêtes d'au moins `delai` ms
@@ -64,6 +81,7 @@ const magasinDefaut = () => (magasinPartage === undefined ? (magasinPartage = ma
  */
 export function garde(fetchFn, { delai = 0, magasin, maintenant = () => Date.now(), attendre } = {}) {
   const memoire = new Map();
+  memoires.add(memoire);
   let fin = -Infinity;
   attendre ??= ms => new Promise(r => setTimeout(r, ms));
   const reponse = rep => new Response(rep.t, { status: rep.s, headers: { 'content-type': rep.type || 'application/json', 'x-garde-heure': String(rep.h) } });

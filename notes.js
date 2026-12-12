@@ -11,6 +11,8 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.19.0', '2026-12-12', 'Nombre de réponses gardées affiché au-dessus du bouton « Vider le cache des trajets ».'],
+  ['3.18.0', '2026-12-12', 'Bouton « Vider le cache des trajets » dans les réglages.'],
   ['3.17.0', '2026-12-12', 'Sortie de Nécy sur l\'A88 (1,80 €) : Caen → Argentan au ticket.'],
   ['3.16.0', '2026-12-12', 'Mâcon → Grenoble au ticket (24,40 €) : barrière de La Boisse (A432, 2,40 €) pour qui arrive sans ticket.'],
   ['3.15.0', '2026-12-12', 'A19 au ticket depuis Gondreville (Souppes → Orléans 16,00 €), Nice → Monaco 2,40 €, Neuillé-Pont-Pierre → Tours 1,70 €.'],

@@ -12,7 +12,8 @@
 //   - Sanef et SAPN (3.6.0) : grilles PDF « Grilles des tarifs de péage » (autoroutes.sanef.com), téléchargées à la
 //     main (le site refuse les robots) et lues par outils/sanef.mjs dans outils/grilles/sanef.csv et sapn.csv.
 //   - A'liénor (A65, 3.8.0) : grille de l'arrêté tarifaire annuel des petites sociétés (Journal officiel), lue par
-//     outils/jo.mjs dans outils/grilles/alienor.csv ; Atlandes (A63, 3.7.0) : prix du même arrêté, dans A_LA_MAIN.
+//     outils/jo.mjs dans outils/grilles/alienor.csv ; ATMB (A40, 3.10.0) : même arrêté, outils/grilles/atmb.csv ;
+//     Atlandes (A63, 3.7.0) : prix du même arrêté, dans A_LA_MAIN.
 //
 // Usage : node outils/gares.mjs > gares-data.js
 //   Ou : node outils/gares.mjs dossier > gares-data.js, le dossier contenant aprr.csv, area.csv, gares.csv,
@@ -31,8 +32,8 @@ const SOURCES = {
 const EXT = { aprr: 'csv', area: 'csv', gares: 'csv', asf: 'txt', escota: 'txt', cofiroute: 'txt' };
 // Sanef et SAPN (3.6.0) : grilles PDF téléchargées à la main (le site refuse les robots), lues par outils/sanef.mjs.
 const LOCAUX = { sanef: new URL('./grilles/sanef.csv', import.meta.url), sapn: new URL('./grilles/sapn.csv', import.meta.url),
-  // A65 (3.7.0) : grille de l'arrêté tarifaire annuel (Journal officiel), lue par outils/jo.mjs.
-  alienor: new URL('./grilles/alienor.csv', import.meta.url) };
+  // A65 (3.8.0) et ATMB (A40, 3.10.0) : grilles de l'arrêté tarifaire annuel (Journal officiel), lues par outils/jo.mjs.
+  alienor: new URL('./grilles/alienor.csv', import.meta.url), atmb: new URL('./grilles/atmb.csv', import.meta.url) };
 const ANNEE = 2026;
 
 const dossier = process.argv[2];
@@ -157,7 +158,12 @@ export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 
   // diffèrent de 2,40 € (30 couples contradictoires). Saint-Romain-de-Colbosc (A29) : même place de péage que la barrière
   // d'Épretot (moins de 250 m), comme à Saint-Michel ; la barrière garde sa position. Plateau (A29, Honfleur) : le
   // référentiel n'a qu'un Plateau, sur l'A16 à Boulogne.
-  'COUTEVROULT N°15', 'ST-ROMAIN-DE-COLBOSC N°6', 'PLATEAU N°2 (A29)']);
+  'COUTEVROULT N°15', 'ST-ROMAIN-DE-COLBOSC N°6', 'PLATEAU N°2 (A29)',
+  // 3.10.0 : ATMB (A40). Autour de Genève, de Saint-Julien à Annemasse, l'A40 est gratuite (« 0,00 » dans la grille) :
+  // ses échangeurs n'ouvrent ni ne ferment un ticket ; Annemasse est placée à la barrière de Nangy (voir POSITIONS).
+  // Châtillon : limite avec APRR, sans sortie. Le Fayet et le tunnel du Mont-Blanc : au-delà de Sallanches, la carte
+  // marque l'A40 gratuite (« 0,00 » depuis Sallanches).
+  'Chatillon', 'Genève', 'Archamps', 'Gaillard', 'Le Fayet', 'Origine']);
 /** Barrières d'un système ouvert (3.5.0) : on y paie un prix fixe, sans ticket d'entrée, et la grille n'a aucun couple
  *  de gare à gare pour elles. Le prix du passage est celui d'un couple de la grille entre deux points du système, de
  *  part et d'autre de la barrière : [nom de grille de la barrière] → [entrée, sortie]. Le couple qui porte le nom de la
@@ -230,8 +236,23 @@ export const POSITIONS = {
   // tarifaire), celui de l'A410 compte l'A410. Placées à la gare commune, les deux gares ne disent pas d'où vient le
   // trajet (un trajet par l'A41 nord payait le ticket de l'A410, 5,10 € au lieu de 10,20 €) : chacune est placée au
   // début de sa branche, là où la carte fait commencer le péage (« B » : la chaîne y prend ou y rend le ticket).
-  'ST MARTIN BELLEVUE A41 N': ['A41', 46.12931, 6.09764, 'B'],
+  // 3.10.0 : celle de l'A41 nord 2,7 km plus au sud, à 2,3 km de l'A40 : à 400 m, un trajet par l'A40 vers Bellegarde
+  // la prenait pour son entrée (bout du tronçon payant à 2 km, voir tickets.js) et perdait le ticket de Viry.
+  'ST MARTIN BELLEVUE A41 N': ['A41', 46.10945, 6.09432, 'B'],
   'ST MARTIN BELLEVUE A410': ['A410', 46.06752, 6.28933, 'B'],
+  // 3.10.0 : ATMB (A40), grille de l'arrêté tarifaire. À l'ouest, la grille APRR compte déjà ATMB jusqu'à Viry
+  // (Viry → Sylans moins Eloise → Sylans : 4,40 €, le prix Saint-Julien → Eloise d'ATMB) : « Saint-Julien » est placé à
+  // la barrière de Viry, « Bellegarde » et « Eloise » sur leurs gares APRR (même position : une gare). À l'est, prix
+  // de gare à gare : Annemasse à la barrière de Nangy (2,20 € vers l'est ; avant elle, l'A40 est gratuite) ; Scientrier
+  // à l'échangeur de l'A410, où la carte reprend le péage ; Findrol : sortie 15, où la carte l'arrête après Nangy (les
+  // 3 km jusqu'à l'A410 sont gratuits, mêmes prix que Scientrier) ; Cluses-Ouest : sortie 18 (Scionzier, vers l'ouest seulement) ;
+  // Cluses-Est : sortie 19, rampes ouest et est ; Sallanches : sortie 20, où la carte fait commencer le péage. Cabines
+  // et échangeurs d'après OpenStreetMap.
+  'Saint-Julien': ['A40', 46.12005, 6.01025, 'B'], 'Bellegarde': ['A40', 46.11628, 5.79502, 'E'],
+  'Eloise': ['A40', 46.06514, 5.86387, 'E'], 'Etrembières - Annemasse': ['A40', 46.153, 6.2951, 'B'],
+  'Scientrier': ['A40', 46.1176, 6.3337, 'E'], 'Findrol': ['A40', 46.1446, 6.3137, 'E', 46.138, 6.318, 'E'], 'Bonneville-Ouest': ['A40', 46.0733, 6.3826, 'E'],
+  'Bonneville-Est': ['A40', 46.0701, 6.4245, 'E'], 'Cluses-Ouest': ['A40', 46.0683, 6.5537, 'E'],
+  'Cluses-Est': ['A40', 46.0485, 6.5894, 'E', 46.0467, 6.5966, 'E'], 'Sallanches': ['A40', 45.9614, 6.6316, 'E', 45.9668, 6.6275, 'E'],
   // 3.8.0 : A65 (A'liénor). Pas de barrière à ses bouts : le ticket de l'A62 ou de l'A64 (ASF) vaut jusqu'à la limite
   // de concession, puis la grille A'liénor prend le relais. « LIMITE A62-A65 » (ASF) et « Langon (A62) » (A'liénor) au
   // même point, là où la carte fait commencer l'A65 (une gare ; « B » : la chaîne des tickets y change de grille ; deux
@@ -327,7 +348,7 @@ async function main() {
   // tableau, rangé comme chez AREA sous la sortie « Système Ouvert » ; seul celui d'une barrière d'OUVERTES (Montesson)
   // est gardé. Les sorties à péage (La Neuvillette, Vallée de la Hem, Saint-Witz) ne sont pas placées : sans prix vers
   // une autre gare, elles passaient pour la sortie d'un trajet qui les frôle (Calais → Reims : aucun ticket).
-  for (const soc of ['sanef', 'sapn', 'alienor']) {
+  for (const soc of ['sanef', 'sapn', 'alienor', 'atmb']) {
     for (const r of csv(await lire(soc), ';')) {
       if (r.sortie === 'fixe' && !OUVERTES[r.entree]) continue;
       const e = ren(soc, r.entree), s = r.sortie === 'fixe' ? 'Système Ouvert' : ren(soc, r.sortie);

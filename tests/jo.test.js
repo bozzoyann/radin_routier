@@ -46,3 +46,15 @@ test('jo : case loin de toute colonne, erreur plutôt qu\'un prix mal rangé', (
   const ws = mots(`<doc><page>${mot(55, 10, 'NORD')}${prix(67, 30, 2)}${mot(115, 30, 'Ville')}${prix(200, 50, 3)}${mot(300, 50, 'Loin')}</page></doc>`)[0];
   assert.throws(() => escalier(ws), /sans colonne/);
 });
+
+test('jo : prix alignés à gauche, « x », deux gares sur une ligne, section gratuite (ATMB, 3.10.0)', () => {
+  // Nom long : son centre est loin de la case, son bord gauche non. « Un » et « Deux » : deux gares, mêmes prix.
+  const ws = mots(`<doc><page>${mot(55, 10, 'Ouest')}
+${prix(55, 30, 1.3)}${mot(85, 30, 'Gare-Longue-Nom')}
+${prix(55, 50, 2.7)}${prix(85, 50, 1.4)}${mot(116, 50, 'Un')}${mot(150, 50, 'Deux')}
+${prix(55, 70, 3)}${mot(85, 70, 'x')}${prix(116, 70, 0)}${prix(150, 70, 1)}${mot(180, 70, 'Fin')}</page></doc>`)[0];
+  const { gares, couples } = escalier(ws);
+  assert.deepEqual(gares, ['Ouest', 'Gare-Longue-Nom', 'Un', 'Deux', 'Fin']);
+  assert.deepEqual(couples, [['Ouest', 'Gare-Longue-Nom', 1.3], ['Ouest', 'Un', 2.7], ['Gare-Longue-Nom', 'Un', 1.4],
+    ['Ouest', 'Deux', 2.7], ['Gare-Longue-Nom', 'Deux', 1.4], ['Ouest', 'Fin', 3], ['Un', 'Fin', 0], ['Deux', 'Fin', 1]]);
+});

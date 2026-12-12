@@ -30,8 +30,10 @@ test('maintenance : gares placées d\'après OpenStreetMap, toujours dans les ti
   // Deux noms au même point (« DEUX CHAISES » chez APRR, « DEUX-CHAISES » chez Cofiroute) font une gare, au premier nom.
   const parPoint = new Map();
   for (const [nom, [a, la, lo]] of Object.entries(POSITIONS)) parPoint.set(`${a},${la},${lo}`, [...(parPoint.get(`${a},${la},${lo}`) || []), nom]);
+  // Ou fondus dans une gare du référentiel au même point (3.10.0 : « Saint-Julien » d'ATMB dans « VIRY » d'APRR) : le
+  // repère de prix d'ATMB, plus bas, vérifie que le nom existe encore.
   for (const [cle, noms] of parPoint) {
-    const g = GARES.find(g => noms.includes(g[0]));
+    const g = GARES.find(g => noms.includes(g[0])) || GARES.find(g => g.slice(1, 4).join(',') === cle);
     assert.ok(g, `${noms.join(' / ')} absent de gares-data.js`);
     assert.equal(g.slice(1, 4).join(','), cle, noms.join(' / '));
   }
@@ -122,6 +124,17 @@ test('maintenance : Saint-Martin-Bellevue (A41), un ticket AREA par branche, pla
   for (const nom of ['ST MARTIN BELLEVUE A41 N', 'ST MARTIN BELLEVUE A410']) {
     assert.equal(g(nom)?.[4], 'B', nom);
     assert.ok(km(g(nom), g('ALLONZIER')) > 10, `${nom} trop près de la gare commune`);
+  }
+});
+
+test('maintenance : ATMB (A40) au ticket, Saint-Julien à la barrière de Viry, Annemasse à celle de Nangy (3.10.0)', () => {
+  // Grille de l'arrêté du Journal officiel (annexe I, outils/jo.mjs). Repères 2026 (à 10 % près). « Saint-Julien »,
+  // « Bellegarde » et « Eloise » sont fondus dans les gares APRR au même point (VIRY, BELLEGARDE, ELOISE).
+  const res = reseau(GARES, TICKETS), i = nom => GARES.findIndex(g => g[0] === nom);
+  for (const [e, s, p] of [['VIRY', 'ELOISE', 4.4], ['BELLEGARDE', 'ELOISE', 1.4], ['Etrembières - Annemasse', 'Findrol', 2.2],
+    ['Etrembières - Annemasse', 'Sallanches', 7], ['Scientrier', 'Sallanches', 4.8], ['Cluses-Est', 'Sallanches', 2.5]]) {
+    const t = res.prix(i(e), i(s));
+    assert.ok(t && Math.abs(t[0] - p) <= p * 0.1, `${e} → ${s} : ${t && t[0]} € (repère ${p} €)`);
   }
 });
 

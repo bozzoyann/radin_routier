@@ -4,16 +4,21 @@
 // applicables sur les réseaux autoroutiers concédés à ATMB, SFTRF, CEVM, ALIS, ARCOUR, ADELAC, A'LIENOR, ALICORNE,
 // ATLANDES, ALBEA, ARCOS et ALIAE » (Journal officiel du 30 janvier 2026, texte 37 ; PDF sur legifrance.gouv.fr).
 //   Usage : node outils/jo.mjs arrete.pdf A65 > outils/grilles/alienor.csv
-//   L'autoroute désigne l'annexe (« TARIFS … SUR L'AUTOROUTE A65 »). Demande `pdftotext` (poppler-utils).
+//           node outils/jo.mjs arrete.pdf B41 A40 > outils/grilles/atmb.csv
+//   L'autoroute désigne l'annexe (« TARIFS … SUR L'AUTOROUTE A65 ») ; une seconde, celle écrite dans le CSV (ATMB :
+//   annexe de l'« autoroute blanche B41 », l'A40 de la carte). Demande `pdftotext` (poppler-utils).
 //
 // Lecture (tableau en escalier, comme chez Sanef, mais mis en page autrement) : sous chaque titre « Véhicules de
 // classe N », une ligne = une gare : ses prix vers les gares des lignes précédentes, puis son nom, sur une à trois
-// lignes (« Mont- » puis « de-Marsan ») ; « - » ou une case vide : pas de prix. Un prix est sous le nom de la gare de
-// sa colonne : sa colonne est celle dont le nom est le plus proche en largeur.
+// lignes (« Mont- » puis « de-Marsan ») ; « - », « x » ou une case vide : pas de prix ; « 0,00 » : section gratuite
+// (ATMB, autour de Genève ; gares.mjs ne garde pas les prix nuls). Un prix est sous le nom de la gare de sa colonne,
+// centré (A65) ou aligné à gauche (ATMB). Deux noms sur une ligne, bien séparés (« Findrol » et « Scientrier », chez
+// ATMB) : deux gares aux mêmes prix, chacune sa colonne dans les lignes suivantes.
 import { execFileSync } from 'node:child_process';
 import { mots } from './sanef.mjs';
 
-const PRIX = /^\d{1,3},\d{2}$/, VIDE = /^[-–]$/;
+const PRIX = /^\d{1,3},\d{2}$/, VIDE = /^[-–x]$/;
+const ECART_NOMS = 8;   // points : au-delà, deux mots du nom sont deux gares (une espace fait 2 à 3 points)
 const nombre = s => parseFloat(s.replace(',', '.'));
 
 /** Lignes d'un ensemble de mots (texte du tableau : hauteur de moins de 9 points), de haut en bas. */
@@ -43,16 +48,21 @@ export function escalier(ws) {
       continue;
     }
     if (rangs.length && cases.length === 0) throw new Error(`Ligne sans prix : ${nom.map(w => w.t).join(' ')}`);
-    rangs.push({ nom: nom.map(w => w.t).join(' '), x: nom[0].x0, centre: (nom[0].x0 + nom.at(-1).x1) / 2, cases });
+    const groupes = [[nom[0]]];
+    for (const w of nom.slice(1)) if (w.x0 - groupes.at(-1).at(-1).x1 > ECART_NOMS) groupes.push([w]); else groupes.at(-1).push(w);
+    for (const g of groupes) rangs.push({ nom: g.map(w => w.t).join(' '), x: g[0].x0, centre: (g[0].x0 + g.at(-1).x1) / 2, cases });
   }
-  // Colonne d'une case : la gare précédente dont le nom (première ligne) est le plus proche en largeur.
+  // Colonne d'une case : la gare précédente dont le nom (première ligne) est le plus proche, au centre ou au bord gauche.
   const couples = [];
   rangs.forEach((r, i) => {
     const vus = new Set();
     for (const c of r.cases) {
       const m = (c.x0 + c.x1) / 2;
       let j = -1, d = Infinity;
-      for (let q = 0; q < i; q++) if (Math.abs(rangs[q].centre - m) < d) { d = Math.abs(rangs[q].centre - m); j = q; }
+      for (let q = 0; q < i; q++) {
+        const e = Math.min(Math.abs(rangs[q].centre - m), Math.abs(rangs[q].x - c.x0));
+        if (e < d) { d = e; j = q; }
+      }
       if (j < 0 || d > 20 || vus.has(j)) throw new Error(`Ligne « ${r.nom} » : case ${c.t} sans colonne (écart ${d.toFixed(0)})`);
       vus.add(j);
       if (PRIX.test(c.t)) couples.push([rangs[j].nom, r.nom, nombre(c.t)]);
@@ -96,11 +106,11 @@ export function grille(xhtml, autoroute) {
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  const [pdf, autoroute] = process.argv.slice(2);
-  if (!pdf || !autoroute) { console.error('Usage : node outils/jo.mjs arrete.pdf A65 > outils/grilles/alienor.csv'); process.exit(1); }
+  const [pdf, autoroute, ecrite = autoroute] = process.argv.slice(2);
+  if (!pdf || !autoroute) { console.error('Usage : node outils/jo.mjs arrete.pdf A65 [autoroute du CSV] > outils/grilles/alienor.csv'); process.exit(1); }
   const xhtml = execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
   const { gares, lignes: ls } = grille(xhtml, autoroute);
   console.error(`${autoroute} : ${gares.length} gares (de « ${gares[0]} » à « ${gares.at(-1)} »), ${ls.length} couples`);
   console.log('autoroutes;entree;sortie;classe1;classe2');
-  for (const l of ls) console.log(l.join(';'));
+  for (const l of ls) console.log([ecrite, ...l.slice(1)].join(';'));
 }

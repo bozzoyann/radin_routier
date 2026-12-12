@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.10.0', '2026-12-12', 'A40 en Haute-Savoie (ATMB) au prix réel du ticket : Genève → Chamonix 7,00 €, Annecy → Chamonix, Bellegarde ↔ Annecy…'],
   ['3.9.0', '2026-12-12', 'A41 nord (Saint-Julien – Annecy) au prix réel du ticket, 10,20 € au lieu de 5,10 € vers Annecy ; un ticket sans prix connu après une barrière laisse le tarif au km.'],
   ['3.8.0', '2026-12-12', 'Prix réel du ticket sur l\'A65 (Langon – Pau) : Bordeaux → Pau, Toulouse → Mont-de-Marsan, Pau → Tarbes…'],
   ['3.7.0', '2026-12-12', 'Prix réel des deux barrières de l\'A63 dans les Landes (Saugnacq-et-Muret, Castets) : Bordeaux → Dax, Bayonne, Espagne'],

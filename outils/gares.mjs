@@ -185,6 +185,10 @@ export const OUVERTES = {
   'MURET': ['MURET', 'TOULOUSE OUEST'],                // A64, 1,80 €
   'TOULOUSE EST': ['TOULOUSE EST', 'A68/A680'],        // A68, 1,70 €
   'BENESSE': ['BENESSE', 'ST GEOURS DE MAREMNE'],      // A63, 4,30 €
+  // A63 au Pays basque (3.12.0) : barrières pleine voie de Biarritz (Bayonne ↔ Saint-Jean-de-Luz) et de Biriatou
+  // (Saint-Jean-de-Luz ↔ frontière). Prix de la grille ASF, pas encore vus sur un itinéraire publié.
+  'BIARRITZ BARRIERE': ['BIARRITZ BARRIERE', 'BAYONNE'], // A63, 2,80 €
+  'BIRIATOU': ['BIRIATOU', 'ST JEAN DE LUZ'],          // A63, 2,00 €
   'THENON': ['THENON', 'PERIGUEUX EST'],               // A89, 8,60 €
   'ANCENIS': ['ANGERS', 'NANTES'],                     // A11, 10,40 € (« ANCENIS → ANGERS », 5,20 €, part de l'échangeur)
   'LA CIOTAT': ['AUBAGNE EST', 'LE CASTELLET'],        // A50, 2,60 €
@@ -271,6 +275,8 @@ export const POSITIONS = {
   // (Cofiroute) : gare de Sées, à la jonction avec l'A28, où l'A88 prend un ticket Cofiroute qui compte aussi l'A88
   // (Argentan → Alençon Nord 10,50 € = 4,10 € de l'A88 + 6,40 € d'ALIS, prix de l'arrêté) ; « B » : à 9 km du début du
   // péage, elle doit pouvoir servir d'entrée. « ORBEC » : sortie de Broglie (A28), absente du référentiel.
+  // 3.12.0 : barrière pleine voie de Biarritz (OpenStreetMap ; le référentiel la met à l'échangeur, à 160 m du tracé).
+  'BIARRITZ BARRIERE': ['A63', 43.4486, -1.5533, 'B'],
   'RONAI A88': ['A88', 48.8164, -0.1294, 'B'], 'ARGENTAN': ['A88', 48.63282, 0.19093, 'B'],
   'ORBEC': ['A28', 49.0317, 0.4448, 'E', 49.0372, 0.4416, 'E'],
   // 3.8.0 : A65 (A'liénor). Pas de barrière à ses bouts : le ticket de l'A62 ou de l'A64 (ASF) vaut jusqu'à la limite

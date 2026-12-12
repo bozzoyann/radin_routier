@@ -82,14 +82,26 @@ export const ALIAS = {
   'VILLE SOUS LA FERTE': ['Ville Sous Laferte', 'A5'], 'CRIMOLOIS': ['Dijon-Crimolois', 'A39'],
   'ST GERMAIN LES VERGNE': ['Saint Germain Les Vergnes', 'A89'], 'ST GERMAIN L.': ['Saint Germain Laval', 'A89'],
   // Gare de péage franchie sur un trajet depuis la ville (voir POSITIONS) : déjà au référentiel, sous un autre nom.
-  'SAINT MAIXENT / LUSIGNAN': ['Soudan', 'A10'], 'ARGENTAN': ['Sees Argentan', 'A28']
+  'SAINT MAIXENT / LUSIGNAN': ['Soudan', 'A10'], 'ARGENTAN': ['Sees Argentan', 'A28'],
+  // 3.4.3 : l'échangeur de Montreuil-aux-Lions (A4), juste après la barrière quand on vient de Paris (voir RENOMME).
+  'MONTREUIL (REIMS)': ['Montreuil bretelles', 'A4']
 };
+/** Même nom, autre gare selon la grille (3.4.3). À Montreuil-aux-Lions (A4), APRR nomme « MONTREUIL (REIMS) »
+ *  l'échangeur et « MONTREUIL AUX LIONS » la barrière ; Cofiroute nomme « MONTREUIL AUX LIONS » l'échangeur et
+ *  « BARRIERE DE MONTREUIL AUX LIONS » la barrière. Preuve par les prix, avec Château-Thierry pour repère commun :
+ *  échangeur = Château-Thierry + 2,60 € et barrière = + 4,80 €, vers toutes les destinations des deux grilles. Rangés
+ *  sous un seul nom, les trois se fondaient en une gare aux 252 prix contradictoires, tous retirés. */
+export const RENOMME = { cofiroute: { 'MONTREUIL AUX LIONS': 'MONTREUIL (REIMS)' } };
 /** Noms de grille laissés sans position (3.4.2). Gondreville (A19, à l'échangeur de l'A77) a deux gares au même point,
  *  A77/N et A77/S, dont les prix diffèrent de 4,50 € vers toutes les destinations : fondues en une gare, leurs 308 prix
  *  se contredisaient et étaient tous retirés. Placer la seule A77/N ne va pas non plus : le trajet Paris → Montargis
  *  par l'A77 frôle la gare au bout de la section payante et recevait le ticket de l'A19 (14,40 €), alors qu'il sort à
  *  la barrière du Val-de-Loing (environ 4 €), absente des grilles. Sans position, le tarif au km reste. */
-export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD']);
+export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD',
+  // 3.4.3 : à Saint-Michel-de-Maurienne (A43), l'échangeur et la barrière partagent la même place de péage ; l'échangeur
+  // coûte 2 € de moins vers les 9 destinations. Fondus, leurs prix s'annulaient. Seule la barrière, que franchit le
+  // trafic de passage, garde une position ; une entrée depuis la ville paierait 2 € de trop.
+  'ST MICHEL MAURIENNE ECH']);
 /** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
  *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
  *  « gare de péage » franchi sur un trajet du serveur Valhalla depuis la ville (Overpass refuse les sessions d'essai).
@@ -102,6 +114,9 @@ export const POSITIONS = {
   'SAINT EXUPERY': ['A432', 45.67273, 5.05143, 'B'],
   'PARIS (LA FOLIE BESSIN)': ['A10', 48.55324, 1.93063, 'B'], 'LA FOLIE-B/PARIS': ['A10', 48.55324, 1.93063, 'B'],
   'DEUX CHAISES': ['A79', 46.37033, 3.02745, 'B'], 'DEUX-CHAISES': ['A79', 46.37033, 3.02745, 'B'],
+  // 3.4.3 : barrière de Montreuil-aux-Lions (A4) sur ses cabines ; le référentiel la place entre elles et l'échangeur
+  // n° 19 (moyenne de ses deux sens), sur la boucle de sortie : une entrée à l'échangeur aurait payé la barrière.
+  'MONTREUIL AUX LIONS': ['A4', 49.00987, 3.14571, 'B'], 'BARRIERE DE MONTREUIL AUX LIONS': ['A4', 49.00987, 3.14571, 'B'],
   'CHALON CENTRE': ['A6', 46.80249, 4.82984, 'E'], 'ILLIERS COMBRAY': ['A11', 48.29442, 1.27027, 'E'],
   'REIMS SUD': ['A4', 49.2052, 4.00643, 'E'], 'ST QUENTIN FAL. BRETELLE': ['A43', 45.65565, 5.09794, 'E'],
   'AGEN OUEST': ['A62', 44.18576, 0.5447, 'E'],
@@ -161,13 +176,14 @@ async function main() {
   const couples = [], autorouteDe = new Map();   // nom de grille → autoroutes citées (Vinci)
   const noter = (nom, a) => { if (!a) return; a = a.replace(/^(A\d+)N$/, '$1');   // « A7N » : A7 (nord de Vienne)
     if (!autorouteDe.has(nom)) autorouteDe.set(nom, new Set()); autorouteDe.get(nom).add(a); };
+  const ren = (soc, nom) => RENOMME[soc]?.[nom] || nom;
   const aprr = repare(csv(await lire('aprr'), ','));
   console.error(`APRR : ${aprr.lignes.length} couples réparés, ${aprr.perdus} perdus`);
-  for (const r of aprr.lignes) couples.push({ e: r.gare_entree, s: r.gare_sortie, p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'aprr' });
-  for (const r of csv(await lire('area'), ',')) couples.push({ e: r.libelle_gare_entree, s: r.libelle_gare_sortie, p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'area' });
+  for (const r of aprr.lignes) couples.push({ e: ren('aprr', r.gare_entree), s: ren('aprr', r.gare_sortie), p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'aprr' });
+  for (const r of csv(await lire('area'), ',')) couples.push({ e: ren('area', r.libelle_gare_entree), s: ren('area', r.libelle_gare_sortie), p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'area' });
   for (const soc of ['asf', 'escota', 'cofiroute']) {
     for (const r of csv(await lire(soc), ';')) {
-      const e = r.nom_entree.trim(), s = r.nom_sortie.trim();
+      const e = ren(soc, r.nom_entree.trim()), s = ren(soc, r.nom_sortie.trim());
       noter(e, r.autoroute_entree); noter(s, r.autoroute_sortie);
       couples.push({ e, s, p1: nombre(r.classe1), p2: nombre(r.classe2), src: soc });
     }

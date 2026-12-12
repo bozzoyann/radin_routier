@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TARIFS_ANNEE, TARIFS_KM } from '../peages-data.js';
 import { TARIFS_OUVRAGES, OUVRAGES } from '../ouvrages.js';
-import { GARES_ANNEE, GARES } from '../gares-data.js';
+import { GARES_ANNEE, GARES, TICKETS } from '../gares-data.js';
+import { reseau } from '../tickets.js';
 import { ALIAS, POSITIONS, SANS_POSITION } from '../outils/gares.mjs';
 import { DEF } from '../cost.js';
 
@@ -34,6 +35,16 @@ test('maintenance : gares placées d\'après OpenStreetMap, toujours dans les ti
     assert.ok(g, `${noms.join(' / ')} absent de gares-data.js`);
     assert.equal(g.slice(1, 4).join(','), cle, noms.join(' / '));
   }
+});
+
+test('maintenance : Montreuil-aux-Lions, échangeur et barrière séparés malgré des noms croisés entre grilles', () => {
+  // 3.4.3 : « MONTREUIL AUX LIONS » est la barrière chez APRR et l'échangeur chez Cofiroute (outils/gares.mjs RENOMME).
+  // La barrière coûte 2,20 € de plus que l'échangeur, vers une gare APRR (Thennelières) comme vers une gare Cofiroute.
+  const n = nom => GARES.findIndex(g => g[0] === nom), ech = n('MONTREUIL (REIMS)'), bar = n('MONTREUIL AUX LIONS');
+  assert.equal(GARES[ech]?.[4], 'E');
+  assert.equal(GARES[bar]?.[4], 'B');
+  const res = reseau(GARES, TICKETS);
+  for (const d of ['THENNELIERES', 'BLOIS']) assert.equal(+(res.prix(bar, n(d))[0] - res.prix(ech, n(d))[0]).toFixed(2), 2.2, d);
 });
 
 test('maintenance : gares laissées sans position, absentes des tickets de gare à gare', () => {

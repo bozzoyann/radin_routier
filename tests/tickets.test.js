@@ -201,6 +201,15 @@ test('ticketSuite : bretelle à péage franchie au début ou à la fin d\'une su
   assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G, vide, [[2, 26, 42]], R(45, 0.995))).billets, [['B', 'B', 2.6, 4.2]]);
 });
 
+test('ticketSuite : bretelle sur la place même d\'une barrière à prix fixe, au début ou à la fin : elle la remplace (3.14.0)', () => {
+  const vide = [[], [], [], [], []], R = [['R', 46, 69, 45, 1.2003]];   // cabine à 24 m de la barrière B
+  const depart = ligne(1.2, 1.41, 21), r = reseau(G, vide, [[2, 86, 131]], R);
+  assert.deepEqual(ticketSuite(depart, 0, 21, r), { billets: [['R', 'R', 4.6, 6.9]], p1: 4.6, p2: 6.9 });
+  assert.deepEqual(ticketSuite(depart.slice().reverse(), 0, 21, r).billets, [['R', 'R', 4.6, 6.9]]);
+  // Barrière au milieu du trajet : la bretelle n'est pas prise, la barrière se paie.
+  assert.deepEqual(ticketSuite(pts, 0, 42, r).billets, [['B', 'B', 8.6, 13.1]]);
+});
+
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {
   const r = { km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 16, i0: 0, i1: 21, ref: 'A99' }, { km: 17, i0: 21, i1: 42, ref: 'A99' }] };
   const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);

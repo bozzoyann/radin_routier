@@ -158,9 +158,9 @@ export const RENOMME = { cofiroute: { 'MONTREUIL AUX LIONS': 'MONTREUIL (REIMS)'
  *  la barrière du Val-de-Loing (environ 4 €), absente des grilles. Sans position, le tarif au km reste. */
 // 3.13.0 : bretelles à péage lues pour RAMPES seulement (une gare sans ticket passerait pour l'entrée ou la sortie
 // d'un trajet qui la frôle) : 'CROTTET', 'GENAY', 'LE TOURNEAU', 'MIONNAY', 'VALLÉE DE LA HEM N°2', 'LA NEUVILLETTE N°15',
-// 'SURVILLIERS / SAINT-WITZ N°7' (en tête de la liste ci-dessous).
+// 'SURVILLIERS / SAINT-WITZ N°7', 'PEAGE DE CHAMBOURCY' (3.14.0) (en tête de la liste ci-dessous).
 export const SANS_POSITION = new Set(['CROTTET', 'GENAY', 'LE TOURNEAU', 'MIONNAY', 'VALLÉE DE LA HEM N°2', 'LA NEUVILLETTE N°15',
-  'SURVILLIERS / SAINT-WITZ N°7', 'GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD',
+  'SURVILLIERS / SAINT-WITZ N°7', 'PEAGE DE CHAMBOURCY', 'GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD',
   // 3.4.3 : à Saint-Michel-de-Maurienne (A43), l'échangeur et la barrière partagent la même place de péage ; l'échangeur
   // coûte 2 € de moins vers les 9 destinations. Fondus, leurs prix s'annulaient. Seule la barrière, que franchit le
   // trafic de passage, garde une position ; une entrée depuis la ville paierait 2 € de trop.
@@ -231,9 +231,10 @@ export const OUVERTES = {
  *  Tourneau, sortie de Montargis sur l'A77, 3,80 €). [nom, entrée, sortie du couple qui donne le prix, puis lat, lon
  *  de chaque cabine]. Cabines d'après OpenStreetMap (export de décembre 2026) : le sens se lit dans la géométrie, une
  *  bretelle sans cabine ne fait pas payer ; tickets.js ne compte une bretelle que si le tracé passe sur une de ses
- *  cabines, au début ou à la fin d'un tronçon payant. Laissées de côté : cabines communes avec une barrière (Vienne,
- *  Thenon Est, Lestelle), Monaco et La Turbie (imbriquées avec la barrière), sans cabine trouvée (Lussé, Chambourcy,
- *  sorties de Nécy), Cruseilles (décision de l'auteur, 3.10.0). */
+ *  cabines, au début ou à la fin d'un tronçon payant. Thenon Est (3.14.0) est sur la place même de la barrière : elle la
+ *  remplace au début ou à la fin d'un trajet (tickets.js). Laissées de côté : Vienne (ticket de gare à gare) et Lestelle
+ *  (sans prix à elles), Monaco et La Turbie (déjà des gares de la grille), Lussé (le tunnel Maurice-Lemaire, ouvrages.js),
+ *  sorties de Nécy (prix différent selon le sens), Cruseilles (décision de l'auteur, 3.10.0). */
 export const RAMPES = {
   'CROTTET': ['CROTTET', 'Système Ouvert', 46.28664, 4.8702, 46.28678, 4.87001, 46.28671, 4.87008],
   'GENAY': ['GENAY', 'Système Ouvert', 45.90036, 4.81938, 45.90044, 4.81929],
@@ -279,6 +280,10 @@ export const RAMPES = {
   'SAINT JEAN DE LINIERES': ['SAINT JEAN DE LINIERES', 'ANGERS', 47.46651, -0.686, 47.46658, -0.68607],
   'VIEILLEVILLE': ['VIEILLEVILLE', 'NANTES', 47.29115, -1.4804, 47.29156, -1.48033],
   'DOURDAN': ['DOURDAN', 'PARIS (LA FOLIE BESSIN)', 48.56903, 1.99025, 48.57024, 1.99023],
+  // 3.14.0 : cabines du référentiel des gares, recalées sur la route (6 à 8 m). SAPN, A14 : entrée et sortie de Chambourcy.
+  'PEAGE DE CHAMBOURCY': ['PEAGE DE CHAMBOURCY', 'Système Ouvert', 48.91241, 2.04601, 48.91195, 2.04537],
+  // 3.14.0 : ASF, A89, cabines extérieures de la place de la barrière de Thenon (celles du milieu servent la pleine voie).
+  'THENON EST': ['THENON EST', 'PERIGUEUX', 45.15161, 1.16786, 45.15109, 1.16731],
 };
 export const A_LA_MAIN = {
   'SAUGNACQ-ET-MURET': ['A63', 4.4, 6.6],

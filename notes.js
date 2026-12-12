@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.14.0', '2026-12-12', 'Bretelles de Chambourcy (A14, 2,60 €) et de Thenon Est (A89) : Thenon → Périgueux 4,60 € au lieu de 8,60 €.'],
   ['3.13.0', '2026-12-12', '44 bretelles à péage comptées à l\'entrée ou à la sortie : Dourdan → Paris 1,70 €, Mansac (A89), Condrieu, Cassis… ; jamais en plus de la barrière voisine.'],
   ['3.12.4', '2026-12-12', 'Barrière de Saint-Exupéry (A432, 2,30 €) ; un ticket coupé ne se perd plus à une barrière à prix fixe.'],
   ['3.12.3', '2026-12-12', 'Cinq barrières APRR à prix fixe : Val-de-Loing (A77, 6,00 €), Myennes (A77, 4,20 €), Quincieux (A46), Vichy (A719), Fontaine (A36) ; Paris → Montargis 6,00 €.'],

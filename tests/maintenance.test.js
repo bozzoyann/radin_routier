@@ -82,7 +82,9 @@ test('maintenance : chaque bretelle à péage garde son prix et ses cabines (3.1
   }
   // Repères de la grille (tarifs 2026) : à revoir à chaque mise à jour, la hausse est faible.
   const prix = nom => RAMPES.find(x => x[0] === nom)[1] / 10;
-  for (const [nom, p] of [['LE TOURNEAU', 3.8], ['GERZAT-VILLE', 1.4], ['CAPBRETON', 2], ['MANSAC', 1], ['CAGNES EST', 0.7], ['CHAMBRAY', 0.9], ['DOURDAN', 1.7]])
+  for (const [nom, p] of [['LE TOURNEAU', 3.8], ['GERZAT-VILLE', 1.4], ['CAPBRETON', 2], ['MANSAC', 1], ['CAGNES EST', 0.7], ['CHAMBRAY', 0.9], ['DOURDAN', 1.7],
+    // 3.14.0 : cabines du référentiel (Chambourcy, A14) ; Thenon Est, sur la place de la barrière de Thenon (8,60 €).
+    ['PEAGE DE CHAMBOURCY', 2.6], ['THENON EST', 4.6]])
     assert.ok(Math.abs(prix(nom) - p) <= p * 0.1, `${nom} : ${prix(nom)} € (repère ${p} €)`);
 });
 

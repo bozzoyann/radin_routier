@@ -111,3 +111,65 @@ export function aRecalculer(rows, k, fait, max = MAX_ECARTES) {
   }
   return out;
 }
+
+/* ---------- Trajets pas encore recalculés : temps estimé d'après ceux qui le sont ---------- */
+// Sans cela, pendant le recalcul (et au-delà du budget), un trajet recalculé se compare à des trajets restés à
+// l'estimation de l'appli : un détour intéressant pouvait sortir du détour acceptable parce que seul le plus rapide
+// avait reçu son temps TomTom (essai du 11 décembre 2026 : −31 min sur le plus rapide, détour inchangé, +52 min).
+
+/** Minutes de l'estimation de l'appli par type de route [autoroute, route, ville] : portions analysées (r.air,
+ *  temps corrigés), la ville est le reste. `min` : le temps de l'appli (r.min0 une fois le trafic appliqué). */
+export function compo(r, min = r.min) {
+  let a = 0, o = 0;
+  for (const p of r.air || []) { if (p.auto) a += p.tc || 0; else o += p.tc || 0; }
+  a /= 60; o /= 60;
+  if (a + o > min) { const f = min / (a + o); a *= f; o *= f; }
+  return [a, o, Math.max(0, min - a - o)];
+}
+
+export const PRIOR_TT = 0.1, RATIO_MIN = 0.7, RATIO_MAX = 1.4;
+/** Rapports « temps TomTom / temps de l'appli » par type de route, ajustés sur les trajets recalculés (moindres
+ *  carrés, faiblement tirés vers 1 : un type de route que les trajets recalculés ne parcourent guère reste à 1).
+ *  `ech` : [{ m: compo(r), t: minutes TomTom }]. null si aucun trajet recalculé. */
+export function modeleTT(ech, prior = PRIOR_TT) {
+  if (!ech.length) return null;
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], b = [0, 0, 0];
+  for (const { m, t } of ech) for (let i = 0; i < 3; i++) { b[i] += m[i] * t; for (let j = 0; j < 3; j++) A[i][j] += m[i] * m[j]; }
+  const tot = ech.reduce((s, e) => s + e.m[0] + e.m[1] + e.m[2], 0) / ech.length;
+  // Même rappel vers 1 pour les trois rapports (à l'échelle du temps total) : l'écart observé se répartit selon les
+  // minutes de chaque type de route ; un type peu parcouru bouge peu.
+  for (let i = 0; i < 3; i++) { const l = prior * tot * tot; A[i][i] += l; b[i] += l; }
+  return resoudre(A, b).map(x => Math.min(RATIO_MAX, Math.max(RATIO_MIN, x)));
+}
+
+/** Temps estimé avec le trafic : chaque type de route multiplié par son rapport. */
+export const tempsEstime = (m, ratios) => m[0] * ratios[0] + m[1] * ratios[1] + m[2] * ratios[2];
+
+/** Système linéaire 3 × 3 (élimination de Gauss avec pivot partiel). */
+function resoudre(A, b) {
+  const M = A.map((l, i) => [...l, b[i]]), n = 3;
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let i = c + 1; i < n; i++) if (Math.abs(M[i][c]) > Math.abs(M[p][c])) p = i;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let i = c + 1; i < n; i++) { const f = M[i][c] / M[c][c]; for (let j = c; j <= n; j++) M[i][j] -= f * M[c][j]; }
+  }
+  const x = [0, 0, 0];
+  for (let i = n - 1; i >= 0; i--) x[i] = (M[i][n] - M[i].slice(i + 1, n).reduce((s, v, k) => s + v * x[i + 1 + k], 0)) / M[i][i];
+  return x;
+}
+
+/**
+ * Rapports à appliquer aux trajets sans temps TomTom. Pendant une recherche, dès qu'un trajet est recalculé : ceux
+ * de la recherche (temps avec trafic). Avant : ceux mémorisés des recherches précédentes, tirés des temps TomTom
+ * **sans trafic** (l'écart de modèle entre l'appli et TomTom, stable d'une fois à l'autre ; décision du 11 décembre
+ * 2026, pour que les premiers résultats ne sautent plus à l'arrivée du trafic). `fait` : [{ m, trafic }] des trajets
+ * recalculés ; `memo` : rapports mémorisés ou null. Renvoie { ratios, source: 'trafic'|'memo'|null, memo } : le memo
+ * à garder, moyenne de l'ancien et de celui de cette recherche.
+ */
+export function ratiosTT(fait, memo) {
+  if (!fait.length) return { ratios: memo || null, source: memo ? 'memo' : null, memo: memo || null };
+  const vif = modeleTT(fait.map(x => ({ m: x.m, t: x.trafic.min })));
+  const libre = modeleTT(fait.map(x => ({ m: x.m, t: x.trafic.sansTrafic })));
+  return { ratios: vif, source: 'trafic', memo: memo ? memo.map((x, i) => (x + libre[i]) / 2) : libre };
+}

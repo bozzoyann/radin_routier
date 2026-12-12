@@ -10,6 +10,7 @@ Rappel (dépôt public) : aucun lieu, trajet ni coordonnée personnels dans les 
 - **Prix du carburant du jour** (`carburant.js`) : moyenne des stations autour du départ, sinon moyenne nationale (flux « Prix des carburants en France », data.economie.gouv.fr).
 - **Itinéraires, limitations de vitesse, kilomètres payants** : serveur Valhalla FOSSGIS (`routing.js`).
 - **Adresses** : Photon (`routing.js`).
+- **Altitudes** : dans la réponse de Valhalla (`elevation_interval`). **Vent** : Open-Meteo (`meteo.js`), sans clé ; limite d'usage gratuite (10 000 appels par jour et par adresse, trois par recherche).
 
 Tout le reste est écrit dans le code, et vieillit.
 
@@ -18,12 +19,14 @@ Tout le reste est écrit dans le code, et vieillit.
 | Quand | Quoi | Fichiers | Source |
 |---|---|---|---|
 | **Février** (hausse du 1er février ; données publiées dans les semaines qui suivent) | Tarif au km des autoroutes | `peages-data.js`, généré par `outils/peages.mjs` | data.gouv.fr (APRR, AREA, gares), VINCI Autoroutes, grilles Sanef et SAPN |
+| **Février** | Prix du ticket de gare à gare (2.18.0) | `gares-data.js`, généré par `outils/gares.mjs` | mêmes fichiers que la ligne précédente (sans Sanef ni SAPN) |
 | **Février** | Prix des ponts et tunnels | `ouvrages.js` | site de chaque exploitant |
+| **Février** | Péage classe 2 (fourgons de plus de 2 m) | `cost.js` `PEAGE_CLASSE2` (1,5 en 2026) | grilles des sociétés d'autoroutes : comparer classe 1 et classe 2 sur quelques trajets |
 | **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
 | **Une fois par an**, ou si les prix bougent fort | Prix de repli du carburant | `app.js` `FUEL_DEF`, `cost.js` `DEF.prix` | moyenne nationale du jour (commande plus bas) |
 | **De temps en temps** | Calage des temps, profils types et usure, villes repères, serveurs, Leaflet | voir plus bas | voir plus bas |
 
-Une tâche programmée début février peut rappeler ce fichier (idée notée dans `docs/IDEES.md`).
+Le skill `.claude/skills/maj-annuelle` suit ce fichier pas à pas ; une tâche programmée le lance le 3 février et le 3 mai (v2.2.0).
 
 ## 1. Péages au kilomètre (février)
 
@@ -43,6 +46,26 @@ Le script calcule un tarif médian au km par autoroute (voitures, classe 1). Mé
    Derrière un proxy (session Claude Code dans le cloud), préfixer par `NODE_USE_ENV_PROXY=1`. Sans réseau : `node outils/peages.mjs dossier` avec les fichiers téléchargés à la main (noms attendus dans l'en-tête du script).
 4. **Contrôler** : le script écrit sur la sortie d'erreur le facteur de détour et le tarif de chaque autoroute. `git diff peages-data.js` : on attend une hausse de quelques pour cent. Une autoroute qui bouge de plus de 15 %, qui disparaît ou qui passe de « mesuré » à « médiane » est à comprendre avant de publier.
 5. **Textes** : « Méthode de calcul » (`index.html`, rubrique Péage) donne l'année des tarifs et le nombre d'autoroutes au tarif réel. `tests/maintenance.test.js` échoue tant qu'ils ne suivent pas les données.
+
+## 1 bis. Tickets de gare à gare (février, 2.18.0)
+
+`gares-data.js` : position de chaque gare (référentiel des gares de péage) et prix de chaque couple entrée-sortie, classes 1 et 2 (grilles APRR, AREA, ASF, Escota, Cofiroute). L'appli s'en sert d'abord (`tickets.js`) ; le tarif au km reste pour le reste.
+
+1. **Mêmes fichiers que la section 1** : reporter les nouvelles adresses dans `SOURCES` de `outils/gares.mjs` et l'année dans `ANNEE`.
+2. **Générer**, sans écraser le fichier en place si le script échoue :
+   ```sh
+   NODE_USE_ENV_PROXY=1 node outils/gares.mjs > /tmp/gares-data.js && mv /tmp/gares-data.js gares-data.js
+   ```
+   Sans réseau (data.gouv.fr coupe souvent la liaison) : `node outils/gares.mjs dossier`, avec les fichiers de la section 1.
+3. **Contrôler** la sortie d'erreur : couples APRR réparés (le fichier 2026 coupe le nom d'entrée au premier espace ; si la réparation perd plus de quelques dizaines de lignes, le format a changé), noms de grille placés sur une gare (493 sur 583 en 2026), couples placés (environ 85 %), couples retirés pour prix contradictoires (550 en 2026, presque tous autour de deux points frontières). Un recul net de l'un de ces chiffres est à comprendre avant de publier.
+   - **Alias** (3.0.0) : une barrière dont la grille porte un autre nom que le référentiel est placée à la main par `ALIAS` (`outils/gares.mjs`). En 2026 : la barrière de l'A10 et de l'A11 près de Paris (« PARIS (LA FOLIE BESSIN) » chez Cofiroute, « LA FOLIE-B/PARIS » chez APRR, « Saint-Arnoult » au référentiel) ; sans elle, aucun ticket depuis Paris vers le sud-ouest. `tests/maintenance.test.js` échoue si elle disparaît de `gares-data.js`. Une grande barrière qui manque dans la liste « Sans position » : lui ajouter un alias.
+4. **Contrôler les grands axes** (3.0.0) : `NODE_USE_ENV_PROXY=1 node outils/axes.mjs --coupes` (12 axes, 1 à 3 min, serveur Valhalla public). Pour chaque axe : km payants, km au prix du ticket, tickets et prix, écart au prix publié par la presse, coupes vérifiées. Attendu (base 2026) :
+   - Paris–Lyon 41,30 €, Lyon–Marseille 28,10 €, Paris–Bordeaux 60,90 € au centime, plus la hausse de l'année (quelques %). Chercher les prix de l'année dans la presse (« prix péage Paris Lyon 2027 ») et les reporter dans `REFERENCES` du script ;
+   - un seul ticket de bout en bout sur Paris–Lyon et Narbonne–Lyon (la barrière de la bretelle de l'A38 et celles de l'A709 à Montpellier ne sont pas sur le chemin) ;
+   - au moins 85 % des km payants au ticket (91 % en 2026) ; Paris–Rouen et Marseille–Nice au tarif au km (pas de grille Sanef ; gares Escota absentes du référentiel) ;
+   - un ticket coupé rentable au moins sur Paris–Lyon (en 2026 : −2,70 € pour +4,8 min).
+   Un axe qui retombe au tarif au km : chercher la gare d'entrée ou de sortie dans « Sans position » (alias), ou un prix hors des bornes du garde-fou (`tickets.js` `PRIX_KM`, `PRIX_FIXE`). L'outil d'essai du dépôt privé (`window.__tickets()`, `window.__coupes()`) montre les mêmes tickets dans l'appli.
+5. `tests/maintenance.test.js` vérifie que `GARES_ANNEE` suit `TARIFS_ANNEE`.
 
 ## 2. Ponts et tunnels (février)
 
@@ -88,6 +111,6 @@ Ils comparent à des prix réels de l'année : à recaler quand les tarifs chang
 ## Liste de fin
 
 - [ ] `node --test` : tout passe.
-- [ ] `VERSION` en tête de `app.js` augmentée (1.0.x pour une mise à jour de chiffres).
+- [ ] `VERSION` en tête de `app.js` augmentée (x.y.Z + 1 pour une mise à jour de chiffres).
 - [ ] `docs/IDEES.md` : une ligne « Mise à jour des chiffres » avec la date et ce qui a changé.
 - [ ] Après publication : le pied de page affiche la nouvelle version, et une recherche avec péage donne un prix plausible.

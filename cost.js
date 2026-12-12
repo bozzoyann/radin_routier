@@ -186,7 +186,7 @@ export function a110Limites(r, limite) {
 export function jumeau110(r) {
   const a = r.a110;
   if (!a || a.km < MIN_KM_110 || a.s < 60) return null;
-  const { id, j110, passage, ...base } = r;
+  const { id, j110, passage, vent, ventVu, ...base } = r;   // vent : refait pour le jumeau, à 110 sur l'autoroute
   return { ...base, min: r.min + a.s / 60, jumeau: true, src: r };
 }
 
@@ -307,6 +307,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   const peages = [];   // tronçons payants : {km, i0, i1, ref} (indices dans pts, numéro d'autoroute)
   let gain = 0;   // secondes retirées par la correction (négatif si les villes ralentissent plus qu'on ne gagne)
   const hwm = [];   // manœuvres d'autoroute : indices dans pts, km, temps corrigé (s), pour le jumeau « à 110 » (a110Limites)
+  const air = [];   // manœuvres d'autoroute et de route : indices, km, temps corrigé (s), pour le vent (ventKm)
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
     const hw = c === 'autoroute';
@@ -314,8 +315,13 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     if (hw) {
       gain += t * (1 - kAuto);
       hwm.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc: t * kAuto });
+      air.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc: t * kAuto, auto: true });
     }
-    else if (c === 'route') gain += t - Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
+    else if (c === 'route') {
+      const tc = Math.max(t * kRoute, vMax ? L / vMax * 3600 : 0);   // jamais plus de vMax km/h de moyenne
+      gain += t - tc;
+      air.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc, auto: false });
+    }
     else {
       // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
       const bout = (debut && sum < boutKm) || (fin && long - sum - L < boutKm);
@@ -340,7 +346,10 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
     refs: refsOf(man), refsKm: refsKm(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
     // Jumeau « à 110 » (jumeau110) estimé d'après la vitesse moyenne ; revu avec les limitations réelles quand elles arrivent.
-    a110: a110Limites({ pts, hw }, () => 0), hw
+    a110: a110Limites({ pts, hw }, () => 0), hw,
+    air: air.map(a => ({ ...a, L: a.L * f })),
+    // Relief : altitudes du serveur d'itinéraires (elevation_interval), dénivelé lissé ; null si absentes.
+    relief: leg.elevation && leg.elevation.length > 1 ? denivele(leg.elevation, leg.elevation_interval || PAS_RELIEF) : null
   };
 }
 
@@ -359,24 +368,166 @@ export function dedupe(list, tol = 0.01) {
 export function cost(r, s, tarifs = TARIFS_KM) {
   // Jumeau « à 110 » : une partie de l'autoroute consomme 20 % de moins (a110.eco : km d'autoroute « économisés »).
   const hwConso = r.jumeau ? r.hwKm - r.a110.eco : r.hwKm;
-  const litres = (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100;
-  // Péage : chaque tronçon payant au tarif réel de son autoroute s'il est connu (peages-data.js), sinon au tarif
+  // Relief (montées moins une part des descentes) et vent (de face ou de dos) : des litres en plus ou en moins.
+  const g = GABARITS[s.gabarit] || GABARITS.compacte;
+  const relief = litresRelief(r.relief, s.carbu, g.masse), vent = r.vent ? (r.vent.auto * s.cauto + r.vent.route * s.croute) / 100 : 0;
+  const bouchon = litresBouchon(r, s.carbu);
+  const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent + bouchon);
+  // Péage (2.18.0) : d'abord les tickets de gare à gare (grilles officielles, tickets.js), classe 1 ou 2 exacte ;
+  // puis chaque tronçon restant au tarif médian au km de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
   const ouv = r.ouvrages || [], surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();
-  let peageTroncons = 0, kmTroncons = 0;
+  const tickets = r.tickets || [], parTicket = new Set(tickets.flatMap(t => t.troncons));
+  const prixTickets = tickets.reduce((t, x) => t + (g.classe === 2 ? x.p2 : x.p1), 0);
+  let peageTroncons = 0, kmTroncons = 0, kmMoyen = 0;
   (r.peages || []).forEach((seg, k) => {
     kmTroncons += seg.km;
-    if (surOuvrage.has(k)) return;
+    if (surOuvrage.has(k) || parTicket.has(k)) return;
     const t = seg.ref && tarifs[seg.ref];
     if (t) reels.add(seg.ref);
     peageTroncons += seg.km * (t ? t[0] : s.peage);
+    kmMoyen += seg.km;
   });
   const prixOuv = ouv.reduce((t, o) => t + o.prix, 0);
   // Kilomètres payants sans tronçon identifié (résumé « péage » sans manœuvre marquée) : tarif estimé.
+  const sansTroncon = Math.max(0, r.tollKm - kmTroncons);
+  kmMoyen += sansTroncon;
   const fuel = litres * s.prix, wear = r.km * s.usure;
-  const toll = peageTroncons + Math.max(0, r.tollKm - kmTroncons) * s.peage + prixOuv;
+  // Fourgon de plus de 2 m : classe 2. Tickets : prix de la classe 2 ; le reste : classe 1 × PEAGE_CLASSE2 (estimé).
+  const toll = prixTickets + (peageTroncons + sansTroncon * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1);
   const eur = fuel + wear + (s.rembourse ? 0 : toll);
-  return { litres, fuel, wear, toll, eur, rembourse: !!s.rembourse, tarifsReels: [...reels] };
+  return { litres, relief, vent, bouchon, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels],
+    tickets: tickets.length, kmMoyen };
+}
+
+/* ---------- Feuille : le trajet le plus sobre ---------- */
+
+/** CO₂ par litre brûlé (kg, combustion seule) : essence ≈ 2,3, gazole ≈ 2,6. Électrique : non compté. */
+export const CO2_L = { 'SP95-E10': 2.3, 'Gazole': 2.6 };
+
+/** Indice du trajet qui brûle le moins (litres ou kWh) ; à égalité, le premier ; -1 si la liste est vide. */
+export function plusSobre(litres) {
+  let k = -1;
+  litres.forEach((l, j) => { if (k < 0 || l < litres[k]) k = j; });
+  return k;
+}
+
+/* ---------- Relief ---------- */
+
+/** Pas des altitudes demandées au serveur (m), lissage (m) et seuil d'hystérésis (m) : le relief numérique est
+ *  bruité (quelques mètres d'un point à l'autre) : sans lissage, une vallée de 60 km comptait 850 m de montée. Les bosses de moins de 20 m, rendues par l'élan et déjà dans la conso mesurée, ne comptent pas.
+ *  Un long trajet par autoroute en plaine : 1 960 m avec 300 m et 5 m, 1 120 m ainsi. */
+export const PAS_RELIEF = 100, LISSAGE_RELIEF = 500, SEUIL_RELIEF = 20;
+
+/** Dénivelé cumulé d'une suite d'altitudes espacées de `pas` m : {plus, moins} en mètres. */
+export function denivele(alt, pas = PAS_RELIEF, lissage = LISSAGE_RELIEF, seuil = SEUIL_RELIEF) {
+  const n = alt.length, k = Math.max(0, Math.round(lissage / pas / 2));
+  const lisse = alt.map((_, i) => {
+    let t = 0, c = 0;
+    for (let j = Math.max(0, i - k); j <= Math.min(n - 1, i + k); j++) { t += alt[j]; c++; }
+    return t / c;
+  });
+  let plus = 0, moins = 0, ref = lisse[0];
+  for (const x of lisse) {
+    if (x - ref >= seuil) { plus += x - ref; ref = x; }
+    else if (ref - x >= seuil) { moins += ref - x; ref = x; }
+  }
+  return { plus, moins };
+}
+
+/** Monter coûte m·g·h ; en descente, une partie revient (injection coupée, roue libre, recharge), le reste part
+ *  dans les freins. Voiture chargée de 1,5 t ; rendement moteur ≈ 27 % (déduit des mesures d'une compacte turbo),
+ *  essence 32 MJ/L, gazole 36 MJ/L avec un rendement de 30 % ; électrique : 85 % de la batterie aux roues.
+ *  Soit environ 0,17 L d'essence, 0,14 L de gazole ou 0,48 kWh par 100 m de montée. À caler sur des mesures. */
+export const MASSE = 1500, G = 9.81;
+export const RELIEF = {
+  'SP95-E10': { parM: MASSE * G / (0.27 * 32e6), rendu: 0.5 },
+  'Gazole': { parM: MASSE * G / (0.30 * 36e6), rendu: 0.5 },
+  'Électrique': { parM: MASSE * G / (0.85 * 3.6e6), rendu: 0.6 }
+};
+
+/** Litres (ou kWh) en plus dus au relief : montées moins la part rendue des descentes (négatif si l'on descend),
+ *  pour une voiture chargée de `masse` kg (gabarit). */
+export function litresRelief(rel, carbu = 'SP95-E10', masse = MASSE) {
+  if (!rel) return 0;
+  const k = RELIEF[carbu] || RELIEF['SP95-E10'];
+  return k.parM * (masse / MASSE) * (rel.plus - k.rendu * rel.moins);
+}
+
+/* ---------- Bouchons (2.10.0) ---------- */
+
+/** Conso pendant le temps perdu dans le trafic (ralenti et relances au pas), par heure. Hypothèse du 11 décembre
+ *  2026, à mesurer (moteur tournant à l'arrêt, ordinateur de bord) : ≈ 1 L/h pour une essence, un peu moins en gazole ;
+ *  électrique : pas de ralenti, chauffage et accessoires. */
+export const BOUCHON_H = { 'SP95-E10': 1.0, 'Gazole': 0.8, 'Électrique': 0.5 };
+/** Minutes perdues dans le trafic : temps TomTom avec trafic moins sans trafic ; 0 sans temps TomTom. */
+export const minutesBouchon = r => (r.trafic ? Math.max(0, r.trafic.min - r.trafic.sansTrafic) : 0);
+/** Litres (ou kWh) en plus dus aux bouchons. Le temps, lui, est déjà dans la durée avec trafic. */
+export function litresBouchon(r, carbu = 'SP95-E10') {
+  return minutesBouchon(r) / 60 * (BOUCHON_H[carbu] ?? BOUCHON_H['SP95-E10']);
+}
+
+/* ---------- Gabarit du véhicule ---------- */
+
+/** Gabarit (décision du 11 décembre 2026) : masse chargée (relief), rapport a/b du modèle de conso (vent : plus il est
+ *  petit, plus l'air pèse) et classe de péage. Compacte : mesurée. Les autres sont déduits de la compacte (décembre
+ *  2026, ordres de grandeur) : b suit le SCx (compacte ≈ 0,63 m², SUV ≈ 0,85, ludospace ≈ 0,85, fourgon ≈ 1,3), a la
+ *  masse (frottement des pneus). Citadine : plus légère, l'air y pèse un peu plus. Fourgon de plus de 2 m : classe 2. */
+export const GABARITS = {
+  citadine: { nom: 'Citadine', masse: 1250, aSurB: 6000, classe: 1 },
+  compacte: { nom: 'Compacte ou berline', masse: 1500, aSurB: 6900, classe: 1 },
+  suv: { nom: 'SUV', masse: 1750, aSurB: 6000, classe: 1 },
+  ludospace: { nom: 'Ludospace', masse: 1650, aSurB: 5600, classe: 1 },
+  fourgon: { nom: 'Fourgon de plus de 2 m', masse: 2200, aSurB: 4900, classe: 2 }
+};
+/** Classe 2 : environ 1,5 fois la classe 1 sur les grilles des sociétés d'autoroutes (estimation). */
+export const PEAGE_CLASSE2 = 1.5;
+
+/** Gabarit d'un profil : celui choisi, sinon deviné d'après son nom, sinon compacte. */
+export function gabaritDe(p) {
+  if (p && GABARITS[p.gabarit]) return p.gabarit;
+  const n = String(p?.nom || '');
+  return /citadine/i.test(n) ? 'citadine' : /\bsuv\b|4x4/i.test(n) ? 'suv' : /fourgon|utilitaire|\bvan\b|camping/i.test(n) ? 'fourgon'
+    : /ludospace|kangoo|berlingo|partner/i.test(n) ? 'ludospace' : 'compacte';
+}
+
+/* ---------- Vent ---------- */
+
+/** Modèle calé sur une compacte (mesures de décembre 2026) : conso = a + b × (vitesse air)², a/b ≈ 6 900 (km/h)².
+ *  À la vitesse v, la part de l'air dans la conso vaut v² / (v² + A_SUR_B) : ≈ 70 % à 130, 54 % à 90. Le vent de
+ *  face w (à hauteur de voiture : vent à 10 m × 0,7) change cette part de (v + w)² / v². Vent de travers : ignoré. */
+export const A_SUR_B = 6900, VENT_HAUTEUR = 0.7, V_MIN_VENT = 20;
+const RAD = Math.PI / 180;
+/** Cap (degrés, 0 = nord, sens horaire) et longueur (km) d'un pas de tracé. */
+function pasTrace(a, b) {
+  const la1 = a[0] * RAD, la2 = b[0] * RAD, dl = (b[1] - a[1]) * RAD;
+  const y = Math.sin(dl) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dl);
+  const dy = (b[0] - a[0]) * 111.2, dx = (b[1] - a[1]) * 111.2 * Math.cos((la1 + la2) / 2);
+  return { cap: Math.atan2(y, x) / RAD, km: Math.hypot(dx, dy) };
+}
+
+/** Effet du vent sur un trajet analysé : {auto, route}, en « km de conso » (litres = (auto × cauto + route × croute) / 100).
+ *  `champ(lat, lon)` donne le vent à 10 m : {v: km/h, dir: degrés d'où il vient}. `vAuto` : vitesse plafond sur
+ *  l'autoroute (110 pour le jumeau « à 110 »). La ville (moins de 50 km/h) est ignorée. */
+export function ventKm(r, champ, vAuto = Infinity, aSurB = A_SUR_B) {
+  const out = { auto: 0, route: 0 };
+  for (const p of r.air || []) {
+    if (!(p.tc > 0) || !(p.L > 0)) continue;
+    // v0 : vitesse du trajet (celle de la conso du profil) ; v : vitesse roulée (plafonnée à 110 pour le jumeau).
+    // Surplus d'air b·((v + w)² − v²), rapporté à la conso à v0, a + b·v0² : (… ) / (v0² + A_SUR_B).
+    const v0 = p.L / p.tc * 3600, v = Math.min(v0, p.auto ? vAuto : Infinity);
+    if (v < V_MIN_VENT) continue;
+    let somme = 0, long = 0;
+    for (let i = p.i0; i < p.i1 && i + 1 < r.pts.length; i++) {
+      const { cap, km } = pasTrace(r.pts[i], r.pts[i + 1]);
+      if (!km) continue;
+      const w = champ(r.pts[i][0], r.pts[i][1]);
+      const face = w ? VENT_HAUTEUR * w.v * Math.cos((w.dir - cap) * RAD) : 0;
+      somme += km * ((v + face) ** 2 - v * v); long += km;
+    }
+    if (long > 0) out[p.auto ? 'auto' : 'route'] += somme * (p.L / long) / (v0 * v0 + aSurB);
+  }
+  return out;
 }
 
 /** Points situés à des fractions données de la longueur du tracé (pour les points de passage). */
@@ -443,6 +594,28 @@ export const USURE_TURBO = {
   revision: { actif: false, prix: 150, km: 20000 }
 };
 
+/**
+ * Détail de l'assistant pour « Fourgon diesel » (utilitaire 2.0 diesel d'une dizaine d'années, fort kilométrage,
+ * ordres de grandeur de devis garage relevés en décembre 2026) : pneus renforcés 16 pouces, freins plus lourds,
+ * embrayage et volant bimasse, bougies de préchauffage, imprévus d'un diesel (filtre à particules, vanne EGR,
+ * injecteurs), décote d'un utilitaire recherché. Total ≈ 11 c€/km. Mêmes lignes que l'assistant par défaut.
+ */
+export const USURE_FOURGON = {
+  postes: [
+    { nom: 'Pneus', prix: 560, km: 40000 },
+    { nom: 'Géométrie', prix: 80, km: 40000 },
+    { nom: 'Freins', prix: 1100, km: 80000 },
+    { nom: 'Embrayage et volant moteur', prix: 1300, km: 160000 },
+    { nom: 'Amortisseurs', prix: 700, km: 120000 },
+    { nom: 'Distribution et pompe à eau', prix: 900, km: 150000 },
+    { nom: "Appoint d'huile (1 L)", prix: 12, km: 6000 },
+    { nom: "Bougies et courroie d'accessoires", prix: 350, km: 100000 },
+    { nom: 'Autres pièces et imprévus', prix: 1500, km: 100000 }
+  ],
+  decote: { actuelle: 12000, future: 8000, km: 100000 },
+  revision: { actif: false, prix: 150, km: 20000 }
+};
+
 /** Profils types proposés d'office : consommations réelles moyennes (L ou kWh/100 km, pas les chiffres constructeur),
  *  usure en €/km. « Compacte essence » reprend DEF. « Compacte turbo 115 ch » est mesurée (décembre 2026, petit turbo
  *  essence à fort kilométrage) : plein à plein, ordinateur de bord corrigé de son optimisme (≈ 9 %), autoroute à 130
@@ -451,15 +624,17 @@ export const USURE_TURBO = {
  *  appoint d'huile, bougies, géométrie, amortisseurs au prix garage), un peu moins pour l'électrique (ni distribution,
  *  ni huile, ni embrayage). `depuis` : version du catalogue qui a introduit le profil. */
 export const PROFILS_TYPES = [
-  { nom: 'Citadine essence', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.07, depuis: 1 },
+  { nom: 'Citadine essence', gabarit: 'citadine', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.07, depuis: 1 },
   { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure, depuis: 1 },
   { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.09, wiz: USURE_TURBO, depuis: 1 },
   { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.09, depuis: 1 },
-  { nom: 'SUV essence', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105, depuis: 1 },
+  { nom: 'SUV essence', gabarit: 'suv', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105, depuis: 1 },
   { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.075, depuis: 1 },
-  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055, depuis: 1 }
+  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055, depuis: 1 },
+  // Fourgon (v2.3.0) : utilitaire 2.0 diesel, consommations réelles moyennes ; classe 2 au péage (gabarit).
+  { nom: 'Fourgon diesel', gabarit: 'fourgon', carbu: 'Gazole', cville: 10, croute: 7.5, cauto: 10.5, usure: 0.11, wiz: USURE_FOURGON, depuis: 4 }
 ];
-export const PROFILS_TYPES_VERSION = 3;
+export const PROFILS_TYPES_VERSION = 4;
 
 /** Valeurs remplacées dans le catalogue : `version` est celle qui les a changées. Sert à mettre à jour les copies
  *  enregistrées dans le navigateur, champ par champ, tant que l'utilisateur ne les a pas modifiées. */
@@ -565,6 +740,21 @@ export const MEME_PRIX = 1;
 /** Temps en plus accepté par défaut (minutes), par rapport au trajet le plus rapide. */
 export const LIMITE_DEF = 30;
 
+/** Détours proposés (minutes), en plus de « Max ». 15 min retiré en 2.7.0. */
+export const DETOURS = [30, 60, 120];
+/** Part de la durée du plus rapide acceptée en détour, par défaut (2.9.0 : 20 % ; 10 % en 2.8.0, peu visible). */
+export const PART_DETOUR = 0.2;
+/**
+ * Détour acceptable par défaut : 20 % de la durée du trajet le plus rapide, arrondi au détour proposé le plus proche
+ * (à égalité, le plus long) : 30 min jusqu'à 3 h 45, 1 h jusqu'à 7 h 30, 2 h au-delà. Le détour choisi reste ainsi
+ * entre 13 et 27 % du temps (pour les trajets de plus de 2 h 30). Durée de l'appli, sans trafic : le choix ne bouge
+ * pas quand les temps TomTom arrivent.
+ */
+export function detourAuto(minRapide) {
+  const c = minRapide * PART_DETOUR;
+  return DETOURS.reduce((m, v) => (Math.abs(v - c) <= Math.abs(m - c) ? v : m));
+}
+
 /** « Avec plus de détour » : l'escalier continue jusqu'à 3 fois le détour acceptable (2 fois, ou 3 fois pour 20 %
  *  d'économie, jusqu'au 7 décembre 2026 : simplifié). */
 export const FOIS_SUGGESTION = 3;
@@ -610,7 +800,7 @@ function chemin(items, depart, maxMin, n) {
  * plus acceptées (Infinity : peu importe) ; `n` : seuil de radinerie (1 € toutes les `n` min).
  * Depuis le plus rapide, on descend marche par marche, d'abord dans la limite : la dernière marche atteinte est
  * le choix (« Recommandé »). On continue jusqu'à 3 fois la limite : la suggestion (« Avec plus de détour »).
- * Puis sans limite : la dernière marche est « le moins cher rentable ».
+ * Puis sans limite : la dernière marche est « le plus économique ».
  * Renvoie {choix, suggestion (-1 s'il n'y en a pas), marches (indices de l'escalier, le plus rapide en tête)}.
  */
 export function choixLimite(items, limite, n = MIN_PAR_EURO) {

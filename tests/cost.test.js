@@ -459,8 +459,10 @@ test('profils types : valeurs plausibles, ajout sans doublon et une seule fois',
   assert.equal(profilsAAjouter([]).length, PROFILS_TYPES.length);
   assert.deepEqual(profilsAAjouter(['Ma voiture', 'compacte essence']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
   assert.deepEqual(profilsAAjouter(['Ma voiture'], PROFILS_TYPES_VERSION), []);
-  // Catalogue v1 déjà vu : un profil type supprimé depuis ne revient pas avec la v2.
-  assert.deepEqual(profilsAAjouter(['Ma voiture'], 1), []);
+  // Catalogue v1 déjà vu : un profil type supprimé depuis ne revient pas ; seuls arrivent les profils nouveaux (v4 : fourgon).
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], 1).map(t => t.nom), ['Fourgon diesel']);
+  assert.deepEqual(profilsAAjouter(['Ma voiture'], 3).map(t => t.nom), ['Fourgon diesel']);
+  assert.deepEqual(profilsAAjouter(['Ma voiture', 'Fourgon diesel'], 3), []);
 });
 
 test('profils types : les copies enregistrées suivent le catalogue, sauf les champs modifiés', async () => {
@@ -704,4 +706,11 @@ test('classer : les trajets sans 1 € de gain sur le plus rapide sont retirés,
   // Chaque trajet est dans une seule catégorie
   const tous = [...k.escalier, ...k.variantes, ...k.masques, ...k.retires].sort((a, b) => a - b);
   assert.deepEqual(tous, items.map((_, i) => i));
+});
+
+test('detourAuto : 20 % de la durée du plus rapide, arrondi au détour proposé le plus proche', async () => {
+  const { detourAuto, DETOURS } = await import('../cost.js');
+  assert.deepEqual(DETOURS, [30, 60, 120]);
+  // 30 min jusqu'à 3 h 45 (9 min de détour à 45), 1 h jusqu'à 7 h 30, 2 h au-delà ; à égalité, le plus long.
+  for (const [min, d] of [[60, 30], [224, 30], [225, 60], [305, 60], [388, 60], [449, 60], [450, 120], [1200, 120]]) assert.equal(detourAuto(min), d, `${min} min`);
 });

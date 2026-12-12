@@ -95,7 +95,8 @@ export function joindre(a, b, c) {
     pts: [...a.pts, ...b.pts],
     troncons: suite('troncons'), peages: suite('peages'),
     a110: { s: a1.s + b1.s, km: a1.km + b1.km, eco: a1.eco + b1.eco, p: [...a1.p, ...b1.p] },
-    hw: suite('hw'),
+    hw: suite('hw'), air: suite('air'),
+    relief: a.relief && b.relief ? { plus: a.relief.plus + b.relief.plus, moins: a.relief.moins + b.relief.moins } : null,
     mixte: {
       sens: c.sens, via: c.p, kmVia: a.km,
       // ex. « Sans autoroute sur 156 km, puis A81 » ou « A10 sur 128 km, puis sans autoroute »

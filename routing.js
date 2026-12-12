@@ -8,6 +8,22 @@ export const PHOTON = PHOTON_BASE + '&limit=1&q=';
 export const DELAI_VALHALLA = 1100;
 export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
 
+/**
+ * fetch avec un délai maximal (ms), corps de la réponse compris. Sans lui, une requête restée sans réponse (réseau du
+ * téléphone qui change, serveur figé) bloquait la recherche pour de bon, et toute la file Valhalla derrière elle
+ * (retour d'essai du 11 décembre 2026). Le dépassement rejette avec une erreur nommée « TimeoutError ».
+ */
+export const DELAI_MAX = 15000;   // 15 s : décision du 11 décembre 2026 (30 s, c'était trop long à attendre)
+export function fetchDelai(ms = DELAI_MAX) {
+  return (url, opts = {}) => {
+    if (opts.signal || typeof AbortController === 'undefined') return fetch(url, opts);
+    const c = new AbortController();
+    setTimeout(() => c.abort(new DOMException('délai dépassé', 'TimeoutError')), ms);   // sans effet une fois la réponse lue
+    return fetch(url, { ...opts, signal: c.signal });
+  };
+}
+const fetchPhoton = fetchDelai(), fetchValhalla = fetchDelai();
+
 /** Corps de la requête trace_attributes : limitation de vitesse, péage et noms de chaque arête le long d'un tracé
  *  (polyline encodée, précision 6), et l'arête de chaque point du tracé. */
 export function traceCorps(shape) {
@@ -17,7 +33,7 @@ export function traceCorps(shape) {
 
 /** Attributs des arêtes le long d'un tracé (cost.js segmentsTrace). POST en text/plain : pas de requête préalable
  *  CORS (le tracé ne tient pas dans une URL : 7,7 Ko pour 135 km). */
-export async function traceSegments(shape, fetchFn = fetch) {
+export async function traceSegments(shape, fetchFn = fetchValhalla) {
   const r = await fetchFn(VALHALLA_TRACE, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: traceCorps(shape) });
   if (!r.ok) throw new Error('attributs du tracé indisponibles');
   return r.json();
@@ -57,13 +73,14 @@ export function routeUrl(a, b, prof) {
   const req = {
     locations: [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }],
     costing: 'auto', costing_options: { auto: prof.auto },
-    units: 'kilometers', language: 'fr-FR', directions_type: 'maneuvers'
+    units: 'kilometers', language: 'fr-FR', directions_type: 'maneuvers',
+    elevation_interval: 100   // altitudes tous les 100 m le long du tracé, pour le relief (cost.js denivele)
   };
   if (prof.alt) req.alternates = prof.alt;
   return VALHALLA + encodeURIComponent(JSON.stringify(req));
 }
 
-export async function geocode(q, fetchFn = fetch) {
+export async function geocode(q, fetchFn = fetchPhoton) {
   const ll = parseLatLon(q);
   if (ll) return ll;
   const r = await fetchFn(PHOTON + encodeURIComponent(q));
@@ -103,13 +120,26 @@ export async function suggest(q, { signal, fetchFn = fetch } = {}) {
 }
 
 /** Un calcul Valhalla : renvoie le trajet principal et ses variantes. */
-export async function route(a, b, prof, fetchFn = fetch) {
+export async function route(a, b, prof, fetchFn = fetchValhalla) {
   const r = await fetchFn(routeUrl(a, b, prof));
   let d = {};
   try { d = await r.json(); } catch (e) { /* réponse non JSON (serveur saturé) */ }
   if (r.status === 429) throw new Error('serveur saturé');
   if (!r.ok || !d.trip) throw new Error(d.error || `erreur ${r.status}`);
   return [d.trip, ...(d.alternates || []).map(x => x.trip)];
+}
+
+/** Un calcul Valhalla entre des lieux donnés tels quels (cap, type de passage, filtre de recherche) : le trajet
+ *  principal. Sert à vérifier un ticket coupé (tickets.js lireBoucle). */
+export function lieuxUrl(locations, prof = RAPIDE) {
+  return VALHALLA + encodeURIComponent(JSON.stringify({ locations, costing: 'auto', costing_options: { auto: prof.auto }, units: 'kilometers', directions_type: 'maneuvers' }));
+}
+export async function routeLieux(locations, prof = RAPIDE, fetchFn = fetchValhalla) {
+  const r = await fetchFn(lieuxUrl(locations, prof));
+  let d = {};
+  try { d = await r.json(); } catch (e) { /* réponse non JSON (serveur saturé) */ }
+  if (!r.ok || !d.trip) throw new Error(d.error || `erreur ${r.status}`);
+  return d.trip;
 }
 
 /**

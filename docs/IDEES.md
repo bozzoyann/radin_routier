@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### Garder les résultats au rechargement de la page : **fait (3.2.0)**
+- **Demande** (12 décembre 2026, un collègue de l'auteur) : ne pas perdre les résultats quand la page se recharge. Cas réel : l'appli installée, fermée par le téléphone en arrière-plan, se recharge au retour.
+- **Choix de l'auteur** : garder les réponses des serveurs plutôt que les résultats eux-mêmes (le calcul reste le même, une recherche interrompue reprend où elle en était) ; le temps de l'onglet ; prix, météo et trafic rejoués tels quels (pas de nouvelle requête TomTom).
+- **Fait** : `garde.js` (testé) enveloppe les appels à Valhalla, Photon, prix des carburants, Open-Meteo et TomTom : une réponse réussie est gardée dans IndexedDB sous un numéro de session (sessionStorage) ; les erreurs, jamais ; la clé TomTom (en-tête) n'entre ni dans la clé ni dans le cache. L'espacement des vraies requêtes passe dans `garde.js` (1,1 s pour Valhalla, 300 ms pour TomTom) : une réponse gardée revient sans attente. Au chargement, si l'onglet a lancé une recherche, elle repart d'elle-même (pas après un lien reçu). L'heure du trafic affichée reste celle de la vraie requête. Réponses des autres sessions effacées après 12 h.
+- **Vérifié** (navigateur d'essai, trajet de 140 km) : rechargement après la fin → résultat identique en 3 s, aucune requête.
+- **À surveiller** : si le téléphone tue complètement l'appli, Android peut rouvrir une nouvelle session (sessionStorage vide) : rien n'est alors repris. Si le collègue le constate, passer à « jusqu'à la recherche suivante » (durée de vie dans IndexedDB seul).
+
 ### Ticket coupé (sortir puis reprendre l'autoroute) : **fait (2.18.0, 2.19.0, 3.0.0 et 3.1.0)**
 - **Demande** : reprendre le principe d'un site gratuit de calcul de péage : sortir à une gare, reprendre aussitôt un ticket ; deux tickets coûtent parfois moins qu'un seul (presse : jusqu'à 20 %, quelques minutes perdues). Ce site ne calcule pas d'itinéraire.
 - **Constat** : impossible avec le tarif médian au km (couper ne change rien). Préalable : le prix réel de gare à gare.

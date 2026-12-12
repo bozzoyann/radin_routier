@@ -1,6 +1,6 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
 import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, DETOURS, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon } from './cost.js';
-import { PROFILES, RAPIDE_VARIANTES, MODERE, DELAI_VALHALLA, fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
+import { PROFILES, RAPIDE_VARIANTES, MODERE, fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
 import { etapes, villesDePassage } from './etapes.js';
@@ -11,10 +11,11 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
+import { garde, relance } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.1.0';
+export const VERSION = '3.2.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -107,15 +108,11 @@ function estimerTT(liste) {
   }
 }
 
-// Serveur Valhalla public et partagé : les requêtes passent une par une, au moins DELAI_VALHALLA après la fin de la
-// précédente. Compté depuis la fin de la requête, et non plus après l'affichage : le temps d'afficher ne s'ajoute plus.
-let fileValhalla = Promise.resolve(), finValhalla = 0;
+// Serveur Valhalla public et partagé : les requêtes passent une par une ; garde.js laisse au moins DELAI_VALHALLA entre
+// la fin d'une vraie requête et la suivante (routing.js), et rend sans attente une réponse déjà reçue dans l'onglet.
+let fileValhalla = Promise.resolve();
 function valhalla(appel) {
-  const tour = fileValhalla.then(async () => {
-    const attente = finValhalla + DELAI_VALHALLA - performance.now();
-    if (attente > 0) await sleep(attente);
-    try { return await appel(); } finally { finValhalla = performance.now(); }
-  });
+  const tour = fileValhalla.then(appel);
   fileValhalla = tour.catch(() => {});
   return tour;
 }
@@ -1052,6 +1049,7 @@ async function run(e) {
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
+    relance.noter();   // page rechargée (appli fermée en arrière-plan) : la recherche repart d'elle-même
     const nV = ++ventN, t0V = Date.now(); vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
     ventPrevu(a, b).then(json => { if (nV !== ventN || !json) return; vent = { json, t0: t0V }; if (routes.length) render(); });
     limiteAuto = !limiteLien; limiteLien = false;
@@ -1164,7 +1162,8 @@ const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec
 // que les bouchons (durée avec trafic moins sans trafic), pas le retard annoncé par TomTom, souvent plus faible.
 const traficTxt = r => (m => `Trafic : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r));
 
-const fetchTT = fetchDelai();
+// Réponses gardées le temps de l'onglet (garde.js), PAUSE_MS entre deux vraies requêtes ; la clé, en en-tête, n'est pas gardée.
+const fetchTT = garde(fetchDelai(), { delai: PAUSE_MS });
 async function appelTT(pts, moi) {
   const { url, corps } = requete(pts);
   moi.requetes++;
@@ -1172,15 +1171,18 @@ async function appelTT(pts, moi) {
   const txt = await rep.text().catch(() => ''); let j = null;
   try { j = JSON.parse(txt); } catch (e) { /* réponse non JSON (page d'erreur) : le texte suffit à reconnaître le quota */ }
   if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j ?? txt) });
-  return lireReponse(j);
+  const t = lireReponse(j), h = +rep.headers.get('x-garde-heure');
+  if (t && h) t.heure = h;   // heure de la vraie requête, aussi quand la réponse revient du cache
+  return t;
 }
 // Le tracé d'un seul tenant ; s'il n'est pas suivi (longueur différente), par morceaux de 150 km.
 async function tempsTT(r, moi) {
   const t = await appelTT(r.pts, moi);
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
   const parts = [];
-  for (const m of morceauxTT(r.pts)) { await sleep(PAUSE_MS); parts.push(await appelTT(m, moi)); }
+  for (const m of morceauxTT(r.pts)) parts.push(await appelTT(m, moi));
   const somme = parts.every(Boolean) ? sommer(parts) : null;
+  if (somme && parts[0].heure) somme.heure = parts[0].heure;
   return suivi(somme, r.km) ? somme : null;
 }
 function appliquerTT(r, t) {
@@ -1212,7 +1214,6 @@ async function majTrafic() {
       moi.cache.set(cleTrace(r), t); appliquerTT(r, t); moi.fait++;
       routes = ranger(trouves);   // nouvel ordre des durées
       render();
-      await sleep(PAUSE_MS);
     }
   } finally {
     if (moi === tt) { moi.encours = false; majAvancement(); etatCle(); }
@@ -1580,3 +1581,8 @@ $('edit').addEventListener('click', () => { $('f').classList.remove('replie'); $
 $('reglbtn').addEventListener('click', () => { $('regl').open = !$('regl').open; });
 $('regl').addEventListener('toggle', () => $('reglbtn').setAttribute('aria-expanded', String($('regl').open)));
 $('wizbtn').addEventListener('click', () => { $('wiz').open = true; $('wiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+// Page rechargée dans le même onglet (le téléphone ferme l'appli en arrière-plan, puis la recharge au retour) : la
+// dernière recherche repart d'elle-même, et les réponses déjà reçues reviennent du cache de l'onglet (garde.js), en
+// quelques secondes. Pas après un lien reçu : on attend « Comparer ».
+if (!lien && od && $('from').value && $('to').value && relance.aFaire()) $('f').requestSubmit();

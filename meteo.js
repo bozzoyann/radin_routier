@@ -1,6 +1,9 @@
 // Vent prévu (Open-Meteo, sans clé) : un vent moyen pour tout le trajet, à l'heure de passage, une seule requête par recherche.
 
 import { fetchDelai } from './routing.js';
+import { garde } from './garde.js';
+
+const fetchVent = garde(fetchDelai());   // prévision gardée le temps de l'onglet (garde.js)
 
 export const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
 
@@ -54,7 +57,7 @@ export function lireVent(json, minutes = 0, t0 = Date.now()) {
 
 /** Prévision de vent sur le trajet a → b : la réponse d'Open-Meteo, à lire avec lireVent une fois la durée connue ; null
  *  en cas d'échec (le calcul se fait alors sans vent). */
-export async function ventPrevu(a, b, fetchFn = fetchDelai()) {
+export async function ventPrevu(a, b, fetchFn = fetchVent) {
   try {
     const r = await fetchFn(urlVent(pointsVent(a, b)));
     if (!r.ok) return null;

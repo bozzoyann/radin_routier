@@ -1,0 +1,53 @@
+// Cache des réponses des serveurs le temps de l'onglet (garde.js) : clé, réponses gardées, erreurs, espacement.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { garde, cleRequete } from '../garde.js';
+
+// Faux serveur : compte les appels, répond `reponses[i]` (statut, texte).
+function faux(reponses) {
+  const f = async (url, opts) => { f.appels.push({ url, opts }); const [s, t] = reponses[f.appels.length - 1] ?? [200, 'ok']; return new Response(t, { status: s }); };
+  f.appels = [];
+  return f;
+}
+// Faux magasin (IndexedDB de l'onglet) : une Map.
+const magasinMap = (m = new Map()) => ({ m, lire: async k => m.get(k), ecrire: async (k, v) => { m.set(k, v); } });
+
+test('clé : méthode, adresse et corps, sans les en-têtes', () => {
+  assert.equal(cleRequete('https://a/b'), 'GET https://a/b');
+  assert.equal(cleRequete('https://a/b', { method: 'post', body: '{"x":1}', headers: { 'TomTom-Api-Key': 'secret' } }), 'POST https://a/b\n{"x":1}');
+  assert.notEqual(cleRequete('https://a', { method: 'POST', body: '1' }), cleRequete('https://a', { method: 'POST', body: '2' }));
+});
+
+test('une réponse réussie revient du cache, sans second appel', async () => {
+  const f = faux([[200, '{"n":1}']]), g = garde(f, { magasin: null });
+  const r1 = await g('https://a'), r2 = await g('https://a');
+  assert.equal(f.appels.length, 1);
+  assert.deepEqual(await r1.json(), { n: 1 });
+  assert.deepEqual(await r2.json(), { n: 1 });
+  assert.ok(r2.ok);
+  assert.ok(+r2.headers.get('x-garde-heure') > 0);
+});
+
+test('une erreur n\'est pas gardée : on redemande', async () => {
+  const f = faux([[429, 'quota'], [200, 'ok']]), g = garde(f, { magasin: null });
+  assert.equal((await g('https://a')).status, 429);
+  assert.equal(await (await g('https://a')).text(), 'ok');
+  assert.equal(f.appels.length, 2);
+});
+
+test('page rechargée : une nouvelle garde relit le magasin de l\'onglet', async () => {
+  const mag = magasinMap();
+  await garde(faux([[200, 'trajet']]), { magasin: mag })('https://v', { method: 'POST', body: 'x' });
+  const f2 = faux([]), r = await garde(f2, { magasin: mag })('https://v', { method: 'POST', body: 'x' });
+  assert.equal(await r.text(), 'trajet');
+  assert.equal(f2.appels.length, 0);
+});
+
+test('espacement : seules les vraies requêtes attendent', async () => {
+  let t = 0; const attentes = [];
+  const g = garde(faux([]), { delai: 1100, magasin: null, maintenant: () => t, attendre: async ms => { attentes.push(ms); t += ms; } });
+  await g('https://1');            // première : pas d'attente
+  await g('https://1');            // gardée : pas d'attente
+  t += 100; await g('https://2');  // vraie : attend le reste des 1,1 s
+  assert.deepEqual(attentes, [1000]);
+});

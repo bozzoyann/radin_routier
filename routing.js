@@ -1,4 +1,5 @@
 // Accès aux serveurs publics : Photon (adresses) et Valhalla FOSSGIS (itinéraires).
+import { garde } from './garde.js';
 
 export const VALHALLA = 'https://valhalla1.openstreetmap.de/route?json=';
 export const PHOTON_BASE = 'https://photon.komoot.io/api/?lang=fr&lat=46.6&lon=2.4';
@@ -22,7 +23,9 @@ export function fetchDelai(ms = DELAI_MAX) {
     return fetch(url, { ...opts, signal: c.signal });
   };
 }
-const fetchPhoton = fetchDelai(), fetchValhalla = fetchDelai();
+// Réponses gardées le temps de l'onglet (garde.js) ; l'espacement des vraies requêtes Valhalla se fait là, pour qu'une
+// réponse gardée revienne sans attente.
+const fetchPhoton = garde(fetchDelai()), fetchValhalla = garde(fetchDelai(), { delai: DELAI_VALHALLA });
 
 /** Corps de la requête trace_attributes : limitation de vitesse, péage et noms de chaque arête le long d'un tracé
  *  (polyline encodée, précision 6), et l'arête de chaque point du tracé. */

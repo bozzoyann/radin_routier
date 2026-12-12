@@ -33,7 +33,12 @@ const EXT = { aprr: 'csv', area: 'csv', gares: 'csv', asf: 'txt', escota: 'txt',
 // Sanef et SAPN (3.6.0) : grilles PDF téléchargées à la main (le site refuse les robots), lues par outils/sanef.mjs.
 const LOCAUX = { sanef: new URL('./grilles/sanef.csv', import.meta.url), sapn: new URL('./grilles/sapn.csv', import.meta.url),
   // A65 (3.8.0) et ATMB (A40, 3.10.0) : grilles de l'arrêté tarifaire annuel (Journal officiel), lues par outils/jo.mjs.
-  alienor: new URL('./grilles/alienor.csv', import.meta.url), atmb: new URL('./grilles/atmb.csv', import.meta.url) };
+  alienor: new URL('./grilles/alienor.csv', import.meta.url), atmb: new URL('./grilles/atmb.csv', import.meta.url),
+  // A88 (3.11.0) : même arrêté ; seul le couple de la barrière de Ronai sert (voir OUVERTES).
+  alicorne: new URL('./grilles/alicorne.csv', import.meta.url),
+  // A28, ALIS (3.11.0) : même arrêté ; les couples avec Cofiroute (Alençon → Rouen) y sont déjà, ceux du nord manquaient
+  // (Bernay → A13, 6,60 €). Noms ramenés à ceux de Cofiroute (RENOMME).
+  alis: new URL('./grilles/alis.csv', import.meta.url) };
 const ANNEE = 2026;
 
 const dossier = process.argv[2];
@@ -143,7 +148,9 @@ export const ALIAS = {
  *  « BARRIERE DE MONTREUIL AUX LIONS » la barrière. Preuve par les prix, avec Château-Thierry pour repère commun :
  *  échangeur = Château-Thierry + 2,60 € et barrière = + 4,80 €, vers toutes les destinations des deux grilles. Rangés
  *  sous un seul nom, les trois se fondaient en une gare aux 252 prix contradictoires, tous retirés. */
-export const RENOMME = { cofiroute: { 'MONTREUIL AUX LIONS': 'MONTREUIL (REIMS)' } };
+export const RENOMME = { cofiroute: { 'MONTREUIL AUX LIONS': 'MONTREUIL (REIMS)' },
+  alis: { 'Alençon': 'ALENCON NORD', 'Sées': 'SEES', 'Gacé': 'GACE', 'Broglie': 'ORBEC', 'Bernay': 'BERNAY',
+    'Brionne': 'BRIONNE', 'A13': 'ROUMOIS' } };
 /** Noms de grille laissés sans position (3.4.2). Gondreville (A19, à l'échangeur de l'A77) a deux gares au même point,
  *  A77/N et A77/S, dont les prix diffèrent de 4,50 € vers toutes les destinations : fondues en une gare, leurs 308 prix
  *  se contredisaient et étaient tous retirés. Placer la seule A77/N ne va pas non plus : le trajet Paris → Montargis
@@ -163,7 +170,11 @@ export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 
   // ses échangeurs n'ouvrent ni ne ferment un ticket ; Annemasse est placée à la barrière de Nangy (voir POSITIONS).
   // Châtillon : limite avec APRR, sans sortie. Le Fayet et le tunnel du Mont-Blanc : au-delà de Sallanches, la carte
   // marque l'A40 gratuite (« 0,00 » depuis Sallanches).
-  'Chatillon', 'Genève', 'Archamps', 'Gaillard', 'Le Fayet', 'Origine']);
+  'Chatillon', 'Genève', 'Archamps', 'Gaillard', 'Le Fayet', 'Origine',
+  // 3.11.0 : A88. Au nord, système ouvert : on paie à la barrière de Ronai (OUVERTES) ; les sorties de Nécy (1,80 €
+  // depuis Falaise) ont leurs cabines sur les bretelles, à 50-90 m de l'autoroute : pas comptées. Au sud, la grille
+  // Cofiroute vend déjà les tickets (« ARGENTAN », « SEES ») : les noms de l'arrêté resteraient en double.
+  'Falaise Ouest', 'Falaise sud', 'Nécy', 'Argentan ouest', 'Argentan sud', 'Mortrée', 'Sées']);
 /** Barrières d'un système ouvert (3.5.0) : on y paie un prix fixe, sans ticket d'entrée, et la grille n'a aucun couple
  *  de gare à gare pour elles. Le prix du passage est celui d'un couple de la grille entre deux points du système, de
  *  part et d'autre de la barrière : [nom de grille de la barrière] → [entrée, sortie]. Le couple qui porte le nom de la
@@ -185,7 +196,10 @@ export const OUVERTES = {
   // A14, 10,80 € (3.6.0, SAPN ; 6,60 € en semaine de 10 h à 16 h et de 21 h à 6 h : le tarif de base est gardé)
   'PEAGE DE MONTESSON TARIF DE BASE': ['PEAGE DE MONTESSON TARIF DE BASE', 'Système Ouvert'],
   // A63, Atlandes, 4,40 € chacune (3.7.0, A_LA_MAIN)
-  'SAUGNACQ-ET-MURET': ['SAUGNACQ-ET-MURET', 'Système Ouvert'], 'CASTETS': ['CASTETS', 'Système Ouvert']
+  'SAUGNACQ-ET-MURET': ['SAUGNACQ-ET-MURET', 'Système Ouvert'], 'CASTETS': ['CASTETS', 'Système Ouvert'],
+  // A88, Alicorne (3.11.0) : barrière pleine voie de Ronai, à Nécy (Falaise → Argentan, 4,60 €) ; nom donné ici (absent
+  // de la grille), placé dans POSITIONS. Le sud de l'A88 (Argentan → Sées, 4,10 €) est déjà dans les tickets Cofiroute.
+  'RONAI A88': ['Falaise Ouest', 'Argentan ouest']
 };
 /** Barrières à prix fixe absentes des grilles en fichier (3.7.0) : [autoroute, prix classe 1, prix classe 2], saisis à
  *  la main d'après l'arrêté du 28 janvier 2026 relatif aux péages (Journal officiel du 30 janvier 2026). Atlandes (A63
@@ -253,6 +267,12 @@ export const POSITIONS = {
   'Scientrier': ['A40', 46.1176, 6.3337, 'E'], 'Findrol': ['A40', 46.1446, 6.3137, 'E', 46.138, 6.318, 'E'], 'Bonneville-Ouest': ['A40', 46.0733, 6.3826, 'E'],
   'Bonneville-Est': ['A40', 46.0701, 6.4245, 'E'], 'Cluses-Ouest': ['A40', 46.0683, 6.5537, 'E'],
   'Cluses-Est': ['A40', 46.0485, 6.5894, 'E', 46.0467, 6.5966, 'E'], 'Sallanches': ['A40', 45.9614, 6.6316, 'E', 45.9668, 6.6275, 'E'],
+  // 3.11.0 : A88 et A28 (ALIS), cabines d'après OpenStreetMap. Barrière de Ronai (voir OUVERTES). « ARGENTAN »
+  // (Cofiroute) : gare de Sées, à la jonction avec l'A28, où l'A88 prend un ticket Cofiroute qui compte aussi l'A88
+  // (Argentan → Alençon Nord 10,50 € = 4,10 € de l'A88 + 6,40 € d'ALIS, prix de l'arrêté) ; « B » : à 9 km du début du
+  // péage, elle doit pouvoir servir d'entrée. « ORBEC » : sortie de Broglie (A28), absente du référentiel.
+  'RONAI A88': ['A88', 48.8164, -0.1294, 'B'], 'ARGENTAN': ['A88', 48.63282, 0.19093, 'B'],
+  'ORBEC': ['A28', 49.0317, 0.4448, 'E', 49.0372, 0.4416, 'E'],
   // 3.8.0 : A65 (A'liénor). Pas de barrière à ses bouts : le ticket de l'A62 ou de l'A64 (ASF) vaut jusqu'à la limite
   // de concession, puis la grille A'liénor prend le relais. « LIMITE A62-A65 » (ASF) et « Langon (A62) » (A'liénor) au
   // même point, là où la carte fait commencer l'A65 (une gare ; « B » : la chaîne des tickets y change de grille ; deux
@@ -348,7 +368,7 @@ async function main() {
   // tableau, rangé comme chez AREA sous la sortie « Système Ouvert » ; seul celui d'une barrière d'OUVERTES (Montesson)
   // est gardé. Les sorties à péage (La Neuvillette, Vallée de la Hem, Saint-Witz) ne sont pas placées : sans prix vers
   // une autre gare, elles passaient pour la sortie d'un trajet qui les frôle (Calais → Reims : aucun ticket).
-  for (const soc of ['sanef', 'sapn', 'alienor', 'atmb']) {
+  for (const soc of ['sanef', 'sapn', 'alienor', 'atmb', 'alicorne', 'alis']) {
     for (const r of csv(await lire(soc), ';')) {
       if (r.sortie === 'fixe' && !OUVERTES[r.entree]) continue;
       const e = ren(soc, r.entree), s = r.sortie === 'fixe' ? 'Système Ouvert' : ren(soc, r.sortie);
@@ -360,7 +380,7 @@ async function main() {
   for (const [nom, [a, p1, p2]] of Object.entries(A_LA_MAIN)) { noter(nom, a); couples.push({ e: nom, s: 'Système Ouvert', p1, p2, src: 'main' }); }
 
   // 3. Position de chaque nom de grille : gare du référentiel au même nom (sur la même autoroute si on la connaît).
-  const noms = [...new Set(couples.flatMap(c => [c.e, c.s]))];
+  const noms = [...new Set([...couples.flatMap(c => [c.e, c.s]), ...Object.keys(OUVERTES)])];
   const place = new Map();
   let sans = [];
   for (const nom of noms) {

@@ -1,0 +1,14 @@
+autoroutes;entree;sortie;classe1;classe2
+A88;Falaise Ouest;Falaise sud;0;0
+A88;Falaise Ouest;Nécy;1.8;3.7
+A88;Falaise Ouest;Argentan ouest;4.6;7.9
+A88;Nécy;Argentan ouest;4.6;7.9
+A88;Falaise Ouest;Mortrée;4.6;7.9
+A88;Nécy;Mortrée;4.6;7.9
+A88;Argentan ouest;Mortrée;0;0
+A88;Argentan sud;Mortrée;0;0
+A88;Falaise Ouest;Sées;8.7;15.6
+A88;Nécy;Sées;8.7;15.6
+A88;Argentan ouest;Sées;4.1;7.7
+A88;Argentan sud;Sées;4.1;7.7
+A88;Mortrée;Sées;4.1;7.7

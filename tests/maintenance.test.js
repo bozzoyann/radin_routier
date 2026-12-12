@@ -138,6 +138,20 @@ test('maintenance : ATMB (A40) au ticket, Saint-Julien à la barrière de Viry, 
   }
 });
 
+test('maintenance : A28 (ALIS) et A88 (Alicorne) au ticket, barrière de Ronai (3.11.0)', () => {
+  // Grilles de l'arrêté du Journal officiel (annexes de l'A28 et de l'A88, outils/jo.mjs), noms ALIS ramenés à ceux de
+  // Cofiroute. Repères 2026 (à 10 % près) ; Argentan → Alençon Nord compte l'A88 (4,10 €) et ALIS (6,40 €).
+  const res = reseau(GARES, TICKETS, BARRIERES), i = nom => GARES.findIndex(g => g[0] === nom);
+  for (const [e, s, p] of [['BERNAY', 'ROUMOIS', 6.6], ['GACE', 'ROUMOIS', 15.7], ['ORBEC', 'BERNAY', 1.8],
+    ['ALENCON NORD', 'ROUMOIS', 34.8], ['ARGENTAN', 'ALENCON NORD', 10.5]]) {
+    const t = res.prix(i(e), i(s));
+    assert.ok(t && Math.abs(t[0] - p) <= p * 0.1, `${e} → ${s} : ${t && t[0]} € (repère ${p} €)`);
+  }
+  const f = res.fixe(i('RONAI A88'));
+  assert.ok(f && Math.abs(f[0] - 4.6) <= 0.46, `Ronai : ${f && f[0]} €`);
+  assert.equal(GARES[i('ARGENTAN')][4], 'B');
+});
+
 test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {
   // 3.0.0 à 3.3.2 : « BEAUMONT SUR SARTHE » (A28) était placé sur la barrière de Beaumont (A4, Lorraine), et
   // « ST GERMAIN L. » (A89) sur l'échangeur de Saint-Germain (A11) : des prix de la Sarthe sur l'A4.

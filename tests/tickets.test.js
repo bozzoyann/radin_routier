@@ -85,6 +85,16 @@ test('ticketSuite : sans prix jusqu\'à la sortie, le ticket se paie à la derni
   assert.deepEqual(ticketSuite(pts, 0, 42, r4), { billets: [['A', 'F', 8, 12], ['F', 'C', 2, 3]], p1: 10, p2: 15 });
 });
 
+test('ticketSuite : entrée sans aucun prix, le ticket se prend à la première barrière (3.11.0)', () => {
+  // A (gare d'une autre société, au début du tronçon payant) n'a de prix vers aucune gare : le ticket se prend à la
+  // barrière F, 4 km plus loin. 3.11.0 : Rouen → Alençon partait de la gare de l'A13, que la grille de l'A28 ignore.
+  const G5 = [['A', 'A99', 45, 1.0, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G5, [[], [2, 50, 75], []])), { billets: [['F', 'C', 5, 7.5]], p1: 5, p2: 7.5 });
+  // Barrière à plus de 30 km de l'entrée (RESTE_KM) : la route d'avant ne passe pas pour gratuite.
+  const G6 = [['A', 'A99', 45, 0.6, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  assert.equal(ticketSuite(ligne(0.6, 1.41, 70), 0, 70, reseau(G6, [[], [2, 50, 75], []])), null);
+});
+
 test('ticketSuite : entrée loin du début du tronçon payant, ou trop de route payante après le dernier paiement', () => {
   // 11 km payants avant A, échangeur frôlé : ce n'est pas l'entrée ; la barrière B l'est (3.0.0), sinon rien.
   const avant = ligne(0.86, 1.41, 55);

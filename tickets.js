@@ -1,6 +1,6 @@
 // Prix réel du péage (2.18.0) : tickets de gare à gare, d'après les grilles officielles (gares-data.js, généré par
-// outils/gares.mjs : APRR, AREA, ASF, Escota, Cofiroute ; Sanef et SAPN depuis la 3.6.0 ; A65 et ATMB d'après l'arrêté
-// tarifaire du Journal officiel, 3.8.0 et 3.10.0). Le tarif médian au km
+// outils/gares.mjs : APRR, AREA, ASF, Escota, Cofiroute ; Sanef et SAPN depuis la 3.6.0 ; A65, ATMB, A28 et A88 d'après
+// l'arrêté tarifaire du Journal officiel, 3.8.0, 3.10.0 et 3.11.0). Le tarif médian au km
 // (peages-data.js) reste pour le reste (gare introuvable). Fonctions pures, testées sous Node (tests/tickets.test.js).
 import { dkm, dSegment } from './mixtes.js';
 import { decode, MIN_PAR_EURO } from './cost.js';
@@ -158,6 +158,10 @@ function chaine({ u, E, S, fixes = new Map() }, L, res, coupes = [], { reste = R
   };
   if (fixes.has(E.i)) { const B = fixes.get(E.i); payer(B, B, res.fixe(B.i)); }   // entrée par une barrière à prix fixe
   const liste = [...milieu, S];
+  // Entrée sans aucun prix (3.11.0 : la gare de l'A13 au début de Rouen → Alençon, que la grille de l'A28 ignore) :
+  // la route jusqu'à la première barrière est gratuite, le ticket s'y prend (à `reste` km au plus, comme dans bornes).
+  const B0 = milieu[0];
+  if (B0 && !fixes.has(E.i) && !C.has(B0) && !fixes.has(B0.i) && B0.km - E.km <= reste && !liste.some(Y => res.prix(E.i, Y.i))) cur = B0;
   const plusLoin = k => {
     for (const Y of liste.slice(k + 1)) { if (Y === S || C.has(Y) || fixes.has(Y.i)) return false; if (res.prix(cur.i, Y.i)) return true; }
     return false;

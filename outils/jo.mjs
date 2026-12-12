@@ -5,6 +5,7 @@
 // ATLANDES, ALBEA, ARCOS et ALIAE » (Journal officiel du 30 janvier 2026, texte 37 ; PDF sur legifrance.gouv.fr).
 //   Usage : node outils/jo.mjs arrete.pdf A65 > outils/grilles/alienor.csv
 //           node outils/jo.mjs arrete.pdf B41 A40 > outils/grilles/atmb.csv
+//           node outils/jo.mjs arrete.pdf A28 > outils/grilles/alis.csv ; node outils/jo.mjs arrete.pdf A88 > outils/grilles/alicorne.csv
 //   L'autoroute désigne l'annexe (« TARIFS … SUR L'AUTOROUTE A65 ») ; une seconde, celle écrite dans le CSV (ATMB :
 //   annexe de l'« autoroute blanche B41 », l'A40 de la carte). Demande `pdftotext` (poppler-utils).
 //
@@ -12,8 +13,8 @@
 // classe N », une ligne = une gare : ses prix vers les gares des lignes précédentes, puis son nom, sur une à trois
 // lignes (« Mont- » puis « de-Marsan ») ; « - », « x » ou une case vide : pas de prix ; « 0,00 » : section gratuite
 // (ATMB, autour de Genève ; gares.mjs ne garde pas les prix nuls). Un prix est sous le nom de la gare de sa colonne,
-// centré (A65) ou aligné à gauche (ATMB). Deux noms sur une ligne, bien séparés (« Findrol » et « Scientrier », chez
-// ATMB) : deux gares aux mêmes prix, chacune sa colonne dans les lignes suivantes.
+// centré (A65), aligné à gauche (ATMB) ou juste à droite du nom (A28). Deux noms sur une ligne, bien séparés
+// (« Findrol » et « Scientrier », chez ATMB) : deux gares aux mêmes prix, chacune sa colonne dans les lignes suivantes.
 import { execFileSync } from 'node:child_process';
 import { mots } from './sanef.mjs';
 
@@ -47,27 +48,40 @@ export function escalier(ws) {
       der.nom += (der.nom.endsWith('-') ? '' : ' ') + nom.map(w => w.t).join(' ');
       continue;
     }
-    if (rangs.length && cases.length === 0) throw new Error(`Ligne sans prix : ${nom.map(w => w.t).join(' ')}`);
+    // Ligne sans prix, loin du nom précédent : une gare sans prix vers les précédentes (A88 : « Argentan sud », même
+    // place que « Argentan ouest », ses prix sont dans les lignes suivantes).
     const groupes = [[nom[0]]];
     for (const w of nom.slice(1)) if (w.x0 - groupes.at(-1).at(-1).x1 > ECART_NOMS) groupes.push([w]); else groupes.at(-1).push(w);
-    for (const g of groupes) rangs.push({ nom: g.map(w => w.t).join(' '), x: g[0].x0, centre: (g[0].x0 + g.at(-1).x1) / 2, cases });
+    for (const g of groupes) rangs.push({ nom: g.map(w => w.t).join(' '), x: g[0].x0, x1: g.at(-1).x1, centre: (g[0].x0 + g.at(-1).x1) / 2, cases });
   }
-  // Colonne d'une case : la gare précédente dont le nom (première ligne) est le plus proche, au centre ou au bord gauche.
-  const couples = [];
-  rangs.forEach((r, i) => {
-    const vus = new Set();
-    for (const c of r.cases) {
-      const m = (c.x0 + c.x1) / 2;
-      let j = -1, d = Infinity;
-      for (let q = 0; q < i; q++) {
-        const e = Math.min(Math.abs(rangs[q].centre - m), Math.abs(rangs[q].x - c.x0));
-        if (e < d) { d = e; j = q; }
-      }
-      if (j < 0 || d > 20 || vus.has(j)) throw new Error(`Ligne « ${r.nom} » : case ${c.t} sans colonne (écart ${d.toFixed(0)})`);
-      vus.add(j);
-      if (PRIX.test(c.t)) couples.push([rangs[j].nom, r.nom, nombre(c.t)]);
-    }
-  });
+  // Colonne d'une case : la gare précédente dont le nom (première ligne) est le plus proche. Trois mises en page : prix
+  // centré sous le nom (A65), aligné sur son bord gauche (ATMB), ou juste à droite de son bout (A28, une demi-douzaine
+  // de points) ; on garde, pour tout le tableau, celle dont le plus grand écart est le plus petit.
+  const ecarts = {
+    centre: (r, c) => Math.abs(r.centre - (c.x0 + c.x1) / 2),
+    gauche: (r, c) => Math.abs(r.x - c.x0),
+    apres: (r, c) => Math.abs(c.x0 - r.x1 - 6)
+  };
+  let meilleur = null, erreur = null;
+  for (const ecart of Object.values(ecarts)) {
+    try {
+      const couples = [];
+      let pire = 0;
+      rangs.forEach((r, i) => {
+        const vus = new Set();
+        for (const c of r.cases) {
+          let j = -1, d = Infinity;
+          for (let q = 0; q < i; q++) { const e = ecart(rangs[q], c); if (e < d) { d = e; j = q; } }
+          if (j < 0 || d > 20 || vus.has(j)) throw new Error(`Ligne « ${r.nom} » : case ${c.t} sans colonne (écart ${d.toFixed(0)})`);
+          vus.add(j); pire = Math.max(pire, d);
+          if (PRIX.test(c.t)) couples.push([rangs[j].nom, r.nom, nombre(c.t)]);
+        }
+      });
+      if (!meilleur || pire < meilleur.pire) meilleur = { pire, couples };
+    } catch (e) { erreur ??= e; }
+  }
+  if (!meilleur) throw erreur;
+  const couples = meilleur.couples;
   return { gares: rangs.map(r => r.nom), couples };
 }
 

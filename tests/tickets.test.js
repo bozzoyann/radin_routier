@@ -85,6 +85,13 @@ test('ticketSuite : sans prix jusqu\'à la sortie, le ticket se paie à la derni
   assert.deepEqual(ticketSuite(pts, 0, 42, r4), { billets: [['A', 'F', 8, 12], ['F', 'C', 2, 3]], p1: 10, p2: 15 });
 });
 
+test('ticketSuite : gare à deux positions, échangeur puis barrière : la barrière compte (3.12.1)', () => {
+  // X : échangeur à 1,30, barrière à 1,32, 7 km avant la fin du tronçon payant, sans gare au bout : X est la sortie.
+  // 3.12.1 : Annecy → Lyon, la barrière de Saint-Quentin-Fallavier passait pour un échangeur (vu le premier).
+  const G7 = [['A', 'A99', 45, 1.0, 'E'], ['X', 'A99', 45, 1.30, 'E', 45, 1.32, 'B']];
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G7, [[1, 60, 90], []])), { billets: [['A', 'X', 6, 9]], p1: 6, p2: 9 });
+});
+
 test('ticketSuite : entrée sans aucun prix, le ticket se prend à la première barrière (3.11.0)', () => {
   // A (gare d'une autre société, au début du tronçon payant) n'a de prix vers aucune gare : le ticket se prend à la
   // barrière F, 4 km plus loin. 3.11.0 : Rouen → Alençon partait de la gare de l'A13, que la grille de l'A28 ignore.

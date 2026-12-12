@@ -117,16 +117,19 @@ function traversees(proches, rayon) {
  */
 function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM, loin = BOUT_LOIN } = {}, res = null) {
   const dans = proches.filter(q => !q.hors), hors = proches.filter(q => q.hors);
-  const u = traversees(dans, rayon), pres = dans.filter(q => q.d <= 2 * rayon);
-  const E = pres.find(q => q.km <= bout) || u.find(q => q.type === 'B' && q.km <= reste) || pres.find(q => q.km <= loin)
+  // uB : barrières traversées, par leur position de barrière (3.12.1 : la gare de Saint-Quentin-Fallavier, sur l'A43,
+  // a une position d'échangeur et une de barrière ; d'Annecy vers Lyon, le tracé passe d'abord par la première, et
+  // traversees ne gardait qu'elle : pas de sortie, 120 km au tarif au km).
+  const u = traversees(dans, rayon), pres = dans.filter(q => q.d <= 2 * rayon), uB = traversees(dans.filter(q => q.type === 'B'), rayon);
+  const E = pres.find(q => q.km <= bout) || uB.find(q => q.km <= reste) || pres.find(q => q.km <= loin)
     || hors.findLast(q => q.km < 0);
-  const S = pres.findLast(q => q.km >= L - bout) || u.findLast(q => q.type === 'B' && q.km >= L - reste) || pres.findLast(q => q.km >= L - loin)
+  const S = pres.findLast(q => q.km >= L - bout) || uB.findLast(q => q.km >= L - reste) || pres.findLast(q => q.km >= L - loin)
     || hors.find(q => q.km > L);
   // Barrières à prix fixe franchies (3.5.1), une fois chacune : leur position de barrière (une gare peut aussi avoir
   // des positions d'échangeur, que traversees prendrait la première).
   const fixes = new Map();
   for (const q of dans) if (q.type === 'B' && q.d <= RAYON_BARRIERE && !fixes.has(q.i) && res?.fixe?.(q.i)) fixes.set(q.i, q);
-  return E && S && S.km > E.km && E.i !== S.i ? { u, E, S, fixes } : null;
+  return E && S && S.km > E.km && E.i !== S.i ? { u, uB, E, S, fixes } : null;
 }
 
 /**
@@ -144,9 +147,9 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
  * paie à son prix, à l'entrée, au milieu ou à la sortie, et le ticket suivant part d'elle : sur l'A8, Toulon → Capitou
  * au ticket, puis la barrière d'Antibes (3,50 €), et non la sortie d'Antibes depuis Mandelieu (1,70 €).
  */
-function chaine({ u, E, S, fixes = new Map() }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
+function chaine({ u, uB = u.filter(q => q.type === 'B'), E, S, fixes = new Map() }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
   const C = new Set(coupes), entre = q => q.km > E.km && q.km < S.km && q.i !== E.i && q.i !== S.i;
-  const milieu = [...u.filter(q => q.type === 'B' && entre(q) && !fixes.has(q.i)), ...[...fixes.values()].filter(entre), ...coupes]
+  const milieu = [...uB.filter(q => entre(q) && !fixes.has(q.i)), ...[...fixes.values()].filter(entre), ...coupes]
     .sort((a, b) => a.km - b.km);
   const billets = [];
   // libre : rien en main après une barrière à prix fixe ; ses couples dans la grille sont ceux de l'échangeur voisin

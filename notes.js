@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.12.1', '2026-12-12', 'Annecy → Lyon au ticket (17,70 €) : la barrière de Saint-Quentin-Fallavier est reconnue dans les deux sens.'],
   ['3.12.0', '2026-12-12', 'A63 au Pays basque : barrières de Biarritz (2,80 €) et de Biriatou (2,00 €) ; Bayonne → Hendaye 4,80 €.'],
   ['3.11.0', '2026-12-12', 'A28 et A88 au ticket : Rouen → Alençon (34,80 €), Bernay → Rouen (6,60 €), Caen → Alençon (barrière de Ronai et ticket Argentan → Alençon).'],
   ['3.10.1', '2026-12-12', 'Ticket payé à la dernière barrière qui a un prix : Paris → Annecy, un seul ticket jusqu\'à Viry (54,60 €).'],

@@ -11,11 +11,11 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
-import { garde, relance } from './garde.js';
+import { garde, relance, viderGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.17.0';
+export const VERSION = '3.18.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1534,6 +1534,10 @@ chargerReglages();
 }
 $('cletomtom').addEventListener('change', e => majCleTT(e.target.value.trim()));
 $('partcle').addEventListener('click', partagerCle);
+$('vidercache').addEventListener('click', async () => {
+  await viderGarde();
+  $('cache-etat').textContent = 'Cache vidé : la prochaine recherche interroge les serveurs.';
+});
 // Lien reçu : …?de=…&a=…&temps=… remplit le trajet (bouton de partage retiré en 2.13.0 ; les anciens liens marchent).
 const lien = lireTrajet(location.search);
 const od = store.get('vpt-od');

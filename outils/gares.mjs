@@ -11,6 +11,8 @@
 //   - OpenStreetMap (ODbL) : position de quelques gares absentes du référentiel (POSITIONS, 3.4.0).
 //   - Sanef et SAPN (3.6.0) : grilles PDF « Grilles des tarifs de péage » (autoroutes.sanef.com), téléchargées à la
 //     main (le site refuse les robots) et lues par outils/sanef.mjs dans outils/grilles/sanef.csv et sapn.csv.
+//   - A'liénor (A65, 3.8.0) : grille de l'arrêté tarifaire annuel des petites sociétés (Journal officiel), lue par
+//     outils/jo.mjs dans outils/grilles/alienor.csv ; Atlandes (A63, 3.7.0) : prix du même arrêté, dans A_LA_MAIN.
 //
 // Usage : node outils/gares.mjs > gares-data.js
 //   Ou : node outils/gares.mjs dossier > gares-data.js, le dossier contenant aprr.csv, area.csv, gares.csv,
@@ -28,7 +30,9 @@ const SOURCES = {
 };
 const EXT = { aprr: 'csv', area: 'csv', gares: 'csv', asf: 'txt', escota: 'txt', cofiroute: 'txt' };
 // Sanef et SAPN (3.6.0) : grilles PDF téléchargées à la main (le site refuse les robots), lues par outils/sanef.mjs.
-const LOCAUX = { sanef: new URL('./grilles/sanef.csv', import.meta.url), sapn: new URL('./grilles/sapn.csv', import.meta.url) };
+const LOCAUX = { sanef: new URL('./grilles/sanef.csv', import.meta.url), sapn: new URL('./grilles/sapn.csv', import.meta.url),
+  // A65 (3.7.0) : grille de l'arrêté tarifaire annuel (Journal officiel), lue par outils/jo.mjs.
+  alienor: new URL('./grilles/alienor.csv', import.meta.url) };
 const ANNEE = 2026;
 
 const dossier = process.argv[2];
@@ -125,7 +129,13 @@ export const ALIAS = {
   'PEAGE DE MONTESSON TARIF DE BASE': ['Montesson', 'A14'],
   // 3.7.0 : barrières d'Atlandes (A63), un point par sens au référentiel.
   'SAUGNACQ-ET-MURET': [['BPV Nord S1 (SAUGNACQ ET MURET)', 'BPV Nord S2 (SAUGNACQ ET MURET)'], 'A63'],
-  'CASTETS': [['BPV Sud S1 (CASTETS)', 'BPV Sud S2 (CASTETS)'], 'A63']
+  'CASTETS': [['BPV Sud S1 (CASTETS)', 'BPV Sud S2 (CASTETS)'], 'A63'],
+  // 3.7.0 : A65 (A'liénor, grille du Journal officiel). Mont-de-Marsan : la gare du Caloy ; Aire-sur-l'Adour centre :
+  // voir POSITIONS.
+  'Bazas': ['Gare de peage Bazas', 'A65'], 'Captieux': ['Gare de peage Captieux', 'A65'],
+  'Roquefort': ['Gare de peage Roquefort', 'A65'], 'Mont-de-Marsan': ['Gare de peage Le Caloy', 'A65'],
+  "Aire-sur-l'Adour Sud": ["Gare de peage Aire sur l'Adour Sud", 'A65'], 'Garlin': ['Gare de peage Garlin', 'A65'],
+  'Thèze': ['Gare de peage Theze', 'A65']
 };
 /** Même nom, autre gare selon la grille (3.4.3). À Montreuil-aux-Lions (A4), APRR nomme « MONTREUIL (REIMS) »
  *  l'échangeur et « MONTREUIL AUX LIONS » la barrière ; Cofiroute nomme « MONTREUIL AUX LIONS » l'échangeur et
@@ -213,7 +223,20 @@ export const POSITIONS = {
   'CHAUFOUR N°15 à GAILLON N°17': ['A13', 49.02314, 1.49645, 'E', 49.13311, 1.31614, 'E'],
   'CRIQUEBEUF N°20 à MAISON-BRÛLEE N°24 / ROUEN LES ESSARTS (A139)': ['A13', 49.3035, 1.11722, 'E', 49.34107, 0.93621, 'E'],
   "PONT L'EVÊQUE, DEAUVILLE (A132)": ['A13', 49.29396, 0.20595, 'E', 49.2749, 0.1908, 'E'],
-  'CAEN': ['A13', 49.16905, -0.30086, 'E']
+  'CAEN': ['A13', 49.16905, -0.30086, 'E'],
+  // 3.7.0 : A65 (A'liénor). Pas de barrière à ses bouts : le ticket de l'A62 ou de l'A64 (ASF) vaut jusqu'à la limite
+  // de concession, puis la grille A'liénor prend le relais. « LIMITE A62-A65 » (ASF) et « Langon (A62) » (A'liénor) au
+  // même point, là où la carte fait commencer l'A65 (une gare ; « B » : la chaîne des tickets y change de grille ; deux
+  // points au nord : bretelles vers Bordeaux et vers Toulouse, 800 m plus à l'est) ; de même au sud avec l'A64.
+  // Bordeaux → Pau : Saint-Selve → limite 3,80 €, puis A'liénor, puis limite → Lescar 0,40 €.
+  'LIMITE A62-A65': ['A65', 44.5301, -0.1995, 'B', 44.5308, -0.1902, 'B'],
+  'Langon (A62)': ['A65', 44.5301, -0.1995, 'B', 44.5308, -0.1902, 'B'],
+  'LIMITE A64-A65': ['A65', 43.3487, -0.433, 'B'], 'Pau (A64)': ['A65', 43.3487, -0.433, 'B'],
+  // Aire-sur-l'Adour : la carte marque l'A65 gratuite sur 5 km (traversée de la ville), le ticket reste valable. La gare
+  // « centre » (« Aire sur l'Adour Nord » au référentiel, au nord de cette zone) est aussi placée à son bout sud, où le
+  // péage reprend, comme les groupes de l'A13 : Langon → centre 19,10 € + centre → Pau 9,70 € = 28,80 €, le ticket
+  // entier 28,90 €. « Aire-sur-l'Adour Sud » (demi-échangeur, prix vers le nord seulement) reste à sa place.
+  "Aire-sur-l'Adour centre": ['A65', 43.71917, -0.27392, 'E', 43.6728, -0.2872, 'E']
 };
 
 /** Positions en plus d'une gare de grille (3.6.0). Sanef nomme trois bouts d'autoroute par la ville et leur barrière :
@@ -296,7 +319,7 @@ async function main() {
   // tableau, rangé comme chez AREA sous la sortie « Système Ouvert » ; seul celui d'une barrière d'OUVERTES (Montesson)
   // est gardé. Les sorties à péage (La Neuvillette, Vallée de la Hem, Saint-Witz) ne sont pas placées : sans prix vers
   // une autre gare, elles passaient pour la sortie d'un trajet qui les frôle (Calais → Reims : aucun ticket).
-  for (const soc of ['sanef', 'sapn']) {
+  for (const soc of ['sanef', 'sapn', 'alienor']) {
     for (const r of csv(await lire(soc), ';')) {
       if (r.sortie === 'fixe' && !OUVERTES[r.entree]) continue;
       const e = ren(soc, r.entree), s = r.sortie === 'fixe' ? 'Système Ouvert' : ren(soc, r.sortie);
@@ -393,7 +416,7 @@ async function main() {
 // Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
 // Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
 // routier national concédé », ODC-BY), tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour), grilles Sanef et SAPN,
-// arrêté du 28 janvier 2026 relatif aux péages (Atlandes) et, pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
+// arrêté du 28 janvier 2026 relatif aux péages (Atlandes, A'liénor) et, pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
 export const GARES_ANNEE = ${ANNEE};
 /** Gares : [nom, autoroute, puis lat, lon, type (E échangeur, B barrière pleine voie) de chaque gare de ce nom]. */
 export const GARES = ${JSON.stringify(gares)};

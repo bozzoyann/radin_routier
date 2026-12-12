@@ -97,6 +97,17 @@ test('maintenance : Sanef et SAPN au ticket, repères de la grille (3.6.0)', () 
     assert.ok(GARES.some(g => g[1] === a && g.some((x, k) => k >= 2 && (k - 2) % 3 === 0 && x === la && g[k + 1] === lo)), `${nom} : position en plus absente`);
 });
 
+test('maintenance : A65 au ticket, relais avec l\'A62 et l\'A64 aux limites de concession (3.8.0)', () => {
+  // Grille de l'arrêté du Journal officiel (outils/jo.mjs) : Langon → Pau 28,90 € ; ASF jusqu'aux limites (grille VINCI).
+  // Repères 2026 (à 10 % près). La limite et la gare A'liénor du même bout font une seule gare.
+  const res = reseau(GARES, TICKETS), i = nom => GARES.findIndex(g => g[0] === nom);
+  for (const [e, s, p] of [['LIMITE A62-A65', 'LIMITE A64-A65', 28.9], ['SAINT-SELVE', 'LIMITE A62-A65', 3.8],
+    ['LIMITE A62-A65', "Aire-sur-l'Adour centre", 19.1], ["Aire-sur-l'Adour centre", 'LIMITE A64-A65', 9.7]]) {
+    const t = res.prix(i(e), i(s));
+    assert.ok(t && Math.abs(t[0] - p) <= p * 0.1, `${e} → ${s} : ${t && t[0]} € (repère ${p} €)`);
+  }
+});
+
 test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {
   // 3.0.0 à 3.3.2 : « BEAUMONT SUR SARTHE » (A28) était placé sur la barrière de Beaumont (A4, Lorraine), et
   // « ST GERMAIN L. » (A89) sur l'échangeur de Saint-Germain (A11) : des prix de la Sarthe sur l'A4.

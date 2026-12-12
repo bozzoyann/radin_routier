@@ -5,6 +5,23 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### Couverture du prix réel des péages, lots 1 et 2 : **faits (3.4.0, 12 décembre 2026)**
+- **Demande** : « continuer la couverture du prix des péages exact ». Plan en lots accepté par l'auteur : 1 (gares sans position : alias et positions OpenStreetMap), 2 (contrôle des axes) ; 3 (Sanef, SAPN) et 4 (A63, A65) plus tard.
+- **Constat** : 90 noms de grille sur 583 sans position (5 200 couples perdus sur 35 600). Moitié : un autre nom dans le référentiel (« AMBOISE CH.RENAULT », « Amboise Chateau Renault ») ; le reste : gares récentes ou absentes.
+- **Fait** (`outils/gares.mjs`) :
+  - alias vérifiés par la distance à la ville (15 km au plus) ou par l'empreinte des prix (mêmes prix vers toutes les destinations communes : « ROMORANTIN » = « VILLEFRANCHE S/ CHER », 161 sur 161) ; Cofiroute donne aussi le numéro de sortie ;
+  - `POSITIONS` : 5 gares absentes du référentiel placées d'après OpenStreetMap (bâtiment de la gare, ou échangeur) : Chalon Centre, Illiers-Combray, Reims Sud, Saint-Quentin-Fallavier (bretelle), Agen Ouest. Overpass refuse la connexion depuis la session d'essai : positions lues par Photon (même base) ;
+  - accent perdu dans le référentiel (« Chamb�ry Nord ») ; « A7N » lu A7 ;
+  - deux erreurs anciennes corrigées : « BEAUMONT SUR SARTHE » (A28) placé sur la barrière de Beaumont (A4, Lorraine), « ST GERMAIN L. » (A89) sur un échangeur de l'A11 : des prix de la Sarthe pouvaient s'appliquer sur l'A4. Un début de nom ne cherche plus sur une autre autoroute quand la grille donne la sienne.
+  - Bilan : 517 noms placés sur 583 (493 avant), 27 268 couples (24 887), 456 gares (439).
+- **Fait** (`tickets.js`, trouvé par le contrôle) :
+  - une route gratuite de 1 km au plus entre deux tronçons payants (bretelle de l'A28 à l'A11 au nord du Mans) ne coupe plus le ticket (`JONCTION_KM`) ;
+  - une barrière pleine voie jusqu'à 2 km après la fin (ou avant le début) du tronçon payant compte comme sortie (ou entrée) : la carte arrête le péage 1 km avant la barrière de l'A81 près de Vitré (`MARGE_BARRIERE`). Un échangeur hors du tronçon, non (piège trouvé à l'essai : l'entrée, juste avant le premier point payant, se perdait).
+- **Contrôle** (mêmes réponses du serveur avant et après, 22 trajets) : 12 grands axes inchangés, 91 %, mêmes prix au centime, mêmes coupes ; avec 10 trajets d'essai partant de villes voisines des gares ajoutées : 74 % → 86 % des km payants au ticket. Gagnés : Brou, Illiers-Combray, Amboise → Paris, Agen → Bordeaux, Romorantin → Tours, Évron → Rennes (5,30 €). Beaumont-sur-Sarthe → Tours : avant, un faux ticket de 1,80 € sur 19 km (sortie au Mans) ; maintenant le bon (11,70 € jusqu'à la barrière de Saint-Christophe), mais 36 km encore payants après la barrière dépassent la tolérance de 30 km : le trajet garde le tarif au km. 191 tests.
+- **Restent sans position** : Gidy (A10, échangeur récent), Connerré, Le Mans Centre Université, Argentan (A88), Deux-Chaises (A79 : péage sans barrière), le Sud-Ouest d'ASF (Bayonne, Périgueux… : un couple chacun) ; bornes de grille (« LIMITE … », « Système ouvert »), sans objet.
+- **Escota** : pas un problème de positions. Sa grille ne couvre que les tronçons fermés (141 couples) ; sur l'A8, on paie des barrières à prix fixe (système ouvert), absentes des fichiers VINCI. Marseille–Nice reste au tarif au km : lot à part (prix des barrières à trouver).
+- **En attente (décision de l'auteur)** : lot 3 (Sanef, SAPN : grilles PDF), lot 4 (A63 Atlandes, A65 A'liénor : gares au référentiel, aucune grille chargée), barrières à prix fixe d'Escota, tolérance de 30 km après le dernier paiement (Beaumont-sur-Sarthe → Tours).
+
 ### Garder les résultats au rechargement de la page : **fait (3.2.0)**
 - **Demande** (12 décembre 2026, un collègue de l'auteur) : ne pas perdre les résultats quand la page se recharge. Cas réel : l'appli installée, fermée par le téléphone en arrière-plan, se recharge au retour.
 - **Choix de l'auteur** : garder les réponses des serveurs plutôt que les résultats eux-mêmes (le calcul reste le même, une recherche interrompue reprend où elle en était) ; le temps de l'onglet ; prix, météo et trafic rejoués tels quels (pas de nouvelle requête TomTom).

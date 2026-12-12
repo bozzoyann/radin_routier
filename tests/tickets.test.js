@@ -88,6 +88,22 @@ test('suites : tronçons qui se suivent regroupés, un ouvrage coupe la suite', 
   assert.deepEqual(suites(p, new Set([1])), [[0], [2, 3]]);
 });
 
+test('suites : une courte route gratuite entre deux tronçons (bretelle) ne coupe pas la suite (3.4.0)', () => {
+  // pts : un point tous les 0,79 km. Un pas d'écart (une bretelle) : même suite ; cinq pas (3,9 km) : deux suites.
+  const p = [{ i0: 0, i1: 10 }, { i0: 11, i1: 20 }, { i0: 25, i1: 30 }];
+  assert.deepEqual(suites(p, new Set(), pts), [[0, 1], [2]]);
+  assert.deepEqual(suites(p), [[0], [1], [2]]);   // sans le tracé : comme avant
+});
+
+test('ticketSuite : barrière de sortie juste après la fin du tronçon payant (3.4.0)', () => {
+  // La carte arrête le péage 0,8 km avant la barrière Z : elle reste la sortie. Un échangeur au même endroit, non.
+  const GZ = [['A', 'A99', 45, 1.0, 'E'], ['Z', 'A99', 45, 1.4, 'B']], gz = reseau(GZ, [[1, 45, 68], []]);
+  assert.deepEqual(ticketSuite(pts, 0, 40, gz), { billets: [['A', 'Z', 4.5, 6.8]], p1: 4.5, p2: 6.8 });
+  const GE = [['A', 'A99', 45, 1.0, 'E'], ['Z', 'A99', 45, 1.4, 'E']];
+  assert.equal(ticketSuite(pts, 0, 40, reseau(GE, [[1, 45, 68], []])), null);
+  assert.equal(ticketSuite(pts, 0, 37, gz), null);   // fin à 3,1 km de la barrière (plus de 2 km) : ignorée
+});
+
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {
   const r = { km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 16, i0: 0, i1: 21, ref: 'A99' }, { km: 17, i0: 21, i1: 42, ref: 'A99' }] };
   const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);

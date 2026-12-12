@@ -10,6 +10,8 @@ export const RESTE_KM = 30;        // km : route payante tolérée avant une bar
 export const BOUT_LOIN = 8;        // km : à défaut, une gare d'entrée ou de sortie jusqu'à cette distance du bout (3.0.0)
 export const PRIX_KM = [0.03, 0.5]; // €/km (classe 1) : un ticket hors de ces bornes sur sa suite est rejeté (3.0.0)
 export const PRIX_FIXE = 3;       // € : en plus de la borne haute (une barrière d'agglomération coûte vite 2 à 3 € pour peu de km)
+export const JONCTION_KM = 1;     // km : route gratuite entre deux tronçons payants qui ne coupe pas le ticket (bretelle, 3.4.0)
+export const MARGE_BARRIERE = 2;  // km : barrière pleine voie juste avant ou après un bout du tronçon payant (3.4.0)
 
 /** Réseau prêt à l'emploi : gares (positions) et prix d'un couple, dans un sens ou dans l'autre. */
 export function reseau(GARES, TICKETS) {
@@ -24,14 +26,23 @@ export function reseau(GARES, TICKETS) {
   return { gares, positions: gares.flatMap(g => g.pos), prix };
 }
 
-/** Tronçons payants qui se suivent (l'un commence où l'autre finit) : un seul trajet sur le réseau payant. Les
+/** Tronçons payants qui se suivent (l'un commence où l'autre finit) : un seul trajet sur le réseau payant. Avec le
+ *  tracé `pts`, une route gratuite de JONCTION_KM au plus entre deux tronçons ne coupe pas la suite (3.4.0 : la bretelle
+ *  de l'A28 à l'A11 au nord du Mans, gratuite sur la carte, coupait en deux un ticket vendu d'un bout à l'autre). Les
  *  tronçons d'un ouvrage (pont, tunnel : prix fixe) coupent la suite. Renvoie [[k, …] indices dans r.peages]. */
-export function suites(peages, exclus = new Set()) {
+export function suites(peages, exclus = new Set(), pts = null) {
   const out = [];
   let cur = null;
+  const proche = (a, b) => {
+    if (a >= b) return true;
+    if (!pts) return false;
+    let d = 0;
+    for (let i = a; i < b && d <= JONCTION_KM; i++) d += dkm(pts[i], pts[i + 1]);
+    return d <= JONCTION_KM;
+  };
   peages.forEach((t, k) => {
     if (exclus.has(k)) { cur = null; return; }
-    if (cur && peages[cur.at(-1)].i1 >= t.i0) cur.push(k);
+    if (cur && proche(peages[cur.at(-1)].i1, t.i0)) cur.push(k);
     else out.push(cur = [k]);
   });
   return out;
@@ -48,23 +59,31 @@ function projete(pts, i0, i1, p) {
 }
 
 /** Distance parcourue depuis i0, point par point, et gares à moins de `rayon` km du morceau de tracé [i0, i1], dans
- *  l'ordre : {cum, L, proches: [{i, p, type, d (km du tracé), km (le long du morceau), seg (indice du segment)}]}. */
+ *  l'ordre : {L, proches: [{i, p, type, d (km du tracé), km (le long du morceau), seg (indice du segment)}]}. Une
+ *  barrière pleine voie jusqu'à MARGE_BARRIERE km avant ou après le morceau compte aussi (km négatif, ou au-delà de L) :
+ *  la carte arrête parfois le péage un peu avant la barrière (3.4.0 : 1 km avant celle de La Gravelle, sur l'A81). */
 function garesProches(pts, i0, i1, res, rayon) {
+  let j0 = i0, j1 = i1;
+  for (let d = 0; j0 > 0 && d < MARGE_BARRIERE; j0--) d += dkm(pts[j0 - 1], pts[j0]);
+  for (let d = 0; j1 < pts.length - 1 && d < MARGE_BARRIERE; j1++) d += dkm(pts[j1], pts[j1 + 1]);
   const cum = [0];
   let s = Infinity, n = -Infinity, w = Infinity, e = -Infinity;
-  for (let i = i0; i <= i1; i++) {
+  for (let i = j0; i <= j1; i++) {
     const [la, lo] = pts[i];
     s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, lo); e = Math.max(e, lo);
-    if (i > i0) cum.push(cum.at(-1) + dkm(pts[i - 1], pts[i]));
+    if (i > j0) cum.push(cum.at(-1) + dkm(pts[i - 1], pts[i]));
   }
-  const m = rayon / 111 + 0.002, proches = [];   // boîte élargie du rayon (en degrés, large en longitude)
+  const o = cum[i0 - j0], m = rayon / 111 + 0.002, proches = [];   // boîte élargie du rayon (en degrés, large en longitude)
   for (const q of res.positions) {
     if (!(q.p[0] > s - m && q.p[0] < n + m && q.p[1] > w - m * 1.5 && q.p[1] < e + m * 1.5)) continue;
-    const [d, i] = projete(pts, i0, i1, q.p);
-    if (d <= rayon) proches.push({ ...q, d, km: cum[i - i0], seg: i });
+    // Sur le morceau d'abord (une gare d'entrée tombe souvent juste avant le premier point payant) ; hors du morceau,
+    // seule une barrière compte (un échangeur voisin d'un bout n'est pas l'entrée).
+    let [d, i] = projete(pts, i0, i1, q.p);
+    if (d > rayon && q.type === 'B' && (j0 < i0 || j1 > i1)) [d, i] = projete(pts, j0, j1, q.p);
+    if (d <= rayon) proches.push({ ...q, d, km: cum[i - j0] - o, seg: i });
   }
   proches.sort((a, b) => a.km - b.km);
-  return { cum, L: cum.at(-1), proches };
+  return { L: cum[i1 - j0] - o, proches };
 }
 
 /** Gares traversées (à `rayon` km au plus), une fois chacune, dans l'ordre. */
@@ -142,7 +161,7 @@ export function ticketSuite(pts, i0, i1, res, opts = {}) {
 export function ticketsTrajet(r, res, exclus = new Set(), opts) {
   if (!res || !r.peages || !r.peages.length) return [];
   const out = [];
-  for (const suite of suites(r.peages, exclus)) {
+  for (const suite of suites(r.peages, exclus, r.pts)) {
     const i0 = r.peages[suite[0]].i0, i1 = r.peages[suite.at(-1)].i1;
     const t = ticketSuite(r.pts, i0, Math.min(i1, r.pts.length - 1), res, opts);
     if (t) out.push({ troncons: suite, ...t });
@@ -208,7 +227,7 @@ export function coupesSuite(pts, i0, i1, res, { rayon = RAYON_PASSE, rayonCoupe 
 export function coupesTrajet(r, res, exclus = new Set(), opts) {
   if (!res || !r.peages || !r.peages.length) return [];
   const out = [];
-  for (const suite of suites(r.peages, exclus)) {
+  for (const suite of suites(r.peages, exclus, r.pts)) {
     const i0 = r.peages[suite[0]].i0, i1 = r.peages[suite.at(-1)].i1;
     const c = coupesSuite(r.pts, i0, Math.min(i1, r.pts.length - 1), res, opts);
     if (c && c.options.length) out.push({ troncons: suite, ...c });

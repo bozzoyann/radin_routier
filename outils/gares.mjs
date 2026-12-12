@@ -8,6 +8,7 @@
 //   - VINCI Autoroutes, tarifs internes publiés au format texte : ASF, Escota, Cofiroute / Arcour.
 //   - data.gouv.fr « Gares de péage du réseau routier national concédé » (ODC-BY) : position (Lambert 93), autoroute
 //     et type (échangeur ou barrière pleine voie) de chaque gare.
+//   - OpenStreetMap (ODbL) : position de quelques gares absentes du référentiel (POSITIONS, 3.4.0).
 // Sanef et SAPN : grilles en PDF, absentes ; l'appli garde l'estimation au km (peages-data.js) pour ces autoroutes.
 //
 // Usage : node outils/gares.mjs > gares-data.js
@@ -63,10 +64,31 @@ const variantes = nom => {
   return [n([nom, developpe(nom)]), n(m ? [`${m[1]} ${m[3]}`, m[2]] : []), n(nom.includes('/') ? nom.split(/\s*\/\s*/) : [])];
 };
 
-/** Noms de grille absents du référentiel sous ce nom : le nom du référentiel (après nomGare), et son autoroute.
+/** Noms de grille absents du référentiel sous ce nom : le ou les noms du référentiel (après nomGare), et l'autoroute.
  *  La barrière de Saint-Arnoult, porte de l'A10 et de l'A11 depuis Paris, s'appelle « PARIS (LA FOLIE BESSIN) » chez
- *  Cofiroute et « LA FOLIE-B/PARIS » chez APRR (3.0.0 : sans elle, aucun ticket depuis Paris vers le sud-ouest). */
-export const ALIAS = { 'PARIS (LA FOLIE BESSIN)': ['Saint-Arnoult', 'A10'], 'LA FOLIE-B/PARIS': ['Saint-Arnoult', 'A10'] };
+ *  Cofiroute et « LA FOLIE-B/PARIS » chez APRR (3.0.0 : sans elle, aucun ticket depuis Paris vers le sud-ouest).
+ *  3.4.0 : échangeurs nommés d'après une ville voisine, vérifiés par la distance à cette ville (15 km au plus) ou par
+ *  les prix (mêmes prix vers toutes les destinations communes : « ROMORANTIN » et « VILLEFRANCHE S/ CHER », 161 sur 161).
+ *  Deux erreurs corrigées au passage : « BEAUMONT SUR SARTHE » (A28) tombait sur la barrière de Beaumont (A4, Lorraine),
+ *  « ST GERMAIN L. » (Saint-Germain-Laval, A89) sur l'échangeur de Saint-Germain (A11). */
+export const ALIAS = {
+  'PARIS (LA FOLIE BESSIN)': ['Saint-Arnoult', 'A10'], 'LA FOLIE-B/PARIS': ['Saint-Arnoult', 'A10'],
+  'AMBOISE CH.RENAULT': ['Amboise Chateau Renault', 'A10'], 'CHATEAU-RENAULT': ['Amboise Chateau Renault', 'A10'],
+  'ROMORANTIN': ['Villefranche Sur Cher', 'A85'], 'SELLES SUR CHER': ['Chemery', 'A85'], 'SAINT AIGNAN SUR CHER': ['Saint Romain Sur Cher', 'A85'],
+  'CHARTRES-THIVARS': [['Thivars Nord', 'Thivars Sud'], 'A11'], 'BROU': ['Luigny', 'A11'], 'LE MANS ZI NORD': ['Le Mans Nord', 'A11'],
+  'SILLE LE GUILLAUME / SABLE': ['Joue En Charnie', 'A81'], 'EVRON': ['Vaiges', 'A81'],
+  'SILLE LE GUILLAUME / MAMERS': ['Rouesse Fontaine', 'A28'], 'BEAUMONT SUR SARTHE': ['Maresche', 'A28'], 'SEES': [['Sees Est', 'Sees Ouest'], 'A88'],
+  'CHALONS LA VEUVE': ['La Veuve', 'A4'], 'CHALONS - LA VEUVE': ['La Veuve', 'A4'], 'CHALONS MOURMELON': ['Mourmelon', 'A4'],
+  'VILLE SOUS LA FERTE': ['Ville Sous Laferte', 'A5'], 'CRIMOLOIS': ['Dijon-Crimolois', 'A39'],
+  'ST GERMAIN LES VERGNE': ['Saint Germain Les Vergnes', 'A89'], 'ST GERMAIN L.': ['Saint Germain Laval', 'A89']
+};
+/** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap (bâtiment
+ *  de la gare de péage, ou échangeur ; © contributeurs OpenStreetMap, ODbL). 3.4.0. */
+export const POSITIONS = {
+  'CHALON CENTRE': ['A6', 46.80249, 4.82984, 'E'], 'ILLIERS COMBRAY': ['A11', 48.29442, 1.27027, 'E'],
+  'REIMS SUD': ['A4', 49.2052, 4.00643, 'E'], 'ST QUENTIN FAL. BRETELLE': ['A43', 45.65565, 5.09794, 'E'],
+  'AGEN OUEST': ['A62', 44.18576, 0.5447, 'E']
+};
 
 /** Lambert 93 → [lat, lon] (formules IGN, ellipsoïde GRS80). */
 export function wgs84(x, y) {
@@ -109,7 +131,7 @@ async function main() {
     const r = g.route || '';
     const a = r[0] === 'A' ? 'A' + parseInt(r.slice(1, 5), 10) : r.slice(2, 4) === 'A9' ? 'A' + parseInt(r.slice(4, 7), 10) : null;
     if (!a) continue;
-    const nom = nomGare(g.nomGare);
+    const nom = nomGare(g.nomGare.replace(/\uFFFD/g, 'e'));   // accent perdu dans le fichier (« Chamb\uFFFDry Nord », 3.4.0)
     const k = `${a}|${norm(nom)}|${g.typeGare}`;
     if (!brutes.has(k)) brutes.set(k, { a, nom, n: norm(nom), type: g.typeGare === 'Bpv' ? 'B' : 'E', x: 0, y: 0, c: 0 });
     const s = brutes.get(k); s.x += nombre(g.x); s.y += nombre(g.y); s.c++;
@@ -118,7 +140,8 @@ async function main() {
 
   // 2. Grilles : couples entrée → sortie, classes 1 et 2.
   const couples = [], autorouteDe = new Map();   // nom de grille → autoroutes citées (Vinci)
-  const noter = (nom, a) => { if (!a) return; if (!autorouteDe.has(nom)) autorouteDe.set(nom, new Set()); autorouteDe.get(nom).add(a); };
+  const noter = (nom, a) => { if (!a) return; a = a.replace(/^(A\d+)N$/, '$1');   // « A7N » : A7 (nord de Vienne)
+    if (!autorouteDe.has(nom)) autorouteDe.set(nom, new Set()); autorouteDe.get(nom).add(a); };
   const aprr = repare(csv(await lire('aprr'), ','));
   console.error(`APRR : ${aprr.lignes.length} couples réparés, ${aprr.perdus} perdus`);
   for (const r of aprr.lignes) couples.push({ e: r.gare_entree, s: r.gare_sortie, p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'aprr' });
@@ -136,8 +159,9 @@ async function main() {
   const place = new Map();
   let sans = [];
   for (const nom of noms) {
+    if (POSITIONS[nom]) { const [a, la, lo, t] = POSITIONS[nom]; place.set(nom, { pos: [[la, lo, t]], a }); continue; }
     if (ALIAS[nom]) {   // nom du référentiel donné à la main
-      const [n, a] = ALIAS[nom], cand = stations.filter(s => s.a === a && s.n === norm(n));
+      const [n, a] = ALIAS[nom], ns = [n].flat().map(norm), cand = stations.filter(s => s.a === a && ns.includes(s.n));
       if (cand.length) { place.set(nom, { pos: cand.map(s => [s.p[0], s.p[1], s.type]), a }); continue; }
     }
     const as = autorouteDe.get(nom), [v1, v2, v3] = variantes(nom);
@@ -145,10 +169,12 @@ async function main() {
     // rangée sur l'A54 dans le référentiel) ; puis par début de nom ; la première variante qui trouve l'emporte.
     const exact = (vs, ok) => stations.filter(s => ok(s) && vs.includes(s.n));
     const debut = (vs, ok) => stations.filter(s => ok(s) && vs.some(v => (s.n.startsWith(v) && v.length >= 5) || (v.startsWith(s.n) && s.n.length >= 5)));
-    const surA = s => !as || as.has(s.a), partout = () => true;
+    // Un début de nom ne cherche ailleurs que si la grille ne dit pas l'autoroute (3.4.0 : « BEAUMONT SUR SARTHE »,
+    // grille de l'A28, tombait sur la barrière de Beaumont, sur l'A4).
+    const surA = s => !as || as.has(s.a), partout = () => true, ailleurs = as ? surA : partout;
     let cand = [];
     for (const essai of [() => exact(v1, surA), () => exact(v1, partout), () => exact(v2, surA), () => exact(v2, partout),
-      () => debut(v1, surA), () => debut(v1, partout), () => debut(v2, surA), () => debut(v2, partout), () => exact(v3, surA), () => exact(v3, partout)]) {
+      () => debut(v1, surA), () => debut(v1, ailleurs), () => debut(v2, surA), () => debut(v2, ailleurs), () => exact(v3, surA), () => exact(v3, partout)]) {
       cand = essai();
       if (cand.length) break;
     }
@@ -189,7 +215,8 @@ async function main() {
   console.log(`// Fichier généré par outils/gares.mjs : ne pas modifier à la main.
 // Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
 // Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
-// routier national concédé », ODC-BY) et tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour).
+// routier national concédé », ODC-BY), tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour) et,
+// pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
 export const GARES_ANNEE = ${ANNEE};
 /** Gares : [nom, autoroute, puis lat, lon, type (E échangeur, B barrière pleine voie) de chaque gare de ce nom]. */
 export const GARES = ${JSON.stringify(gares)};

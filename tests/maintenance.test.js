@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { TARIFS_ANNEE, TARIFS_KM } from '../peages-data.js';
 import { TARIFS_OUVRAGES, OUVRAGES } from '../ouvrages.js';
 import { GARES_ANNEE, GARES } from '../gares-data.js';
-import { ALIAS } from '../outils/gares.mjs';
+import { ALIAS, POSITIONS } from '../outils/gares.mjs';
 import { DEF } from '../cost.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -22,6 +22,23 @@ test('maintenance : barrières placées par alias, toujours dans les tickets de 
   // Paris vers le sud-ouest). Revoir ALIAS avec les noms de la nouvelle grille (docs/MAINTENANCE.md, section 1 bis).
   const noms = new Set(GARES.map(g => g[0]));
   assert.ok(Object.keys(ALIAS).some(n => noms.has(n)), `aucun nom d'ALIAS dans gares-data.js : ${Object.keys(ALIAS).join(', ')}`);
+});
+
+test('maintenance : gares placées d\'après OpenStreetMap, toujours dans les tickets de gare à gare', () => {
+  // outils/gares.mjs POSITIONS (3.4.0) : gares absentes du référentiel. Un nom changé dans la grille les ferait disparaître.
+  const parNom = new Map(GARES.map(g => [g[0], g]));
+  for (const [nom, [a, la, lo]] of Object.entries(POSITIONS)) {
+    assert.ok(parNom.has(nom), `${nom} absent de gares-data.js`);
+    assert.deepEqual(parNom.get(nom).slice(1, 4), [a, la, lo], nom);
+  }
+});
+
+test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {
+  // 3.0.0 à 3.3.2 : « BEAUMONT SUR SARTHE » (A28) était placé sur la barrière de Beaumont (A4, Lorraine), et
+  // « ST GERMAIN L. » (A89) sur l'échangeur de Saint-Germain (A11) : des prix de la Sarthe sur l'A4.
+  const parNom = new Map(GARES.map(g => [g[0], g]));
+  assert.equal(parNom.get('BEAUMONT SUR SARTHE')?.[1], 'A28');
+  assert.equal(parNom.get('ST GERMAIN L.')?.[1], 'A89');
 });
 
 test('maintenance : nombre d\'autoroutes au tarif réel et d\'ouvrages, comme dans la méthode de calcul', () => {

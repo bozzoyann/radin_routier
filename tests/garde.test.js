@@ -1,7 +1,7 @@
 // Cache des réponses des serveurs le temps de l'onglet (garde.js) : clé, réponses gardées, erreurs, espacement.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { garde, cleRequete, viderGarde } from '../garde.js';
+import { garde, cleRequete, viderGarde, compterGarde } from '../garde.js';
 
 // Faux serveur : compte les appels, répond `reponses[i]` (statut, texte).
 function faux(reponses) {
@@ -59,4 +59,12 @@ test('viderGarde : mémoire et magasin vidés, la requête suivante repart au se
   await viderGarde(mag);
   assert.equal(mag.m.size, 0);
   assert.equal(await (await g('https://v')).text(), 'b');
+});
+
+test('compterGarde : nombre de réponses du magasin, null sans magasin', async () => {
+  const mag = { ...magasinMap(), compter: async () => mag.m.size };
+  const g = garde(faux([[200, 'a'], [200, 'b']]), { magasin: mag });
+  await g('https://v/1'); await g('https://v/2');
+  assert.equal(await compterGarde(mag), 2);
+  assert.equal(await compterGarde(null), null);
 });

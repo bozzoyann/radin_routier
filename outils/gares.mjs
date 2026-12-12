@@ -155,12 +155,13 @@ export const RENOMME = { cofiroute: { 'MONTREUIL AUX LIONS': 'MONTREUIL (REIMS)'
  *  A77/N et A77/S, dont les prix diffèrent de 4,50 € vers toutes les destinations : fondues en une gare, leurs 308 prix
  *  se contredisaient et étaient tous retirés. Placer la seule A77/N ne va pas non plus : le trajet Paris → Montargis
  *  par l'A77 frôle la gare au bout de la section payante et recevait le ticket de l'A19 (14,40 €), alors qu'il sort à
- *  la barrière du Val-de-Loing (environ 4 €), absente des grilles. Sans position, le tarif au km reste. */
+ *  la barrière du Val-de-Loing (environ 4 €), absente des grilles. Sans position, le tarif au km reste. Les noms de
+ *  Cofiroute (« GONDREVILLE LA FRANCHE NORD / SUD ») sont placés depuis la 3.15.0 sur leurs bretelles (POSITIONS, type « R »). */
 // 3.13.0 : bretelles à péage lues pour RAMPES seulement (une gare sans ticket passerait pour l'entrée ou la sortie
 // d'un trajet qui la frôle) : 'CROTTET', 'GENAY', 'LE TOURNEAU', 'MIONNAY', 'VALLÉE DE LA HEM N°2', 'LA NEUVILLETTE N°15',
 // 'SURVILLIERS / SAINT-WITZ N°7', 'PEAGE DE CHAMBOURCY' (3.14.0) (en tête de la liste ci-dessous).
 export const SANS_POSITION = new Set(['CROTTET', 'GENAY', 'LE TOURNEAU', 'MIONNAY', 'VALLÉE DE LA HEM N°2', 'LA NEUVILLETTE N°15',
-  'SURVILLIERS / SAINT-WITZ N°7', 'PEAGE DE CHAMBOURCY', 'GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD',
+  'SURVILLIERS / SAINT-WITZ N°7', 'PEAGE DE CHAMBOURCY', 'GONDREVILLE A77/N', 'GONDREVILLE A77/S',
   // 3.4.3 : à Saint-Michel-de-Maurienne (A43), l'échangeur et la barrière partagent la même place de péage ; l'échangeur
   // coûte 2 € de moins vers les 9 destinations. Fondus, leurs prix s'annulaient. Seule la barrière, que franchit le
   // trafic de passage, garde une position ; une entrée depuis la ville paierait 2 € de trop.
@@ -233,7 +234,7 @@ export const OUVERTES = {
  *  bretelle sans cabine ne fait pas payer ; tickets.js ne compte une bretelle que si le tracé passe sur une de ses
  *  cabines, au début ou à la fin d'un tronçon payant. Thenon Est (3.14.0) est sur la place même de la barrière : elle la
  *  remplace au début ou à la fin d'un trajet (tickets.js). Laissées de côté : Vienne (ticket de gare à gare) et Lestelle
- *  (sans prix à elles), Monaco et La Turbie (déjà des gares de la grille), Lussé (le tunnel Maurice-Lemaire, ouvrages.js),
+ *  (sans prix à elles), La Turbie (déjà une gare de la grille ; Monaco, depuis la 3.15.0, pour qui vient de Nice Est), Lussé (le tunnel Maurice-Lemaire, ouvrages.js),
  *  sorties de Nécy (prix différent selon le sens), Cruseilles (décision de l'auteur, 3.10.0). */
 export const RAMPES = {
   'CROTTET': ['CROTTET', 'Système Ouvert', 46.28664, 4.8702, 46.28678, 4.87001, 46.28671, 4.87008],
@@ -284,6 +285,8 @@ export const RAMPES = {
   'PEAGE DE CHAMBOURCY': ['PEAGE DE CHAMBOURCY', 'Système Ouvert', 48.91241, 2.04601, 48.91195, 2.04537],
   // 3.14.0 : ASF, A89, cabines extérieures de la place de la barrière de Thenon (celles du milieu servent la pleine voie).
   'THENON EST': ['THENON EST', 'PERIGUEUX', 45.15161, 1.16786, 45.15109, 1.16731],
+  // 3.15.0 : Escota, A500 : la place de Monaco fait payer ceux qui viennent de Nice Est (point de section, sans cabine).
+  'MONACO': ['NICE EST', 'MONACO', 43.74514, 7.37264, 43.74497, 7.37264],
 };
 export const A_LA_MAIN = {
   'SAUGNACQ-ET-MURET': ['A63', 4.4, 6.6],
@@ -297,6 +300,12 @@ export const A_LA_MAIN = {
  *  l'A6 ; Val de Saône, Saint-Exupéry et Saint-Arnoult, 1,6 à 6 km le long de l'autoroute) ; Deux-Chaises (A79, sortie
  *  34 : prix de Montmarault + 0,40 €), absente, est traversée par le trajet Moulins → Clermont : barrière. */
 export const POSITIONS = {
+  // 3.15.0 : Gondreville (A19, à l'échangeur de l'A77) : une place de péage, deux prix selon la bretelle (depuis l'A77
+  // nord ou sud, 4,50 € d'écart). Type « R » : point de la bretelle, à 5 m au plus du tracé (tickets.js RAYON_RAMPE).
+  // Nord : bretelle d'entrée vers l'A19, boucle de sortie vers l'A77 nord ; Sud : sortie vers l'A77 sud (l'entrée depuis
+  // le sud, sans trajet témoin, reste au km). Points pris sur les tracés OSM de Valhalla, à 20 m au moins des autres.
+  'GONDREVILLE LA FRANCHE NORD': ['A19', 48.06063, 2.67036, 'R', 48.05961, 2.67303, 'R'],
+  'GONDREVILLE LA FRANCHE SUD': ['A19', 48.06, 2.67067, 'R'],
   'POUILLY-EN-AUXOIS': ['A6', 47.25249, 4.56116, 'B'], 'VAL DE SAONE': ['A406', 46.2954, 4.89783, 'B'],
   'SAINT EXUPERY': ['A432', 45.67273, 5.05143, 'B'],
   'PARIS (LA FOLIE BESSIN)': ['A10', 48.55324, 1.93063, 'B'], 'LA FOLIE-B/PARIS': ['A10', 48.55324, 1.93063, 'B'],

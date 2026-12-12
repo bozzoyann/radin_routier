@@ -210,6 +210,25 @@ test('ticketSuite : bretelle sur la place même d\'une barrière à prix fixe, a
   assert.deepEqual(ticketSuite(pts, 0, 42, r).billets, [['B', 'B', 8.6, 13.1]]);
 });
 
+test('ticketSuite : point de bretelle (type R), franchi à 5 m au plus, entrée jusqu\'à 30 km du bout (3.15.0)', () => {
+  // R : place à deux prix selon la bretelle ; A → C au ticket. R franchi à 10 km du début : l'entrée.
+  const GR = [['R', 'A99', 45, 1.12, 'R'], ['C', 'A99', 45, 1.4, 'E']], r = reseau(GR, [[1, 40, 60], []]);
+  assert.deepEqual(ticketSuite(pts, 0, 42, r).billets, [['R', 'C', 4, 6]]);
+  // Bretelle d'en face, à 20 m du tracé : pas franchie, pas d'entrée.
+  assert.equal(ticketSuite(pts, 0, 42, reseau([['R', 'A99', 45.00018, 1.12, 'R'], GR[1]], [[1, 40, 60], []])), null);
+  // Barrière à prix fixe à 400 m du tracé, au bout : pas une borne ; la bretelle reste l'entrée.
+  const GF = [['F', 'A99', 45.0036, 1.0, 'B'], ...GR];
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(GF, [[], [2, 40, 60], []], [[0, 60, 90]])).billets, [['R', 'C', 4, 6]]);
+});
+
+test('ticketSuite : entrée par une bretelle de la grille, sortie sans couple : le prix de la bretelle (3.15.0)', () => {
+  // N : gare et bretelle (même nom, cabine sur le tracé) ; C : sortie sans couple depuis N.
+  const GN = [['N', 'A99', 45, 0.995, 'E'], ['C', 'A99', 45, 1.4, 'E']], R = [['N', 17, 31, 45, 0.995]];
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(GN, [[], []], [], R)), { billets: [['N', 'N', 1.7, 3.1]], p1: 1.7, p2: 3.1 });
+  // Une autre bretelle que l'entrée ou la sortie : la chaîne impossible reste sans prix.
+  assert.equal(ticketSuite(pts, 0, 42, reseau(GN, [[], []], [], [['Z', 17, 31, 45, 0.995]])), null);
+});
+
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {
   const r = { km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 16, i0: 0, i1: 21, ref: 'A99' }, { km: 17, i0: 21, i1: 42, ref: 'A99' }] };
   const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);
@@ -370,7 +389,7 @@ test('gares-data.js : grilles cohérentes', () => {
     assert.equal(p.length % 3, 0);
     for (let k = 0; k < p.length; k += 3) {
       assert.ok(p[k] > 41 && p[k] < 51.5 && p[k + 1] > -5.5 && p[k + 1] < 9.8, `${nom} hors de France`);
-      assert.ok(p[k + 2] === 'E' || p[k + 2] === 'B');
+      assert.ok(['E', 'B', 'R'].includes(p[k + 2]));   // R : point de bretelle (3.15.0)
     }
   }
   let n = 0;

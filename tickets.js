@@ -149,7 +149,8 @@ function garesProches(pts, i0, i1, res, rayon) {
         if (k < 0 ? -k <= MARGE_ECHANGEUR : k > L && k - L <= MARGE_ECHANGEUR) [d, i, km] = [d2, i2, k];
       }
     }
-    if (d <= rayon) proches.push({ ...q, d, km: km ?? cum[i - j0] - o, seg: i, ...(km !== null && { hors: true }) });
+    // Point de bretelle (type « R », 3.15.0 : Gondreville, deux prix sur une même place) : franchi à RAYON_RAMPE au plus.
+    if (d <= rayon && !(q.type === 'R' && d > RAYON_RAMPE)) proches.push({ ...q, d, km: km ?? cum[i - j0] - o, seg: i, ...(km !== null && { hors: true }) });
   }
   proches.sort((a, b) => a.km - b.km);
   return { L: cum[i1 - j0] - o, proches };
@@ -175,10 +176,16 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
   // uB : barrières traversées, par leur position de barrière (3.12.1 : la gare de Saint-Quentin-Fallavier, sur l'A43,
   // a une position d'échangeur et une de barrière ; d'Annecy vers Lyon, le tracé passe d'abord par la première, et
   // traversees ne gardait qu'elle : pas de sortie, 120 km au tarif au km).
-  const u = traversees(dans, rayon), pres = dans.filter(q => q.d <= 2 * rayon), uB = traversees(dans.filter(q => q.type === 'B'), rayon);
-  const E = pres.find(q => q.km <= bout) || uB.find(q => q.km <= reste) || pres.find(q => q.km <= loin)
+  // Barrière à prix fixe (sans ticket) : borne seulement si elle est franchie (3.15.0 : Souppes → Orléans entre à
+  // l'échangeur de Dordives, à 470 m de la barrière du Val-de-Loing, et la prenait pour entrée : aucun prix).
+  const pres = dans.filter(q => q.d <= 2 * rayon && !(q.d > RAYON_BARRIERE && res?.fixe?.(q.i)));
+  const u = traversees(dans, rayon), uB = traversees(dans.filter(q => q.type === 'B'), rayon);
+  // Points de bretelle (type « R », 3.15.0) franchis : aussi sûrs qu'une barrière, entrée ou sortie à `reste` km du bout
+  // (Souppes → Orléans : l'A77 est marquée payante 15 km avant la place de Gondreville) ; jamais payés au milieu.
+  const uBR = [...uB, ...traversees(dans.filter(q => q.type === 'R'), rayon)].sort((a, b) => a.km - b.km);
+  const E = pres.find(q => q.km <= bout) || uBR.find(q => q.km <= reste) || pres.find(q => q.km <= loin)
     || hors.findLast(q => q.km < 0);
-  const S = pres.findLast(q => q.km >= L - bout) || uB.findLast(q => q.km >= L - apres) || pres.findLast(q => q.km >= L - loin)
+  const S = pres.findLast(q => q.km >= L - bout) || uBR.findLast(q => q.km >= L - apres) || pres.findLast(q => q.km >= L - loin)
     || hors.find(q => q.km > L);
   // Barrières à prix fixe franchies (3.5.1), une fois chacune : leur position de barrière (une gare peut aussi avoir
   // des positions d'échangeur, que traversees prendrait la première).
@@ -284,7 +291,10 @@ export function ticketSuite(pts, i0, i1, res, opts = {}) {
   // Bretelles à péage (3.13.0) : en plus du ticket ; seules, quand la suite n'a ni entrée ni sortie de grille (système
   // ouvert sans barrière franchie), avec le même garde-fou de longueur que la chaîne.
   const r = rampesSuite(pts, i0, i1, res, t?.billets);
-  if ((!r.length && !r.remplace.size) || (!t && b)) return t;
+  // Chaîne impossible entre une entrée et une sortie de grille : pas de bretelle seule, sauf si l'une des deux est la
+  // bretelle (3.15.0 : Neuillé-Pont-Pierre → Tours, sortie à Tours Nord sans couple, la bretelle vend Neuillé → Tours).
+  const borne = b && r.some(x => [b.E, b.S].some(q => res.gares[q.i].nom === x[0]));
+  if ((!r.length && !r.remplace.size) || (!t && b && !borne)) return t;
   const billets = [...(t?.billets || []).map(x => r.remplace.get(x[0]) && x[0] === x[1] ? r.remplace.get(x[0]) : x), ...r], p1 = billets.reduce((s, x) => s + x[2], 0), p2 = billets.reduce((s, x) => s + x[3], 0);
   if (!t && (p1 < PRIX_KM[0] * L || p1 > PRIX_FIXE + PRIX_KM[1] * L)) return null;
   return { billets, p1: +p1.toFixed(2), p2: +p2.toFixed(2) };

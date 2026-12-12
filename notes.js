@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.15.0', '2026-12-12', 'A19 au ticket depuis Gondreville (Souppes → Orléans 16,00 €), Nice → Monaco 2,40 €, Neuillé-Pont-Pierre → Tours 1,70 €.'],
   ['3.14.0', '2026-12-12', 'Bretelles de Chambourcy (A14, 2,60 €) et de Thenon Est (A89) : Thenon → Périgueux 4,60 € au lieu de 8,60 €.'],
   ['3.13.0', '2026-12-12', '44 bretelles à péage comptées à l\'entrée ou à la sortie : Dourdan → Paris 1,70 €, Mansac (A89), Condrieu, Cassis… ; jamais en plus de la barrière voisine.'],
   ['3.12.4', '2026-12-12', 'Barrière de Saint-Exupéry (A432, 2,30 €) ; un ticket coupé ne se perd plus à une barrière à prix fixe.'],

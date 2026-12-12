@@ -86,9 +86,9 @@ test('ticketSuite : sans prix jusqu\'à la sortie, le ticket se paie à la derni
 });
 
 test('ticketSuite : gare à deux positions, échangeur puis barrière : la barrière compte (3.12.1)', () => {
-  // X : échangeur à 1,30, barrière à 1,32, 7 km avant la fin du tronçon payant, sans gare au bout : X est la sortie.
+  // X : échangeur à 1,20, barrière à 1,22, 15 km avant la fin du tronçon payant, sans gare au bout : X est la sortie.
   // 3.12.1 : Annecy → Lyon, la barrière de Saint-Quentin-Fallavier passait pour un échangeur (vu le premier).
-  const G7 = [['A', 'A99', 45, 1.0, 'E'], ['X', 'A99', 45, 1.30, 'E', 45, 1.32, 'B']];
+  const G7 = [['A', 'A99', 45, 1.0, 'E'], ['X', 'A99', 45, 1.20, 'E', 45, 1.22, 'B']];
   assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G7, [[1, 60, 90], []])), { billets: [['A', 'X', 6, 9]], p1: 6, p2: 9 });
 });
 

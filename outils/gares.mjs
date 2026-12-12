@@ -102,6 +102,24 @@ export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 
   // coûte 2 € de moins vers les 9 destinations. Fondus, leurs prix s'annulaient. Seule la barrière, que franchit le
   // trafic de passage, garde une position ; une entrée depuis la ville paierait 2 € de trop.
   'ST MICHEL MAURIENNE ECH']);
+/** Barrières d'un système ouvert (3.5.0) : on y paie un prix fixe, sans ticket d'entrée, et la grille n'a aucun couple
+ *  de gare à gare pour elles. Le prix du passage est celui d'un couple de la grille entre deux points du système, de
+ *  part et d'autre de la barrière : [nom de grille de la barrière] → [entrée, sortie]. Le couple qui porte le nom de la
+ *  barrière n'est pas toujours le bon : chez Escota, « AUBAGNE EST → LA CIOTAT » (1,40 €) est la sortie de La Ciotat ;
+ *  le passage de la barrière est « AUBAGNE EST → LE CASTELLET » (2,60 €). Chaque prix est vérifié sur des itinéraires
+ *  publiés (Mappy, Ulys, décembre 2026). */
+export const OUVERTES = {
+  'MURET': ['MURET', 'TOULOUSE OUEST'],                // A64, 1,80 €
+  'TOULOUSE EST': ['TOULOUSE EST', 'A68/A680'],        // A68, 1,70 €
+  'BENESSE': ['BENESSE', 'ST GEOURS DE MAREMNE'],      // A63, 4,30 €
+  'THENON': ['THENON', 'PERIGUEUX EST'],               // A89, 8,60 €
+  'ANCENIS': ['ANGERS', 'NANTES'],                     // A11, 10,40 € (« ANCENIS → ANGERS », 5,20 €, part de l'échangeur)
+  'LA CIOTAT': ['AUBAGNE EST', 'LE CASTELLET'],        // A50, 2,60 €
+  'BANDOL': ['LE CASTELLET', 'PONT DES GAUX'],         // A50, 2,60 €
+  'ANTIBES': ['MANDELIEU', 'ST LAURENT'],              // A8, 3,50 € (« MANDELIEU → ANTIBES », 1,70 €, va à l'échangeur)
+  'LA TURBIE': ['NICE EST', 'MENTON'],                 // A8, 3,40 € (« NICE EST → LA TURBIE », 1,20 €, va à l'échangeur)
+  'LE CROZET': ['LE CROZET', 'Système Ouvert']         // A51, 4,50 € (AREA : prix de la barrière en système ouvert)
+};
 /** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
  *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
  *  « gare de péage » franchi sur un trajet du serveur Valhalla depuis la ville (Overpass refuse les sessions d'essai).
@@ -248,6 +266,14 @@ async function main() {
   console.error(`Couples vus avec deux prix différents : ${douteux.size}, retirés`);
   const parEntree = gares.map(() => []);
   for (const [i, j, p1, p2] of tarifs.values()) parEntree[i].push(j, p1, p2);
+  // Barrières à prix fixe (OUVERTES) : la gare (une barrière placée) et le prix du couple qui la traverse.
+  const barrieres = [];
+  for (const [nom, [e, s]] of Object.entries(OUVERTES)) {
+    const i = index.get(nom), c = couples.find(c => (c.e === e && c.s === s) || (c.e === s && c.s === e));
+    const g = gares[i], barriere = g && g.some((x, k) => k >= 4 && (k - 4) % 3 === 0 && x === 'B');
+    if (i === undefined || !barriere || !c) { console.error(`Barrière ouverte ${nom} : ${i === undefined ? 'sans position' : !barriere ? 'pas une barrière' : `couple ${e} → ${s} absent`}`); continue; }
+    barrieres.push([i, Math.round(c.p1 * 10), Math.round(c.p2 * 10)]);
+  }
   console.log(`// Fichier généré par outils/gares.mjs : ne pas modifier à la main.
 // Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
 // Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
@@ -257,8 +283,10 @@ export const GARES_ANNEE = ${ANNEE};
 /** Gares : [nom, autoroute, puis lat, lon, type (E échangeur, B barrière pleine voie) de chaque gare de ce nom]. */
 export const GARES = ${JSON.stringify(gares)};
 /** Pour chaque gare d'entrée (même indice que GARES) : sortie, prix classe 1, prix classe 2, à la suite. */
-export const TICKETS = ${JSON.stringify(parEntree)};`);
-  console.error(`${gares.length} gares, ${tarifs.size} couples`);
+export const TICKETS = ${JSON.stringify(parEntree)};
+/** Barrières d'un système ouvert, à prix fixe : gare (indice dans GARES), prix classe 1, prix classe 2. */
+export const BARRIERES = ${JSON.stringify(barrieres)};`);
+  console.error(`${gares.length} gares, ${tarifs.size} couples, ${barrieres.length} barrières à prix fixe`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

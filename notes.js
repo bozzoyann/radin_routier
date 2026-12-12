@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.5.0', '2026-12-12', 'Prix réel des barrières à prix fixe des systèmes ouverts : A50 (La Ciotat, Bandol), A8 (Antibes, La Turbie), A11, A63, A64, A68, A89, A51'],
   ['3.4.4', '2026-12-12', 'Prix réel du ticket quand la carte arrête le péage juste avant la gare de sortie (arrivée à Troyes par l\'A26)'],
   ['3.4.3', '2026-12-12', 'Prix réel du ticket à Montreuil-aux-Lions (A4) et à Saint-Michel-de-Maurienne (A43) : plus aucun prix contradictoire écarté'],
   ['3.4.2', '2026-12-12', 'Prix réel du ticket entre l\'A79 et l\'A71 (Deux-Chaises), quatre barrières mieux placées (dont Pouilly-en-Auxois)'],

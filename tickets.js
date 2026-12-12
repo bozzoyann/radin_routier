@@ -14,8 +14,9 @@ export const JONCTION_KM = 1;     // km : route gratuite entre deux tronçons pa
 export const MARGE_BARRIERE = 2;  // km : barrière pleine voie juste avant ou après un bout du tronçon payant (3.4.0)
 export const MARGE_ECHANGEUR = 1; // km : échangeur traversé juste avant ou après un bout, en dernier recours (3.4.4)
 
-/** Réseau prêt à l'emploi : gares (positions) et prix d'un couple, dans un sens ou dans l'autre. */
-export function reseau(GARES, TICKETS) {
+/** Réseau prêt à l'emploi : gares (positions), prix d'un couple, dans un sens ou dans l'autre, et prix fixe d'une
+ *  barrière de système ouvert (BARRIERES, 3.5.0). */
+export function reseau(GARES, TICKETS, BARRIERES = []) {
   const gares = GARES.map(([nom, a, ...p], i) => {
     const pos = [];
     for (let k = 0; k < p.length; k += 3) pos.push({ i, p: [p[k], p[k + 1]], type: p[k + 2] });
@@ -24,7 +25,8 @@ export function reseau(GARES, TICKETS) {
   const N = gares.length, tab = new Map();
   TICKETS.forEach((t, i) => { for (let k = 0; k < t.length; k += 3) tab.set(i * N + t[k], [t[k + 1] / 10, t[k + 2] / 10]); });
   const prix = (i, j) => tab.get(i * N + j) || tab.get(j * N + i) || null;
-  return { gares, positions: gares.flatMap(g => g.pos), prix };
+  const fixes = new Map(BARRIERES.map(([i, p1, p2]) => [i, [p1 / 10, p2 / 10]]));
+  return { gares, positions: gares.flatMap(g => g.pos), prix, fixe: i => fixes.get(i) || null };
 }
 
 /** Tronçons payants qui se suivent (l'un commence où l'autre finit) : un seul trajet sur le réseau payant. Avec le
@@ -155,15 +157,36 @@ function chaine({ u, E, S }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
 }
 
 /**
+ * Barrières d'un système ouvert (3.5.0) : sans ticket de gare à gare (ni entrée ni sortie dans une grille), une suite
+ * qui franchit des barrières à prix fixe coûte la somme de leurs prix (3.5.0 : la barrière de Muret, sur l'A64, seule
+ * dans ses 8 km payants ; La Ciotat et Bandol, sur l'A50). Même garde-fou que la chaîne : le prix doit aller avec la
+ * longueur payante (une barrière ne paie pas 150 km de route fermée dont les gares manquent).
+ */
+function ouvertes(proches, L, res, { rayon = RAYON_PASSE } = {}) {
+  const vus = new Set(), billets = [];
+  let p1 = 0, p2 = 0;
+  for (const q of proches) {
+    const f = q.type === 'B' && !q.hors && q.d <= rayon && !vus.has(q.i) && res.fixe?.(q.i);
+    if (!f) continue;
+    vus.add(q.i);
+    billets.push([res.gares[q.i].nom, res.gares[q.i].nom, f[0], f[1]]);
+    p1 += f[0]; p2 += f[1];
+  }
+  if (!billets.length || p1 < PRIX_KM[0] * L || p1 > PRIX_FIXE + PRIX_KM[1] * L) return null;
+  return { billets, p1: +p1.toFixed(2), p2: +p2.toFixed(2) };
+}
+
+/**
  * Tickets d'une suite de tronçons payants, de l'indice i0 à i1 du tracé. Les bouts du tronçon ne tombent pas
  * toujours sur une gare (la carte marque parfois l'autoroute payante au-delà d'une barrière) : on garde les gares que
- * le tracé traverse, dans l'ordre (voir chaine). Renvoie {billets: [[de, à, classe 1, classe 2]], p1, p2} ou null si
- * l'entrée, la sortie ou un prix manque (le tarif au km reste alors).
+ * le tracé traverse, dans l'ordre (voir chaine). À défaut, les barrières à prix fixe franchies (voir ouvertes ; un
+ * billet de la barrière à elle-même). Renvoie {billets: [[de, à, classe 1, classe 2]], p1, p2} ou null si l'entrée, la
+ * sortie ou un prix manque (le tarif au km reste alors).
  */
 export function ticketSuite(pts, i0, i1, res, opts = {}) {
   const { L, proches } = garesProches(pts, i0, i1, res, 2 * (opts.rayon || RAYON_PASSE));
   const b = bornes(proches, L, opts);
-  return b && chaine(b, L, res, [], opts);
+  return (b && chaine(b, L, res, [], opts)) || ouvertes(proches, L, res, opts);
 }
 
 /**

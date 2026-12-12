@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TARIFS_ANNEE, TARIFS_KM } from '../peages-data.js';
 import { TARIFS_OUVRAGES, OUVRAGES } from '../ouvrages.js';
-import { GARES_ANNEE, GARES, TICKETS } from '../gares-data.js';
+import { GARES_ANNEE, GARES, TICKETS, BARRIERES } from '../gares-data.js';
 import { reseau } from '../tickets.js';
-import { ALIAS, POSITIONS, SANS_POSITION } from '../outils/gares.mjs';
+import { ALIAS, POSITIONS, SANS_POSITION, OUVERTES } from '../outils/gares.mjs';
 import { DEF } from '../cost.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -50,6 +50,20 @@ test('maintenance : Montreuil-aux-Lions, échangeur et barrière séparés malgr
 test('maintenance : gares laissées sans position, absentes des tickets de gare à gare', () => {
   // 3.4.2 : Gondreville (A19), deux gares au même point aux prix différents ; ticket de l'A19 donné à un trajet par l'A77.
   for (const nom of SANS_POSITION) assert.ok(!GARES.some(g => g[0] === nom), nom);
+});
+
+test('maintenance : chaque barrière de système ouvert garde son prix fixe, sur une barrière placée (3.5.0)', () => {
+  const noms = new Map(GARES.map((g, i) => [g[0], i]));
+  assert.equal(BARRIERES.length, Object.keys(OUVERTES).length, 'une barrière ouverte sans prix (voir la sortie de outils/gares.mjs)');
+  for (const nom of Object.keys(OUVERTES)) {
+    const i = noms.get(nom), b = BARRIERES.find(x => x[0] === i);
+    assert.ok(b, `${nom} absente de BARRIERES`);
+    assert.ok(GARES[i].some((x, k) => k >= 4 && (k - 4) % 3 === 0 && x === 'B'), `${nom} n'est pas une barrière`);
+  }
+  // Repères vérifiés sur des itinéraires publiés (tarifs 2026) : à revoir à chaque mise à jour, la hausse est faible.
+  const prix = nom => BARRIERES.find(x => x[0] === noms.get(nom))[1] / 10;
+  for (const [nom, p] of [['MURET', 1.8], ['LA CIOTAT', 2.6], ['ANTIBES', 3.5], ['THENON', 8.6], ['ANCENIS', 10.4]])
+    assert.ok(Math.abs(prix(nom) - p) <= p * 0.1, `${nom} : ${prix(nom)} € (repère ${p} €)`);
 });
 
 test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {

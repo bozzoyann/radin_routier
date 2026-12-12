@@ -114,6 +114,20 @@ test('ticketSuite : échangeur traversé juste après la fin du tronçon payant,
   assert.deepEqual(ticketSuite(pts, 0, 40, reseau(GY, [[1, 40, 60, 2, 45, 68], [], []])).billets, [['A', 'Y', 4, 6]]);
 });
 
+test('ticketSuite : barrières d\'un système ouvert, à prix fixe, faute de ticket de gare à gare (3.5.0)', () => {
+  // Aucune entrée ni sortie dans la grille : la barrière B franchie coûte son prix fixe.
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G, [[], [], [], [], []], [[2, 26, 42]])), { billets: [['B', 'B', 2.6, 4.2]], p1: 2.6, p2: 4.2 });
+  // Un ticket de gare à gare passe avant (A → C vendu d'un seul ticket).
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G, T, [[2, 26, 42]])).billets, [['A', 'C', 9.9, 15]]);
+  // Prix sans rapport avec la longueur (0,50 € pour 33 km), échangeur (X) ou barrière loin du tracé : rien.
+  assert.equal(ticketSuite(pts, 0, 42, reseau(G, [[], [], [], [], []], [[2, 5, 8]])), null);
+  assert.equal(ticketSuite(pts, 0, 42, reseau(G, [[], [], [], [], []], [[1, 26, 42]])), null);
+  assert.equal(ticketSuite(ligne(0.99, 1.15, 16), 0, 16, reseau(G, [[], [], [], [], []], [[2, 26, 42]])), null);
+  // Deux barrières sur la même suite : la somme.
+  const G2 = [['B1', 'A99', 45, 1.1, 'B'], ['B2', 'A99', 45, 1.3, 'B']];
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G2, [[], []], [[0, 26, 44], [1, 26, 42]])), { billets: [['B1', 'B1', 2.6, 4.4], ['B2', 'B2', 2.6, 4.2]], p1: 5.2, p2: 8.6 });
+});
+
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {
   const r = { km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 16, i0: 0, i1: 21, ref: 'A99' }, { km: 17, i0: 21, i1: 42, ref: 'A99' }] };
   const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);

@@ -11,7 +11,7 @@
 // Narbonne-Lyon (la barrière de la bretelle de l'A38 et celles de l'A709 à Montpellier ne sont pas sur le chemin) ;
 // Paris-Rouen et Marseille-Nice au tarif au km (pas de grille Sanef ; sur l'A8, barrières à prix fixe du système ouvert,
 // absentes des fichiers VINCI, qui ne couvrent que les tronçons fermés d'Escota).
-import { GARES, TICKETS } from '../gares-data.js';
+import { GARES, TICKETS, BARRIERES } from '../gares-data.js';
 import { TARIFS_ANNEE } from '../peages-data.js';
 import * as T from '../tickets.js';
 import * as C from '../cost.js';
@@ -29,7 +29,7 @@ const AXES = 'Paris-Lyon,Lyon-Marseille,Paris-Bordeaux,Lyon-Montpellier,Narbonne
 const args = process.argv.slice(2), coupes = args.includes('--coupes');
 const axes = (args.find(a => !a.startsWith('--')) || AXES).split(',');
 const ref = REFERENCES[TARIFS_ANNEE] || REFERENCES[Math.max(...Object.keys(REFERENCES).map(Number))];
-const res = T.reseau(GARES, TICKETS);
+const res = T.reseau(GARES, TICKETS, BARRIERES);
 const sleep = ms => new Promise(f => setTimeout(f, ms));
 let requetes = 0, dernier = 0;
 async function demande(url, opts) {

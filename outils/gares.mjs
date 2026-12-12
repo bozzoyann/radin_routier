@@ -66,13 +66,13 @@ const variantes = nom => {
 
 /** Noms de grille absents du référentiel sous ce nom : le ou les noms du référentiel (après nomGare), et l'autoroute.
  *  La barrière de Saint-Arnoult, porte de l'A10 et de l'A11 depuis Paris, s'appelle « PARIS (LA FOLIE BESSIN) » chez
- *  Cofiroute et « LA FOLIE-B/PARIS » chez APRR (3.0.0 : sans elle, aucun ticket depuis Paris vers le sud-ouest).
+ *  Cofiroute et « LA FOLIE-B/PARIS » chez APRR (3.0.0 : sans elle, aucun ticket depuis Paris vers le sud-ouest ; 3.4.2 :
+ *  placée d'après OpenStreetMap, voir POSITIONS).
  *  3.4.0 : échangeurs nommés d'après une ville voisine, vérifiés par la distance à cette ville (15 km au plus) ou par
  *  les prix (mêmes prix vers toutes les destinations communes : « ROMORANTIN » et « VILLEFRANCHE S/ CHER », 161 sur 161).
  *  Deux erreurs corrigées au passage : « BEAUMONT SUR SARTHE » (A28) tombait sur la barrière de Beaumont (A4, Lorraine),
  *  « ST GERMAIN L. » (Saint-Germain-Laval, A89) sur l'échangeur de Saint-Germain (A11). */
 export const ALIAS = {
-  'PARIS (LA FOLIE BESSIN)': ['Saint-Arnoult', 'A10'], 'LA FOLIE-B/PARIS': ['Saint-Arnoult', 'A10'],
   'AMBOISE CH.RENAULT': ['Amboise Chateau Renault', 'A10'], 'CHATEAU-RENAULT': ['Amboise Chateau Renault', 'A10'],
   'ROMORANTIN': ['Villefranche Sur Cher', 'A85'], 'SELLES SUR CHER': ['Chemery', 'A85'], 'SAINT AIGNAN SUR CHER': ['Saint Romain Sur Cher', 'A85'],
   'CHARTRES-THIVARS': [['Thivars Nord', 'Thivars Sud'], 'A11'], 'BROU': ['Luigny', 'A11'], 'LE MANS ZI NORD': ['Le Mans Nord', 'A11'],
@@ -84,10 +84,24 @@ export const ALIAS = {
   // Gare de péage franchie sur un trajet depuis la ville (voir POSITIONS) : déjà au référentiel, sous un autre nom.
   'SAINT MAIXENT / LUSIGNAN': ['Soudan', 'A10'], 'ARGENTAN': ['Sees Argentan', 'A28']
 };
+/** Noms de grille laissés sans position (3.4.2). Gondreville (A19, à l'échangeur de l'A77) a deux gares au même point,
+ *  A77/N et A77/S, dont les prix diffèrent de 4,50 € vers toutes les destinations : fondues en une gare, leurs 308 prix
+ *  se contredisaient et étaient tous retirés. Placer la seule A77/N ne va pas non plus : le trajet Paris → Montargis
+ *  par l'A77 frôle la gare au bout de la section payante et recevait le ticket de l'A19 (14,40 €), alors qu'il sort à
+ *  la barrière du Val-de-Loing (environ 4 €), absente des grilles. Sans position, le tarif au km reste. */
+export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD']);
 /** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
  *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
- *  « gare de péage » franchi sur un trajet du serveur Valhalla depuis la ville (Overpass refuse les sessions d'essai). */
+ *  « gare de péage » franchi sur un trajet du serveur Valhalla depuis la ville (Overpass refuse les sessions d'essai).
+ *  3.4.2 : audit du référentiel contre un export OpenStreetMap des gares de péage (476 positions sur 481 à moins de
+ *  1,5 km d'une gare OSM). Quatre barrières recalées sur la gare OSM (Pouilly-en-Auxois était 9,7 km trop au nord, sur
+ *  l'A6 ; Val de Saône, Saint-Exupéry et Saint-Arnoult, 1,6 à 6 km le long de l'autoroute) ; Deux-Chaises (A79, sortie
+ *  34 : prix de Montmarault + 0,40 €), absente, est traversée par le trajet Moulins → Clermont : barrière. */
 export const POSITIONS = {
+  'POUILLY-EN-AUXOIS': ['A6', 47.25249, 4.56116, 'B'], 'VAL DE SAONE': ['A406', 46.2954, 4.89783, 'B'],
+  'SAINT EXUPERY': ['A432', 45.67273, 5.05143, 'B'],
+  'PARIS (LA FOLIE BESSIN)': ['A10', 48.55324, 1.93063, 'B'], 'LA FOLIE-B/PARIS': ['A10', 48.55324, 1.93063, 'B'],
+  'DEUX CHAISES': ['A79', 46.37033, 3.02745, 'B'], 'DEUX-CHAISES': ['A79', 46.37033, 3.02745, 'B'],
   'CHALON CENTRE': ['A6', 46.80249, 4.82984, 'E'], 'ILLIERS COMBRAY': ['A11', 48.29442, 1.27027, 'E'],
   'REIMS SUD': ['A4', 49.2052, 4.00643, 'E'], 'ST QUENTIN FAL. BRETELLE': ['A43', 45.65565, 5.09794, 'E'],
   'AGEN OUEST': ['A62', 44.18576, 0.5447, 'E'],
@@ -164,6 +178,7 @@ async function main() {
   const place = new Map();
   let sans = [];
   for (const nom of noms) {
+    if (SANS_POSITION.has(nom)) { sans.push(nom); continue; }
     if (POSITIONS[nom]) { const [a, la, lo, t] = POSITIONS[nom]; place.set(nom, { pos: [[la, lo, t]], a }); continue; }
     if (ALIAS[nom]) {   // nom du référentiel donné à la main
       const [n, a] = ALIAS[nom], ns = [n].flat().map(norm), cand = stations.filter(s => s.a === a && ns.includes(s.n));

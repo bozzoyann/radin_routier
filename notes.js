@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.4.2', '2026-12-12', 'Prix réel du ticket entre l\'A79 et l\'A71 (Deux-Chaises), quatre barrières mieux placées (dont Pouilly-en-Auxois)'],
   ['3.4.1', '2026-12-12', 'Prix réel du ticket depuis cinq sorties de plus (A10, A11, A28), dont Gidy, Connerré et Le Mans Université'],
   ['3.4.0', '2026-12-12', 'Prix réel du ticket sur plus de trajets : une vingtaine de gares de plus (A10, A11, A28, A81, A85…), deux gares mal placées corrigées'],
   ['3.3.2', '2026-12-12', 'Recherche arrêtée : les péages exacts se calculent quand même, pour des prix justes'],

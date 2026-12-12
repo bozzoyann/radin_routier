@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { TARIFS_ANNEE, TARIFS_KM } from '../peages-data.js';
 import { TARIFS_OUVRAGES, OUVRAGES } from '../ouvrages.js';
 import { GARES_ANNEE, GARES } from '../gares-data.js';
-import { ALIAS, POSITIONS } from '../outils/gares.mjs';
+import { ALIAS, POSITIONS, SANS_POSITION } from '../outils/gares.mjs';
 import { DEF } from '../cost.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -26,11 +26,19 @@ test('maintenance : barrières placées par alias, toujours dans les tickets de 
 
 test('maintenance : gares placées d\'après OpenStreetMap, toujours dans les tickets de gare à gare', () => {
   // outils/gares.mjs POSITIONS (3.4.0) : gares absentes du référentiel. Un nom changé dans la grille les ferait disparaître.
-  const parNom = new Map(GARES.map(g => [g[0], g]));
-  for (const [nom, [a, la, lo]] of Object.entries(POSITIONS)) {
-    assert.ok(parNom.has(nom), `${nom} absent de gares-data.js`);
-    assert.deepEqual(parNom.get(nom).slice(1, 4), [a, la, lo], nom);
+  // Deux noms au même point (« DEUX CHAISES » chez APRR, « DEUX-CHAISES » chez Cofiroute) font une gare, au premier nom.
+  const parPoint = new Map();
+  for (const [nom, [a, la, lo]] of Object.entries(POSITIONS)) parPoint.set(`${a},${la},${lo}`, [...(parPoint.get(`${a},${la},${lo}`) || []), nom]);
+  for (const [cle, noms] of parPoint) {
+    const g = GARES.find(g => noms.includes(g[0]));
+    assert.ok(g, `${noms.join(' / ')} absent de gares-data.js`);
+    assert.equal(g.slice(1, 4).join(','), cle, noms.join(' / '));
   }
+});
+
+test('maintenance : gares laissées sans position, absentes des tickets de gare à gare', () => {
+  // 3.4.2 : Gondreville (A19), deux gares au même point aux prix différents ; ticket de l'A19 donné à un trajet par l'A77.
+  for (const nom of SANS_POSITION) assert.ok(!GARES.some(g => g[0] === nom), nom);
 });
 
 test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {

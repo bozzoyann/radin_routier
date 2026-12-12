@@ -9,7 +9,8 @@
 //   - data.gouv.fr « Gares de péage du réseau routier national concédé » (ODC-BY) : position (Lambert 93), autoroute
 //     et type (échangeur ou barrière pleine voie) de chaque gare.
 //   - OpenStreetMap (ODbL) : position de quelques gares absentes du référentiel (POSITIONS, 3.4.0).
-// Sanef et SAPN : grilles en PDF, absentes ; l'appli garde l'estimation au km (peages-data.js) pour ces autoroutes.
+//   - Sanef et SAPN (3.6.0) : grilles PDF « Grilles des tarifs de péage » (autoroutes.sanef.com), téléchargées à la
+//     main (le site refuse les robots) et lues par outils/sanef.mjs dans outils/grilles/sanef.csv et sapn.csv.
 //
 // Usage : node outils/gares.mjs > gares-data.js
 //   Ou : node outils/gares.mjs dossier > gares-data.js, le dossier contenant aprr.csv, area.csv, gares.csv,
@@ -26,10 +27,13 @@ const SOURCES = {
   cofiroute: `${VINCI}/Tarifs-peage-Cofiroute/Tarifs_Cofiroute_Arcour.txt`
 };
 const EXT = { aprr: 'csv', area: 'csv', gares: 'csv', asf: 'txt', escota: 'txt', cofiroute: 'txt' };
+// Sanef et SAPN (3.6.0) : grilles PDF téléchargées à la main (le site refuse les robots), lues par outils/sanef.mjs.
+const LOCAUX = { sanef: new URL('./grilles/sanef.csv', import.meta.url), sapn: new URL('./grilles/sapn.csv', import.meta.url) };
 const ANNEE = 2026;
 
 const dossier = process.argv[2];
 async function lire(nom) {
+  if (LOCAUX[nom]) return readFileSync(LOCAUX[nom], 'utf8');
   if (dossier) return readFileSync(`${dossier}/${nom}.${EXT[nom]}`, 'utf8');
   for (let essai = 1; ; essai++) {
     try { const r = await fetch(SOURCES[nom]); if (r.ok) return await r.text(); throw new Error(`HTTP ${r.status}`); }
@@ -89,7 +93,36 @@ export const ALIAS = {
   // (« ORIGINE A8 → MANDELIEU », 17,70 €) : le ticket se prend à La Barque, se paie au Capitou (Mappy, Aix → Cannes) ;
   // depuis Toulon, ticket à Puget-Ville, 13,60 € au Capitou. Saint-Isidore (Nice) : barrière du système ouvert.
   'ORIGINE A8': ['La Barque', 'A8'], 'MANDELIEU': ['Capitou', 'A8'], 'ORIGINE A57 TOULON': ['Puget Ville', 'A57'],
-  'NICE ST ISIDORE': ['Saint Isidore', 'A8']
+  'NICE ST ISIDORE': ['Saint Isidore', 'A8'],
+  // 3.6.0 : grilles Sanef et SAPN, aux noms commerciaux (« ARRAS NORD », « SAINT-QUENTIN SUD »). Noms du référentiel
+  // d'après la grille de modulation de l'A1 (mêmes prix, colonnes aux noms des gares : Thélus, Gauchy, Courbes…).
+  'SAINT-OMER N°3': [['Audomarois A', 'Audomarois B'], 'A26'], 'AIRE-SUR-LA-LYS N°4': ['Therouanne', 'A26'],
+  'BÉTHUNE N°6': ['Le Bethunois', 'A26'], 'NŒUX-LES-MINES N°6.1': ['Noeux-les-Mines', 'A26'], 'LIÉVIN N°6.2': ['Le Lievinois', 'A26'],
+  'ARRAS NORD (A26) N°7': ['Thelus', 'A26'], 'SAINT-QUENTIN NORD N°10': ['Saint Quentin La Vallee', 'A26'],
+  'SAINT-QUENTIN SUD N°11': ['Gauchy', 'A26'], 'LA FÈRE N°12': ['Courbes', 'A26'], 'LAON N°13': ['Laon Chambry', 'A26'],
+  'GUIGNICOURT N°14': ["Vallee de l'Aisne", 'A26'], 'GARE TGV N°53': ['Santerre', 'A29'], 'CAMBRAI N°14': ['Fontaine Notre-Dame', 'A2'],
+  'ARRAS EST (A1) N°15': ["L'Arrageois", 'A1'], 'ALBERT N°13.1': ['Maurepas', 'A1'], 'COMPIÈGNE OUEST N°10': ['Arsy', 'A1'],
+  'PONT-SAINTE-MAXENCE N°9': ['Chevrieres', 'A1'],
+  // Sortie de Senlis : seulement sa demi-gare de Bonsecours ; l'autre est sur la place de la barrière de Chamant (OSM),
+  // qu'un trajet Paris → Lille aurait pu prendre pour son entrée (14,90 € au lieu de 18,90 €).
+  'SENLIS N°8': ['Senlis-Bonsecours', 'A1'],
+  'BOULOGNE SUD N°28': ['Isques', 'A16'], 'VALLÉE DE LA NIÈVRE N°21': ['Flixecourt', 'A16'],
+  "NEUFCHÂTEL-EN-BRAY (A28) (péage d'Haudricourt)": ['Haudricourt', 'A29'],
+  // A4 : l'échangeur de Montreuil-aux-Lions (pas la barrière, voir RENOMME), Charmont (limite APRR), Saint-Avold (l'échangeur
+  // n° 37, pas la barrière voisine). « METZ (A31) » est la barrière de Beaumont, nommée « BEAUMONT » chez APRR : mêmes
+  // prix (APRR, d'Ambérieu, Arlay ou Avallon : Beaumont − Charmont = 22,10 € = Charmont → Metz chez Sanef).
+  'MONTREUIL-AUX-LIONS N°19': ['Montreuil bretelles', 'A4'], 'CHARMONT-SOUS-BARBUISE N°22': ['Charmont-s-Barbuise', 'A26'],
+  'SAINT-AVOLD N°37': ['Saint-Avold B', 'A4'], 'METZ (A31)': ['Beaumont', 'A4'],
+  // SAPN : les bouts de l'A29 nord sont des barrières (Épretot pour Le Havre ; Cottévrard, « Saint-Saëns » chez OSM) ;
+  // Paris : les sorties 7 à 12 passent toutes la barrière de Buchelay ; Honfleur (A29 sud) : barrière de Quetteville
+  // (mêmes prix que Chenard, sa voisine) ; Bourneville : l'échangeur sur l'A13, la barrière principale est celle de
+  // Tancarville (A131, vers Le Havre). Dozulé, Beuzeville, Heudebouville : barrière et échangeur, une gare.
+  'LE HAVRE N°5 / A131': ['Epretot', 'A29'], 'ST-SAËNS N°10 / A28': ['Cottevrard', 'A29'],
+  'POISSY / ORGEVAL N°7 à MANTES-SUD N°12': ['Buchelay', 'A13'], 'LA RIVIÈRE-SAINT-SAUVEUR N°3 (A29)': ['Quetteville', 'A29'],
+  'BOURNEVILLE N°26': ['Bourneville Annexe', 'A13'], 'TANCARVILLE (A131)': ['Bourneville', 'A131'],
+  'DOZULÉ N°30': [['Dozule', 'Dozule Echangeur'], 'A13'], 'HEUDEBOUVILLE N°18': [['Heudebouville', 'Heudebouville Echangeur'], 'A13'],
+  'BEUZEVILLE N°28': [['Beuzeville', 'Beuzeville Echangeur Caen', 'Beuzeville Echangeur Rouen'], 'A13'],
+  'PEAGE DE MONTESSON TARIF DE BASE': ['Montesson', 'A14']
 };
 /** Même nom, autre gare selon la grille (3.4.3). À Montreuil-aux-Lions (A4), APRR nomme « MONTREUIL (REIMS) »
  *  l'échangeur et « MONTREUIL AUX LIONS » la barrière ; Cofiroute nomme « MONTREUIL AUX LIONS » l'échangeur et
@@ -106,7 +139,12 @@ export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 
   // 3.4.3 : à Saint-Michel-de-Maurienne (A43), l'échangeur et la barrière partagent la même place de péage ; l'échangeur
   // coûte 2 € de moins vers les 9 destinations. Fondus, leurs prix s'annulaient. Seule la barrière, que franchit le
   // trafic de passage, garde une position ; une entrée depuis la ville paierait 2 € de trop.
-  'ST MICHEL MAURIENNE ECH']);
+  'ST MICHEL MAURIENNE ECH',
+  // 3.6.0 : Sanef et SAPN. Sortie n° 15 de Coutevroult (A4) : le nom tombait sur la barrière voisine, dont les prix
+  // diffèrent de 2,40 € (30 couples contradictoires). Saint-Romain-de-Colbosc (A29) : même place de péage que la barrière
+  // d'Épretot (moins de 250 m), comme à Saint-Michel ; la barrière garde sa position. Plateau (A29, Honfleur) : le
+  // référentiel n'a qu'un Plateau, sur l'A16 à Boulogne.
+  'COUTEVROULT N°15', 'ST-ROMAIN-DE-COLBOSC N°6', 'PLATEAU N°2 (A29)']);
 /** Barrières d'un système ouvert (3.5.0) : on y paie un prix fixe, sans ticket d'entrée, et la grille n'a aucun couple
  *  de gare à gare pour elles. Le prix du passage est celui d'un couple de la grille entre deux points du système, de
  *  part et d'autre de la barrière : [nom de grille de la barrière] → [entrée, sortie]. Le couple qui porte le nom de la
@@ -124,7 +162,9 @@ export const OUVERTES = {
   'ANTIBES': ['MANDELIEU', 'ST LAURENT'],              // A8, 3,50 € (« MANDELIEU → ANTIBES », 1,70 €, va à l'échangeur)
   'LA TURBIE': ['NICE EST', 'MENTON'],                 // A8, 3,40 € (« NICE EST → LA TURBIE », 1,20 €, va à l'échangeur)
   'LE CROZET': ['LE CROZET', 'Système Ouvert'],        // A51, 4,50 € (AREA : prix de la barrière en système ouvert)
-  'NICE ST ISIDORE': ['ST LAURENT', 'NICE EST']        // A8, 1,50 € (3.5.1)
+  'NICE ST ISIDORE': ['ST LAURENT', 'NICE EST'],       // A8, 1,50 € (3.5.1)
+  // A14, 10,80 € (3.6.0, SAPN ; 6,60 € en semaine de 10 h à 16 h et de 21 h à 6 h : le tarif de base est gardé)
+  'PEAGE DE MONTESSON TARIF DE BASE': ['PEAGE DE MONTESSON TARIF DE BASE', 'Système Ouvert']
 };
 /** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
  *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
@@ -149,7 +189,30 @@ export const POSITIONS = {
   'REIMS SUD': ['A4', 49.2052, 4.00643, 'E'], 'ST QUENTIN FAL. BRETELLE': ['A43', 45.65565, 5.09794, 'E'],
   'AGEN OUEST': ['A62', 44.18576, 0.5447, 'E'],
   'GIDY': ['A10', 47.96699, 1.85157, 'E'], 'CONNERRE': ['A11', 48.07543, 0.47929, 'E'],
-  'LE MANS CENTRE UNIVERSITE': ['A11', 48.0217, 0.12745, 'E']
+  'LE MANS CENTRE UNIVERSITE': ['A11', 48.0217, 0.12745, 'E'],
+  // 3.6.0 : Reims Sud (A4) chez Sanef, même gare que chez APRR.
+  'REIMS SUD N°23': ['A4', 49.2052, 4.00643, 'E'],
+  // A13 en flux libre (SAPN, sans barrière depuis 2024-2025) : la carte la découpe en quatre sections payantes, séparées
+  // par des zones gratuites, et la grille vend par groupes de sorties, un groupe par zone gratuite (« CHAUFOUR N°15 à
+  // GAILLON N°17 »). Chaque groupe est placé aux deux bouts de sa zone, là où une section payante commence ou finit
+  // (échangeurs OSM : 15 et 17, 20 et 24, Pont-l'Évêque et la reprise du péage 2 km plus loin, Caen porte de Paris).
+  // Paris → Caen : 3,00 + 4,50 + 6,30 + 4,20 = 18,00 €, le prix de la grille.
+  'CHAUFOUR N°15 à GAILLON N°17': ['A13', 49.02314, 1.49645, 'E', 49.13311, 1.31614, 'E'],
+  'CRIQUEBEUF N°20 à MAISON-BRÛLEE N°24 / ROUEN LES ESSARTS (A139)': ['A13', 49.3035, 1.11722, 'E', 49.34107, 0.93621, 'E'],
+  "PONT L'EVÊQUE, DEAUVILLE (A132)": ['A13', 49.29396, 0.20595, 'E', 49.2749, 0.1908, 'E'],
+  'CAEN': ['A13', 49.16905, -0.30086, 'E']
+};
+
+/** Positions en plus d'une gare de grille (3.6.0). Sanef nomme trois bouts d'autoroute par la ville et leur barrière :
+ *  « PARIS (péage de Coutevroult) », « CALAIS (péage de Setques) », « METZ (A31) » (la barrière de Beaumont). La carte
+ *  marque la section payante plus loin de la barrière : à 4,5 km après celle de Coutevroult (A4, après l'échangeur de
+ *  l'A140), jusqu'à l'A16 à Calais (A26, 32 km après Setques), et à l'est de Metz, où l'A4 redevient payante après la
+ *  traversée gratuite de la ville. Sans ces points, Paris → Reims, Paris → Calais ou Metz → Strasbourg n'avaient ni
+ *  entrée ni sortie. Échangeur où commence la section payante, d'après OpenStreetMap (© contributeurs OpenStreetMap). */
+export const EN_PLUS = {
+  'PARIS / NOISY-LE-GRAND (péage de Coutevroult)': ['A4', 48.8791, 2.88351, 'E'],
+  'CALAIS (péage de Setques)': ['A26', 50.93528, 1.89914, 'E'],
+  'METZ (A31)': ['A4', 49.12891, 6.26349, 'E']
 };
 
 /** Lambert 93 → [lat, lon] (formules IGN, ellipsoïde GRS80). */
@@ -216,6 +279,18 @@ async function main() {
       couples.push({ e, s, p1: nombre(r.classe1), p2: nombre(r.classe2), src: soc });
     }
   }
+  // Sanef et SAPN (3.6.0) : couples des grilles en escalier, autoroutes du tableau. « fixe » : péage à prix fixe hors
+  // tableau, rangé comme chez AREA sous la sortie « Système Ouvert » ; seul celui d'une barrière d'OUVERTES (Montesson)
+  // est gardé. Les sorties à péage (La Neuvillette, Vallée de la Hem, Saint-Witz) ne sont pas placées : sans prix vers
+  // une autre gare, elles passaient pour la sortie d'un trajet qui les frôle (Calais → Reims : aucun ticket).
+  for (const soc of ['sanef', 'sapn']) {
+    for (const r of csv(await lire(soc), ';')) {
+      if (r.sortie === 'fixe' && !OUVERTES[r.entree]) continue;
+      const e = ren(soc, r.entree), s = r.sortie === 'fixe' ? 'Système Ouvert' : ren(soc, r.sortie);
+      for (const a of r.autoroutes.split(' ').filter(Boolean)) { noter(e, a); if (r.sortie !== 'fixe') noter(s, a); }
+      couples.push({ e, s, p1: nombre(r.classe1), p2: nombre(r.classe2), src: soc });
+    }
+  }
 
   // 3. Position de chaque nom de grille : gare du référentiel au même nom (sur la même autoroute si on la connaît).
   const noms = [...new Set(couples.flatMap(c => [c.e, c.s]))];
@@ -223,10 +298,14 @@ async function main() {
   let sans = [];
   for (const nom of noms) {
     if (SANS_POSITION.has(nom)) { sans.push(nom); continue; }
-    if (POSITIONS[nom]) { const [a, la, lo, t] = POSITIONS[nom]; place.set(nom, { pos: [[la, lo, t]], a }); continue; }
+    if (POSITIONS[nom]) {   // [autoroute, lat, lon, type, et d'autres positions (lat, lon, type) au besoin]
+      const [a, ...p] = POSITIONS[nom], pos = [];
+      for (let k = 0; k < p.length; k += 3) pos.push(p.slice(k, k + 3));
+      place.set(nom, { pos, a }); continue;
+    }
     if (ALIAS[nom]) {   // nom du référentiel donné à la main
       const [n, a] = ALIAS[nom], ns = [n].flat().map(norm), cand = stations.filter(s => s.a === a && ns.includes(s.n));
-      if (cand.length) { place.set(nom, { pos: cand.map(s => [s.p[0], s.p[1], s.type]), a }); continue; }
+      if (cand.length) { place.set(nom, { pos: cand.map(s => [s.p[0], s.p[1], s.type]), a, via: cand }); continue; }
     }
     const as = autorouteDe.get(nom), [v1, v2, v3] = variantes(nom);
     // Même nom, sur l'autoroute de la grille d'abord ; à défaut ailleurs (la gare de « NIMES-O », grille de l'A9, est
@@ -245,8 +324,16 @@ async function main() {
     // Un nom de grille peut couvrir plusieurs gares (« ORANGE » : Orange Nord, Centre et Sud, même prix) : toutes
     // gardées, à moins de 15 km les unes des autres ; au-delà, homonymes sur deux autoroutes : ambigu, on s'abstient.
     if (cand.length && cand.every(s => dkm(s.p, cand[0].p) < 15)) {
-      place.set(nom, { pos: cand.map(s => [s.p[0], s.p[1], s.type]), a: cand[0].a });
+      place.set(nom, { pos: cand.map(s => [s.p[0], s.p[1], s.type]), a: cand[0].a, via: cand });
     } else sans.push(nom);
+  }
+  if (process.env.REVUE) {   // relecture : nom de grille → gares du référentiel (REVUE=sanef,sapn)
+    const srcs = new Set(process.env.REVUE.split(',')), vus = new Set();
+    for (const c of couples) if (srcs.has(c.src)) for (const n of [c.e, c.s]) {
+      if (vus.has(n)) continue; vus.add(n);
+      const q = place.get(n);
+      console.error(`REVUE ${c.src} | ${n} | ${q ? (q.via ? q.via.map(s => `${s.nom} [${s.type} ${s.a}]`).join(' + ') : `POSITIONS [${q.pos.map(p => p[2])} ${q.a}]`) : '—'}`);
+    }
   }
   const placesCouples = couples.filter(c => place.has(c.e) && place.has(c.s)).length;
   console.error(`Noms de grille : ${noms.length}, placés ${place.size}, sans position ${sans.length} ; couples dont les deux gares sont placées : ${placesCouples} / ${couples.length}`);
@@ -260,6 +347,9 @@ async function main() {
     const q = place.get(nom), cle = q.pos.map(([la, lo]) => `${la},${lo}`).sort().join(';');
     if (!parPosition.has(cle)) { parPosition.set(cle, gares.length); gares.push([nom, q.a, ...q.pos.flat()]); }
     index.set(nom, parPosition.get(cle));
+  }
+  for (const [nom, [, la, lo, t]] of Object.entries(EN_PLUS)) {
+    if (index.has(nom)) gares[index.get(nom)].push(la, lo, t); else console.error(`Position en plus ${nom} : nom non placé`);
   }
   // Un couple vu avec deux prix (deux points de péage confondus : une gare et sa barrière, « SILLE LE GUILLAUME /
   // SABLE » et « / MAMERS ») est retiré : douteux, le tarif au km reste pour lui.
@@ -287,7 +377,7 @@ async function main() {
   console.log(`// Fichier généré par outils/gares.mjs : ne pas modifier à la main.
 // Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
 // Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
-// routier national concédé », ODC-BY), tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour) et,
+// routier national concédé », ODC-BY), tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour), grilles Sanef et SAPN et,
 // pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
 export const GARES_ANNEE = ${ANNEE};
 /** Gares : [nom, autoroute, puis lat, lon, type (E échangeur, B barrière pleine voie) de chaque gare de ce nom]. */

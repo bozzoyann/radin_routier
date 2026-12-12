@@ -1,6 +1,6 @@
 // Prix réel du péage (2.18.0) : tickets de gare à gare, d'après les grilles officielles (gares-data.js, généré par
-// outils/gares.mjs : APRR, AREA, ASF, Escota, Cofiroute). Le tarif médian au km (peages-data.js) reste pour le reste
-// (Sanef, SAPN, gare introuvable). Fonctions pures, testées sous Node (tests/tickets.test.js).
+// outils/gares.mjs : APRR, AREA, ASF, Escota, Cofiroute ; Sanef et SAPN depuis la 3.6.0). Le tarif médian au km
+// (peages-data.js) reste pour le reste (gare introuvable). Fonctions pures, testées sous Node (tests/tickets.test.js).
 import { dkm, dSegment } from './mixtes.js';
 import { decode, MIN_PAR_EURO } from './cost.js';
 

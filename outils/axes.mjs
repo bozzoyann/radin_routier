@@ -9,8 +9,8 @@
 // Environ 4 requêtes par axe (6 de plus par axe avec --coupes), 1,1 s entre deux : 1 à 2 minutes en tout.
 // Ce qu'on attend (tarifs 2026) : le prix de référence au centime ; un seul ticket de bout en bout sur Paris-Lyon et
 // Narbonne-Lyon (la barrière de la bretelle de l'A38 et celles de l'A709 à Montpellier ne sont pas sur le chemin) ;
-// Paris-Rouen et Marseille-Nice au tarif au km (pas de grille Sanef ; sur l'A8, barrières à prix fixe du système ouvert,
-// absentes des fichiers VINCI, qui ne couvrent que les tronçons fermés d'Escota).
+// Paris-Rouen : Montesson (A14) puis deux portiques de l'A13 (grille SAPN, 3.6.0) ; Marseille-Nice : Aubagne → Capitou
+// puis la barrière d'Antibes (3.5.1).
 import { GARES, TICKETS, BARRIERES } from '../gares-data.js';
 import { TARIFS_ANNEE } from '../peages-data.js';
 import * as T from '../tickets.js';

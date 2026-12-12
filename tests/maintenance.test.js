@@ -7,7 +7,7 @@ import { TARIFS_ANNEE, TARIFS_KM } from '../peages-data.js';
 import { TARIFS_OUVRAGES, OUVRAGES } from '../ouvrages.js';
 import { GARES_ANNEE, GARES, TICKETS, BARRIERES } from '../gares-data.js';
 import { reseau } from '../tickets.js';
-import { ALIAS, POSITIONS, SANS_POSITION, OUVERTES } from '../outils/gares.mjs';
+import { ALIAS, POSITIONS, SANS_POSITION, OUVERTES, EN_PLUS } from '../outils/gares.mjs';
 import { DEF } from '../cost.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -73,6 +73,28 @@ test('maintenance : tronçon fermé de l\'A8, barrières d\'entrée et de sortie
     const t = res.prix(i(e), i('MANDELIEU'));
     assert.ok(t && Math.abs(t[0] - p) <= p * 0.1, `${e} → MANDELIEU : ${t && t[0]} € (repère ${p} €)`);
   }
+});
+
+test('maintenance : Sanef et SAPN au ticket, repères de la grille (3.6.0)', () => {
+  // Grilles PDF lues par outils/sanef.mjs. Repères 2026 (à 10 % près) : Paris → Lille (Ulys, 18,90 €), Paris → Metz,
+  // Charmont → Metz (même prix que l'écart des deux tickets APRR de part et d'autre de Charmont), portique de Buchelay (A13).
+  const res = reseau(GARES, TICKETS), i = nom => GARES.findIndex(g => g[0] === nom);
+  for (const [e, s, p] of [
+    ['PARIS / ROISSY (péage de Chamant)', 'LILLE / DOURGES (péage de Fresnes)', 18.9],
+    ['PARIS / NOISY-LE-GRAND (péage de Coutevroult)', 'BEAUMONT', 29.5],
+    ['CHARMONT (LIM.CONC)', 'BEAUMONT', 22.1],
+    ['POISSY / ORGEVAL N°7 à MANTES-SUD N°12', 'CHAUFOUR N°15 à GAILLON N°17', 3]
+  ]) {
+    const t = res.prix(i(e), i(s));
+    assert.ok(t && Math.abs(t[0] - p) <= p * 0.1, `${e} → ${s} : ${t && t[0]} € (repère ${p} €)`);
+  }
+  // A13 en flux libre : chaque groupe de sorties de la grille est placé aux deux bouts de sa zone gratuite (POSITIONS).
+  for (const nom of ['CHAUFOUR N°15 à GAILLON N°17', "PONT L'EVÊQUE, DEAUVILLE (A132)"])
+    assert.equal(GARES[i(nom)].length, 2 + 3 * 2, `${nom} : deux positions`);
+  // Barrière de Coutevroult (A4), de Setques (A26), Metz (A4) : une position de plus là où la carte fait commencer le péage
+  // (sur la gare fondue, qui peut porter le nom d'une autre grille : « METZ (A31) » est « BEAUMONT » chez APRR).
+  for (const [nom, [a, la, lo]] of Object.entries(EN_PLUS))
+    assert.ok(GARES.some(g => g[1] === a && g.some((x, k) => k >= 2 && (k - 2) % 3 === 0 && x === la && g[k + 1] === lo)), `${nom} : position en plus absente`);
 });
 
 test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {

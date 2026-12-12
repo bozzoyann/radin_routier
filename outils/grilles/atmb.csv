@@ -1,0 +1,132 @@
+autoroutes;entree;sortie;classe1;classe2
+A40;Chatillon;Bellegarde;1.3;2.2
+A40;Chatillon;Eloise;2.7;4.7
+A40;Bellegarde;Eloise;1.4;2.5
+A40;Chatillon;Saint-Julien;7.1;12.2
+A40;Bellegarde;Saint-Julien;5.8;10
+A40;Eloise;Saint-Julien;4.4;7.5
+A40;Chatillon;Genève;7.1;12.2
+A40;Bellegarde;Genève;5.8;10
+A40;Eloise;Genève;4.4;7.5
+A40;Saint-Julien;Genève;0;0
+A40;Chatillon;Archamps;7.1;12.2
+A40;Bellegarde;Archamps;5.8;10
+A40;Eloise;Archamps;4.4;7.5
+A40;Saint-Julien;Archamps;0;0
+A40;Genève;Archamps;0;0
+A40;Chatillon;Gaillard;7.1;12.2
+A40;Bellegarde;Gaillard;5.8;10
+A40;Eloise;Gaillard;4.4;7.5
+A40;Saint-Julien;Gaillard;0;0
+A40;Genève;Gaillard;0;0
+A40;Archamps;Gaillard;0;0
+A40;Chatillon;Etrembières - Annemasse;7.1;12.2
+A40;Bellegarde;Etrembières - Annemasse;5.8;10
+A40;Eloise;Etrembières - Annemasse;4.4;7.5
+A40;Saint-Julien;Etrembières - Annemasse;0;0
+A40;Genève;Etrembières - Annemasse;0;0
+A40;Archamps;Etrembières - Annemasse;0;0
+A40;Gaillard;Etrembières - Annemasse;0;0
+A40;Chatillon;Findrol;9.3;16.1
+A40;Bellegarde;Findrol;8;13.9
+A40;Eloise;Findrol;6.6;11.4
+A40;Saint-Julien;Findrol;2.2;3.9
+A40;Genève;Findrol;2.2;3.9
+A40;Archamps;Findrol;2.2;3.9
+A40;Gaillard;Findrol;2.2;3.9
+A40;Etrembières - Annemasse;Findrol;2.2;3.9
+A40;Chatillon;Scientrier;9.3;16.1
+A40;Bellegarde;Scientrier;8;13.9
+A40;Eloise;Scientrier;6.6;11.4
+A40;Saint-Julien;Scientrier;2.2;3.9
+A40;Genève;Scientrier;2.2;3.9
+A40;Archamps;Scientrier;2.2;3.9
+A40;Gaillard;Scientrier;2.2;3.9
+A40;Etrembières - Annemasse;Scientrier;2.2;3.9
+A40;Chatillon;Bonneville-Ouest;10.6;18.4
+A40;Bellegarde;Bonneville-Ouest;9.3;16.2
+A40;Eloise;Bonneville-Ouest;7.9;13.7
+A40;Saint-Julien;Bonneville-Ouest;3.5;6.2
+A40;Genève;Bonneville-Ouest;3.5;6.2
+A40;Archamps;Bonneville-Ouest;3.5;6.2
+A40;Gaillard;Bonneville-Ouest;3.5;6.2
+A40;Etrembières - Annemasse;Bonneville-Ouest;3.5;6.2
+A40;Findrol;Bonneville-Ouest;1.3;2.3
+A40;Scientrier;Bonneville-Ouest;1.3;2.3
+A40;Chatillon;Bonneville-Est;11;19.2
+A40;Bellegarde;Bonneville-Est;9.7;17
+A40;Eloise;Bonneville-Est;8.3;14.5
+A40;Saint-Julien;Bonneville-Est;3.9;7
+A40;Genève;Bonneville-Est;3.9;7
+A40;Archamps;Bonneville-Est;3.9;7
+A40;Gaillard;Bonneville-Est;3.9;7
+A40;Etrembières - Annemasse;Bonneville-Est;3.9;7
+A40;Findrol;Bonneville-Est;1.7;3.1
+A40;Scientrier;Bonneville-Est;1.7;3.1
+A40;Bonneville-Ouest;Bonneville-Est;1.7;3.1
+A40;Chatillon;Cluses-Ouest;11.6;20.4
+A40;Bellegarde;Cluses-Ouest;10.3;18.2
+A40;Eloise;Cluses-Ouest;8.9;15.7
+A40;Saint-Julien;Cluses-Ouest;4.5;8.2
+A40;Genève;Cluses-Ouest;4.5;8.2
+A40;Archamps;Cluses-Ouest;4.5;8.2
+A40;Gaillard;Cluses-Ouest;4.5;8.2
+A40;Etrembières - Annemasse;Cluses-Ouest;4.5;8.2
+A40;Findrol;Cluses-Ouest;2.3;4.3
+A40;Scientrier;Cluses-Ouest;2.3;4.3
+A40;Bonneville-Ouest;Cluses-Ouest;2.3;4.3
+A40;Bonneville-Est;Cluses-Ouest;2.3;4.3
+A40;Chatillon;Cluses-Est;11.6;20.4
+A40;Bellegarde;Cluses-Est;10.3;18.2
+A40;Eloise;Cluses-Est;8.9;15.7
+A40;Saint-Julien;Cluses-Est;4.5;8.2
+A40;Genève;Cluses-Est;4.5;8.2
+A40;Archamps;Cluses-Est;4.5;8.2
+A40;Gaillard;Cluses-Est;4.5;8.2
+A40;Etrembières - Annemasse;Cluses-Est;4.5;8.2
+A40;Findrol;Cluses-Est;2.3;4.3
+A40;Scientrier;Cluses-Est;2.3;4.3
+A40;Bonneville-Ouest;Cluses-Est;2.3;4.3
+A40;Bonneville-Est;Cluses-Est;2.3;4.3
+A40;Chatillon;Sallanches;14.1;24.7
+A40;Bellegarde;Sallanches;12.8;22.5
+A40;Eloise;Sallanches;11.4;20
+A40;Saint-Julien;Sallanches;7;12.5
+A40;Genève;Sallanches;7;12.5
+A40;Archamps;Sallanches;7;12.5
+A40;Gaillard;Sallanches;7;12.5
+A40;Etrembières - Annemasse;Sallanches;7;12.5
+A40;Findrol;Sallanches;4.8;8.6
+A40;Scientrier;Sallanches;4.8;8.6
+A40;Bonneville-Ouest;Sallanches;4.8;8.6
+A40;Bonneville-Est;Sallanches;4.8;8.6
+A40;Cluses-Est;Sallanches;2.5;4.3
+A40;Chatillon;Le Fayet;14.1;24.7
+A40;Bellegarde;Le Fayet;12.8;22.5
+A40;Eloise;Le Fayet;11.4;20
+A40;Saint-Julien;Le Fayet;7;12.5
+A40;Genève;Le Fayet;7;12.5
+A40;Archamps;Le Fayet;7;12.5
+A40;Gaillard;Le Fayet;7;12.5
+A40;Etrembières - Annemasse;Le Fayet;7;12.5
+A40;Findrol;Le Fayet;4.8;8.6
+A40;Scientrier;Le Fayet;4.8;8.6
+A40;Bonneville-Ouest;Le Fayet;4.8;8.6
+A40;Bonneville-Est;Le Fayet;4.8;8.6
+A40;Cluses-Est;Le Fayet;2.5;4.3
+A40;Sallanches;Le Fayet;0;0
+A40;Chatillon;Origine;14.1;24.7
+A40;Bellegarde;Origine;12.8;22.5
+A40;Eloise;Origine;11.4;20
+A40;Saint-Julien;Origine;7;12.5
+A40;Genève;Origine;7;12.5
+A40;Archamps;Origine;7;12.5
+A40;Gaillard;Origine;7;12.5
+A40;Etrembières - Annemasse;Origine;7;12.5
+A40;Findrol;Origine;4.8;8.6
+A40;Scientrier;Origine;4.8;8.6
+A40;Bonneville-Ouest;Origine;4.8;8.6
+A40;Bonneville-Est;Origine;4.8;8.6
+A40;Cluses-Est;Origine;2.5;4.3
+A40;Sallanches;Origine;0;0
+A40;Le Fayet;Origine;0;0

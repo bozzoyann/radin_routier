@@ -1,0 +1,42 @@
+autoroutes;entree;sortie;classe1;classe2
+A65;Langon (A62);Bazas;2;3.5
+A65;Langon (A62);Captieux;5.7;10
+A65;Bazas;Captieux;3;5.1
+A65;Langon (A62);Roquefort;11.5;20
+A65;Bazas;Roquefort;7.6;13.2
+A65;Captieux;Roquefort;4.6;8
+A65;Langon (A62);Mont-de-Marsan;13.7;23.9
+A65;Bazas;Mont-de-Marsan;9.5;17.6
+A65;Captieux;Mont-de-Marsan;6.5;11.2
+A65;Roquefort;Mont-de-Marsan;1.8;3
+A65;Langon (A62);Aire-sur-l'Adour centre;19.1;33.4
+A65;Bazas;Aire-sur-l'Adour centre;13.7;24
+A65;Captieux;Aire-sur-l'Adour centre;10.8;18.8
+A65;Roquefort;Aire-sur-l'Adour centre;6.1;10.7
+A65;Mont-de-Marsan;Aire-sur-l'Adour centre;4.4;7.6
+A65;Langon (A62);Aire-sur-l'Adour Sud;19.8;34.2
+A65;Bazas;Aire-sur-l'Adour Sud;14.6;24.9
+A65;Captieux;Aire-sur-l'Adour Sud;11.7;19.9
+A65;Roquefort;Aire-sur-l'Adour Sud;7.1;12.2
+A65;Mont-de-Marsan;Aire-sur-l'Adour Sud;5.3;9.3
+A65;Langon (A62);Garlin;19.9;34.3
+A65;Bazas;Garlin;16.3;27.7
+A65;Captieux;Garlin;13.4;22.7
+A65;Roquefort;Garlin;8.8;15.3
+A65;Mont-de-Marsan;Garlin;7;12.2
+A65;Aire-sur-l'Adour centre;Garlin;2.6;4.6
+A65;Langon (A62);Thèze;25;43.6
+A65;Bazas;Thèze;18.4;31.2
+A65;Captieux;Thèze;15.5;26.2
+A65;Roquefort;Thèze;10.9;18.9
+A65;Mont-de-Marsan;Thèze;9.1;15.8
+A65;Aire-sur-l'Adour centre;Thèze;4.8;10.2
+A65;Garlin;Thèze;2.1;3.7
+A65;Langon (A62);Pau (A64);28.9;50.3
+A65;Bazas;Pau (A64);22.7;38.3
+A65;Captieux;Pau (A64);18.9;33
+A65;Roquefort;Pau (A64);15.8;30.3
+A65;Mont-de-Marsan;Pau (A64);15.2;26.4
+A65;Aire-sur-l'Adour centre;Pau (A64);9.7;16.9
+A65;Garlin;Pau (A64);6.4;11.2
+A65;Thèze;Pau (A64);3.8;6.7

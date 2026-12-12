@@ -2,6 +2,9 @@
 // en France », ministère de l'Économie, data.economie.gouv.fr, Licence Ouverte), sinon moyenne nationale.
 
 import { fetchDelai } from './routing.js';
+import { garde } from './garde.js';
+
+const fetchPrix = garde(fetchDelai());   // prix gardés le temps de l'onglet (garde.js)
 
 export const API_CARBU = 'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records';
 
@@ -32,7 +35,7 @@ export function lirePrix(json, min = 5) {
  * Prix du jour : autour du départ si au moins 5 stations ont un prix récent, sinon moyenne nationale.
  * Renvoie {prix, n, zone: 'local'|'France'} ou null (service injoignable, carburant inconnu).
  */
-export async function prixDuJour(carbu, pos, fetchFn = fetchDelai()) {
+export async function prixDuJour(carbu, pos, fetchFn = fetchPrix) {
   for (const [p, zone] of [[pos, 'local'], [null, 'France']]) {
     if (zone === 'local' && !pos) continue;
     const url = urlPrix(carbu, p);

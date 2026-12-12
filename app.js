@@ -1,6 +1,6 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
 import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, DETOURS, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon } from './cost.js';
-import { PROFILES, RAPIDE_VARIANTES, MODERE, DELAI_VALHALLA, fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
+import { PROFILES, RAPIDE_VARIANTES, MODERE, fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
 import { etapes, villesDePassage } from './etapes.js';
@@ -11,10 +11,11 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
+import { garde, relance } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.1.0';
+export const VERSION = '3.3.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -107,15 +108,11 @@ function estimerTT(liste) {
   }
 }
 
-// Serveur Valhalla public et partagé : les requêtes passent une par une, au moins DELAI_VALHALLA après la fin de la
-// précédente. Compté depuis la fin de la requête, et non plus après l'affichage : le temps d'afficher ne s'ajoute plus.
-let fileValhalla = Promise.resolve(), finValhalla = 0;
+// Serveur Valhalla public et partagé : les requêtes passent une par une ; garde.js laisse au moins DELAI_VALHALLA entre
+// la fin d'une vraie requête et la suivante (routing.js), et rend sans attente une réponse déjà reçue dans l'onglet.
+let fileValhalla = Promise.resolve();
 function valhalla(appel) {
-  const tour = fileValhalla.then(async () => {
-    const attente = finValhalla + DELAI_VALHALLA - performance.now();
-    if (attente > 0) await sleep(attente);
-    try { return await appel(); } finally { finValhalla = performance.now(); }
-  });
+  const tour = fileValhalla.then(appel);
   fileValhalla = tour.catch(() => {});
   return tour;
 }
@@ -411,14 +408,10 @@ ${jauge(c, rapide.c.eur)}
   const pli = (voirDomines ? autres.length : replies) ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}">${PIC('M6 9l6 6 6-6')}${voirDomines ? (autres.length > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : replies > 1 ? `Voir ${replies} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
 
   // Synthèse : en tête du panneau. Ton choix, au-delà, avancement et exploration, compteur.
-  // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps (pluie de billets retirée en 2.10.0).
-  const neufs = k.marchesMax.map(j => rows[j]).filter(x => x.r.explore);
-  derniersNeufs = neufs.length;
+  // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps (pluie de billets retirée en 2.10.0) ;
+  // annoncées seulement dans l'avancement (« · 2 nouveaux ») : la ligne « Nouveau » de la synthèse est retirée en 3.2.1.
+  derniersNeufs = k.marchesMax.filter(j => rows[j].r.explore).length;
   let synth = '';
-  if (neufs.length) {
-    const top = [best, sugg].find(x => x && x.r.explore) || neufs.reduce((p, q) => q.c.eur < p.c.eur ? q : p);
-    synth += `<div class="ligne"><span class="neuf">Nouveau</span><button type="button" class="sel" data-sel="${top.id}">L'exploration a trouvé ${neufs.length > 1 ? `${neufs.length} trajets` : 'un trajet'} : ${esc(nom(top))}${top === best ? ', désormais recommandé' : ''}</button></div>`;
-  }
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const ecart = best === rapide
     ? `<div class="ecart">${limite === 0 ? 'Aucune minute de plus acceptée' : `Aucun détour rentable${isFinite(limite) ? `<span class="long"> en ${fmtT(limite)} de plus</span>` : ''}`}</div>`
@@ -450,7 +443,7 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Détour acceptable : tout en haut du volet, au-dessus de la synthèse (décision du 11 décembre 2026) ; c'est le
   // réglage qui décide du trajet recommandé.
   const lu = reperesLecture();
-  $('list').innerHTML = `<li class="temps-li">${barreTemps()}</li><li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
+  $('list').innerHTML = `<li class="temps-li">${barreTemps()}</li><li class="synth${derniersNeufs ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom);
   recaler(lu);
@@ -812,7 +805,7 @@ function blocAvancement(nouveaux = derniersNeufs) {
 // Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 en pointillés »,
 // la preuve de tout ce qui a été cherché et la légende des pointillés de la carte (les écartés). « · exploration arrêtée »
 // et « · 2 échecs » seulement s'il y a lieu. Plus de durée ni de sort de l'exploration : ses trouvailles sont annoncées
-// dans la synthèse (« Nouveau »). Le bouton « Explorer encore » est retiré en v1.59.2 (l'exploration démarre seule).
+// dans l'avancement (« · 2 nouveaux »). Le bouton « Explorer encore » est retiré en v1.59.2 (l'exploration démarre seule).
 function blocBilan() {
   let h = '';
   if (rech.etat === 'fini' && expl.etat !== 'encours') {
@@ -823,6 +816,7 @@ function blocBilan() {
     if (tt.arret) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible' }[tt.arret]);
     if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
     if (rech.echecs) bouts.push(`${rech.echecs} échec${pluriel(rech.echecs)}`);
+    if (rech.reprise) bouts.push('recherche reprise');   // page rechargée : la dernière recherche est revenue d'elle-même (3.3.0)
     h = `<span>${bouts.join(' · ')}</span>`;
   }
   return `<div id="bilan" class="avance-txt">${h}</div>`;
@@ -1035,6 +1029,7 @@ async function couperTickets(actif, avance = () => {}) {
 }
 
 const HORS_LIGNE = 'hors ligne';
+let reprise = false;   // la prochaine recherche est la reprise automatique, au rechargement de la page
 
 async function run(e) {
   e.preventDefault();
@@ -1046,12 +1041,14 @@ async function run(e) {
   let defile = false;
   try {
     if (!navigator.onLine) throw new Error(HORS_LIGNE);
-    st.textContent = 'Recherche des adresses…';
+    const reprend = reprise; reprise = false;   // recherche relancée au rechargement de la page
+    st.textContent = reprend ? 'Reprise de la dernière recherche…' : 'Recherche des adresses…';
     const a = await lieuDe('from'); await sleep(300);
     const b = await lieuDe('to');
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
+    relance.noter();   // page rechargée (appli fermée en arrière-plan) : la recherche repart d'elle-même
     const nV = ++ventN, t0V = Date.now(); vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
     ventPrevu(a, b).then(json => { if (nV !== ventN || !json) return; vent = { json, t0: t0V }; if (routes.length) render(); });
     limiteAuto = !limiteLien; limiteLien = false;
@@ -1059,7 +1056,7 @@ async function run(e) {
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6,   // total affiné en route
-      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '' };
+      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '', reprise: reprend };
     const found = []; let fails = 0;
     trouves = found;
     const calcul = async (...args) => { try { return await morceau(...args); } finally { rech.fait++; majAvancement(); } };
@@ -1136,7 +1133,7 @@ async function run(e) {
       rech.cle = 'coupe'; rech.compte = `${lus + 1}/${n}`; majAvancement();
     });
     if (ends !== lieux) return;   // une autre recherche a pris la main
-    rech = { etat: 'fini', echecs: fails };
+    rech = { etat: 'fini', echecs: fails, reprise: reprend };
     expl = { etat: 'pret' }; render();
     // L'exploration démarre seule, à chaque recherche (bouton « Arrêter » pendant).
     if (coutPlan(plan(), morceaux) > 0) explorer(); else { expl = { etat: 'fini' }; majAvancement(); }
@@ -1164,7 +1161,8 @@ const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec
 // que les bouchons (durée avec trafic moins sans trafic), pas le retard annoncé par TomTom, souvent plus faible.
 const traficTxt = r => (m => `Trafic : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r));
 
-const fetchTT = fetchDelai();
+// Réponses gardées le temps de l'onglet (garde.js), PAUSE_MS entre deux vraies requêtes ; la clé, en en-tête, n'est pas gardée.
+const fetchTT = garde(fetchDelai(), { delai: PAUSE_MS });
 async function appelTT(pts, moi) {
   const { url, corps } = requete(pts);
   moi.requetes++;
@@ -1172,15 +1170,18 @@ async function appelTT(pts, moi) {
   const txt = await rep.text().catch(() => ''); let j = null;
   try { j = JSON.parse(txt); } catch (e) { /* réponse non JSON (page d'erreur) : le texte suffit à reconnaître le quota */ }
   if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j ?? txt) });
-  return lireReponse(j);
+  const t = lireReponse(j), h = +rep.headers.get('x-garde-heure');
+  if (t && h) t.heure = h;   // heure de la vraie requête, aussi quand la réponse revient du cache
+  return t;
 }
 // Le tracé d'un seul tenant ; s'il n'est pas suivi (longueur différente), par morceaux de 150 km.
 async function tempsTT(r, moi) {
   const t = await appelTT(r.pts, moi);
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
   const parts = [];
-  for (const m of morceauxTT(r.pts)) { await sleep(PAUSE_MS); parts.push(await appelTT(m, moi)); }
+  for (const m of morceauxTT(r.pts)) parts.push(await appelTT(m, moi));
   const somme = parts.every(Boolean) ? sommer(parts) : null;
+  if (somme && parts[0].heure) somme.heure = parts[0].heure;
   return suivi(somme, r.km) ? somme : null;
 }
 function appliquerTT(r, t) {
@@ -1212,7 +1213,6 @@ async function majTrafic() {
       moi.cache.set(cleTrace(r), t); appliquerTT(r, t); moi.fait++;
       routes = ranger(trouves);   // nouvel ordre des durées
       render();
-      await sleep(PAUSE_MS);
     }
   } finally {
     if (moi === tt) { moi.encours = false; majAvancement(); etatCle(); }
@@ -1580,3 +1580,9 @@ $('edit').addEventListener('click', () => { $('f').classList.remove('replie'); $
 $('reglbtn').addEventListener('click', () => { $('regl').open = !$('regl').open; });
 $('regl').addEventListener('toggle', () => $('reglbtn').setAttribute('aria-expanded', String($('regl').open)));
 $('wizbtn').addEventListener('click', () => { $('wiz').open = true; $('wiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+// Page rechargée dans le même onglet (le téléphone ferme l'appli en arrière-plan, puis la recharge au retour) : la
+// dernière recherche repart d'elle-même, et les réponses déjà reçues reviennent du cache de l'onglet (garde.js), en
+// quelques secondes. Pas après un lien reçu : on attend « Comparer ».
+// « Reprise de la dernière recherche… » pendant le calcul, « recherche reprise » dans le bilan.
+if (!lien && od && $('from').value && $('to').value && relance.aFaire()) { reprise = true; $('f').requestSubmit(); }

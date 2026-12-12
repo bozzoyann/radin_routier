@@ -80,14 +80,19 @@ export const ALIAS = {
   'SILLE LE GUILLAUME / MAMERS': ['Rouesse Fontaine', 'A28'], 'BEAUMONT SUR SARTHE': ['Maresche', 'A28'], 'SEES': [['Sees Est', 'Sees Ouest'], 'A88'],
   'CHALONS LA VEUVE': ['La Veuve', 'A4'], 'CHALONS - LA VEUVE': ['La Veuve', 'A4'], 'CHALONS MOURMELON': ['Mourmelon', 'A4'],
   'VILLE SOUS LA FERTE': ['Ville Sous Laferte', 'A5'], 'CRIMOLOIS': ['Dijon-Crimolois', 'A39'],
-  'ST GERMAIN LES VERGNE': ['Saint Germain Les Vergnes', 'A89'], 'ST GERMAIN L.': ['Saint Germain Laval', 'A89']
+  'ST GERMAIN LES VERGNE': ['Saint Germain Les Vergnes', 'A89'], 'ST GERMAIN L.': ['Saint Germain Laval', 'A89'],
+  // Gare de péage franchie sur un trajet depuis la ville (voir POSITIONS) : déjà au référentiel, sous un autre nom.
+  'SAINT MAIXENT / LUSIGNAN': ['Soudan', 'A10'], 'ARGENTAN': ['Sees Argentan', 'A28']
 };
-/** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap (bâtiment
- *  de la gare de péage, ou échangeur ; © contributeurs OpenStreetMap, ODbL). 3.4.0. */
+/** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
+ *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
+ *  « gare de péage » franchi sur un trajet du serveur Valhalla depuis la ville (Overpass refuse les sessions d'essai). */
 export const POSITIONS = {
   'CHALON CENTRE': ['A6', 46.80249, 4.82984, 'E'], 'ILLIERS COMBRAY': ['A11', 48.29442, 1.27027, 'E'],
   'REIMS SUD': ['A4', 49.2052, 4.00643, 'E'], 'ST QUENTIN FAL. BRETELLE': ['A43', 45.65565, 5.09794, 'E'],
-  'AGEN OUEST': ['A62', 44.18576, 0.5447, 'E']
+  'AGEN OUEST': ['A62', 44.18576, 0.5447, 'E'],
+  'GIDY': ['A10', 47.96699, 1.85157, 'E'], 'CONNERRE': ['A11', 48.07543, 0.47929, 'E'],
+  'LE MANS CENTRE UNIVERSITE': ['A11', 48.0217, 0.12745, 'E']
 };
 
 /** Lambert 93 → [lat, lon] (formules IGN, ellipsoïde GRS80). */

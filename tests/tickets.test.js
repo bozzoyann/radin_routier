@@ -92,6 +92,14 @@ test('ticketSuite : gare à deux positions, échangeur puis barrière : la barri
   assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G7, [[1, 60, 90], []])), { billets: [['A', 'X', 6, 9]], p1: 6, p2: 9 });
 });
 
+test('ticketSuite : jusqu\'à 40 km payants après la dernière barrière payée (3.12.2)', () => {
+  // A → barrière B (5 €), puis 39 km marqués payants sans gare : le prix de la barrière les couvre. À 47 km : inconnu.
+  // 3.12.2 : Le Mans → Tours, 36 km d'A28 et d'A10 après la barrière de Saint-Christophe.
+  const G8 = [['A', 'A99', 45, 1.0, 'E'], ['B', 'A99', 45, 1.1, 'B']], r8 = reseau(G8, [[1, 50, 75], []]);
+  assert.deepEqual(ticketSuite(ligne(0.99, 1.59, 60), 1, 60, r8), { billets: [['A', 'B', 5, 7.5]], p1: 5, p2: 7.5 });
+  assert.equal(ticketSuite(ligne(0.99, 1.7, 71), 1, 71, r8), null);
+});
+
 test('ticketSuite : entrée sans aucun prix, le ticket se prend à la première barrière (3.11.0)', () => {
   // A (gare d'une autre société, au début du tronçon payant) n'a de prix vers aucune gare : le ticket se prend à la
   // barrière F, 4 km plus loin. 3.11.0 : Rouen → Alençon partait de la gare de l'A13, que la grille de l'A28 ignore.

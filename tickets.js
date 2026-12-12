@@ -7,7 +7,10 @@ import { decode, MIN_PAR_EURO } from './cost.js';
 
 export const RAYON_PASSE = 0.25;   // km : gare traversée par le tracé (à cette distance au plus)
 export const BOUT_KM = 2;          // km : gare d'entrée au plus à cette distance du début du tronçon payant
-export const RESTE_KM = 30;        // km : route payante tolérée avant une barrière d'entrée ou après le dernier paiement
+export const RESTE_KM = 30;        // km : route payante tolérée avant une barrière d'entrée
+// km : route payante tolérée après la dernière barrière payée (3.12.2 : de Saint-Christophe, sur l'A28, à Tours, la
+// carte marque 36 km payants, déjà compris dans le prix de la barrière)
+export const APRES_BARRIERE_KM = 40;
 export const BOUT_LOIN = 8;        // km : à défaut, une gare d'entrée ou de sortie jusqu'à cette distance du bout (3.0.0)
 export const PRIX_KM = [0.03, 0.5]; // €/km (classe 1) : un ticket hors de ces bornes sur sa suite est rejeté (3.0.0)
 export const PRIX_FIXE = 3;       // € : en plus de la borne haute (une barrière d'agglomération coûte vite 2 à 3 € pour peu de km)
@@ -115,7 +118,7 @@ function traversees(proches, rayon) {
  * ni une entrée ni une sortie (3.0.0 : sur un long trajet par l'A7, un échangeur frôlé avant la barrière d'entrée
  * faisait perdre le prix réel de tout le trajet). Renvoie {u (gares traversées), E, S} ou null.
  */
-function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM, loin = BOUT_LOIN } = {}, res = null) {
+function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM, apres = APRES_BARRIERE_KM, loin = BOUT_LOIN } = {}, res = null) {
   const dans = proches.filter(q => !q.hors), hors = proches.filter(q => q.hors);
   // uB : barrières traversées, par leur position de barrière (3.12.1 : la gare de Saint-Quentin-Fallavier, sur l'A43,
   // a une position d'échangeur et une de barrière ; d'Annecy vers Lyon, le tracé passe d'abord par la première, et
@@ -123,7 +126,7 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
   const u = traversees(dans, rayon), pres = dans.filter(q => q.d <= 2 * rayon), uB = traversees(dans.filter(q => q.type === 'B'), rayon);
   const E = pres.find(q => q.km <= bout) || uB.find(q => q.km <= reste) || pres.find(q => q.km <= loin)
     || hors.findLast(q => q.km < 0);
-  const S = pres.findLast(q => q.km >= L - bout) || uB.findLast(q => q.km >= L - reste) || pres.findLast(q => q.km >= L - loin)
+  const S = pres.findLast(q => q.km >= L - bout) || uB.findLast(q => q.km >= L - apres) || pres.findLast(q => q.km >= L - loin)
     || hors.find(q => q.km > L);
   // Barrières à prix fixe franchies (3.5.1), une fois chacune : leur position de barrière (une gare peut aussi avoir
   // des positions d'échangeur, que traversees prendrait la première).
@@ -147,7 +150,7 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
  * paie à son prix, à l'entrée, au milieu ou à la sortie, et le ticket suivant part d'elle : sur l'A8, Toulon → Capitou
  * au ticket, puis la barrière d'Antibes (3,50 €), et non la sortie d'Antibes depuis Mandelieu (1,70 €).
  */
-function chaine({ u, uB = u.filter(q => q.type === 'B'), E, S, fixes = new Map() }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
+function chaine({ u, uB = u.filter(q => q.type === 'B'), E, S, fixes = new Map() }, L, res, coupes = [], { reste = RESTE_KM, apres = APRES_BARRIERE_KM } = {}) {
   const C = new Set(coupes), entre = q => q.km > E.km && q.km < S.km && q.i !== E.i && q.i !== S.i;
   const milieu = [...uB.filter(q => entre(q) && !fixes.has(q.i)), ...[...fixes.values()].filter(entre), ...coupes]
     .sort((a, b) => a.km - b.km);
@@ -182,7 +185,7 @@ function chaine({ u, uB = u.filter(q => q.type === 'B'), E, S, fixes = new Map()
   // Rien de payé, ou trop de route payante après le dernier paiement (une sortie sans prix) : inconnu. Le ticket
   // repris à une coupe doit se payer plus loin (sinon la coupe paraîtrait gagner tout le reste du trajet), comme
   // celui repris à une barrière loin de la fin (3.9.0).
-  if (!paye || L - finPaye > reste || C.has(cur) || (repris && L - cur.km > MARGE_BARRIERE)) return null;
+  if (!paye || L - finPaye > apres || C.has(cur) || (repris && L - cur.km > MARGE_BARRIERE)) return null;
   // Garde-fou : un prix sans rapport avec la longueur payante (une gare voisine prise pour l'entrée : 337 km pour
   // 6,10 € en 2.18) laisse le tarif au km. Une coupe, elle, peut baisser le prix sous le minimum : jugée sur la base.
   if (!coupes.length && (p1 < PRIX_KM[0] * L || p1 > PRIX_FIXE + PRIX_KM[1] * L)) return null;

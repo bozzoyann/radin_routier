@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.12.4', '2026-12-12', 'Barrière de Saint-Exupéry (A432, 2,30 €) ; un ticket coupé ne se perd plus à une barrière à prix fixe.'],
   ['3.12.3', '2026-12-12', 'Cinq barrières APRR à prix fixe : Val-de-Loing (A77, 6,00 €), Myennes (A77, 4,20 €), Quincieux (A46), Vichy (A719), Fontaine (A36) ; Paris → Montargis 6,00 €.'],
   ['3.12.2', '2026-12-12', 'Le Mans → Tours au ticket (11,70 € à la barrière de Saint-Christophe) : jusqu\'à 40 km payants tolérés après la dernière barrière.'],
   ['3.12.1', '2026-12-12', 'Annecy → Lyon au ticket (17,70 €) : la barrière de Saint-Quentin-Fallavier est reconnue dans les deux sens.'],

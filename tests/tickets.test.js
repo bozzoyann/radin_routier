@@ -220,6 +220,17 @@ test('coupesSuite : une coupe à chaque échangeur, deux coupes si elles font mi
   assert.deepEqual(coupesSuite(pts, 0, 42, sansXC).options.map(o => o.coupes.map(x => GC[x.i][0]).join('+')), ['Y', 'X+Y']);
 });
 
+test('coupesSuite : un ticket repris à une coupe ne s\'efface pas à une barrière à prix fixe (3.12.4)', () => {
+  // A → K (barrière) 8 €, puis F, barrière à prix fixe (2 €), avant la sortie C. Coupe en M (A → M, 1 €) : aucun prix de
+  // M à K, le ticket pris en M n'est payé nulle part ; F ne doit pas le faire disparaître (gain de 7 € inventé).
+  // 3.12.4 : Grenoble → Mâcon, coupe à Moirans, 11,80 € de « gain » avec la barrière de Saint-Exupéry.
+  const G9 = [['A', 'A99', 45, 1.0, 'E'], ['M', 'A99', 45, 1.1, 'E'], ['K', 'A99', 45, 1.25, 'B'], ['F', 'A99', 45, 1.32, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  const r9 = reseau(G9, [[1, 10, 15, 2, 80, 120], [], [], [], []], [[3, 20, 30]]);
+  const c = coupesSuite(pts, 0, 42, r9);
+  assert.deepEqual(c.base.billets.map(b => b.slice(0, 3)), [['A', 'K', 8], ['F', 'F', 2]]);
+  assert.deepEqual(c.options, []);
+});
+
 test('choisirCoupes : vérifier d\'abord les échangeurs retenus, puis les options dont tous le sont', () => {
   const r = { pts, peages: [{ km: 33, i0: 0, i1: 42, ref: 'A99' }] };
   const sc = coupesTrajet(r, resC);

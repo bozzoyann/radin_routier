@@ -176,7 +176,12 @@ function chaine({ u, uB = u.filter(q => q.type === 'B'), E, S, fixes = new Map()
     if (X !== S && !C.has(X) && !libre && res.prix(cur.i, S.i)) continue;   // un seul ticket jusqu'à la sortie
     // Le ticket va jusqu'à une barrière plus loin (avant une coupe ou une barrière à prix fixe) : on ne paie pas ici.
     if (X !== S && !C.has(X) && !fixes.has(X.i) && !libre && plusLoin(k)) continue;
-    if (!C.has(X) && fixes.has(X.i)) { const B = fixes.get(X.i); payer(B, B, res.fixe(B.i)); continue; }
+    if (!C.has(X) && fixes.has(X.i)) {
+      // Ticket repris à une coupe et pas encore payé : la barrière à prix fixe ne l'efface pas (3.12.4 : Grenoble →
+      // Mâcon, une coupe à Moirans faisait disparaître le ticket jusqu'à Saint-Quentin-Fallavier, 11,80 € de « gain »).
+      if (C.has(cur)) return null;
+      const B = fixes.get(X.i); payer(B, B, res.fixe(B.i)); continue;
+    }
     const t = libre ? null : res.prix(cur.i, X.i);
     if (t) payer(cur, X, t);
     else if (C.has(X)) return null;   // pas de prix jusqu'à la gare de la coupe : impossible

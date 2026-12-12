@@ -69,7 +69,7 @@ test('maintenance : chaque barrière de système ouvert garde son prix fixe, sur
   // 3.12.0 : A63 au Pays basque, prix de la grille ASF (pas encore vus sur un itinéraire publié) ;
   for (const [nom, p] of [['BIARRITZ BARRIERE', 2.8], ['BIRIATOU', 2],
     // 3.12.3 : barrières APRR en système ouvert, prix de la grille.
-    ['DORDIVES', 6], ['MYENNES', 4.2], ['QUINCIEUX BARRIERE', 3.6], ['VICHY', 1.2], ['FONTAINE-LARIVIERE', 3.1]])
+    ['DORDIVES', 6], ['MYENNES', 4.2], ['QUINCIEUX BARRIERE', 3.6], ['VICHY', 1.2], ['FONTAINE-LARIVIERE', 3.1], ['SAINT EXUPERY', 2.3]])
     assert.ok(Math.abs(prix(nom) - p) <= p * 0.1, `${nom} : ${prix(nom)} € (repère ${p} €)`);
 });
 

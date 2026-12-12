@@ -200,6 +200,10 @@ export const OUVERTES = {
   // tarifaire (61,5 km) est celle de Fleury-en-Bière, sur la même échelle que Fleury → Nemours (45,9 km) : le ticket pris
   // à Fleury s'y rend. Prix de la grille, pas vu sur un itinéraire publié.
   'DORDIVES': ['DORDIVES', 'Système Ouvert'],        // A77, 6,00 €
+  // A432, 2,30 € (AREA, 3.12.4) : barrière pleine voie de Saint-Exupéry, entre l'A42 et l'A43 ; cabines à 80-100 m du
+  // tracé (barrière large, deux sens écartés). « CHESNES → Système Ouvert », même prix, même distance : la sortie de
+  // Chesnes, à l'autre bout de la même section, hors compte.
+  'SAINT EXUPERY': ['SAINT EXUPERY', 'Système Ouvert'],
   // 3.12.3, autres barrières pleine voie d'APRR rangées en système ouvert (une ligne chacune, perdues jusque-là) ;
   // prix de la grille. Les sorties (Le Tourneau, Gerzat-Ville, Genay…) restent hors compte, comme ailleurs.
   'MYENNES': ['MYENNES', 'Système Ouvert'],          // A77, 4,20 € (vers Cosne-sur-Loire)

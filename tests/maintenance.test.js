@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TARIFS_ANNEE, TARIFS_KM } from '../peages-data.js';
 import { TARIFS_OUVRAGES, OUVRAGES } from '../ouvrages.js';
-import { GARES_ANNEE, GARES, TICKETS, BARRIERES } from '../gares-data.js';
+import { GARES_ANNEE, GARES, TICKETS, BARRIERES, RAMPES } from '../gares-data.js';
 import { reseau } from '../tickets.js';
-import { ALIAS, POSITIONS, SANS_POSITION, OUVERTES, EN_PLUS } from '../outils/gares.mjs';
+import { ALIAS, POSITIONS, SANS_POSITION, OUVERTES, EN_PLUS, RAMPES as BRETELLES } from '../outils/gares.mjs';
 import { DEF } from '../cost.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -70,6 +70,19 @@ test('maintenance : chaque barrière de système ouvert garde son prix fixe, sur
   for (const [nom, p] of [['BIARRITZ BARRIERE', 2.8], ['BIRIATOU', 2],
     // 3.12.3 : barrières APRR en système ouvert, prix de la grille.
     ['DORDIVES', 6], ['MYENNES', 4.2], ['QUINCIEUX BARRIERE', 3.6], ['VICHY', 1.2], ['FONTAINE-LARIVIERE', 3.1], ['SAINT EXUPERY', 2.3]])
+    assert.ok(Math.abs(prix(nom) - p) <= p * 0.1, `${nom} : ${prix(nom)} € (repère ${p} €)`);
+});
+
+test('maintenance : chaque bretelle à péage garde son prix et ses cabines (3.13.0)', () => {
+  assert.equal(RAMPES.length, Object.keys(BRETELLES).length, 'une bretelle sans prix (voir la sortie de outils/gares.mjs)');
+  for (const nom of Object.keys(BRETELLES)) {
+    const r = RAMPES.find(x => x[0] === nom);
+    assert.ok(r, `${nom} absente de RAMPES`);
+    assert.ok(r.length >= 5 && (r.length - 3) % 2 === 0, `${nom} : cabines mal données`);
+  }
+  // Repères de la grille (tarifs 2026) : à revoir à chaque mise à jour, la hausse est faible.
+  const prix = nom => RAMPES.find(x => x[0] === nom)[1] / 10;
+  for (const [nom, p] of [['LE TOURNEAU', 3.8], ['GERZAT-VILLE', 1.4], ['CAPBRETON', 2], ['MANSAC', 1], ['CAGNES EST', 0.7], ['CHAMBRAY', 0.9], ['DOURDAN', 1.7]])
     assert.ok(Math.abs(prix(nom) - p) <= p * 0.1, `${nom} : ${prix(nom)} € (repère ${p} €)`);
 });
 

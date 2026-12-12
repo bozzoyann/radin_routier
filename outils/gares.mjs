@@ -156,7 +156,11 @@ export const RENOMME = { cofiroute: { 'MONTREUIL AUX LIONS': 'MONTREUIL (REIMS)'
  *  se contredisaient et étaient tous retirés. Placer la seule A77/N ne va pas non plus : le trajet Paris → Montargis
  *  par l'A77 frôle la gare au bout de la section payante et recevait le ticket de l'A19 (14,40 €), alors qu'il sort à
  *  la barrière du Val-de-Loing (environ 4 €), absente des grilles. Sans position, le tarif au km reste. */
-export const SANS_POSITION = new Set(['GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD',
+// 3.13.0 : bretelles à péage lues pour RAMPES seulement (une gare sans ticket passerait pour l'entrée ou la sortie
+// d'un trajet qui la frôle) : 'CROTTET', 'GENAY', 'LE TOURNEAU', 'MIONNAY', 'VALLÉE DE LA HEM N°2', 'LA NEUVILLETTE N°15',
+// 'SURVILLIERS / SAINT-WITZ N°7' (en tête de la liste ci-dessous).
+export const SANS_POSITION = new Set(['CROTTET', 'GENAY', 'LE TOURNEAU', 'MIONNAY', 'VALLÉE DE LA HEM N°2', 'LA NEUVILLETTE N°15',
+  'SURVILLIERS / SAINT-WITZ N°7', 'GONDREVILLE A77/N', 'GONDREVILLE A77/S', 'GONDREVILLE LA FRANCHE NORD', 'GONDREVILLE LA FRANCHE SUD',
   // 3.4.3 : à Saint-Michel-de-Maurienne (A43), l'échangeur et la barrière partagent la même place de péage ; l'échangeur
   // coûte 2 € de moins vers les 9 destinations. Fondus, leurs prix s'annulaient. Seule la barrière, que franchit le
   // trafic de passage, garde une position ; une entrée depuis la ville paierait 2 € de trop.
@@ -223,6 +227,59 @@ export const OUVERTES = {
  *  la main d'après l'arrêté du 28 janvier 2026 relatif aux péages (Journal officiel du 30 janvier 2026). Atlandes (A63
  *  entre Salles et Saint-Geours-de-Maremne, annexe IX) : un prix « à chaque barrière », Saugnacq-et-Muret et Castets.
  *  Rangées comme un péage à prix fixe d'AREA, sous la sortie « Système Ouvert » (voir OUVERTES). À revoir chaque année. */
+/** Bretelles à péage des systèmes ouverts (3.13.0) : on y paie un prix fixe en entrant ou en sortant par elles (Le
+ *  Tourneau, sortie de Montargis sur l'A77, 3,80 €). [nom, entrée, sortie du couple qui donne le prix, puis lat, lon
+ *  de chaque cabine]. Cabines d'après OpenStreetMap (export de décembre 2026) : le sens se lit dans la géométrie, une
+ *  bretelle sans cabine ne fait pas payer ; tickets.js ne compte une bretelle que si le tracé passe sur une de ses
+ *  cabines, au début ou à la fin d'un tronçon payant. Laissées de côté : cabines communes avec une barrière (Vienne,
+ *  Thenon Est, Lestelle), Monaco et La Turbie (imbriquées avec la barrière), sans cabine trouvée (Lussé, Chambourcy,
+ *  sorties de Nécy), Cruseilles (décision de l'auteur, 3.10.0). */
+export const RAMPES = {
+  'CROTTET': ['CROTTET', 'Système Ouvert', 46.28664, 4.8702, 46.28678, 4.87001, 46.28671, 4.87008],
+  'GENAY': ['GENAY', 'Système Ouvert', 45.90036, 4.81938, 45.90044, 4.81929],
+  'GERZAT-VILLE': ['GERZAT-VILLE', 'Système Ouvert', 45.84224, 3.15962, 45.84111, 3.15919, 45.8413, 3.16195, 45.84323, 3.16245, 45.84133, 3.16081],
+  'LE TOURNEAU': ['LE TOURNEAU', 'Système Ouvert', 47.99293, 2.67768, 47.99295, 2.67748, 47.99288, 2.67756],
+  'MIONNAY': ['MIONNAY', 'Système Ouvert', 45.88304, 4.89898, 45.88308, 4.89908],
+  'VILLEFRANCHE-VILLE': ['VILLEFRANCHE-VILLE', 'Système Ouvert', 45.97728, 4.73367, 45.97734, 4.73393, 45.97619, 4.73616, 45.97621, 4.73642, 45.97736, 4.7335],
+  'CHESNES': ['CHESNES', 'Système Ouvert', 45.65572, 5.09788, 45.65558, 5.09799],
+  'CHIGNIN BRETELLE': ['CHIGNIN BRETELLE', 'Système Ouvert', 45.50921, 6.00635, 45.51332, 6.0028],
+  'COUDOUX': ['COUDOUX', 'A8: AIX-EN-PROVENCE', 43.553, 5.23867, 43.55107, 5.23769],
+  'LE BOULOU (O)': ['LE BOULOU (O)', 'A9: ESPAGNE', 42.5237, 2.81733, 42.52364, 2.81781, 42.52366, 2.81767, 42.52368, 2.81753],
+  'ONDRES': ['ONDRES', 'BAYONNE MOUSSEROLLES', 43.54151, -1.4356, 43.54161, -1.43558],
+  'BAYONNE SUD': ['BAYONNE SUD', 'BAYONNE NORD', 43.4622, -1.49845, 43.46231, -1.4985],
+  'BIARRITZ ECHANGEUR': ['BIARRITZ ECHANGEUR', 'BAYONNE-S JEAN LUZ N', 43.45032, -1.55454, 43.45047, -1.55446],
+  'CAPBRETON': ['CAPBRETON', 'BAYONNE-ST GEOURS M.', 43.62972, -1.3961, 43.62958, -1.39587, 43.63236, -1.39224],
+  'MARTEL': ['MARTEL', 'BRIVE', 44.99342, 1.5314, 44.99329, 1.53145],
+  'CONDRIEU ENTREE': ['CONDRIEU ENTREE', 'CONDRIEU SORTIE', 45.50521, 4.83904, 45.50581, 4.84228],
+  'LA BACHELLERIE SUD': ['LA BACHELLERIE SUD', 'LA BACHELLERIE EST', 45.14814, 1.17473, 45.14804, 1.17469],
+  "L'UNION": ["L'UNION", 'ROCADE EST', 43.64523, 1.49791],
+  'TONNAY-CHARENTE': ['TONNAY-CHARENTE', 'ROCHEFORT', 46.62727, -1.1545, 45.95487, -0.88138, 45.95516, -0.88097, 46.62712, -1.15447, 45.95503, -0.88119],
+  'ST JEAN DE LUZ SUD': ['ST JEAN DE LUZ SUD', 'ST JEAN DE LUZ NORD', 43.37196, -1.67776, 43.37194, -1.67495],
+  'TARARE EST ENTREE O': ['TARARE EST ENTREE O', 'TARARE EST SORTIE O', 45.87639, 4.5221, 45.87624, 4.52203],
+  'MANSAC': ['MANSAC', 'TERRASSON', 45.15248, 1.37822, 45.15263, 1.37821],
+  'THOUARCE': ['MURS ERIGNE', 'THOUARCE', 47.32951, -0.59635],
+  'GUICHE': ['URT-BRISCOUS', 'GUICHE', 43.51223, -1.22266, 43.51242, -1.22347],
+  'LE CANNET DE MEYREUIL': ['ORIGINE A8', 'LE CANNET DE MEYREUIL', 43.49469, 5.52513, 43.49465, 5.52497],
+  'AURIOL': ['AURIOL', 'AUBAGNE EST', 43.36689, 5.64396, 43.36704, 5.64399],
+  'CARNOULES': ['CARNOULES', 'ORIGINE A57 TOULON', 43.29345, 6.2004, 43.29345, 6.20056],
+  'CAGNES OUEST': ['CAGNES OUEST', 'ST LAURENT', 43.64804, 7.13907, 43.64321, 7.13405],
+  'CAGNES EST': ['CAGNES EST', 'ST LAURENT', 43.65934, 7.14864, 43.65917, 7.14859],
+  'CASSIS': ['AUBAGNE EST', 'CASSIS', 43.22518, 5.58152, 43.2268, 5.58448],
+  'OLLIOULES': ['OLLIOULES', 'PONT DES GAUX', 43.12512, 5.82545, 43.12543, 5.82644],
+  'VALLÉE DE LA HEM N°2': ['VALLÉE DE LA HEM N°2', 'Système Ouvert', 50.81977, 2.06161, 50.82097, 2.0638],
+  'LA NEUVILLETTE N°15': ['LA NEUVILLETTE N°15', 'Système Ouvert', 49.29793, 3.99802, 49.29786, 3.9978],
+  'SURVILLIERS / SAINT-WITZ N°7': ['SURVILLIERS / SAINT-WITZ N°7', 'Système Ouvert', 49.08425, 2.55161, 49.08534, 2.55044],
+  'TOURS NORD': ['TOURS NORD', 'TOURS CENTRE', 47.45251, 0.73936, 47.45219, 0.73926],
+  'CHAMBRAY': ['CHAMBRAY', 'TOURS CENTRE', 47.349, 0.7041, 47.34928, 0.70323, 47.34907, 0.70388, 47.3492, 0.70344],
+  'JOUE-LES-TOURS': ['JOUE-LES-TOURS', 'TOURS CENTRE', 47.33078, 0.68773, 47.33064, 0.6876],
+  'MONTS-SORIGNY': ['MONTS-SORIGNY', 'TOURS CENTRE', 47.25442, 0.67092, 47.25457, 0.67091],
+  'NEUILLE-PONT-PIERRE': ['NEUILLE-PONT-PIERRE', 'TOURS CENTRE', 47.55542, 0.59566, 47.55548, 0.59576],
+  'DRUYE (CANDE)': ['DRUYE (CANDE)', 'TOURS CENTRE (CANDE)', 47.30363, 0.68833, 47.30374, 0.68832],
+  'BEAUPREAU-SAINT GERMAIN': ['BEAUPREAU-SAINT GERMAIN', 'ANGERS', 47.43169, -0.81634],
+  'SAINT JEAN DE LINIERES': ['SAINT JEAN DE LINIERES', 'ANGERS', 47.46651, -0.686, 47.46658, -0.68607],
+  'VIEILLEVILLE': ['VIEILLEVILLE', 'NANTES', 47.29115, -1.4804, 47.29156, -1.48033],
+  'DOURDAN': ['DOURDAN', 'PARIS (LA FOLIE BESSIN)', 48.56903, 1.99025, 48.57024, 1.99023],
+};
 export const A_LA_MAIN = {
   'SAUGNACQ-ET-MURET': ['A63', 4.4, 6.6],
   'CASTETS': ['A63', 4.4, 6.6]
@@ -378,7 +435,7 @@ async function main() {
   const noter = (nom, a) => { if (!a) return; a = a.replace(/^(A\d+)N$/, '$1');   // « A7N » : A7 (nord de Vienne)
     if (!autorouteDe.has(nom)) autorouteDe.set(nom, new Set()); autorouteDe.get(nom).add(a); };
   const ren = (soc, nom) => RENOMME[soc]?.[nom] || nom;
-  const aprr = repare(csv(await lire('aprr'), ','), Object.keys(OUVERTES));
+  const aprr = repare(csv(await lire('aprr'), ','), [...Object.keys(OUVERTES), ...Object.keys(RAMPES)]);
   console.error(`APRR : ${aprr.lignes.length} couples réparés, ${aprr.perdus} perdus`);
   for (const r of aprr.lignes) couples.push({ e: ren('aprr', r.gare_entree), s: ren('aprr', r.gare_sortie), p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'aprr' });
   for (const r of csv(await lire('area'), ',')) couples.push({ e: ren('area', r.libelle_gare_entree), s: ren('area', r.libelle_gare_sortie), p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'area' });
@@ -395,7 +452,7 @@ async function main() {
   // une autre gare, elles passaient pour la sortie d'un trajet qui les frôle (Calais → Reims : aucun ticket).
   for (const soc of ['sanef', 'sapn', 'alienor', 'atmb', 'alicorne', 'alis']) {
     for (const r of csv(await lire(soc), ';')) {
-      if (r.sortie === 'fixe' && !OUVERTES[r.entree]) continue;
+      if (r.sortie === 'fixe' && !OUVERTES[r.entree] && !RAMPES[r.entree]) continue;
       const e = ren(soc, r.entree), s = r.sortie === 'fixe' ? 'Système Ouvert' : ren(soc, r.sortie);
       for (const a of r.autoroutes.split(' ').filter(Boolean)) { noter(e, a); if (r.sortie !== 'fixe') noter(s, a); }
       couples.push({ e, s, p1: nombre(r.classe1), p2: nombre(r.classe2), src: soc });
@@ -486,6 +543,13 @@ async function main() {
     if (i === undefined || !barriere || !c) { console.error(`Barrière ouverte ${nom} : ${i === undefined ? 'sans position' : !barriere ? 'pas une barrière' : `couple ${e} → ${s} absent`}`); continue; }
     barrieres.push([i, Math.round(c.p1 * 10), Math.round(c.p2 * 10)]);
   }
+  // Bretelles à péage (RAMPES) : prix du couple de la grille, positions des cabines.
+  const rampes = [];
+  for (const [nom, [e, s, ...pos]] of Object.entries(RAMPES)) {
+    const c = couples.find(c => ((c.e === e && c.s === s) || (c.e === s && c.s === e)) && c.p1 > 0);
+    if (!c || !pos.length) { console.error(`Bretelle ${nom} : ${c ? 'sans cabine' : `couple ${e} → ${s} absent`}`); continue; }
+    rampes.push([nom, Math.round(c.p1 * 10), Math.round(c.p2 * 10), ...pos]);
+  }
   console.log(`// Fichier généré par outils/gares.mjs : ne pas modifier à la main.
 // Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
 // Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
@@ -497,8 +561,11 @@ export const GARES = ${JSON.stringify(gares)};
 /** Pour chaque gare d'entrée (même indice que GARES) : sortie, prix classe 1, prix classe 2, à la suite. */
 export const TICKETS = ${JSON.stringify(parEntree)};
 /** Barrières d'un système ouvert, à prix fixe : gare (indice dans GARES), prix classe 1, prix classe 2. */
-export const BARRIERES = ${JSON.stringify(barrieres)};`);
-  console.error(`${gares.length} gares, ${tarifs.size} couples, ${barrieres.length} barrières à prix fixe`);
+export const BARRIERES = ${JSON.stringify(barrieres)};
+/** Bretelles à péage (prix fixe en y entrant ou en sortant) : nom, prix classe 1, prix classe 2 (dixièmes d'euro), puis
+ *  lat, lon de chaque cabine. */
+export const RAMPES = ${JSON.stringify(rampes)};`);
+  console.error(`${gares.length} gares, ${tarifs.size} couples, ${barrieres.length} barrières à prix fixe, ${rampes.length} bretelles`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

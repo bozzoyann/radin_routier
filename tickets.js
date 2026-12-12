@@ -18,10 +18,13 @@ export const JONCTION_KM = 1;     // km : route gratuite entre deux tronçons pa
 export const MARGE_BARRIERE = 2;  // km : barrière pleine voie juste avant ou après un bout du tronçon payant (3.4.0)
 export const MARGE_ECHANGEUR = 1; // km : échangeur traversé juste avant ou après un bout, en dernier recours (3.4.4)
 export const RAYON_BARRIERE = 0.15; // km : barrière à prix fixe franchie (3.5.1 : la bretelle de Monaco passe à 220 m de celle de La Turbie)
+export const RAYON_RAMPE = 0.005;  // km : cabine d'une bretelle à péage franchie (un point de la route : 3.13.0, à 20 m, Paris → Bordeaux payait la bretelle de Chambray, le long de l'A10)
+export const VOISINE_KM = 1;       // km : bretelle ignorée à côté d'une gare des billets (une seule des deux places se paie)
+export const RAMPE_KM = 3;         // km : bretelle comptée dans les 3 premiers ou derniers km d'une suite payante (ou 2 km au-delà)
 
 /** Réseau prêt à l'emploi : gares (positions), prix d'un couple, dans un sens ou dans l'autre, et prix fixe d'une
- *  barrière de système ouvert (BARRIERES, 3.5.0). */
-export function reseau(GARES, TICKETS, BARRIERES = []) {
+ *  barrière de système ouvert (BARRIERES, 3.5.0), et bretelles à péage (RAMPES, 3.13.0 : [nom, p1, p2, lat, lon…]). */
+export function reseau(GARES, TICKETS, BARRIERES = [], RAMPES = []) {
   const gares = GARES.map(([nom, a, ...p], i) => {
     const pos = [];
     for (let k = 0; k < p.length; k += 3) pos.push({ i, p: [p[k], p[k + 1]], type: p[k + 2] });
@@ -31,7 +34,45 @@ export function reseau(GARES, TICKETS, BARRIERES = []) {
   TICKETS.forEach((t, i) => { for (let k = 0; k < t.length; k += 3) tab.set(i * N + t[k], [t[k + 1] / 10, t[k + 2] / 10]); });
   const prix = (i, j) => tab.get(i * N + j) || tab.get(j * N + i) || null;
   const fixes = new Map(BARRIERES.map(([i, p1, p2]) => [i, [p1 / 10, p2 / 10]]));
-  return { gares, positions: gares.flatMap(g => g.pos), prix, fixe: i => fixes.get(i) || null };
+  const rampes = RAMPES.map(([nom, p1, p2, ...c]) => {
+    const cab = [];
+    for (let k = 0; k < c.length; k += 2) cab.push([c[k], c[k + 1]]);
+    return { nom, t: [p1 / 10, p2 / 10], cab };
+  });
+  return { gares, positions: gares.flatMap(g => g.pos), prix, fixe: i => fixes.get(i) || null, rampes };
+}
+
+/**
+ * Bretelles à péage franchies au début ou à la fin d'une suite payante (3.13.0) : le tracé passe sur une de leurs
+ * cabines (RAYON_RAMPE), entre MARGE_BARRIERE km avant le premier point payant et RAMPE_KM km après, ou de même à la
+ * fin (la carte ne marque pas toujours la bretelle payante). Sur un réseau ouvert, la bretelle fait payer ceux qui
+ * ne passent pas la barrière : aucune bretelle quand la suite paie déjà une barrière à prix fixe (Cagnes Est puis
+ * Saint-Isidore). Une bretelle déjà dans les billets (gare de la grille au même nom) n'est pas comptée deux fois, ni une bretelle à moins de VOISINE_KM d'une gare des billets (Capbreton à côté
+ * de la barrière de Bénesse, Gerzat sur la place de Clermont : le tracé franchit les deux, une seule se paie). Renvoie [[nom, nom, p1, p2]].
+ */
+function rampesSuite(pts, i0, i1, res, billets = []) {
+  if (!res.rampes?.length) return [];
+  if (billets.some(([de, a]) => de === a && res.gares.find(g => g.nom === de)?.pos.some(q => res.fixe(q.i)))) return [];
+  const vus = new Set(billets.flatMap(b => [b[0], b[1]])), fen = [];
+  const payees = [...vus].flatMap(n => res.gares.find(g => g.nom === n)?.pos || []).map(q => q.p);
+  const pousse = (de, sens, avant, apres) => {   // indices des segments autour d'un bout
+    let a = de, b = de;
+    for (let d = 0; a > 0 && d < (sens > 0 ? avant : apres); a--) d += dkm(pts[a - 1], pts[a]);
+    for (let d = 0; b < pts.length - 1 && d < (sens > 0 ? apres : avant); b++) d += dkm(pts[b], pts[b + 1]);
+    fen.push([a, b]);
+  };
+  pousse(i0, 1, MARGE_BARRIERE, RAMPE_KM);
+  pousse(i1, -1, MARGE_BARRIERE, RAMPE_KM);
+  const out = [];
+  for (const r of res.rampes) {
+    if (vus.has(r.nom) || r.cab.some(c => payees.some(p => dkm(c, p) < VOISINE_KM))) continue;
+    const passe = r.cab.some(c => fen.some(([a, b]) => {
+      for (let i = a; i < b; i++) if (dSegment(c, pts[i], pts[i + 1]) <= RAYON_RAMPE) return true;
+      return false;
+    }));
+    if (passe) { out.push([r.nom, r.nom, ...r.t]); vus.add(r.nom); }
+  }
+  return out;
 }
 
 /** Tronçons payants qui se suivent (l'un commence où l'autre finit) : un seul trajet sur le réseau payant. Avec le
@@ -228,7 +269,14 @@ function ouvertes(proches, L, res, { rayon = RAYON_BARRIERE } = {}) {
 export function ticketSuite(pts, i0, i1, res, opts = {}) {
   const { L, proches } = garesProches(pts, i0, i1, res, 2 * (opts.rayon || RAYON_PASSE));
   const b = bornes(proches, L, opts, res);
-  return (b && chaine(b, L, res, [], opts)) || ouvertes(proches, L, res);
+  const t = (b && chaine(b, L, res, [], opts)) || ouvertes(proches, L, res);
+  // Bretelles à péage (3.13.0) : en plus du ticket ; seules, quand la suite n'a ni entrée ni sortie de grille (système
+  // ouvert sans barrière franchie), avec le même garde-fou de longueur que la chaîne.
+  const r = rampesSuite(pts, i0, i1, res, t?.billets);
+  if (!r.length || (!t && b)) return t;
+  const billets = [...(t?.billets || []), ...r], p1 = billets.reduce((s, x) => s + x[2], 0), p2 = billets.reduce((s, x) => s + x[3], 0);
+  if (!t && (p1 < PRIX_KM[0] * L || p1 > PRIX_FIXE + PRIX_KM[1] * L)) return null;
+  return { billets, p1: +p1.toFixed(2), p2: +p2.toFixed(2) };
 }
 
 /**

@@ -184,6 +184,23 @@ test('ticketSuite : ticket puis barrière à prix fixe dans la même suite, la b
   assert.deepEqual(ticketSuite(retour, 0, 42, r3), { billets: [['F', 'F', 3.5, 5.2], ['K', 'A', 5, 7.5]], p1: 8.5, p2: 12.7 });
 });
 
+test('ticketSuite : bretelle à péage franchie au début ou à la fin d\'une suite (3.13.0)', () => {
+  const vide = [[], [], [], [], []], court = ligne(0.99, 1.05, 6);   // 4,7 km payants
+  const R = (lat, lon) => [['R', 11, 17, lat, lon]];
+  // Seule : la bretelle à son prix ; cabine à 30 m du tracé (bretelle d'en face) ou au milieu d'une longue suite : rien.
+  assert.deepEqual(ticketSuite(court, 0, 6, reseau(G, vide, [], R(45, 0.995))), { billets: [['R', 'R', 1.1, 1.7]], p1: 1.1, p2: 1.7 });
+  assert.deepEqual(ticketSuite(court.slice().reverse(), 0, 6, reseau(G, vide, [], R(45, 0.995))).billets, [['R', 'R', 1.1, 1.7]]);
+  assert.equal(ticketSuite(court, 0, 6, reseau(G, vide, [], R(45.0003, 0.995))), null);
+  assert.equal(ticketSuite(pts, 0, 42, reseau(G, vide, [], R(45, 1.2))), null);
+  // En plus du ticket de gare à gare (sortie C, bretelle 1,6 km après la fin, à 2,4 km de C : une autre place).
+  const loin = ligne(0.99, 1.45, 46);
+  assert.deepEqual(ticketSuite(loin, 0, 42, reseau(G, T, [], R(45, 1.43))).billets, [['A', 'C', 9.9, 15], ['R', 'R', 1.1, 1.7]]);
+  // À moins d'1 km d'une gare des billets (même place) : une seule se paie.
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G, T, [], R(45, 1.405))).billets, [['A', 'C', 9.9, 15]]);
+  // Suite qui paie une barrière à prix fixe : la bretelle fait payer ceux qui ne la passent pas, rien de plus.
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G, vide, [[2, 26, 42]], R(45, 0.995))).billets, [['B', 'B', 2.6, 4.2]]);
+});
+
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {
   const r = { km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 16, i0: 0, i1: 21, ref: 'A99' }, { km: 17, i0: 21, i1: 42, ref: 'A99' }] };
   const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);

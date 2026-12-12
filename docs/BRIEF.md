@@ -170,7 +170,7 @@ La v1 est terminée quand, sur téléphone, Toulouse → Lyon affiche au moins 3
 - [x] Temps avec le trafic (v2.0.0, 11 décembre 2026) : clé TomTom de l'utilisateur, voir « Limites connues » et `docs/IDEES.md`.
 - [x] Trajet « à 110 » (v1.40.0, 4 décembre 2026) : un jumeau de chaque trajet avec de l'autoroute, même tracé à 110, en concurrent à part entière ; option pour le couper.
 
-**v3 : « Et si on sort et qu'on re-rentre ? » (version 3.0.0, 11 décembre 2026)**
+**v3 : les ruses du radin, « Et si on sort et qu'on re-rentre ? » (version 3.0.0, 11 décembre 2026)**
 
 Les ruses du radin : payer le péage à son vrai prix, puis le payer moins cher, comme un habitué le ferait.
 

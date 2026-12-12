@@ -31,6 +31,9 @@ test('notes : HTML par étape et par jour, textes échappés', () => {
   assert.equal(h, '<section class="etape"><h2>Version 2 · Deux</h2><h3>11 décembre 2026</h3><ul><li><b>2.1.0</b><span>A &amp; B</span></li><li><b>2.0.0</b><span>C</span></li></ul></section>'
     + '<section class="etape"><h2>Version 1 · Un</h2><h3>25 novembre 2026</h3><ul><li><b>1.0.0</b><span>&lt;D&gt;</span></li></ul></section>');
   assert.equal(notesHtml([]), '');
+  // Étape avec sous-titre (3.0.0) : [titre, sous-titre], guillemets insécables.
+  assert.equal(notesHtml([['3.0.0', '2026-12-11', 'E']], { 3: ['Trois', 'Et si\u00a0?'] }),
+    '<section class="etape"><h2>Version 3 · Trois</h2><p class="sous-titre">«\u00a0Et si\u00a0?\u00a0»</p><h3>11 décembre 2026</h3><ul><li><b>3.0.0</b><span>E</span></li></ul></section>');
 });
 
 test('notes : espaces insécables dans les guillemets et avant les unités', () => {

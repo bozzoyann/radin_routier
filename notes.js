@@ -2,9 +2,9 @@
 // version, en bas de page, les ouvre en plein écran. À chaque version publiée, une ligne de plus en tête : version
 // (la même que VERSION dans app.js, vérifié par tests/notes.test.js), date, ce qui change en une phrase courte.
 
-/** Les étapes de la feuille de route (docs/BRIEF.md), par numéro majeur. */
+/** Les étapes de la feuille de route (docs/BRIEF.md), par numéro majeur : titre, ou [titre, sous-titre]. */
 export const ETAPES = {
-  3: 'Et si on sort et qu\'on re-rentre ?',
+  3: ['Les ruses du radin', 'Et si on sort et qu\'on re-rentre\u00a0?'],   // espace insécable : le « ? » ne part pas seul à la ligne
   2: 'Des chiffres plus justes',
   1: 'Une appli fiable, utilisable sur téléphone'
 };
@@ -194,7 +194,8 @@ export function notesHtml(notes = NOTES, etapes = ETAPES) {
     if (m !== major) {
       if (major !== null) h += '</ul></section>';
       major = m; jour = null;
-      h += `<section class="etape"><h2>Version ${m} · ${esc(etapes[m] || '')}</h2>`;
+      const [titre, sous] = [].concat(etapes[m] || '');
+      h += `<section class="etape"><h2>Version ${m} · ${esc(titre)}</h2>${sous ? `<p class="sous-titre">${insecables(esc(`« ${sous} »`))}</p>` : ''}`;
     }
     if (d !== jour) { h += `${jour === null ? '' : '</ul>'}<h3>${dateTxt(d)}</h3><ul>`; jour = d; }
     h += `<li><b>${v}</b><span>${insecables(esc(t))}</span></li>`;

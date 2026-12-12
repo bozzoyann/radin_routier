@@ -13,6 +13,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Message de reprise (3.3.0, demande de l'auteur)** : « Reprise de la dernière recherche… » pendant le calcul (au lieu de « Recherche des adresses… »), puis « recherche reprise » au bout du bilan (une ligne à 412 px). Vérifié : rechargement en 2,9 s, aucune requête, synthèse identique.
 - **À surveiller** : si le téléphone tue complètement l'appli, Android peut rouvrir une nouvelle session (sessionStorage vide) : rien n'est alors repris. Si le collègue le constate, passer à « jusqu'à la recherche suivante » (durée de vie dans IndexedDB seul).
 
+### Bouton « Arrêter » pendant toute la recherche : **fait (3.3.1)**
+- **Demande de l'auteur** (12 décembre 2026, après la reprise automatique au rechargement) : le bouton tout le temps, plus seulement pendant l'exploration.
+- **Fait** : visible tant que quelque chose tourne (recherche, exploration, trafic), dans la plaque et dans la barre épinglée. Un appui arrête tout après la requête en cours : les trajets déjà trouvés restent ; les étapes suivantes (combinaisons, étapes, péages exacts, tickets coupés), l'exploration et le trafic ne partent pas. Sans aucun trajet : « Recherche arrêtée. » sous la saisie. Bilan : « recherche arrêtée », « exploration arrêtée » ou « trafic arrêté » selon le moment.
+- **Effet à connaître** : arrêtée avant les péages exacts, la recherche garde le tarif moyen au km (essai : 39 € au lieu de 41 € pour le plus rapide).
+- **Vérifié** (navigateur d'essai, 412 × 960) : arrêt aux itinéraires 4/10 → 5 trajets, « recherche arrêtée », bouton masqué ensuite.
+
 ### Message « Nouveau » de l'exploration : **retiré (3.2.1)**
 - **Décision de l'auteur** (12 décembre 2026) : la ligne « Nouveau · L'exploration a trouvé un trajet… » de la synthèse est retirée ; le compteur de l'avancement (« Exploration · 12 testés · 2 nouveaux ») suffit. Le prix du recommandé reste en vert quand l'exploration a trouvé une marche de l'escalier. Une fois l'exploration finie, plus rien ne signale la trouvaille (le trajet est dans l'escalier, comme les autres) : validé par l'auteur, comme le prix en vert.
 

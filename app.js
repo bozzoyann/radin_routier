@@ -15,7 +15,7 @@ import { garde, relance } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.3.0';
+export const VERSION = '3.3.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -813,8 +813,9 @@ function blocBilan() {
     if (masques.size) bouts.push(`${masques.size} en pointillés`);
     const nTT = routes.filter(r => r.trafic).length;
     if (nTT) bouts.push("trafic pris en compte");   // « N avec trafic » se lisait « N embouteillés » (2.0.1) ; une ligne dès 412 px
-    if (tt.arret) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible' }[tt.arret]);
-    if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
+    if (tt.arret && !(tt.arret === 'stop' && (rech.arretee || !cleTT))) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible', stop: 'trafic arrêté' }[tt.arret]);
+    if (rech.arretee) bouts.push('recherche arrêtée');
+    else if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
     if (rech.echecs) bouts.push(`${rech.echecs} échec${pluriel(rech.echecs)}`);
     if (rech.reprise) bouts.push('recherche reprise');   // page rechargée : la dernière recherche est revenue d'elle-même (3.3.0)
     h = `<span>${bouts.join(' · ')}</span>`;
@@ -845,12 +846,22 @@ async function majEveil() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') majEveil(); });
 
+const enCours = () => rech.etat === 'encours' || expl.etat === 'encours' || expl.etat === 'pret' || tt.encours;
+/** « Arrêter » : tout s'arrête après la requête en cours ; les trajets déjà trouvés restent, sans les étapes suivantes. */
+function arreter() {
+  if (rech.etat === 'encours') rech.stop = true;
+  if (expl.etat === 'encours' || expl.etat === 'pret') expl.stop = true;
+  tt.arret ||= 'stop';   // le recalcul avec le trafic ne part pas, ou s'arrête
+  majAvancement();
+}
 function majAvancement() {
   const lu = reperesLecture(), h = blocAvancement();
   $('avancement').innerHTML = h;
-  // La même, épinglée en haut de l'écran quand la plaque en est sortie, avec « Arrêter » pendant l'exploration.
-  $('epingle').innerHTML = h && `<div class="ep-barre" aria-hidden="true">${h}</div>${expl.etat === 'encours' ? `<button type="button" class="icone" data-stop aria-label="Arrêter l'exploration">${$('stopx').innerHTML}</button>` : ''}`;
-  $('stopx').hidden = expl.etat !== 'encours';
+  // La même, épinglée en haut de l'écran quand la plaque en est sortie, avec « Arrêter » tant que quelque chose tourne :
+  // recherche, exploration ou trafic (3.3.1 ; avant, pendant l'exploration seulement).
+  const arretable = enCours();
+  $('epingle').innerHTML = h && `<div class="ep-barre" aria-hidden="true">${h}</div>${arretable ? `<button type="button" class="icone" data-stop aria-label="Arrêter">${$('stopx').innerHTML}</button>` : ''}`;
+  $('stopx').hidden = !arretable;
   const el = $('bilan'); if (el) el.outerHTML = blocBilan();
   recaler(lu);
   majEveil();
@@ -1028,7 +1039,7 @@ async function couperTickets(actif, avance = () => {}) {
   }
 }
 
-const HORS_LIGNE = 'hors ligne';
+const HORS_LIGNE = 'hors ligne', ARRET = 'arrêt';
 let reprise = false;   // la prochaine recherche est la reprise automatique, au rechargement de la page
 
 async function run(e) {
@@ -1060,7 +1071,7 @@ async function run(e) {
     const found = []; let fails = 0;
     trouves = found;
     const calcul = async (...args) => { try { return await morceau(...args); } finally { rech.fait++; majAvancement(); } };
-    for (let p = 0; p < PROFILES.length; p++) {
+    for (let p = 0; p < PROFILES.length && !rech.stop; p++) {
       rech.libelle = `Calcul des itinéraires ${p + 1}/${PROFILES.length}…`; rech.compte = `${p + 1}/${PROFILES.length}`; majAvancement();
       if (!found.length && !st.classList.contains('err')) st.textContent = rech.libelle;   // la synthèse n'est pas encore là
       try {
@@ -1083,12 +1094,13 @@ async function run(e) {
         }
       } catch (err) { fails++; if (!found.length && fails >= 2) break; }   // deux échecs d'affilée : inutile d'insister
     }
+    if (!found.length && rech.stop) throw new Error(ARRET);
     if (!found.length) throw new Error('aucune réponse du serveur d\'itinéraires (connexion coupée ou serveur saturé). Réessayer dans une minute');
 
     // Phase 2 : trajets mixtes, là où un trajet sans autoroute rejoint (ou quitte) un trajet par autoroute.
     const pts = candidats(dedupe(found));
     rech.cle = 'comb'; rech.compte = ''; rech.total = rech.fait + 2 * pts.length + 6;
-    for (let k = 0; k < pts.length; k++) {
+    for (let k = 0; k < pts.length && !rech.stop; k++) {
       rech.cle = 'comb'; rech.compte = `${k + 1}/${pts.length}`; majAvancement();
       const c = pts[k], P = { lat: c.p[0], lon: c.p[1] }, [r1, r2] = reglagesMixte(c.sens, RAPIDE, LIBRE);
       try {
@@ -1104,7 +1116,7 @@ async function run(e) {
     // le serveur propose des variantes qu'il ignore sur le trajet complet ; on finit par le plus rapide.
     const etapes = villesEtapes(dedupe(found));
     rech.cle = 'etap'; rech.compte = ''; rech.total = rech.fait + 3 * etapes.length;
-    for (let k = 0; k < etapes.length; k++) {
+    for (let k = 0; k < etapes.length && !rech.stop; k++) {
       const v = etapes[k], V = { lat: v.lat, lon: v.lon };
       rech.cle = 'etap'; rech.compte = `${k + 1}/${etapes.length}`; majAvancement();
       try {
@@ -1121,24 +1133,27 @@ async function run(e) {
     // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants).
     const base = rech.fait;
     rech.cle = 'peage'; rech.compte = ''; majAvancement();
-    await lireTraces(() => ends === lieux, (lus, n, part) => {
+    await lireTraces(() => ends === lieux && !rech.stop, (lus, n, part) => {
       rech.total = base + n; rech.fait = base + lus + part;
       rech.cle = 'peage'; rech.compte = `${lus + 1}/${n}`; majAvancement();
     });
     // Phase 5 : tickets coupés (2.19.0), sur les péages exacts.
     const base5 = rech.fait;
     rech.cle = 'coupe'; rech.compte = ''; majAvancement();
-    await couperTickets(() => ends === lieux, (lus, n, part) => {
+    await couperTickets(() => ends === lieux && !rech.stop, (lus, n, part) => {
       rech.total = base5 + n; rech.fait = base5 + lus + part;
       rech.cle = 'coupe'; rech.compte = `${lus + 1}/${n}`; majAvancement();
     });
     if (ends !== lieux) return;   // une autre recherche a pris la main
-    rech = { etat: 'fini', echecs: fails, reprise: reprend };
+    const arretee = !!rech.stop;
+    rech = { etat: 'fini', echecs: fails, reprise: reprend, arretee };
+    if (arretee) { expl = { etat: 'fini' }; render(); return; }   // « Arrêter » : ni exploration ni trafic
     expl = { etat: 'pret' }; render();
     // L'exploration démarre seule, à chaque recherche (bouton « Arrêter » pendant).
     if (coutPlan(plan(), morceaux) > 0) explorer(); else { expl = { etat: 'fini' }; majAvancement(); }
   } catch (err) {
     rech = { etat: 'aucune' }; majAvancement();
+    if (err && err.message === ARRET) { st.className = ''; st.textContent = 'Recherche arrêtée.'; return; }
     st.className = 'err';
     st.textContent = !navigator.onLine || (err && err.message === HORS_LIGNE)
       ? 'Hors connexion : le calcul des trajets nécessite internet.'
@@ -1196,7 +1211,7 @@ async function majTrafic() {
   const moi = tt;
   moi.encours = true;
   try {
-    while (moi === tt && moi.requetes < BUDGET) {
+    while (moi === tt && moi.requetes < BUDGET && !moi.arret) {
       for (const r of routes) if (!faitTT(r) && moi.cache.has(cleTrace(r))) appliquerTT(r, moi.cache.get(cleTrace(r)));
       const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, faitTT);
       moi.total = moi.fait + liste.length; majAvancement();
@@ -1532,8 +1547,8 @@ if (lien) {
   $('st').className = ''; $('st').textContent = 'Trajet reçu. Vérifier le véhicule et le mode, puis « Comparer ».';
 }
 $('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; });
-$('stopx').addEventListener('click', () => { expl.stop = true; });
-$('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]')) expl.stop = true; });
+$('stopx').addEventListener('click', arreter);
+$('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]')) arreter(); });
 $('list').addEventListener('click', e => {
   if (e.target.closest('#vdom')) { voirDomines = !voirDomines; render(); return; }
   const sel = e.target.closest('[data-sel]');

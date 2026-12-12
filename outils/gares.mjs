@@ -177,7 +177,8 @@ export const SANS_POSITION = new Set(['CROTTET', 'GENAY', 'LE TOURNEAU', 'MIONNA
   // marque l'A40 gratuite (« 0,00 » depuis Sallanches).
   'Chatillon', 'Genève', 'Archamps', 'Gaillard', 'Le Fayet', 'Origine',
   // 3.11.0 : A88. Au nord, système ouvert : on paie à la barrière de Ronai (OUVERTES) ; les sorties de Nécy (1,80 €
-  // depuis Falaise) ont leurs cabines sur les bretelles, à 50-90 m de l'autoroute : pas comptées. Au sud, la grille
+  // depuis Falaise) ont leurs cabines sur les bretelles, à 50-90 m de l'autoroute : comptées comme bretelles (RAMPES,
+  // 3.17.0), pas comme gares. Au sud, la grille
   // Cofiroute vend déjà les tickets (« ARGENTAN », « SEES ») : les noms de l'arrêté resteraient en double.
   'Falaise Ouest', 'Falaise sud', 'Nécy', 'Argentan ouest', 'Argentan sud', 'Mortrée', 'Sées']);
 /** Barrières d'un système ouvert (3.5.0) : on y paie un prix fixe, sans ticket d'entrée, et la grille n'a aucun couple
@@ -239,7 +240,7 @@ export const OUVERTES = {
  *  cabines, au début ou à la fin d'un tronçon payant. Thenon Est (3.14.0) est sur la place même de la barrière : elle la
  *  remplace au début ou à la fin d'un trajet (tickets.js). Laissées de côté : Vienne (ticket de gare à gare) et Lestelle
  *  (sans prix à elles), La Turbie (déjà une gare de la grille ; Monaco, depuis la 3.15.0, pour qui vient de Nice Est), Lussé (le tunnel Maurice-Lemaire, ouvrages.js),
- *  sorties de Nécy (prix différent selon le sens), Cruseilles (décision de l'auteur, 3.10.0). */
+ *  Cruseilles (décision de l'auteur, 3.10.0). */
 export const RAMPES = {
   'CROTTET': ['CROTTET', 'Système Ouvert', 46.28664, 4.8702, 46.28678, 4.87001, 46.28671, 4.87008],
   'GENAY': ['GENAY', 'Système Ouvert', 45.90036, 4.81938, 45.90044, 4.81929],
@@ -291,6 +292,9 @@ export const RAMPES = {
   'THENON EST': ['THENON EST', 'PERIGUEUX', 45.15161, 1.16786, 45.15109, 1.16731],
   // 3.15.0 : Escota, A500 : la place de Monaco fait payer ceux qui viennent de Nice Est (point de section, sans cabine).
   'MONACO': ['NICE EST', 'MONACO', 43.74514, 7.37264, 43.74497, 7.37264],
+  // 3.17.0 : Alicorne, A88 : bretelles de Nécy, au nord de la barrière de Ronai. Seul le trajet Falaise ↔ Nécy les
+  // franchit sans passer la barrière (1,80 €) ; Nécy ↔ Argentan passe Ronai (4,60 €), et la bretelle est alors ignorée.
+  'Nécy': ['Falaise Ouest', 'Nécy', 48.8235, -0.13464, 48.82346, -0.13664],
 };
 export const A_LA_MAIN = {
   'SAUGNACQ-ET-MURET': ['A63', 4.4, 6.6],

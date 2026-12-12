@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.17.0', '2026-12-12', 'Sortie de Nécy sur l\'A88 (1,80 €) : Caen → Argentan au ticket.'],
   ['3.16.0', '2026-12-12', 'Mâcon → Grenoble au ticket (24,40 €) : barrière de La Boisse (A432, 2,40 €) pour qui arrive sans ticket.'],
   ['3.15.0', '2026-12-12', 'A19 au ticket depuis Gondreville (Souppes → Orléans 16,00 €), Nice → Monaco 2,40 €, Neuillé-Pont-Pierre → Tours 1,70 €.'],
   ['3.14.0', '2026-12-12', 'Bretelles de Chambourcy (A14, 2,60 €) et de Thenon Est (A89) : Thenon → Périgueux 4,60 € au lieu de 8,60 €.'],

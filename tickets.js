@@ -13,6 +13,7 @@ export const PRIX_FIXE = 3;       // € : en plus de la borne haute (une barri�
 export const JONCTION_KM = 1;     // km : route gratuite entre deux tronçons payants qui ne coupe pas le ticket (bretelle, 3.4.0)
 export const MARGE_BARRIERE = 2;  // km : barrière pleine voie juste avant ou après un bout du tronçon payant (3.4.0)
 export const MARGE_ECHANGEUR = 1; // km : échangeur traversé juste avant ou après un bout, en dernier recours (3.4.4)
+export const RAYON_BARRIERE = 0.15; // km : barrière à prix fixe franchie (3.5.1 : la bretelle de Monaco passe à 220 m de celle de La Turbie)
 
 /** Réseau prêt à l'emploi : gares (positions), prix d'un couple, dans un sens ou dans l'autre, et prix fixe d'une
  *  barrière de système ouvert (BARRIERES, 3.5.0). */
@@ -113,14 +114,18 @@ function traversees(proches, rayon) {
  * ni une entrée ni une sortie (3.0.0 : sur un long trajet par l'A7, un échangeur frôlé avant la barrière d'entrée
  * faisait perdre le prix réel de tout le trajet). Renvoie {u (gares traversées), E, S} ou null.
  */
-function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM, loin = BOUT_LOIN } = {}) {
+function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM, loin = BOUT_LOIN } = {}, res = null) {
   const dans = proches.filter(q => !q.hors), hors = proches.filter(q => q.hors);
   const u = traversees(dans, rayon), pres = dans.filter(q => q.d <= 2 * rayon);
   const E = pres.find(q => q.km <= bout) || u.find(q => q.type === 'B' && q.km <= reste) || pres.find(q => q.km <= loin)
     || hors.findLast(q => q.km < 0);
   const S = pres.findLast(q => q.km >= L - bout) || u.findLast(q => q.type === 'B' && q.km >= L - reste) || pres.findLast(q => q.km >= L - loin)
     || hors.find(q => q.km > L);
-  return E && S && S.km > E.km && E.i !== S.i ? { u, E, S } : null;
+  // Barrières à prix fixe franchies (3.5.1), une fois chacune : leur position de barrière (une gare peut aussi avoir
+  // des positions d'échangeur, que traversees prendrait la première).
+  const fixes = new Map();
+  for (const q of dans) if (q.type === 'B' && q.d <= RAYON_BARRIERE && !fixes.has(q.i) && res?.fixe?.(q.i)) fixes.set(q.i, q);
+  return E && S && S.km > E.km && E.i !== S.i ? { u, E, S, fixes } : null;
 }
 
 /**
@@ -131,21 +136,30 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
  * de la bretelle de l'A38, 1 € de moins que le vrai ticket). Sinon elle se franchit avec ce ticket ; après une
  * barrière payée, le ticket suivant part de la gare traversée suivante. `coupes` (ticket coupé, 2.19.0) :
  * échangeurs où l'on sort payer pour reprendre aussitôt un ticket ; chacun doit avoir un prix depuis le ticket en
- * cours, sinon la chaîne est impossible (null).
+ * cours, sinon la chaîne est impossible (null). Une barrière à prix fixe franchie (système ouvert, `fixes`, 3.5.1) se
+ * paie à son prix, à l'entrée, au milieu ou à la sortie, et le ticket suivant part d'elle : sur l'A8, Toulon → Capitou
+ * au ticket, puis la barrière d'Antibes (3,50 €), et non la sortie d'Antibes depuis Mandelieu (1,70 €).
  */
-function chaine({ u, E, S }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
-  const C = new Set(coupes);
-  const milieu = [...u.filter(q => q.type === 'B' && q.km > E.km && q.km < S.km && q.i !== E.i && q.i !== S.i), ...coupes].sort((a, b) => a.km - b.km);
+function chaine({ u, E, S, fixes = new Map() }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
+  const C = new Set(coupes), entre = q => q.km > E.km && q.km < S.km && q.i !== E.i && q.i !== S.i;
+  const milieu = [...u.filter(q => q.type === 'B' && entre(q) && !fixes.has(q.i)), ...[...fixes.values()].filter(entre), ...coupes]
+    .sort((a, b) => a.km - b.km);
   const billets = [];
-  let cur = E, paye = false, p1 = 0, p2 = 0, finPaye = 0;
+  // libre : rien en main après une barrière à prix fixe ; ses couples dans la grille sont ceux de l'échangeur voisin
+  // (Antibes → Mandelieu, 1,70 €), pas un ticket : le suivant se prend à la barrière d'après.
+  let cur = E, paye = false, libre = false, p1 = 0, p2 = 0, finPaye = 0;
+  const payer = (de, X, t) => {
+    billets.push([res.gares[de.i].nom, res.gares[X.i].nom, t[0], t[1]]);
+    p1 += t[0]; p2 += t[1]; cur = X; paye = true; finPaye = X.km; libre = de === X;
+  };
+  if (fixes.has(E.i)) { const B = fixes.get(E.i); payer(B, B, res.fixe(B.i)); }   // entrée par une barrière à prix fixe
   for (const X of [...milieu, S]) {
-    if (X !== S && !C.has(X) && res.prix(cur.i, S.i)) continue;   // un seul ticket jusqu'à la sortie
-    const t = res.prix(cur.i, X.i);
-    if (t) {
-      billets.push([res.gares[cur.i].nom, res.gares[X.i].nom, t[0], t[1]]);
-      p1 += t[0]; p2 += t[1]; cur = X; paye = true; finPaye = X.km;
-    } else if (C.has(X)) return null;   // pas de prix jusqu'à la gare de la coupe : impossible
-    else if (paye && cur.km === finPaye && cur.type === 'B') cur = X;   // ticket rendu à la barrière : on en reprend un
+    if (X !== S && !C.has(X) && !libre && res.prix(cur.i, S.i)) continue;   // un seul ticket jusqu'à la sortie
+    if (!C.has(X) && fixes.has(X.i)) { const B = fixes.get(X.i); payer(B, B, res.fixe(B.i)); continue; }
+    const t = libre ? null : res.prix(cur.i, X.i);
+    if (t) payer(cur, X, t);
+    else if (C.has(X)) return null;   // pas de prix jusqu'à la gare de la coupe : impossible
+    else if (paye && cur.km === finPaye && cur.type === 'B') { cur = X; libre = false; }   // ticket rendu à la barrière : on en reprend un
   }
   // Rien de payé, ou trop de route payante après le dernier paiement (une sortie sans prix) : inconnu. Le ticket
   // repris à une coupe doit se payer plus loin (sinon la coupe paraîtrait gagner tout le reste du trajet).
@@ -160,9 +174,10 @@ function chaine({ u, E, S }, L, res, coupes = [], { reste = RESTE_KM } = {}) {
  * Barrières d'un système ouvert (3.5.0) : sans ticket de gare à gare (ni entrée ni sortie dans une grille), une suite
  * qui franchit des barrières à prix fixe coûte la somme de leurs prix (3.5.0 : la barrière de Muret, sur l'A64, seule
  * dans ses 8 km payants ; La Ciotat et Bandol, sur l'A50). Même garde-fou que la chaîne : le prix doit aller avec la
- * longueur payante (une barrière ne paie pas 150 km de route fermée dont les gares manquent).
+ * longueur payante (une barrière ne paie pas 150 km de route fermée dont les gares manquent). Le tracé franchit la
+ * barrière : 150 m au plus (RAYON_BARRIERE ; les passages réels sont à moins de 120 m, une bretelle voisine à 220 m).
  */
-function ouvertes(proches, L, res, { rayon = RAYON_PASSE } = {}) {
+function ouvertes(proches, L, res, { rayon = RAYON_BARRIERE } = {}) {
   const vus = new Set(), billets = [];
   let p1 = 0, p2 = 0;
   for (const q of proches) {
@@ -185,8 +200,8 @@ function ouvertes(proches, L, res, { rayon = RAYON_PASSE } = {}) {
  */
 export function ticketSuite(pts, i0, i1, res, opts = {}) {
   const { L, proches } = garesProches(pts, i0, i1, res, 2 * (opts.rayon || RAYON_PASSE));
-  const b = bornes(proches, L, opts);
-  return (b && chaine(b, L, res, [], opts)) || ouvertes(proches, L, res, opts);
+  const b = bornes(proches, L, opts, res);
+  return (b && chaine(b, L, res, [], opts)) || ouvertes(proches, L, res);
 }
 
 /**
@@ -234,7 +249,7 @@ export function capDeg(pts, i) {
  */
 export function coupesSuite(pts, i0, i1, res, { rayon = RAYON_PASSE, rayonCoupe = RAYON_COUPE, ...opts } = {}) {
   const { L, proches } = garesProches(pts, i0, i1, res, Math.max(2 * rayon, rayonCoupe));
-  const bo = bornes(proches, L, { rayon, ...opts }), base = bo && chaine(bo, L, res, [], opts);
+  const bo = bornes(proches, L, { rayon, ...opts }, res), base = bo && chaine(bo, L, res, [], opts);
   if (!base) return null;
   const { E, S } = bo, parGare = new Map();
   for (const q of [...proches].sort((a, b) => a.d - b.d)) {

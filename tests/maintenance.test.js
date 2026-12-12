@@ -66,6 +66,15 @@ test('maintenance : chaque barrière de système ouvert garde son prix fixe, sur
     assert.ok(Math.abs(prix(nom) - p) <= p * 0.1, `${nom} : ${prix(nom)} € (repère ${p} €)`);
 });
 
+test('maintenance : tronçon fermé de l\'A8, barrières d\'entrée et de sortie placées (3.5.1)', () => {
+  const res = reseau(GARES, TICKETS), i = nom => GARES.findIndex(g => g[0] === nom);
+  // Repères Mappy 2026 (à 10 % près) : Aix → Cannes, Aubagne → Cannes, Toulon → Cannes, payés au Capitou.
+  for (const [e, p] of [['ORIGINE A8', 17.7], ['AUBAGNE EST', 18.4], ['ORIGINE A57 TOULON', 13.6]]) {
+    const t = res.prix(i(e), i('MANDELIEU'));
+    assert.ok(t && Math.abs(t[0] - p) <= p * 0.1, `${e} → MANDELIEU : ${t && t[0]} € (repère ${p} €)`);
+  }
+});
+
 test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {
   // 3.0.0 à 3.3.2 : « BEAUMONT SUR SARTHE » (A28) était placé sur la barrière de Beaumont (A4, Lorraine), et
   // « ST GERMAIN L. » (A89) sur l'échangeur de Saint-Germain (A11) : des prix de la Sarthe sur l'A4.

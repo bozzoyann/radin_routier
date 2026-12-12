@@ -84,7 +84,12 @@ export const ALIAS = {
   // Gare de péage franchie sur un trajet depuis la ville (voir POSITIONS) : déjà au référentiel, sous un autre nom.
   'SAINT MAIXENT / LUSIGNAN': ['Soudan', 'A10'], 'ARGENTAN': ['Sees Argentan', 'A28'],
   // 3.4.3 : l'échangeur de Montreuil-aux-Lions (A4), juste après la barrière quand on vient de Paris (voir RENOMME).
-  'MONTREUIL (REIMS)': ['Montreuil bretelles', 'A4']
+  'MONTREUIL (REIMS)': ['Montreuil bretelles', 'A4'],
+  // 3.5.1 : tronçon fermé de l'A8 (Escota). La grille nomme ses barrières d'entrée et de sortie par le bout du tronçon
+  // (« ORIGINE A8 → MANDELIEU », 17,70 €) : le ticket se prend à La Barque, se paie au Capitou (Mappy, Aix → Cannes) ;
+  // depuis Toulon, ticket à Puget-Ville, 13,60 € au Capitou. Saint-Isidore (Nice) : barrière du système ouvert.
+  'ORIGINE A8': ['La Barque', 'A8'], 'MANDELIEU': ['Capitou', 'A8'], 'ORIGINE A57 TOULON': ['Puget Ville', 'A57'],
+  'NICE ST ISIDORE': ['Saint Isidore', 'A8']
 };
 /** Même nom, autre gare selon la grille (3.4.3). À Montreuil-aux-Lions (A4), APRR nomme « MONTREUIL (REIMS) »
  *  l'échangeur et « MONTREUIL AUX LIONS » la barrière ; Cofiroute nomme « MONTREUIL AUX LIONS » l'échangeur et
@@ -118,7 +123,8 @@ export const OUVERTES = {
   'BANDOL': ['LE CASTELLET', 'PONT DES GAUX'],         // A50, 2,60 €
   'ANTIBES': ['MANDELIEU', 'ST LAURENT'],              // A8, 3,50 € (« MANDELIEU → ANTIBES », 1,70 €, va à l'échangeur)
   'LA TURBIE': ['NICE EST', 'MENTON'],                 // A8, 3,40 € (« NICE EST → LA TURBIE », 1,20 €, va à l'échangeur)
-  'LE CROZET': ['LE CROZET', 'Système Ouvert']         // A51, 4,50 € (AREA : prix de la barrière en système ouvert)
+  'LE CROZET': ['LE CROZET', 'Système Ouvert'],        // A51, 4,50 € (AREA : prix de la barrière en système ouvert)
+  'NICE ST ISIDORE': ['ST LAURENT', 'NICE EST']        // A8, 1,50 € (3.5.1)
 };
 /** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
  *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
@@ -135,6 +141,10 @@ export const POSITIONS = {
   // 3.4.3 : barrière de Montreuil-aux-Lions (A4) sur ses cabines ; le référentiel la place entre elles et l'échangeur
   // n° 19 (moyenne de ses deux sens), sur la boucle de sortie : une entrée à l'échangeur aurait payé la barrière.
   'MONTREUIL AUX LIONS': ['A4', 49.00987, 3.14571, 'B'], 'BARRIERE DE MONTREUIL AUX LIONS': ['A4', 49.00987, 3.14571, 'B'],
+  // 3.5.1 : gares de l'A52 (Escota), absentes du référentiel, sur leurs cabines. Barrière d'Aubagne : ticket pris là,
+  // 18,40 € au Capitou (Mappy, Aubagne → Cannes). Belcodène : cabines sur la bretelle de la sortie 33, échangeur
+  // (2,10 € depuis Aubagne, Mappy, Aubagne → Fuveau) ; en barrière, Aix → Aubagne y aurait payé un ticket de trop.
+  'AUBAGNE EST': ['A52', 43.32431, 5.59829, 'B'], 'BELCODENE': ['A52', 43.41787, 5.5753, 'E'],
   'CHALON CENTRE': ['A6', 46.80249, 4.82984, 'E'], 'ILLIERS COMBRAY': ['A11', 48.29442, 1.27027, 'E'],
   'REIMS SUD': ['A4', 49.2052, 4.00643, 'E'], 'ST QUENTIN FAL. BRETELLE': ['A43', 45.65565, 5.09794, 'E'],
   'AGEN OUEST': ['A62', 44.18576, 0.5447, 'E'],

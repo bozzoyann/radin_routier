@@ -123,9 +123,22 @@ test('ticketSuite : barrières d\'un système ouvert, à prix fixe, faute de tic
   assert.equal(ticketSuite(pts, 0, 42, reseau(G, [[], [], [], [], []], [[2, 5, 8]])), null);
   assert.equal(ticketSuite(pts, 0, 42, reseau(G, [[], [], [], [], []], [[1, 26, 42]])), null);
   assert.equal(ticketSuite(ligne(0.99, 1.15, 16), 0, 16, reseau(G, [[], [], [], [], []], [[2, 26, 42]])), null);
+  // Barrière à 200 m du tracé (une bretelle voisine, pas la barrière) : rien (3.5.1).
+  assert.equal(ticketSuite(pts, 0, 42, reseau([['B', 'A99', 45.0018, 1.2, 'B']], [[]], [[0, 26, 42]])), null);
+  assert.equal(ticketSuite(pts, 0, 42, reseau([['B', 'A99', 45.001, 1.2, 'B']], [[]], [[0, 26, 42]])).p1, 2.6);
   // Deux barrières sur la même suite : la somme.
   const G2 = [['B1', 'A99', 45, 1.1, 'B'], ['B2', 'A99', 45, 1.3, 'B']];
   assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G2, [[], []], [[0, 26, 44], [1, 26, 42]])), { billets: [['B1', 'B1', 2.6, 4.4], ['B2', 'B2', 2.6, 4.2]], p1: 5.2, p2: 8.6 });
+});
+
+test('ticketSuite : ticket puis barrière à prix fixe dans la même suite, la barrière à son prix (3.5.1)', () => {
+  // A → K au ticket (5 €), puis la barrière F (3,50 €) ; la grille a aussi K → F (1,70 €, la sortie voisine) : ignoré.
+  const G3 = [['A', 'A99', 45, 1.0, 'E'], ['K', 'A99', 45, 1.15, 'B'], ['F', 'A99', 45, 1.3, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  const r3 = reseau(G3, [[1, 50, 75], [2, 17, 25], [], []], [[2, 35, 52]]);
+  assert.deepEqual(ticketSuite(pts, 0, 42, r3), { billets: [['A', 'K', 5, 7.5], ['F', 'F', 3.5, 5.2]], p1: 8.5, p2: 12.7 });
+  // Dans l'autre sens : la barrière d'abord, puis le ticket pris à K.
+  const retour = pts.slice().reverse();
+  assert.deepEqual(ticketSuite(retour, 0, 42, r3), { billets: [['F', 'F', 3.5, 5.2], ['K', 'A', 5, 7.5]], p1: 8.5, p2: 12.7 });
 });
 
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {

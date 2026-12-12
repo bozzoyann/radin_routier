@@ -5,7 +5,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
-### Ticket coupé (sortir puis reprendre l'autoroute) : **fait (2.18.0, 2.19.0 et 3.0.0)**
+### Ticket coupé (sortir puis reprendre l'autoroute) : **fait (2.18.0, 2.19.0, 3.0.0 et 3.1.0)**
 - **Demande** : reprendre le principe d'un site gratuit de calcul de péage : sortir à une gare, reprendre aussitôt un ticket ; deux tickets coûtent parfois moins qu'un seul (presse : jusqu'à 20 %, quelques minutes perdues). Ce site ne calcule pas d'itinéraire.
 - **Constat** : impossible avec le tarif médian au km (couper ne change rien). Préalable : le prix réel de gare à gare.
 - **Choix de l'auteur** (11 décembre 2026) : les grilles officielles, sans clé (« option de radin »), plutôt qu'un service payant (HERE, Google, TollGuru). TomTom ne donne pas le montant des péages (essai sur la vraie API : portions payantes seulement).
@@ -33,6 +33,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   - Prix contre la presse (tarifs 2026, classe 1) : Paris–Lyon 41,30 €, Lyon–Marseille 28,10 €, Paris–Bordeaux 60,90 € : au centime. Un trajet par l'A61 et l'A9 : 22,50 € contre 21,90 € sur un comparateur (3 %). Non tranché : un blog annonce 15,40 € pour Montpellier–Perpignan, la grille officielle donne 17,40 € depuis la barrière de Saint-Jean-de-Védas.
   - Coupes vérifiées par le serveur sur ces trajets (exemples) : Paris–Lyon −2,70 € pour +4,8 min (Joigny) ; Lyon–Montpellier −4,80 € pour +14,9 min (deux coupes) ; Montpellier–Perpignan −2,40 € pour +4,9 min (Narbonne-Sud). Dans l'appli (Paris–Lyon) : le trajet coupé est la deuxième marche de l'escalier.
   - Coût en temps : 6 requêtes de vérification sur Paris–Lyon, environ 7 s.
+- **Retour d'essai de l'auteur sur téléphone (12 décembre 2026) → 3.1.0** : sur un long trajet par l'A10, l'appli propose une coupe à −2,40 € pour +5 min. Demandes :
+  - le nom de la gare de coupe dans le titre : fait. Sur la tuile, ciseaux, puis la gare et le numéro de sortie (« Joigny (sortie 18) »), puis les autoroutes et le chevron ; les villes passent sur une deuxième ligne (sinon, à 412 px, elles tenaient dans une colonne trop étroite). Le numéro vient du panneau de la première bretelle de sortie du détour vérifié (`lireBoucle`, manœuvre de type 20 ou 21) ; il manque si le serveur ne le donne pas. Dans le nom du trajet (synthèse, graphique) : « · ticket coupé à Joigny » (au lieu de « · ticket coupé » et « ×2 ») ; le point GPX porte aussi le numéro ;
+  - « Trouvé par l'exploration » retiré du détail (la synthèse annonce déjà les trouvailles, « Nouveau ») ;
+  - ligne du dénivelé retirée du détail (le relief reste dans la conso : « relief +1,3 L ») ;
+  - plus de titre « Détail du prix » ni de chevron : le détail est ouvert dès que le trajet est choisi, fermé sinon.
+- **Constat** (12 décembre 2026) : GitHub Pages publie la branche de travail de la session, pas `main` : chaque envoi est en ligne aussitôt (la 3.0.0 l'était, contrairement à ce qui avait été dit). D'où la 3.1.0 pour ces changements.
 - **Comment fait le site d'origine** (lu le 11 décembre 2026) : aucun temps compté. Pour une entrée et une sortie, il liste la meilleure solution à 1, 2, 3, 4 et 5 paiements, avec l'économie et les sorties (exemple de la page d'accueil : 18,90 € → 15,90 € en 2 paiements, −28 % en 5). Il ne calcule pas d'itinéraire, ignore les systèmes ouverts (pas de coupe possible), gère les tarifs modulés d'un concessionnaire, et propose stations-service et bornes près des sorties.
 - **Décision de l'auteur** : pas de nom de gare dans le détail du prix (le prix suffit).
 - **Points ouverts** : Sanef et SAPN (grilles en PDF) ; Escota (gares absentes du référentiel) ; Atlandes ; licence de redistribution des tarifs VINCI (publiés par la société) ; les barrières absentes du référentiel des gares ; stations-service près des sorties (pas dans la 3.0.0, décision de l'auteur).

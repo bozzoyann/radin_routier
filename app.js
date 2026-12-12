@@ -14,7 +14,7 @@ import { notesHtml } from './notes.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.0.0';
+export const VERSION = '3.1.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -67,7 +67,9 @@ const PICTOS = (r, t) => `${r.jumeau ? PANNEAU(t) : ''}${r.coupe ? CISEAUX(t) : 
 // Nom d'une gare de la grille (« VIERZON-NORD ») pour l'écran : « Vierzon-Nord ». Sans l'autoroute de la grille : un nom couvre
 // parfois deux échangeurs voisins, sur deux autoroutes (le lien Maps, lui, passe par le bon).
 const nomGare = g => g.nom.toLowerCase().replace(/(^|[\s\-'(/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
-const garesTxt = gs => gs.map(g => `<b>${esc(nomGare(g))}</b>`).join(' puis à ');
+// Gare de coupe : son nom et, s'il est connu, le numéro de la sortie lu dans le détour vérifié (« Joigny (sortie 18) »).
+const nomCoupe = g => `${nomGare(g)}${g.sortie ? ` (sortie\u00a0${g.sortie})` : ''}`;
+const garesTxt = gs => gs.map(g => `<b>${esc(nomCoupe(g))}</b>`).join(' puis à ');
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
@@ -171,7 +173,7 @@ function gmaps({ r, c }, ref) {
 function gpx(r, n) {
   const pts = r.pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"/>`).join('');
   const name = `${ends.a.name} - ${ends.b.name} (trajet ${n})`;
-  const wpt = (r.coupe ? r.coupe.gares : []).map(g => `<wpt lat="${g.p[0].toFixed(6)}" lon="${g.p[1].toFixed(6)}"><name>${esc(`Ticket coupé : ${nomGare(g)}`)}</name></wpt>`).join('');
+  const wpt = (r.coupe ? r.coupe.gares : []).map(g => `<wpt lat="${g.p[0].toFixed(6)}" lon="${g.p[1].toFixed(6)}"><name>${esc(`Ticket coupé : ${nomCoupe(g)}`)}</name></wpt>`).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="radin-routier" xmlns="http://www.topografix.com/GPX/1/1">${wpt}<trk><name>${esc(name)}</name><trkseg>${pts}</trkseg></trk></gpx>`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' }));
@@ -296,7 +298,8 @@ function render() {
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
   const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
   // Les trajets montrés se nomment par leur ville repère la plus distinctive (« par Albi ») ; « Trajet N » sinon.
-  // Un jumeau « à 110 » prend le nom de son tracé, suivi de « · à 110 » ; un ticket coupé, de « · ticket coupé ».
+  // Un jumeau « à 110 » prend le nom de son tracé, suivi de « · à 110 » ; un ticket coupé, de « · ticket coupé à » et du nom
+  // de la gare où sortir (3.1.0 : « ticket coupé » seul ne disait pas où).
   const montres = [...utiles, ...autres];
   const traces = [...new Set(montres.map(x => x.r.src || x.r))];
   for (const o of traces) if (!o.villes) o.villes = villesTraversees(o.pts);   // calculé une fois par tracé
@@ -307,7 +310,7 @@ function render() {
   // Le plus sobre reste affiché, même parmi les trajets repliés (liste et carte) : décision du 11 décembre 2026.
   domMap = new Set(autres.filter(x => x.id !== sobreId).map(x => x.id));
   const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
-  const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· ticket\u00a0coupé${x.r.coupe.n > 1 ? `\u00a0×${x.r.coupe.n}` : ''}` : ''}`;
+  const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· ticket coupé à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
 
   // Ouvrir dans Maps et GPX : la même rangée en tête et sur chaque trajet, recommandé compris (2.12.0).
   const actions = (x, id) => `<a class="maps" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`
@@ -351,24 +354,23 @@ function render() {
 <div class="corps">
 ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="prix">${fmtE(c.eur)}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span></div>
 ${jauge(c, rapide.c.eur)}
-<div class="refs" aria-label="${esc(nom(x))}">${PICTOS(r, 18)}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+<div class="refs${r.coupe ? ' coupe' : ''}" aria-label="${esc(nom(x))}">${PICTOS(r, 18)}${r.coupe ? `<span class="coupe-nom">${esc(r.coupe.gares.map(nomCoupe).join(', '))}</span>` : ''}${refs}${via}<span class="fin"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
 <div class="act">${actions({ r, c }, id)}
-<details class="dt"${hot === id ? ' open' : ''}><summary>Détail du prix${PIC('M6 9l6 6 6-6', 'pic chevron')}</summary>${r.explore ? '<p>Trouvé par l\'exploration</p>' : ''}
-${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.coupe ? `<p>${coupeTxt(r)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r)}</p>` : r.estime && !r.jumeau ? `<p>Trafic : estimé <small>(d'après ${r.estimeDe === 'memo' ? 'les recherches précédentes' : 'les trajets recalculés'})</small></p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
+<div class="dt">${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.coupe ? `<p>${coupeTxt(r)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r)}</p>` : r.estime && !r.jumeau ? `<p>Trafic : estimé <small>(d'après ${r.estimeDe === 'memo' ? 'les recherches précédentes' : 'les trajets recalculés'})</small></p>` : ''}<div class="repart-dt">${anneau(c, rapide.c.eur, { taille: 64, centre: false })}<div>
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b>${(e => (e ? ` <small>(${e})</small>` : ''))(effetsTxt(r, c))}</p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b></p>
 <p>${peage}</p>
 <p>Total <b>${p.tot} €</b>${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))}` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, rapide.r.km)) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
-<p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}</p>${r.relief && r.relief.plus >= 50 ? `<p>Dénivelé +${mil(r.relief.plus)} m, −${mil(r.relief.moins)} m</p>` : ''}
-</details></div>
+<p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}</p>
+</div></div>
 </div>
 </li>`;
   };
 
   // Relief, vent et bouchons : ce qu'ils ajoutent au carburant, entre parenthèses sur sa ligne (2.11.0) :
-  // « Carburant 61 € (relief +2,9 L · bouchons +0,1 L) ». Le dénivelé, lui, va avec les kilomètres.
+  // « Carburant 61 € (relief +2,9 L · bouchons +0,1 L) ». La ligne du dénivelé est retirée du détail (3.1.0).
   const u = unite(s.carbu), dec = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '−');
-  const signe = x => (x >= 0 ? '+' : '') + dec(x), mil = x => Math.round(x).toLocaleString('fr-FR');
+  const signe = x => (x >= 0 ? '+' : '') + dec(x);
   const effetsTxt = (r, c) => [
     r.relief && r.relief.plus >= 50 && Math.abs(c.relief) >= 0.1 ? `relief ${signe(c.relief)} ${u}` : '',
     Math.abs(c.vent) >= 0.1 ? `vent ${c.vent > 0 ? 'de face' : 'de dos'} ${signe(c.vent)} ${u}` : '',

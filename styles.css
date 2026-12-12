@@ -313,6 +313,9 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .c.nomme{outline:2px solid var(--ink);outline-offset:1px}
 .tr .km{font-size:13px;color:var(--mut)}
 .tr .refs{display:flex;gap:4px;align-items:center;min-width:0;overflow:hidden}
+/* Ticket coupé : la gare où sortir en tête de ligne, avec les autoroutes et le chevron ; les villes en dessous */
+.tr .refs.coupe{flex-wrap:wrap;row-gap:2px}.tr .refs.coupe .via{order:1;flex-basis:100%;margin-left:0}
+.tr .coupe-nom{flex:none;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;margin-right:4px}.tr.choisi .coupe-nom{color:#fff}
 .tr .via{font-size:13px;color:var(--mut);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tr.on .via{white-space:normal}   /* trajet déplié : toutes les villes */
 .tr .fin{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;padding-left:6px}
@@ -325,14 +328,13 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .tr.on .act{display:flex}
 .tr .act .maps{min-height:44px;padding:0 16px;flex-grow:1;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--bleu);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
 .tr .dt{flex-basis:100%}
-.tr .dt>summary{min-height:44px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--mut);list-style:none}
-.tr .dt>summary::-webkit-details-marker{display:none}
+/* Détail du prix : ouvert dès que le trajet est choisi, sans titre ni chevron (3.1.0) */
 .tr .dt p{margin:4px 0;font-size:14px;color:var(--mut)}.tr .dt p b{color:var(--ink)}
 .tr .act .gpx{min-height:44px;padding:0 16px;border-radius:12px}
 /* Le trajet choisi : une carte bleue */
 .tr.choisi .corps{background:var(--bleu);color:#fff;box-shadow:0 6px 18px rgb(28 63 148/.35)}
 .tr.choisi .point{box-shadow:0 0 0 2px #fff}
-.tr.choisi .duree,.tr.choisi .via,.tr.choisi .via b,.tr.choisi .note,.tr.choisi .dt>summary,.tr.choisi .dt p,.tr.choisi .dt p b{color:#fff}
+.tr.choisi .duree,.tr.choisi .via,.tr.choisi .via b,.tr.choisi .note,.tr.choisi .dt p,.tr.choisi .dt p b{color:#fff}
 .tr.choisi .duree,.tr.choisi .via,.tr.choisi .note,.tr.choisi .km{opacity:.88}
 .tr.choisi .km{color:#fff}
 .tr.choisi .pil{background:rgb(255 255 255/.18);color:#fff}.tr.choisi .pil-rec{background:#fff;color:var(--bleu)}

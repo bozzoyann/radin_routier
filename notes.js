@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.1.0', '2026-12-12', 'Ticket coupé : gare et numéro de sortie dans le titre du trajet ; détail ouvert dès que le trajet est choisi, sans « Trouvé par l\'exploration » ni dénivelé'],
   ['3.0.0', '2026-12-11', 'Ticket coupé en option des réglages ; prix réel du ticket sur bien plus de trajets ; toutes les étapes de la recherche affichées d\'emblée'],
   ['2.19.0', '2026-12-11', 'Ticket coupé : sortir au péage et reprendre un ticket, quand deux tickets coûtent moins qu\'un (au plus 2 coupes, détour vérifié)'],
   ['2.18.0', '2026-12-11', 'Péage : prix officiel du ticket de gare à gare (APRR, AREA, ASF, Escota, Cofiroute) au lieu du tarif moyen au km'],

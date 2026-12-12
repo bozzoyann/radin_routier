@@ -222,7 +222,7 @@ export function coupesTrajet(r, res, exclus = new Set(), opts) {
  * ou DETOUR_SUPPOSE tant qu'il ne l'est pas, plus FORFAIT_COUPE par coupe. `detour(cle)` : {min, km, p} si vérifié,
  * null si refusé, undefined si pas encore demandé. Renvoie {aVerifier: [échangeur], options} : les échangeurs retenus
  * pas encore vérifiés, et les options retenues dont tous les échangeurs le sont : [{n, gain, min, km,
- * gares: [{i, nom, a, p, min, km}], parSuite: {premier tronçon: {billets, p1, p2}}}]. On vérifie, on recommence,
+ * gares: [{i, nom, a, p, min, km, sortie (numéro du panneau, s'il est connu)}], parSuite: {premier tronçon: {billets, p1, p2}}}]. On vérifie, on recommence,
  * jusqu'à ce qu'il n'y ait plus rien à vérifier.
  */
 export function choisirCoupes(sc, res, detour, n = MIN_PAR_EURO) {
@@ -242,7 +242,7 @@ export function choisirCoupes(sc, res, detour, n = MIN_PAR_EURO) {
   const choix = [meilleur(un), meilleur(deux)].filter(Boolean);
   const vus = new Set(), aVerifier = choix.flatMap(coupesDe).filter(c => detour(c.cle) === undefined && !vus.has(c.cle) && vus.add(c.cle));
   const options = choix.filter(x => coupesDe(x).every(c => detour(c.cle))).map(x => {
-    const gares = coupesDe(x).map(c => { const d = detour(c.cle), g = res.gares[c.i]; return { i: c.i, nom: g.nom, a: g.a, p: d.p, min: d.min, km: d.km }; });
+    const gares = coupesDe(x).map(c => { const d = detour(c.cle), g = res.gares[c.i]; return { i: c.i, nom: g.nom, a: g.a, p: d.p, min: d.min, km: d.km, ...(d.sortie ? { sortie: d.sortie } : {}) }; });
     const parSuite = {};
     for (const { s, o } of x) parSuite[s.troncons[0]] = { billets: o.billets, p1: o.p1, p2: o.p2 };
     return { n: gares.length, gain: +gainDe(x).toFixed(2), min: +minDe(x).toFixed(1), km: +gares.reduce((t, g) => t + g.km, 0).toFixed(2), gares, parSuite };
@@ -280,7 +280,9 @@ export function lireBoucle(boucle, direct, g, { rayon = RAYON_COUPE } = {}) {
   if (!libres.length || libres.some(p => dkm(p, g) > rayon)) return null;
   const min = (boucle.summary.time - direct.summary.time) / 60, km = boucle.summary.length - direct.summary.length;
   if (!(min <= DETOUR_MAX)) return null;
-  return { min: +Math.max(0, min).toFixed(1), km: +Math.max(0, km).toFixed(2), p: libres[Math.floor(libres.length / 2)] };
+  // Numéro de la sortie (panneau) : la première bretelle de sortie de la boucle, celle qui quitte l'autoroute (3.1.0).
+  const sortie = (boucle.legs[0].maneuvers || []).find(m => m.type === 20 || m.type === 21)?.sign?.exit_number_elements?.[0]?.text;
+  return { min: +Math.max(0, min).toFixed(1), km: +Math.max(0, km).toFixed(2), p: libres[Math.floor(libres.length / 2)], ...(sortie ? { sortie } : {}) };
 }
 
 /** Trajet avec ses tickets coupés (option de choisirCoupes), tiré du trajet `b` (le trajet, ou son jumeau « à 110 ») :

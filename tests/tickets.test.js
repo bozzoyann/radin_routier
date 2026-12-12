@@ -180,6 +180,11 @@ test('lireBoucle : sortie près de la gare, détour en minutes et km ; refusée 
   const d = lireBoucle(bonne, direct, g);
   assert.deepEqual({ min: d.min, km: d.km }, { min: 4, km: 2 });
   assert.deepEqual(d.p, [45.01, 1.2]);
+  assert.equal(d.sortie, undefined);   // pas de panneau dans la réponse : pas de numéro
+  // Numéro de sortie (3.1.0) : la première bretelle de sortie (type 20 ou 21) et son panneau.
+  const panneau = { type: 20, sign: { exit_number_elements: [{ text: '25' }], exit_toward_elements: [{ text: 'Ville' }] } };
+  const avecSortie = trajet([bonne.legs[0].maneuvers[0], panneau, ...bonne.legs[0].maneuvers.slice(1), { type: 21, sign: { exit_number_elements: [{ text: '26' }] } }], 540);
+  assert.equal(lireBoucle(avecSortie, direct, g).sortie, '25');
   // Jamais sortie du réseau payant, ou sortie loin de la gare (un autre échangeur) : refusée.
   assert.equal(lireBoucle(trajet([{ toll: true, length: 12, begin_shape_index: 0, end_shape_index: 4 }], 540), direct, g), null);
   assert.equal(lireBoucle(bonne, direct, [45.2, 1.2]), null);

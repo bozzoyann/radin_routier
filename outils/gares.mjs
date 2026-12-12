@@ -196,6 +196,16 @@ export const OUVERTES = {
   'ANTIBES': ['MANDELIEU', 'ST LAURENT'],              // A8, 3,50 € (« MANDELIEU → ANTIBES », 1,70 €, va à l'échangeur)
   'LA TURBIE': ['NICE EST', 'MENTON'],                 // A8, 3,40 € (« NICE EST → LA TURBIE », 1,20 €, va à l'échangeur)
   'LE CROZET': ['LE CROZET', 'Système Ouvert'],        // A51, 4,50 € (AREA : prix de la barrière en système ouvert)
+  // A77, barrière du Val-de-Loing, à Dordives (3.12.3) : APRR, « DORDIVES → Système Ouvert », 6,00 € ; sa distance
+  // tarifaire (61,5 km) est celle de Fleury-en-Bière, sur la même échelle que Fleury → Nemours (45,9 km) : le ticket pris
+  // à Fleury s'y rend. Prix de la grille, pas vu sur un itinéraire publié.
+  'DORDIVES': ['DORDIVES', 'Système Ouvert'],        // A77, 6,00 €
+  // 3.12.3, autres barrières pleine voie d'APRR rangées en système ouvert (une ligne chacune, perdues jusque-là) ;
+  // prix de la grille. Les sorties (Le Tourneau, Gerzat-Ville, Genay…) restent hors compte, comme ailleurs.
+  'MYENNES': ['MYENNES', 'Système Ouvert'],          // A77, 4,20 € (vers Cosne-sur-Loire)
+  'QUINCIEUX BARRIERE': ['QUINCIEUX BARRIERE', 'Système Ouvert'],   // A46, 3,60 €
+  'VICHY': ['VICHY', 'Système Ouvert'],              // A719, 1,20 €
+  'FONTAINE-LARIVIERE': ['FONTAINE-LARIVIERE', 'Système Ouvert'],   // A36, 3,10 € (Belfort)
   'NICE ST ISIDORE': ['ST LAURENT', 'NICE EST'],       // A8, 1,50 € (3.5.1)
   // A14, 10,80 € (3.6.0, SAPN ; 6,60 € en semaine de 10 h à 16 h et de 21 h à 6 h : le tarif de base est gardé)
   'PEAGE DE MONTESSON TARIF DE BASE': ['PEAGE DE MONTESSON TARIF DE BASE', 'Système Ouvert'],
@@ -277,7 +287,11 @@ export const POSITIONS = {
   // péage, elle doit pouvoir servir d'entrée. « ORBEC » : sortie de Broglie (A28), absente du référentiel.
   // 3.12.0 : barrière pleine voie de Biarritz (OpenStreetMap ; le référentiel la met à l'échangeur, à 160 m du tracé).
   'BIARRITZ BARRIERE': ['A63', 43.4486, -1.5533, 'B'],
-  'RONAI A88': ['A88', 48.8164, -0.1294, 'B'], 'ARGENTAN': ['A88', 48.63282, 0.19093, 'B'],
+  'RONAI A88': ['A88', 48.8164, -0.1294, 'B'],
+  // 3.12.3 : barrière pleine voie du Val-de-Loing (A77, OpenStreetMap), absente du référentiel ; voir OUVERTES.
+  'DORDIVES': ['A77', 48.1763, 2.7667, 'B'], 'FONTAINE-LARIVIERE': ['A36', 47.6759, 6.9818, 'B'],
+  // Référentiel décalé (2,6 km et 10 km des cabines d'OpenStreetMap) :
+  'QUINCIEUX BARRIERE': ['A46', 45.9079, 4.7383, 'B'], 'VICHY': ['A719', 46.1385, 3.3514, 'B'], 'ARGENTAN': ['A88', 48.63282, 0.19093, 'B'],
   'ORBEC': ['A28', 49.0317, 0.4448, 'E', 49.0372, 0.4416, 'E'],
   // 3.8.0 : A65 (A'liénor). Pas de barrière à ses bouts : le ticket de l'A62 ou de l'A64 (ASF) vaut jusqu'à la limite
   // de concession, puis la grille A'liénor prend le relais. « LIMITE A62-A65 » (ASF) et « Langon (A62) » (A'liénor) au
@@ -321,10 +335,11 @@ export function wgs84(x, y) {
 const dkm = (a, b) => Math.hypot((b[1] - a[1]) * 111.32 * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180), (b[0] - a[0]) * 110.57);
 
 /** Fichier APRR : entrée coupée au premier espace. Recolle et recoupe entre deux noms connus (vus comme sortie). */
-export function repare(lignes) {
+export function repare(lignes, aussi = []) {
   const vus = new Map();
   for (const r of lignes) vus.set(r.gare_sortie, (vus.get(r.gare_sortie) || 0) + 1);
-  const connus = new Set([...vus].filter(([, c]) => c >= 5).map(([n]) => n));
+  // aussi : noms connus d'avance (3.12.3 : « DORDIVES », barrière d'OUVERTES, n'a qu'une ligne, vers « Système Ouvert »)
+  const connus = new Set([...[...vus].filter(([, c]) => c >= 5).map(([n]) => n), ...aussi]);
   const out = [];
   let perdus = 0;
   for (const r of lignes) {
@@ -359,7 +374,7 @@ async function main() {
   const noter = (nom, a) => { if (!a) return; a = a.replace(/^(A\d+)N$/, '$1');   // « A7N » : A7 (nord de Vienne)
     if (!autorouteDe.has(nom)) autorouteDe.set(nom, new Set()); autorouteDe.get(nom).add(a); };
   const ren = (soc, nom) => RENOMME[soc]?.[nom] || nom;
-  const aprr = repare(csv(await lire('aprr'), ','));
+  const aprr = repare(csv(await lire('aprr'), ','), Object.keys(OUVERTES));
   console.error(`APRR : ${aprr.lignes.length} couples réparés, ${aprr.perdus} perdus`);
   for (const r of aprr.lignes) couples.push({ e: ren('aprr', r.gare_entree), s: ren('aprr', r.gare_sortie), p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'aprr' });
   for (const r of csv(await lire('area'), ',')) couples.push({ e: ren('area', r.libelle_gare_entree), s: ren('area', r.libelle_gare_sortie), p1: nombre(r.tarif_classe_1), p2: nombre(r.tarif_classe_2), src: 'area' });

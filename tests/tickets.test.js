@@ -312,6 +312,10 @@ test('outils/gares.mjs : nom d\'entrée coupé au premier espace (grille APRR), 
   const { lignes, perdus } = repare(l);
   assert.equal(perdus, 0);
   assert.deepEqual(lignes.at(-1), { gare_entree: 'VAL NORD', gare_sortie: 'UN' });
+  // 3.12.3 : une barrière à une seule ligne (« DORDIVES → Système Ouvert ») passe si son nom est connu d'avance.
+  const l2 = [...l, { gare_entree: 'SEULE', gare_sortie: 'UN' }];
+  assert.equal(repare(l2).perdus, 1);
+  assert.equal(repare(l2, ['SEULE']).perdus, 0);
 });
 
 test('outils/gares.mjs : Lambert 93 → degrés', () => {

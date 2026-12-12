@@ -12,6 +12,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Vérifié** (navigateur d'essai, trajet de 140 km) : rechargement après la fin → résultat identique en 3 s, aucune requête.
 - **À surveiller** : si le téléphone tue complètement l'appli, Android peut rouvrir une nouvelle session (sessionStorage vide) : rien n'est alors repris. Si le collègue le constate, passer à « jusqu'à la recherche suivante » (durée de vie dans IndexedDB seul).
 
+### Message « Nouveau » de l'exploration : **retiré (3.2.1)**
+- **Décision de l'auteur** (12 décembre 2026) : la ligne « Nouveau · L'exploration a trouvé un trajet… » de la synthèse est retirée ; le compteur de l'avancement (« Exploration · 12 testés · 2 nouveaux ») suffit. Le prix du recommandé reste en vert quand l'exploration a trouvé une marche de l'escalier. Une fois l'exploration finie, plus rien ne signale la trouvaille (le trajet est dans l'escalier, comme les autres).
+
 ### Ticket coupé (sortir puis reprendre l'autoroute) : **fait (2.18.0, 2.19.0, 3.0.0 et 3.1.0)**
 - **Demande** : reprendre le principe d'un site gratuit de calcul de péage : sortir à une gare, reprendre aussitôt un ticket ; deux tickets coûtent parfois moins qu'un seul (presse : jusqu'à 20 %, quelques minutes perdues). Ce site ne calcule pas d'itinéraire.
 - **Constat** : impossible avec le tarif médian au km (couper ne change rien). Préalable : le prix réel de gare à gare.

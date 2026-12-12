@@ -15,7 +15,7 @@ import { garde, relance } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.2.0';
+export const VERSION = '3.2.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -408,14 +408,10 @@ ${jauge(c, rapide.c.eur)}
   const pli = (voirDomines ? autres.length : replies) ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}">${PIC('M6 9l6 6 6-6')}${voirDomines ? (autres.length > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : replies > 1 ? `Voir ${replies} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
 
   // Synthèse : en tête du panneau. Ton choix, au-delà, avancement et exploration, compteur.
-  // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps (pluie de billets retirée en 2.10.0).
-  const neufs = k.marchesMax.map(j => rows[j]).filter(x => x.r.explore);
-  derniersNeufs = neufs.length;
+  // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps (pluie de billets retirée en 2.10.0) ;
+  // annoncées seulement dans l'avancement (« · 2 nouveaux ») : la ligne « Nouveau » de la synthèse est retirée en 3.2.1.
+  derniersNeufs = k.marchesMax.filter(j => rows[j].r.explore).length;
   let synth = '';
-  if (neufs.length) {
-    const top = [best, sugg].find(x => x && x.r.explore) || neufs.reduce((p, q) => q.c.eur < p.c.eur ? q : p);
-    synth += `<div class="ligne"><span class="neuf">Nouveau</span><button type="button" class="sel" data-sel="${top.id}">L'exploration a trouvé ${neufs.length > 1 ? `${neufs.length} trajets` : 'un trajet'} : ${esc(nom(top))}${top === best ? ', désormais recommandé' : ''}</button></div>`;
-  }
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const ecart = best === rapide
     ? `<div class="ecart">${limite === 0 ? 'Aucune minute de plus acceptée' : `Aucun détour rentable${isFinite(limite) ? `<span class="long"> en ${fmtT(limite)} de plus</span>` : ''}`}</div>`
@@ -447,7 +443,7 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Détour acceptable : tout en haut du volet, au-dessus de la synthèse (décision du 11 décembre 2026) ; c'est le
   // réglage qui décide du trajet recommandé.
   const lu = reperesLecture();
-  $('list').innerHTML = `<li class="temps-li">${barreTemps()}</li><li class="synth${neufs.length ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
+  $('list').innerHTML = `<li class="temps-li">${barreTemps()}</li><li class="synth${derniersNeufs ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom);
   recaler(lu);
@@ -809,7 +805,7 @@ function blocAvancement(nouveaux = derniersNeufs) {
 // Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 en pointillés »,
 // la preuve de tout ce qui a été cherché et la légende des pointillés de la carte (les écartés). « · exploration arrêtée »
 // et « · 2 échecs » seulement s'il y a lieu. Plus de durée ni de sort de l'exploration : ses trouvailles sont annoncées
-// dans la synthèse (« Nouveau »). Le bouton « Explorer encore » est retiré en v1.59.2 (l'exploration démarre seule).
+// dans l'avancement (« · 2 nouveaux »). Le bouton « Explorer encore » est retiré en v1.59.2 (l'exploration démarre seule).
 function blocBilan() {
   let h = '';
   if (rech.etat === 'fini' && expl.etat !== 'encours') {

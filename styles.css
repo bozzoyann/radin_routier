@@ -201,7 +201,6 @@ body.resultats .leaflet-bottom{bottom:24px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .synth .compte{font-size:13px;color:var(--mut)}
 .trafic-h{font-size:13px;color:var(--mut)}   /* « Durée selon le trafic de 17 h 03 », sous le prix du recommandé (2.8.0) */
-.synth .neuf{font-size:12px;font-weight:700;background:var(--jaune);color:#111827;border-radius:8px;padding:3px 8px}
 .synth.bravo .prix{color:var(--vert)}
 .choix-tete{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .choix-g{display:flex;flex-direction:column;gap:6px}

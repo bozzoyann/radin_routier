@@ -55,6 +55,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **À étudier (trouvé en 3.5.0)** : Atlandes (A63) : fait en 3.7.0. Sorties à péage des systèmes ouverts (Cassis, Gerzat, Terrasson, Monaco, La Turbie échangeur…) : prix connus, pas comptés quand le trajet y entre ou en sort.
 - **À étudier (trouvé par l'audit 3.4.2)** : Saint-Michel-de-Maurienne : une entrée depuis la ville paierait 2 € de trop ; barrière du Val-de-Loing (A77), absente des grilles ; péage de l'A41 nord (ADELAC) non compté (Saint-Julien-en-Genevois → Chambéry : 10,70 €, sans lui ; fait en 3.9.0, 15,20 €) ; portiques en flux libre de l'A79 non comptés quand le ticket de Deux-Chaises s'applique (une quinzaine de km tolérés avant la barrière).
 
+### Le plus rapide change de prix pendant le calcul : **laissé (12 décembre 2026)**
+- **Constat de l'auteur** (téléphone, long trajet, avec trafic) : « Le plus rapide » passe de 159 € (434 km, 3 h 44, à « Itinéraires 5/10 ») à 156 € (427 km, 3 h 36) à la fin.
+- **Causes possibles** : un trajet plus rapide trouvé plus tard (autres réglages, combinaisons, étapes, exploration ; ici, km différents) ; péages exacts lus en phase 4 seulement (tarif moyen au km avant) ; trafic (temps, et donc le plus rapide). Pas mesuré.
+- **Piste proposée** : lire les vrais péages du plus rapide dès qu'il apparaît (aucune requête de plus, seulement plus tôt). **Décision de l'auteur : laisser en l'état.**
+
 ### Garder les résultats au rechargement de la page : **fait (3.2.0)**
 - **Demande** (12 décembre 2026, un collègue de l'auteur) : ne pas perdre les résultats quand la page se recharge. Cas réel : l'appli installée, fermée par le téléphone en arrière-plan, se recharge au retour.
 - **Choix de l'auteur** : garder les réponses des serveurs plutôt que les résultats eux-mêmes (le calcul reste le même, une recherche interrompue reprend où elle en était) ; le temps de l'onglet ; prix, météo et trafic rejoués tels quels (pas de nouvelle requête TomTom).

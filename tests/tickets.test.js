@@ -67,6 +67,16 @@ test('ticketSuite : barrière payée, le ticket suivant part de la barrière d\'
   assert.deepEqual(ticketSuite(pts, 0, 42, r2), { billets: [['A', 'B', 5, 7.5], ['E', 'C', 2, 3]], p1: 7, p2: 10.5 });
 });
 
+test('ticketSuite : ticket repris à une barrière et jamais payé, loin de la fin : inconnu (3.9.0)', () => {
+  // A → B payé, puis la barrière E (début du réseau suivant), sans prix jusqu'à la sortie C, 9 km plus loin : le prix
+  // du ticket pris à E manque (3.9.0 : l'A40 après l'A41 nord, 22 km, passait pour gratuite).
+  const G2 = [...G.slice(0, 3), ['C', 'A99', 45, 1.4, 'E'], ['E', 'A99', 45, 1.3, 'B']];
+  assert.equal(ticketSuite(pts, 0, 42, reseau(G2, [[2, 50, 75], [], [], [], []])), null);
+  // E juste avant la fin du tronçon payant (moins de 2 km) : le ticket A → B suffit.
+  const G3 = [...G.slice(0, 3), ['C', 'A99', 45, 1.4, 'E'], ['E', 'A99', 45, 1.395, 'B']];
+  assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G3, [[2, 50, 75], [], [], [], []])), { billets: [['A', 'B', 5, 7.5]], p1: 5, p2: 7.5 });
+});
+
 test('ticketSuite : entrée loin du début du tronçon payant, ou trop de route payante après le dernier paiement', () => {
   // 11 km payants avant A, échangeur frôlé : ce n'est pas l'entrée ; la barrière B l'est (3.0.0), sinon rien.
   const avant = ligne(0.86, 1.41, 55);

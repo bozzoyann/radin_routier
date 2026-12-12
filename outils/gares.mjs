@@ -224,7 +224,15 @@ export const POSITIONS = {
   'CRIQUEBEUF N°20 à MAISON-BRÛLEE N°24 / ROUEN LES ESSARTS (A139)': ['A13', 49.3035, 1.11722, 'E', 49.34107, 0.93621, 'E'],
   "PONT L'EVÊQUE, DEAUVILLE (A132)": ['A13', 49.29396, 0.20595, 'E', 49.2749, 0.1908, 'E'],
   'CAEN': ['A13', 49.16905, -0.30086, 'E'],
-  // 3.7.0 : A65 (A'liénor). Pas de barrière à ses bouts : le ticket de l'A62 ou de l'A64 (ASF) vaut jusqu'à la limite
+  // 3.9.0 : Saint-Martin-Bellevue (A41, AREA), une gare de péage commune à l'A41 nord (ADELAC, depuis Saint-Julien) et
+  // à l'A410 (depuis La Roche-sur-Foron), sans autre gare sur ces deux branches. AREA y donne un ticket par branche :
+  // celui de l'A41 nord compte aussi l'A41 nord (8,40 € de plus que l'échangeur voisin d'Allonzier, le prix de l'arrêté
+  // tarifaire), celui de l'A410 compte l'A410. Placées à la gare commune, les deux gares ne disent pas d'où vient le
+  // trajet (un trajet par l'A41 nord payait le ticket de l'A410, 5,10 € au lieu de 10,20 €) : chacune est placée au
+  // début de sa branche, là où la carte fait commencer le péage (« B » : la chaîne y prend ou y rend le ticket).
+  'ST MARTIN BELLEVUE A41 N': ['A41', 46.12931, 6.09764, 'B'],
+  'ST MARTIN BELLEVUE A410': ['A410', 46.06752, 6.28933, 'B'],
+  // 3.8.0 : A65 (A'liénor). Pas de barrière à ses bouts : le ticket de l'A62 ou de l'A64 (ASF) vaut jusqu'à la limite
   // de concession, puis la grille A'liénor prend le relais. « LIMITE A62-A65 » (ASF) et « Langon (A62) » (A'liénor) au
   // même point, là où la carte fait commencer l'A65 (une gare ; « B » : la chaîne des tickets y change de grille ; deux
   // points au nord : bretelles vers Bordeaux et vers Toulouse, 800 m plus à l'est) ; de même au sud avec l'A64.

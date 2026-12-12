@@ -108,6 +108,23 @@ test('maintenance : A65 au ticket, relais avec l\'A62 et l\'A64 aux limites de c
   }
 });
 
+test('maintenance : Saint-Martin-Bellevue (A41), un ticket AREA par branche, placé au début de la branche (3.9.0)', () => {
+  // Gare commune à l'A41 nord (ADELAC) et à l'A410 : le ticket de l'A41 nord compte aussi l'A41 nord (8,40 € de plus
+  // que depuis Allonzier, le prix de l'arrêté tarifaire). Repères 2026 (à 10 % près).
+  const res = reseau(GARES, TICKETS), i = nom => GARES.findIndex(g => g[0] === nom);
+  for (const [e, s, p] of [['ST MARTIN BELLEVUE A41 N', 'ANNECY CENTRE', 10.2], ['ST MARTIN BELLEVUE A410', 'ANNECY CENTRE', 5.1],
+    ['ALLONZIER', 'ANNECY NORD', 1], ['ST MARTIN BELLEVUE A41 N', 'ANNECY NORD', 9.4]]) {
+    const t = res.prix(i(e), i(s));
+    assert.ok(t && Math.abs(t[0] - p) <= p * 0.1, `${e} → ${s} : ${t && t[0]} € (repère ${p} €)`);
+  }
+  // Chaque branche a sa gare, à plus de 10 km de la gare commune (Allonzier) : une gare pleine voie (« B »).
+  const g = nom => GARES.find(x => x[0] === nom), km = (a, b) => 111 * Math.hypot(a[2] - b[2], (a[3] - b[3]) * Math.cos(a[2] * Math.PI / 180));
+  for (const nom of ['ST MARTIN BELLEVUE A41 N', 'ST MARTIN BELLEVUE A410']) {
+    assert.equal(g(nom)?.[4], 'B', nom);
+    assert.ok(km(g(nom), g('ALLONZIER')) > 10, `${nom} trop près de la gare commune`);
+  }
+});
+
 test('maintenance : une gare de la grille reste sur son autoroute (pas d\'homonyme lointain)', () => {
   // 3.0.0 à 3.3.2 : « BEAUMONT SUR SARTHE » (A28) était placé sur la barrière de Beaumont (A4, Lorraine), et
   // « ST GERMAIN L. » (A89) sur l'échangeur de Saint-Germain (A11) : des prix de la Sarthe sur l'A4.

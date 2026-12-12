@@ -99,9 +99,19 @@ test('ticketSuite : barrière de sortie juste après la fin du tronçon payant (
   // La carte arrête le péage 0,8 km avant la barrière Z : elle reste la sortie. Un échangeur au même endroit, non.
   const GZ = [['A', 'A99', 45, 1.0, 'E'], ['Z', 'A99', 45, 1.4, 'B']], gz = reseau(GZ, [[1, 45, 68], []]);
   assert.deepEqual(ticketSuite(pts, 0, 40, gz), { billets: [['A', 'Z', 4.5, 6.8]], p1: 4.5, p2: 6.8 });
-  const GE = [['A', 'A99', 45, 1.0, 'E'], ['Z', 'A99', 45, 1.4, 'E']];
-  assert.equal(ticketSuite(pts, 0, 40, reseau(GE, [[1, 45, 68], []])), null);
   assert.equal(ticketSuite(pts, 0, 37, gz), null);   // fin à 3,1 km de la barrière (plus de 2 km) : ignorée
+});
+
+test('ticketSuite : échangeur traversé juste après la fin du tronçon payant, en dernier recours (3.4.4)', () => {
+  // La carte arrête le péage 0,8 km avant l'échangeur Z (comme à Troyes) : il devient la sortie. À 1,6 km, ou à 0,4 km
+  // du tracé, non ; et une gare sur le tronçon passe avant lui.
+  const GE = [['A', 'A99', 45, 1.0, 'E'], ['Z', 'A99', 45, 1.4, 'E']], ge = reseau(GE, [[1, 45, 68], []]);
+  assert.deepEqual(ticketSuite(pts, 0, 40, ge), { billets: [['A', 'Z', 4.5, 6.8]], p1: 4.5, p2: 6.8 });
+  assert.equal(ticketSuite(pts, 0, 39, ge), null);
+  const GL = [['A', 'A99', 45, 1.0, 'E'], ['Z', 'A99', 45.004, 1.4, 'E']];
+  assert.equal(ticketSuite(pts, 0, 40, reseau(GL, [[1, 45, 68], []])), null);
+  const GY = [['A', 'A99', 45, 1.0, 'E'], ['Y', 'A99', 45, 1.38, 'E'], ['Z', 'A99', 45, 1.4, 'E']];
+  assert.deepEqual(ticketSuite(pts, 0, 40, reseau(GY, [[1, 40, 60, 2, 45, 68], [], []])).billets, [['A', 'Y', 4, 6]]);
 });
 
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {

@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.4.4', '2026-12-12', 'Prix réel du ticket quand la carte arrête le péage juste avant la gare de sortie (arrivée à Troyes par l\'A26)'],
   ['3.4.3', '2026-12-12', 'Prix réel du ticket à Montreuil-aux-Lions (A4) et à Saint-Michel-de-Maurienne (A43) : plus aucun prix contradictoire écarté'],
   ['3.4.2', '2026-12-12', 'Prix réel du ticket entre l\'A79 et l\'A71 (Deux-Chaises), quatre barrières mieux placées (dont Pouilly-en-Auxois)'],
   ['3.4.1', '2026-12-12', 'Prix réel du ticket depuis cinq sorties de plus (A10, A11, A28), dont Gidy, Connerré et Le Mans Université'],

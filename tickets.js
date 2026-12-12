@@ -12,6 +12,7 @@ export const PRIX_KM = [0.03, 0.5]; // €/km (classe 1) : un ticket hors de ces
 export const PRIX_FIXE = 3;       // € : en plus de la borne haute (une barrière d'agglomération coûte vite 2 à 3 € pour peu de km)
 export const JONCTION_KM = 1;     // km : route gratuite entre deux tronçons payants qui ne coupe pas le ticket (bretelle, 3.4.0)
 export const MARGE_BARRIERE = 2;  // km : barrière pleine voie juste avant ou après un bout du tronçon payant (3.4.0)
+export const MARGE_ECHANGEUR = 1; // km : échangeur traversé juste avant ou après un bout, en dernier recours (3.4.4)
 
 /** Réseau prêt à l'emploi : gares (positions) et prix d'un couple, dans un sens ou dans l'autre. */
 export function reseau(GARES, TICKETS) {
@@ -61,7 +62,9 @@ function projete(pts, i0, i1, p) {
 /** Distance parcourue depuis i0, point par point, et gares à moins de `rayon` km du morceau de tracé [i0, i1], dans
  *  l'ordre : {L, proches: [{i, p, type, d (km du tracé), km (le long du morceau), seg (indice du segment)}]}. Une
  *  barrière pleine voie jusqu'à MARGE_BARRIERE km avant ou après le morceau compte aussi (km négatif, ou au-delà de L) :
- *  la carte arrête parfois le péage un peu avant la barrière (3.4.0 : 1 km avant celle de La Gravelle, sur l'A81). */
+ *  la carte arrête parfois le péage un peu avant la barrière (3.4.0 : 1 km avant celle de La Gravelle, sur l'A81).
+ *  Un échangeur traversé (RAYON_PASSE) jusqu'à MARGE_ECHANGEUR km d'un bout est gardé, marqué `hors` : bornes ne le
+ *  prend qu'en dernier recours (3.4.4 : la carte arrête le péage 600 m avant la gare de Thennelières, à Troyes). */
 function garesProches(pts, i0, i1, res, rayon) {
   let j0 = i0, j1 = i1;
   for (let d = 0; j0 > 0 && d < MARGE_BARRIERE; j0--) d += dkm(pts[j0 - 1], pts[j0]);
@@ -78,9 +81,16 @@ function garesProches(pts, i0, i1, res, rayon) {
     if (!(q.p[0] > s - m && q.p[0] < n + m && q.p[1] > w - m * 1.5 && q.p[1] < e + m * 1.5)) continue;
     // Sur le morceau d'abord (une gare d'entrée tombe souvent juste avant le premier point payant) ; hors du morceau,
     // seule une barrière compte (un échangeur voisin d'un bout n'est pas l'entrée).
-    let [d, i] = projete(pts, i0, i1, q.p);
-    if (d > rayon && q.type === 'B' && (j0 < i0 || j1 > i1)) [d, i] = projete(pts, j0, j1, q.p);
-    if (d <= rayon) proches.push({ ...q, d, km: cum[i - j0] - o, seg: i });
+    let [d, i] = projete(pts, i0, i1, q.p), km = null;
+    if (d > rayon && (j0 < i0 || j1 > i1)) {
+      const [d2, i2] = projete(pts, j0, j1, q.p);
+      if (q.type === 'B') [d, i] = [d2, i2];
+      else if (d2 <= RAYON_PASSE) {   // échangeur : position exacte le long du segment, à MARGE_ECHANGEUR km au plus d'un bout
+        const k = cum[i2 - j0] - o + Math.sqrt(Math.max(0, dkm(pts[i2], q.p) ** 2 - d2 ** 2)), L = cum[i1 - j0] - o;
+        if (k < 0 ? -k <= MARGE_ECHANGEUR : k > L && k - L <= MARGE_ECHANGEUR) [d, i, km] = [d2, i2, k];
+      }
+    }
+    if (d <= rayon) proches.push({ ...q, d, km: km ?? cum[i - j0] - o, seg: i, ...(km !== null && { hors: true }) });
   }
   proches.sort((a, b) => a.km - b.km);
   return { L: cum[i1 - j0] - o, proches };
@@ -102,9 +112,12 @@ function traversees(proches, rayon) {
  * faisait perdre le prix réel de tout le trajet). Renvoie {u (gares traversées), E, S} ou null.
  */
 function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE_KM, loin = BOUT_LOIN } = {}) {
-  const u = traversees(proches, rayon), pres = proches.filter(q => q.d <= 2 * rayon);
-  const E = pres.find(q => q.km <= bout) || u.find(q => q.type === 'B' && q.km <= reste) || pres.find(q => q.km <= loin);
-  const S = pres.findLast(q => q.km >= L - bout) || u.findLast(q => q.type === 'B' && q.km >= L - reste) || pres.findLast(q => q.km >= L - loin);
+  const dans = proches.filter(q => !q.hors), hors = proches.filter(q => q.hors);
+  const u = traversees(dans, rayon), pres = dans.filter(q => q.d <= 2 * rayon);
+  const E = pres.find(q => q.km <= bout) || u.find(q => q.type === 'B' && q.km <= reste) || pres.find(q => q.km <= loin)
+    || hors.findLast(q => q.km < 0);
+  const S = pres.findLast(q => q.km >= L - bout) || u.findLast(q => q.type === 'B' && q.km >= L - reste) || pres.findLast(q => q.km >= L - loin)
+    || hors.find(q => q.km > L);
   return E && S && S.km > E.km && E.i !== S.i ? { u, E, S } : null;
 }
 

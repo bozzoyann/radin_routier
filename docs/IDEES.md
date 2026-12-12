@@ -16,7 +16,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ### Bouton « Arrêter » pendant toute la recherche : **fait (3.3.1)**
 - **Demande de l'auteur** (12 décembre 2026, après la reprise automatique au rechargement) : le bouton tout le temps, plus seulement pendant l'exploration.
 - **Fait** : visible tant que quelque chose tourne (recherche, exploration, trafic), dans la plaque et dans la barre épinglée. Un appui arrête tout après la requête en cours : les trajets déjà trouvés restent ; les étapes suivantes (combinaisons, étapes, péages exacts, tickets coupés), l'exploration et le trafic ne partent pas. Sans aucun trajet : « Recherche arrêtée. » sous la saisie. Bilan : « recherche arrêtée », « exploration arrêtée » ou « trafic arrêté » selon le moment.
-- **Effet à connaître** : arrêtée avant les péages exacts, la recherche garde le tarif moyen au km (essai : 39 € au lieu de 41 € pour le plus rapide).
+- **Péages exacts (3.3.2, choix de l'auteur)** : en 3.3.1, arrêtée avant les péages exacts, la recherche gardait le tarif moyen au km (essai : 39 € au lieu de 41 € pour le plus rapide). Désormais les péages exacts se calculent quand même sur les trajets trouvés ; seuls les combinaisons, étapes, tickets coupés, exploration et trafic sautent.
+- **Décisions de l'auteur** : un rechargement après un arrêt relance toute la recherche (depuis le cache) ; arrêter pendant l'exploration coupe aussi le trafic.
 - **Vérifié** (navigateur d'essai, 412 × 960) : arrêt aux itinéraires 4/10 → 5 trajets, « recherche arrêtée », bouton masqué ensuite.
 
 ### Message « Nouveau » de l'exploration : **retiré (3.2.1)**

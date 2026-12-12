@@ -15,7 +15,7 @@ import { garde, relance } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.3.1';
+export const VERSION = '3.3.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -847,7 +847,8 @@ async function majEveil() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') majEveil(); });
 
 const enCours = () => rech.etat === 'encours' || expl.etat === 'encours' || expl.etat === 'pret' || tt.encours;
-/** « Arrêter » : tout s'arrête après la requête en cours ; les trajets déjà trouvés restent, sans les étapes suivantes. */
+/** « Arrêter » : tout s'arrête après la requête en cours ; les trajets déjà trouvés restent, sans les étapes suivantes,
+ *  sauf les péages exacts (prix justes). */
 function arreter() {
   if (rech.etat === 'encours') rech.stop = true;
   if (expl.etat === 'encours' || expl.etat === 'pret') expl.stop = true;
@@ -1133,7 +1134,8 @@ async function run(e) {
     // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants).
     const base = rech.fait;
     rech.cle = 'peage'; rech.compte = ''; majAvancement();
-    await lireTraces(() => ends === lieux && !rech.stop, (lus, n, part) => {
+    // Même après « Arrêter » : sans eux, les prix restent au tarif moyen au km (choix de l'auteur, 3.3.2).
+    await lireTraces(() => ends === lieux, (lus, n, part) => {
       rech.total = base + n; rech.fait = base + lus + part;
       rech.cle = 'peage'; rech.compte = `${lus + 1}/${n}`; majAvancement();
     });

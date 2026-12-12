@@ -15,7 +15,7 @@ import { garde, relance } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.2.1';
+export const VERSION = '3.3.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -816,6 +816,7 @@ function blocBilan() {
     if (tt.arret) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible' }[tt.arret]);
     if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
     if (rech.echecs) bouts.push(`${rech.echecs} échec${pluriel(rech.echecs)}`);
+    if (rech.reprise) bouts.push('recherche reprise');   // page rechargée : la dernière recherche est revenue d'elle-même (3.3.0)
     h = `<span>${bouts.join(' · ')}</span>`;
   }
   return `<div id="bilan" class="avance-txt">${h}</div>`;
@@ -1028,6 +1029,7 @@ async function couperTickets(actif, avance = () => {}) {
 }
 
 const HORS_LIGNE = 'hors ligne';
+let reprise = false;   // la prochaine recherche est la reprise automatique, au rechargement de la page
 
 async function run(e) {
   e.preventDefault();
@@ -1039,7 +1041,8 @@ async function run(e) {
   let defile = false;
   try {
     if (!navigator.onLine) throw new Error(HORS_LIGNE);
-    st.textContent = 'Recherche des adresses…';
+    const reprend = reprise; reprise = false;   // recherche relancée au rechargement de la page
+    st.textContent = reprend ? 'Reprise de la dernière recherche…' : 'Recherche des adresses…';
     const a = await lieuDe('from'); await sleep(300);
     const b = await lieuDe('to');
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
@@ -1053,7 +1056,7 @@ async function run(e) {
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6,   // total affiné en route
-      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '' };
+      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '', reprise: reprend };
     const found = []; let fails = 0;
     trouves = found;
     const calcul = async (...args) => { try { return await morceau(...args); } finally { rech.fait++; majAvancement(); } };
@@ -1130,7 +1133,7 @@ async function run(e) {
       rech.cle = 'coupe'; rech.compte = `${lus + 1}/${n}`; majAvancement();
     });
     if (ends !== lieux) return;   // une autre recherche a pris la main
-    rech = { etat: 'fini', echecs: fails };
+    rech = { etat: 'fini', echecs: fails, reprise: reprend };
     expl = { etat: 'pret' }; render();
     // L'exploration démarre seule, à chaque recherche (bouton « Arrêter » pendant).
     if (coutPlan(plan(), morceaux) > 0) explorer(); else { expl = { etat: 'fini' }; majAvancement(); }
@@ -1581,4 +1584,5 @@ $('wizbtn').addEventListener('click', () => { $('wiz').open = true; $('wiz').scr
 // Page rechargée dans le même onglet (le téléphone ferme l'appli en arrière-plan, puis la recharge au retour) : la
 // dernière recherche repart d'elle-même, et les réponses déjà reçues reviennent du cache de l'onglet (garde.js), en
 // quelques secondes. Pas après un lien reçu : on attend « Comparer ».
-if (!lien && od && $('from').value && $('to').value && relance.aFaire()) $('f').requestSubmit();
+// « Reprise de la dernière recherche… » pendant le calcul, « recherche reprise » dans le bilan.
+if (!lien && od && $('from').value && $('to').value && relance.aFaire()) { reprise = true; $('f').requestSubmit(); }

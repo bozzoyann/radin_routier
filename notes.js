@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.3.0', '2026-12-12', 'Page rechargée : « Reprise de la dernière recherche » pendant le calcul, « recherche reprise » dans le bilan'],
   ['3.2.1', '2026-12-12', 'Message « Nouveau » de l\'exploration retiré de la synthèse : le compteur de l\'avancement suffit'],
   ['3.2.0', '2026-12-12', 'Page rechargée (appli fermée en arrière-plan) : la dernière recherche revient en quelques secondes, sans redemander les serveurs'],
   ['3.1.0', '2026-12-12', 'Ticket coupé : gare et numéro de sortie dans le titre du trajet ; détail ouvert dès que le trajet est choisi, sans « Trouvé par l\'exploration » ni dénivelé'],

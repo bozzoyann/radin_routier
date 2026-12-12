@@ -35,12 +35,13 @@ export function reseau(GARES, TICKETS, BARRIERES = [], RAMPES = []) {
   TICKETS.forEach((t, i) => { for (let k = 0; k < t.length; k += 3) tab.set(i * N + t[k], [t[k + 1] / 10, t[k + 2] / 10]); });
   const prix = (i, j) => tab.get(i * N + j) || tab.get(j * N + i) || null;
   const fixes = new Map(BARRIERES.map(([i, p1, p2]) => [i, [p1 / 10, p2 / 10]]));
+  const aussi = new Set(BARRIERES.filter(b => b[3]).map(b => b[0]));
   const rampes = RAMPES.map(([nom, p1, p2, ...c]) => {
     const cab = [];
     for (let k = 0; k < c.length; k += 2) cab.push([c[k], c[k + 1]]);
     return { nom, t: [p1 / 10, p2 / 10], cab };
   });
-  return { gares, positions: gares.flatMap(g => g.pos), prix, fixe: i => fixes.get(i) || null, rampes };
+  return { gares, positions: gares.flatMap(g => g.pos), prix, fixe: i => fixes.get(i) || null, aussiTicket: i => aussi.has(i), rampes };
 }
 
 /**
@@ -221,21 +222,24 @@ function chaine({ u, uB = u.filter(q => q.type === 'B'), E, S, fixes = new Map()
     billets.push([res.gares[de.i].nom, res.gares[X.i].nom, t[0], t[1]]);
     p1 += t[0]; p2 += t[1]; cur = X; paye = true; finPaye = X.km; libre = de === X; repris = false;
   };
-  if (fixes.has(E.i)) { const B = fixes.get(E.i); payer(B, B, res.fixe(B.i)); }   // entrée par une barrière à prix fixe
   const liste = [...milieu, S];
+  // Barrière à prix fixe qui vend aussi des tickets (3.16.0, La Boisse) : un ticket en main avec un prix jusqu'à elle
+  // s'y paie, et elle délivre un ticket à qui part d'elle vers une gare qui a un prix ; sinon, son prix fixe.
+  const enMain = X => res.aussiTicket?.(X.i) && !libre && !(paye && cur.km === finPaye) && res.prix(cur.i, X.i);
+  if (fixes.has(E.i) && !(res.aussiTicket?.(E.i) && liste.some(Y => res.prix(E.i, Y.i)))) { const B = fixes.get(E.i); payer(B, B, res.fixe(B.i)); }   // entrée par une barrière à prix fixe
   // Entrée sans aucun prix (3.11.0 : la gare de l'A13 au début de Rouen → Alençon, que la grille de l'A28 ignore) :
   // la route jusqu'à la première barrière est gratuite, le ticket s'y prend (à `reste` km au plus, comme dans bornes).
   const B0 = milieu[0];
   if (B0 && !fixes.has(E.i) && !C.has(B0) && !fixes.has(B0.i) && B0.km - E.km <= reste && !liste.some(Y => res.prix(E.i, Y.i))) cur = B0;
   const plusLoin = k => {
-    for (const Y of liste.slice(k + 1)) { if (Y === S || C.has(Y) || fixes.has(Y.i)) return false; if (res.prix(cur.i, Y.i)) return true; }
+    for (const Y of liste.slice(k + 1)) { if (Y === S || C.has(Y) || (fixes.has(Y.i) && !res.aussiTicket?.(Y.i))) return false; if (res.prix(cur.i, Y.i)) return true; }
     return false;
   };
   for (const [k, X] of liste.entries()) {
     if (X !== S && !C.has(X) && !libre && res.prix(cur.i, S.i)) continue;   // un seul ticket jusqu'à la sortie
     // Le ticket va jusqu'à une barrière plus loin (avant une coupe ou une barrière à prix fixe) : on ne paie pas ici.
     if (X !== S && !C.has(X) && !fixes.has(X.i) && !libre && plusLoin(k)) continue;
-    if (!C.has(X) && fixes.has(X.i)) {
+    if (!C.has(X) && fixes.has(X.i) && !enMain(X)) {
       // Ticket repris à une coupe et pas encore payé : la barrière à prix fixe ne l'efface pas (3.12.4 : Grenoble →
       // Mâcon, une coupe à Moirans faisait disparaître le ticket jusqu'à Saint-Quentin-Fallavier, 11,80 € de « gain »).
       if (C.has(cur)) return null;

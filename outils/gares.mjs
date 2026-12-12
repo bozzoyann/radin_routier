@@ -209,6 +209,10 @@ export const OUVERTES = {
   // tracé (barrière large, deux sens écartés). « CHESNES → Système Ouvert », même prix, même distance : la sortie de
   // Chesnes, à l'autre bout de la même section, hors compte.
   'SAINT EXUPERY': ['SAINT EXUPERY', 'Système Ouvert'],
+  // 3.16.0 : APRR, La Boisse (place de La Côtière, A432), 2,40 € pour qui arrive sans ticket (de l'A46 après Limas :
+  // Mâcon Sud → Grenoble) ; elle vend aussi des tickets (Mâcon Nord → La Boisse 12,50 €), payés à la place du prix fixe
+  // quand le trajet en a un en main (« ticket » : tickets.js, res.aussiTicket).
+  'LA BOISSE': ['LA BOISSE', 'Système Ouvert', 'ticket'],
   // 3.12.3, autres barrières pleine voie d'APRR rangées en système ouvert (une ligne chacune, perdues jusque-là) ;
   // prix de la grille. Les sorties (Le Tourneau, Gerzat-Ville, Genay…) restent hors compte, comme ailleurs.
   'MYENNES': ['MYENNES', 'Système Ouvert'],          // A77, 4,20 € (vers Cosne-sur-Loire)
@@ -551,11 +555,11 @@ async function main() {
   for (const [i, j, p1, p2] of tarifs.values()) parEntree[i].push(j, p1, p2);
   // Barrières à prix fixe (OUVERTES) : la gare (une barrière placée) et le prix du couple qui la traverse.
   const barrieres = [];
-  for (const [nom, [e, s]] of Object.entries(OUVERTES)) {
+  for (const [nom, [e, s, ticket]] of Object.entries(OUVERTES)) {
     const i = index.get(nom), c = couples.find(c => (c.e === e && c.s === s) || (c.e === s && c.s === e));
     const g = gares[i], barriere = g && g.some((x, k) => k >= 4 && (k - 4) % 3 === 0 && x === 'B');
     if (i === undefined || !barriere || !c) { console.error(`Barrière ouverte ${nom} : ${i === undefined ? 'sans position' : !barriere ? 'pas une barrière' : `couple ${e} → ${s} absent`}`); continue; }
-    barrieres.push([i, Math.round(c.p1 * 10), Math.round(c.p2 * 10)]);
+    barrieres.push([i, Math.round(c.p1 * 10), Math.round(c.p2 * 10), ...(ticket ? [1] : [])]);
   }
   // Bretelles à péage (RAMPES) : prix du couple de la grille, positions des cabines.
   const rampes = [];
@@ -574,7 +578,8 @@ export const GARES_ANNEE = ${ANNEE};
 export const GARES = ${JSON.stringify(gares)};
 /** Pour chaque gare d'entrée (même indice que GARES) : sortie, prix classe 1, prix classe 2, à la suite. */
 export const TICKETS = ${JSON.stringify(parEntree)};
-/** Barrières d'un système ouvert, à prix fixe : gare (indice dans GARES), prix classe 1, prix classe 2. */
+/** Barrières d'un système ouvert, à prix fixe : gare (indice dans GARES), prix classe 1, prix classe 2, et 1 si elle
+ *  vend aussi des tickets (payés à sa place quand le trajet en a un). */
 export const BARRIERES = ${JSON.stringify(barrieres)};
 /** Bretelles à péage (prix fixe en y entrant ou en sortant) : nom, prix classe 1, prix classe 2 (dixièmes d'euro), puis
  *  lat, lon de chaque cabine. */

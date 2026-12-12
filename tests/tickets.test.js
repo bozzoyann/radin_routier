@@ -229,6 +229,22 @@ test('ticketSuite : entrée par une bretelle de la grille, sortie sans couple : 
   assert.equal(ticketSuite(pts, 0, 42, reseau(GN, [[], []], [], [['Z', 17, 31, 45, 0.995]])), null);
 });
 
+test('ticketSuite : barrière à prix fixe qui vend aussi des tickets (3.16.0)', () => {
+  // A, barrière K, puis B : prix fixe 2,40 € sans ticket en main, et gare de ticket (A → B 12,50 €).
+  const G4 = [['A', 'A99', 45, 1.0, 'E'], ['K', 'A99', 45, 1.1, 'B'], ['B', 'A99', 45, 1.24, 'B']], court = ligne(0.99, 1.25, 26);
+  const r = (T, aussi = 1) => reseau(G4, T, [[2, 24, 39, ...(aussi ? [1] : [])]]);
+  // Ticket en main jusqu'à B : il s'y paie, la barrière K est franchie avec lui.
+  assert.deepEqual(ticketSuite(court, 0, 26, r([[1, 60, 90, 2, 125, 190], [], []])).billets, [['A', 'B', 12.5, 19]]);
+  // Ticket payé à K (pas de prix jusqu'à B) : B à son prix fixe.
+  assert.deepEqual(ticketSuite(court, 0, 26, r([[1, 60, 90], [], []])).billets, [['A', 'K', 6, 9], ['B', 'B', 2.4, 3.9]]);
+  // Barrière à prix fixe ordinaire : son prix, même avec un couple jusqu'à elle (souvent celui de la sortie voisine).
+  assert.deepEqual(ticketSuite(court, 0, 26, r([[2, 125, 190], [], []], 0)).billets, [['B', 'B', 2.4, 3.9]]);
+  // Dans l'autre sens, départ de B : un ticket B → A ; sans prix, le prix fixe puis la barrière K.
+  const retour = court.slice().reverse();
+  assert.deepEqual(ticketSuite(retour, 0, 26, r([[1, 60, 90, 2, 125, 190], [], []])).billets, [['B', 'A', 12.5, 19]]);
+  assert.deepEqual(ticketSuite(retour, 0, 26, r([[1, 60, 90], [], []])).billets, [['B', 'B', 2.4, 3.9], ['K', 'A', 6, 9]]);
+});
+
 test('ticketsTrajet et cost : les tronçons couverts par un ticket ne sont plus comptés au km', () => {
   const r = { km: 34, min: 20, hwKm: 33, routeKm: 1, villeKm: 0, tollKm: 33, pts, peages: [{ km: 16, i0: 0, i1: 21, ref: 'A99' }, { km: 17, i0: 21, i1: 42, ref: 'A99' }] };
   const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);

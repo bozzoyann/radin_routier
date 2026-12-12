@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.7.0', '2026-12-12', 'Prix réel des deux barrières de l\'A63 dans les Landes (Saugnacq-et-Muret, Castets) : Bordeaux → Dax, Bayonne, Espagne'],
   ['3.6.1', '2026-12-12', 'Méthode de calcul : gratuité de l\'A14 en semaine pendant les travaux de l\'A13, signalée mais non déduite'],
   ['3.6.0', '2026-12-12', 'Prix réel du ticket sur les autoroutes Sanef et SAPN (A1, A2, A4, A13, A14, A16, A26, A29) : Paris → Lille, Reims, Metz, Rouen, Caen…'],
   ['3.5.1', '2026-12-12', 'Prix réel du ticket sur l\'A8 entre Aix, Aubagne ou Toulon et Cannes ; barrière de Saint-Isidore (Nice) ; plus de faux péage à La Turbie vers Monaco'],

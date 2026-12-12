@@ -122,7 +122,10 @@ export const ALIAS = {
   'BOURNEVILLE N°26': ['Bourneville Annexe', 'A13'], 'TANCARVILLE (A131)': ['Bourneville', 'A131'],
   'DOZULÉ N°30': [['Dozule', 'Dozule Echangeur'], 'A13'], 'HEUDEBOUVILLE N°18': [['Heudebouville', 'Heudebouville Echangeur'], 'A13'],
   'BEUZEVILLE N°28': [['Beuzeville', 'Beuzeville Echangeur Caen', 'Beuzeville Echangeur Rouen'], 'A13'],
-  'PEAGE DE MONTESSON TARIF DE BASE': ['Montesson', 'A14']
+  'PEAGE DE MONTESSON TARIF DE BASE': ['Montesson', 'A14'],
+  // 3.7.0 : barrières d'Atlandes (A63), un point par sens au référentiel.
+  'SAUGNACQ-ET-MURET': [['BPV Nord S1 (SAUGNACQ ET MURET)', 'BPV Nord S2 (SAUGNACQ ET MURET)'], 'A63'],
+  'CASTETS': [['BPV Sud S1 (CASTETS)', 'BPV Sud S2 (CASTETS)'], 'A63']
 };
 /** Même nom, autre gare selon la grille (3.4.3). À Montreuil-aux-Lions (A4), APRR nomme « MONTREUIL (REIMS) »
  *  l'échangeur et « MONTREUIL AUX LIONS » la barrière ; Cofiroute nomme « MONTREUIL AUX LIONS » l'échangeur et
@@ -164,7 +167,17 @@ export const OUVERTES = {
   'LE CROZET': ['LE CROZET', 'Système Ouvert'],        // A51, 4,50 € (AREA : prix de la barrière en système ouvert)
   'NICE ST ISIDORE': ['ST LAURENT', 'NICE EST'],       // A8, 1,50 € (3.5.1)
   // A14, 10,80 € (3.6.0, SAPN ; 6,60 € en semaine de 10 h à 16 h et de 21 h à 6 h : le tarif de base est gardé)
-  'PEAGE DE MONTESSON TARIF DE BASE': ['PEAGE DE MONTESSON TARIF DE BASE', 'Système Ouvert']
+  'PEAGE DE MONTESSON TARIF DE BASE': ['PEAGE DE MONTESSON TARIF DE BASE', 'Système Ouvert'],
+  // A63, Atlandes, 4,40 € chacune (3.7.0, A_LA_MAIN)
+  'SAUGNACQ-ET-MURET': ['SAUGNACQ-ET-MURET', 'Système Ouvert'], 'CASTETS': ['CASTETS', 'Système Ouvert']
+};
+/** Barrières à prix fixe absentes des grilles en fichier (3.7.0) : [autoroute, prix classe 1, prix classe 2], saisis à
+ *  la main d'après l'arrêté du 28 janvier 2026 relatif aux péages (Journal officiel du 30 janvier 2026). Atlandes (A63
+ *  entre Salles et Saint-Geours-de-Maremne, annexe IX) : un prix « à chaque barrière », Saugnacq-et-Muret et Castets.
+ *  Rangées comme un péage à prix fixe d'AREA, sous la sortie « Système Ouvert » (voir OUVERTES). À revoir chaque année. */
+export const A_LA_MAIN = {
+  'SAUGNACQ-ET-MURET': ['A63', 4.4, 6.6],
+  'CASTETS': ['A63', 4.4, 6.6]
 };
 /** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
  *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
@@ -292,6 +305,8 @@ async function main() {
     }
   }
 
+  for (const [nom, [a, p1, p2]] of Object.entries(A_LA_MAIN)) { noter(nom, a); couples.push({ e: nom, s: 'Système Ouvert', p1, p2, src: 'main' }); }
+
   // 3. Position de chaque nom de grille : gare du référentiel au même nom (sur la même autoroute si on la connaît).
   const noms = [...new Set(couples.flatMap(c => [c.e, c.s]))];
   const place = new Map();
@@ -377,8 +392,8 @@ async function main() {
   console.log(`// Fichier généré par outils/gares.mjs : ne pas modifier à la main.
 // Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
 // Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
-// routier national concédé », ODC-BY), tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour), grilles Sanef et SAPN et,
-// pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
+// routier national concédé », ODC-BY), tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour), grilles Sanef et SAPN,
+// arrêté du 28 janvier 2026 relatif aux péages (Atlandes) et, pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
 export const GARES_ANNEE = ${ANNEE};
 /** Gares : [nom, autoroute, puis lat, lon, type (E échangeur, B barrière pleine voie) de chaque gare de ce nom]. */
 export const GARES = ${JSON.stringify(gares)};

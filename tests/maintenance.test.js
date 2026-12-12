@@ -62,7 +62,7 @@ test('maintenance : chaque barrière de système ouvert garde son prix fixe, sur
   }
   // Repères vérifiés sur des itinéraires publiés (tarifs 2026) : à revoir à chaque mise à jour, la hausse est faible.
   const prix = nom => BARRIERES.find(x => x[0] === noms.get(nom))[1] / 10;
-  for (const [nom, p] of [['MURET', 1.8], ['LA CIOTAT', 2.6], ['ANTIBES', 3.5], ['THENON', 8.6], ['ANCENIS', 10.4]])
+  for (const [nom, p] of [['MURET', 1.8], ['LA CIOTAT', 2.6], ['ANTIBES', 3.5], ['THENON', 8.6], ['ANCENIS', 10.4], ['CASTETS', 4.4], ['SAUGNACQ-ET-MURET', 4.4]])
     assert.ok(Math.abs(prix(nom) - p) <= p * 0.1, `${nom} : ${prix(nom)} € (repère ${p} €)`);
 });
 

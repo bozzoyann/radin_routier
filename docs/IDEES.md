@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### La recherche ne part que sur « Comparer » : **fait (3.26.0, 15 décembre 2026)**
+- **Demande de l'auteur** : la relance automatique (3.2.0, recherche relancée au rechargement de la page) est « super pénible », avec des effets de bord (rafraîchir, changer un réglage).
+- **Fait** : plus de relance au chargement (`relance` retiré de `garde.js`, message « Reprise de la dernière recherche… » et « recherche reprise » retirés) ; la touche Entrée dans un champ n'envoie plus le formulaire. Le cache de l'onglet reste : après un rechargement, « Comparer » rejoue la recherche en quelques secondes.
+- Revient sur la demande du collègue (3.2.0) : il garde ses résultats en un appui au lieu de zéro.
+
 ### Détour acceptable à l'échelle du trajet : **fait (3.25.0, 15 décembre 2026)**
 *Idée d'un utilisateur, reprise par l'auteur.* Les pilules 30 min, 1 h, 2 h n'ont pas de sens sur un trajet d'une demi-heure (« +2 h, ça n'a pas de sens »).
 - **Retenu** : trois pilules par tranche de durée du plus rapide, une base, son double, son triple, **en chiffres ronds** (exigence de l'auteur : dizaines de minutes sous 1 h, puis heures et demi-heures ; « 1 h 20, c'est n'importe quoi ») ; « Max » partout.

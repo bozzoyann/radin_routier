@@ -11,6 +11,10 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.22.1', '2026-12-15', 'Bulle du plus écologique : prix et temps seulement, sans les litres.'],
+  ['3.22.0', '2026-12-15', 'Plus écologique : litres comparés au plus rapide ; plus cher que le trajet au-dessus, la bulle dit « +2 € et +16 min pour −0,8 L ».'],
+  ['3.21.0', '2026-12-15', 'Pastille « Le plus écologique » : litres de moins que le recommandé (« −1,2 L »).'],
+  ['3.20.0', '2026-12-15', 'Bulle prix et temps au-dessus du trajet le plus écologique, comparé au trajet juste au-dessus.'],
   ['3.19.0', '2026-12-12', 'Nombre de réponses gardées affiché au-dessus du bouton « Vider le cache des trajets ».'],
   ['3.18.0', '2026-12-12', 'Bouton « Vider le cache des trajets » dans les réglages.'],
   ['3.17.0', '2026-12-12', 'Sortie de Nécy sur l\'A88 (1,80 €) : Caen → Argentan au ticket.'],

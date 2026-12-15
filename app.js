@@ -15,7 +15,7 @@ import { garde, relance, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.19.0';
+export const VERSION = '3.22.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -224,7 +224,8 @@ const nomme = nom => {
 };
 // Un écart entre deux trajets s'écrit partout de la même façon : « −63 € pour +54 min » (marches, synthèse, graphique,
 // total du détail ; décision du 11 décembre 2026).
-const ecartTxt = (de, dt) => (de >= 1 && dt >= 1 ? `−${de} € pour +${fmtT(dt)}` : de >= 1 ? `−${de} €, même durée` : dt >= 1 ? `même prix, +${fmtT(dt)}` : 'même prix, même durée');
+const ecartTxt = (de, dt) => (de <= -1 ? `+${-de} €${dt >= 1 ? ` pour +${fmtT(dt)}` : ', même durée'}`   // plus cher (le plus écologique, 3.20.0)
+  : de >= 1 && dt >= 1 ? `−${de} € pour +${fmtT(dt)}` : de >= 1 ? `−${de} €, même durée` : dt >= 1 ? `même prix, +${fmtT(dt)}` : 'même prix, même durée');
 // Toujours sous cette forme (2.15.0, demande de l'auteur : « 2,1 € par minute » et « gain négligeable » retirés) ;
 // sous la minute, en secondes (2.16.1) : « 1 € toutes les 29 s » plutôt que « 0,5 min ».
 const tauxTxt = (dt, de) => {
@@ -324,7 +325,7 @@ function render() {
     // au trajet (« par Vierzon » : Vierzon en gras ; « par la D2020 » : la D2020 cerclée) ; 4. actions, au toucher.
     const role = best.id === id ? 'Recommandé' : id === rapide.id ? 'Le plus rapide' : id === utiles.at(-1).id ? 'Le plus économique' : '';   // la dernière marche : une variante dépliée peut coûter moins, sans valoir le temps perdu
     const dist = (role ? `<span class="pil${best.id === id ? ' pil-rec' : ''}">${role}</span>` : '')
-      + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique</span>` : '');
+      + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique${litresTxt(c)}</span>` : '');
     const n = nomme(nomsT.get(r.src || r) || '');
     const via = r.villes.length ? `<span class="via">${r.villes.map(v => (n.villes.has(v) ? `<b>${esc(v)}</b>` : esc(v))).join(' · ')}</span>` : '';
     const vues = r.refs.slice(0, 3);
@@ -367,6 +368,9 @@ ${jauge(c, rapide.c.eur)}
 
   // Relief, vent et bouchons : ce qu'ils ajoutent au carburant, entre parenthèses sur sa ligne (2.11.0) :
   // « Carburant 61 € (relief +2,9 L · bouchons +0,1 L) ». La ligne du dénivelé est retirée du détail (3.1.0).
+  // Litres (ou kWh) de moins que le plus rapide, dans la pastille du plus écologique : « · −1,2 L » (3.21.0 ; 3.22.0 :
+  // comparé au plus rapide plutôt qu'au recommandé, décision de l'auteur).
+  const litresTxt = c => { const d = rapide.c.litres - c.litres; return d >= 0.05 ? ` · −${dec(d)}\u00a0${u}` : ''; };
   const u = unite(s.carbu), dec = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '−');
   const signe = x => (x >= 0 ? '+' : '') + dec(x);
   const effetsTxt = (r, c) => [
@@ -396,12 +400,16 @@ ${jauge(c, rapide.c.eur)}
     const suite = [...utiles, ...autres].sort((a, b) => a.r.min - b.r.min);
     suite.forEach((x, j) => { if (j) html += pas(suite[j - 1], x); html += carte(x); });
   } else utiles.forEach((x, j) => {
+    // Le plus écologique, seul trajet replié affiché, suit le trajet de l'escalier juste avant lui, avec sa bulle
+    // « −1 € pour +16 min » comparée à ce trajet (demande de l'auteur).
+    const sobre = autres.find(v => v.id === sobreId && avant(v) === x);
     if (j) {
       html += pas(utiles[j - 1], x);
-      html += autres.filter(v => avant(v) === utiles[j - 1] && versSuivant(v)).map(v => carte(v)).join('');
+      html += autres.filter(v => v !== sobre && avant(v) === utiles[j - 1] && versSuivant(v)).map(v => carte(v)).join('');
     }
     html += carte(x);
-    html += autres.filter(v => avant(v) === x && !versSuivant(v)).map(v => carte(v)).join('');
+    if (sobre) html += pas(x, sobre) + carte(sobre);
+    html += autres.filter(v => v !== sobre && avant(v) === x && !versSuivant(v)).map(v => carte(v)).join('');
   });
   // Les variantes (trajets montrables mais pas dans l'escalier) : repliées. Les trajets écartés, eux, ne sont
   // que comptés dans le bilan et dessinés en pointillés sur la carte.

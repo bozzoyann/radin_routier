@@ -11,6 +11,11 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.24.3', '2026-12-15', 'Tours → Le Mans au ticket (8,90 €, comme le retour) : la barrière d\'entrée est cherchée jusqu\'à 40 km.'],
+  ['3.24.2', '2026-12-15', 'Péage exact retrouvé sur l\'A20 (Brive → Montauban, 15,90 €) et l\'A42 (vers Pont-d\'Ain, 4,90 €) quand le trajet part d\'une barrière ou sort juste après la fin du péage.'],
+  ['3.24.1', '2026-12-15', '« Ticket coupé » devient « Sortir et re-rentrer au péage » (réglage, méthode) et « sortie-rentrée à … » sur les trajets.'],
+  ['3.24.0', '2026-12-15', 'Réglages allégés : une ligne par option, un seul champ prix (prix du jour tant qu\'on n\'y touche pas), clé TomTom repliée, cache en petite ligne.'],
+  ['3.23.0', '2026-12-15', 'Péage exact sur l\'A150 (4,20 €) et l\'A79 (portiques) ; réglage du tarif moyen retiré, valeur dans « Méthode de calcul ».'],
   ['3.22.1', '2026-12-15', 'Bulle du plus écologique : prix et temps seulement, sans les litres.'],
   ['3.22.0', '2026-12-15', 'Plus écologique : litres comparés au plus rapide ; plus cher que le trajet au-dessus, la bulle dit « +2 € et +16 min pour −0,8 L ».'],
   ['3.21.0', '2026-12-15', 'Pastille « Le plus écologique » : litres de moins que le recommandé (« −1,2 L »).'],

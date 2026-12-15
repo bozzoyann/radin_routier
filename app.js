@@ -15,7 +15,7 @@ import { garde, relance, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.22.1';
+export const VERSION = '3.24.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -38,9 +38,11 @@ function majLibelles(c) {
   $('consot').innerHTML = `Consommation (<span class="unite">${unite(c)}/100 km</span>)`;
 }
 const PKEY = 'rr-profils', CKEY = 'rr-reglages';
-const KEYS = Object.keys(DEF);   // champs du formulaire
+// Champs du formulaire. Le tarif de péage de repli (9 €/100 km) n'est plus un réglage (3.23.0 : 99 % des km payants
+// au prix officiel, il ne sert qu'aux restes) : sa valeur, DEF.peage, est donnée dans « Méthode de calcul ».
+const KEYS = Object.keys(DEF).filter(k => k !== 'peage');
 const PROF_KEYS = ['usure', 'cville', 'croute', 'cauto'];   // propres à chaque voiture
-const CRIT_KEYS = ['peage', 'ik'];                                 // propres à l'utilisateur
+const CRIT_KEYS = ['ik'];                                 // propres à l'utilisateur
 let prices = {};               // prix du litre par carburant, partagé entre les voitures
 let profils = null;            // {list: [{id, nom, carbu, usure, cville, croute, cauto, wiz}], actif}
 let choix = { from: null, to: null };   // lieux choisis dans les suggestions
@@ -135,7 +137,7 @@ const fmtE = e => `${Math.round(e)} €`;
 // Voyage pro (péage remboursé) : un seul état, basculé par l'interrupteur des réglages
 // (la case des réglages a disparu en v1.58.0 ; les indemnités km s'y affichent quand le mode est actif).
 let pro = false;
-function settings() { const s = { rembourse: pro, carbu: $('carbu').value, gabarit: $('gabarit').value }; for (const k of KEYS) s[k] = num(k); return s; }
+function settings() { const s = { rembourse: pro, carbu: $('carbu').value, gabarit: $('gabarit').value }; for (const k of KEYS) s[k] = num(k); s.peage = DEF.peage; return s; }
 const actif = () => profils.list.find(p => p.id === profils.actif) || profils.list[0];
 
 /** Recopie les champs dans le profil actif et les critères, puis mémorise. */
@@ -147,7 +149,7 @@ function save() {
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
-  store.set(CKEY, { peage: s.peage, ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked, coupe: $('coupe').checked });
+  store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked, coupe: $('coupe').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(versChamp('usure', s.usure))} €/100 km${s.rembourse ? ' · péage remboursé' : ''}`;
 }
@@ -171,7 +173,7 @@ function gmaps({ r, c }, ref) {
 function gpx(r, n) {
   const pts = r.pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"/>`).join('');
   const name = `${ends.a.name} - ${ends.b.name} (trajet ${n})`;
-  const wpt = (r.coupe ? r.coupe.gares : []).map(g => `<wpt lat="${g.p[0].toFixed(6)}" lon="${g.p[1].toFixed(6)}"><name>${esc(`Ticket coupé : ${nomCoupe(g)}`)}</name></wpt>`).join('');
+  const wpt = (r.coupe ? r.coupe.gares : []).map(g => `<wpt lat="${g.p[0].toFixed(6)}" lon="${g.p[1].toFixed(6)}"><name>${esc(`Sortir et re-rentrer : ${nomCoupe(g)}`)}</name></wpt>`).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="radin-routier" xmlns="http://www.topografix.com/GPX/1/1">${wpt}<trk><name>${esc(name)}</name><trkseg>${pts}</trkseg></trk></gpx>`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' }));
@@ -251,7 +253,7 @@ let reseauGares = null, grillesDemandees = false;
 function grilles() {
   if (!reseauGares && !grillesDemandees) {
     grillesDemandees = true;
-    import('./gares-data.js').then(m => { reseauGares = reseau(m.GARES, m.TICKETS, m.BARRIERES, m.RAMPES); render(); }).catch(() => {});
+    import('./gares-data.js').then(m => { reseauGares = reseau(m.GARES, m.TICKETS, m.BARRIERES, m.RAMPES, m.TRANSITS); render(); }).catch(() => {});
   }
   return reseauGares;
 }
@@ -309,7 +311,7 @@ function render() {
   // Le plus sobre reste affiché, même parmi les trajets repliés (liste et carte) : décision du 11 décembre 2026.
   domMap = new Set(autres.filter(x => x.id !== sobreId).map(x => x.id));
   const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
-  const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· ticket coupé à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
+  const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· sortie-rentrée à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
 
   // Ouvrir dans Maps et GPX : la même rangée en tête et sur chaque trajet, recommandé compris (2.12.0).
   const actions = (x, id) => `<a class="maps" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`
@@ -381,7 +383,7 @@ ${jauge(c, rapide.c.eur)}
   // Jumeau « à 110 », dans le détail : « À 110 au lieu de 130 : +28 min, −5,1 L (335 km d'autoroute) ».
   const a110Txt = (r, c) => `À 110 au lieu de 130 : +${fmtT(ecartT(r.src.min, r.min))}, ${signe(c.litres - cost(r.src, s).litres)} ${u} <small>(${Math.round(r.a110.km)} km d'autoroute)</small>`;
   // Ticket coupé, dans le détail : « Ticket coupé à Vierzon-Nord : sortir, payer, reprendre un ticket · −3,00 € pour +6 min ».
-  const coupeTxt = r => `Ticket coupé à ${garesTxt(r.coupe.gares)} : sortir, payer, reprendre un ticket · −${fmtEur(r.coupe.gain).replace(' ', '\u00a0')} pour +${fmtT(r.coupe.min)} <small>(détour et arrêt)</small>`;
+  const coupeTxt = r => `Sortie-rentrée à ${garesTxt(r.coupe.gares)} : sortir, payer, reprendre un ticket · −${fmtEur(r.coupe.gain).replace(' ', '\u00a0')} pour +${fmtT(r.coupe.min)} <small>(détour et arrêt)</small>`;
   // Une marche entre deux trajets de l'escalier : vert jusqu'à ton choix, orange jusqu'à « au-delà », gris ensuite.
   // D'un trajet à son jumeau « à 110 » : « même tracé à 110 » plutôt que le taux.
   const pas = (haut, bas) => {
@@ -773,7 +775,7 @@ let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancem
 // Étapes de la recherche, toutes montrées dès le clic sur « Comparer » ; chacune s'efface une fois faite (3.0.0, demande
 // de l'auteur : voir d'emblée tout ce qui reste à faire). L'étape en cours porte son compte (« Itinéraires 2/6 ») ; la
 // barre, elle, suit l'étape en cours (recherche, puis exploration, puis trafic).
-const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', peage: 'Péages exacts', coupe: 'Tickets coupés', expl: 'Exploration', trafic: 'Trafic' };
+const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', peage: 'Péages exacts', coupe: 'Sorties-rentrées', expl: 'Exploration', trafic: 'Trafic' };
 const FONDU_MS = 600;   // une étape faite s'efface en fondu
 let phasesVues = [], fondus = new Map();   // étapes du dernier affichage ; étapes faites → heure de fin
 function blocAvancement(nouveaux = derniersNeufs) {
@@ -1248,6 +1250,7 @@ async function majTrafic() {
 function etatCle(saisie) {
   const arret = { cle: 'Clé refusée par TomTom (clé ou domaine autorisé) : temps sans trafic.', quota: 'Quota TomTom atteint : temps sans trafic pour l\'instant.', reseau: 'TomTom injoignable : temps sans trafic pour cette recherche.' };
   $('cle-etat').textContent = cleTT ? (arret[tt.arret] || 'Clé enregistrée sur cet appareil : temps avec trafic.') : saisie ? 'Clé non valable (lettres et chiffres, 32 caractères).' : 'Sans clé : temps sans trafic.';
+  $('tt-etat').textContent = cleTT ? (tt.arret ? 'Clé en échec' : 'Clé active') : 'Sans clé';   // sur la ligne repliée (3.24.0)
 }
 function majCleTT(c, { annoncer = false } = {}) {
   cleTT = cleValide(c) ? c : null;
@@ -1303,7 +1306,8 @@ function chargerReglages() {
   pro = c.rembourse === true;
   $('a110').checked = c.a110 !== false;   // jumeaux « à 110 » montrés par défaut
   $('coupe').checked = c.coupe !== false;   // tickets coupés proposés par défaut
-  $('prix').disabled = $('prixauto').checked;
+  $('prixjour').hidden = $('prixauto').checked;
+  if (!$('prixauto').checked) $('prixinfo').textContent = 'Prix saisi.';
   afficherProfil();
 }
 
@@ -1314,16 +1318,15 @@ let demandePrix = 0;
 async function majPrixDuJour(pos) {
   const c = actif().carbu, moi = ++demandePrix;
   if (c === ELEC) {   // pas de flux officiel pour la recharge : prix saisi
-    $('prixinfo').textContent = 'Pas de prix du jour pour l\'électricité : prix saisi (environ 0,25 €/kWh à la maison, 0,50 € et plus sur borne rapide).';
-    $('prix').disabled = false; return;
+    $('prixinfo').textContent = 'Électricité : prix saisi (environ 0,25 €/kWh à la maison, 0,50 € sur borne rapide).';
+    return;
   }
   $('prixinfo').textContent = 'Recherche du prix du jour…';
   const r = await prixDuJour(c, pos);
   if (moi !== demandePrix || !$('prixauto').checked) return;   // une demande plus récente, ou mode manuel entre-temps
-  if (!r) { $('prixinfo').textContent = 'Prix du jour indisponible : prix saisi utilisé.'; $('prix').disabled = false; return; }
-  $('prix').value = r.prix; $('prix').disabled = true;
-  const jour = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-  $('prixinfo').textContent = `Moyenne de ${r.n.toLocaleString('fr-FR')} stations ${r.zone === 'local' && pos ? (pos.name === 'Ma position' ? 'autour du point de départ' : `autour ${/^[aeiouyhéèêâîô]/i.test(pos.name) ? 'd\'' : 'de '}${pos.name}`) : 'en France'}, le ${jour}.`;
+  if (!r) { $('prixinfo').textContent = 'Prix du jour indisponible : prix saisi.'; return; }
+  $('prix').value = r.prix;
+  $('prixinfo').textContent = `Prix du jour, ${r.n.toLocaleString('fr-FR')} stations ${r.zone === 'local' && pos ? (pos.name === 'Ma position' ? 'autour du point de départ' : `autour ${/^[aeiouyhéèêâîô]/i.test(pos.name) ? 'd\'' : 'de '}${pos.name}`) : 'en France'}`;
   render();
 }
 
@@ -1393,11 +1396,16 @@ $('carbu').addEventListener('change', () => {
   if ($('prixauto').checked) majPrixDuJour(ends && ends.a);
   render();
 });
-$('prixauto').addEventListener('change', () => {
-  if ($('prixauto').checked) majPrixDuJour(ends && ends.a);
-  else { $('prix').value = prixManuel(actif().carbu); $('prixinfo').textContent = ''; }
-  $('prix').disabled = $('prixauto').checked;
-  render();
+// Un seul champ prix (3.24.0) : le prix du jour tant qu'on n'y touche pas ; une saisie passe en prix manuel (avant
+// l'écouteur du formulaire, qui enregistre), « Prix du jour » y revient.
+$('prix').addEventListener('input', () => {
+  if (!$('prixauto').checked) return;
+  $('prixauto').checked = false; demandePrix++;
+  $('prixinfo').textContent = 'Prix saisi.'; $('prixjour').hidden = false;
+});
+$('prixjour').addEventListener('click', () => {
+  $('prixauto').checked = true; $('prixjour').hidden = true;
+  majPrixDuJour(ends && ends.a); save(); render();
 });
 for (const k of KEYS) $(k).addEventListener('input', render);
 $('a110').addEventListener('change', render);
@@ -1546,14 +1554,14 @@ $('partcle').addEventListener('click', partagerCle);
 const reponses = n => `${n.toLocaleString('fr-FR')} réponse${n > 1 ? 's' : ''}`;
 async function etatCache() {
   const n = await compterGarde();
-  if (n === 0) $('cache-etat').textContent = 'Cache vide.';
-  else if (n !== null) $('cache-etat').textContent = `${reponses(n)} des serveurs gardée${n > 1 ? 's' : ''} (12 h au plus), pour un rechargement rapide.`;
+  if (n === 0) $('cache-etat').textContent = 'Cache vide';
+  else if (n !== null) $('cache-etat').textContent = `${reponses(n)} gardée${n > 1 ? 's' : ''} 12 h`;
 }
 $('plusregl').addEventListener('toggle', () => { if ($('plusregl').open) etatCache(); });
 $('vidercache').addEventListener('click', async () => {
   const n = await compterGarde();
   await viderGarde();
-  $('cache-etat').textContent = `Cache vidé${n ? ` (${reponses(n)})` : ''} : la prochaine recherche interroge les serveurs.`;
+  $('cache-etat').textContent = `Cache vidé${n ? ` (${reponses(n)})` : ''}`;
 });
 // Lien reçu : …?de=…&a=…&temps=… remplit le trajet (bouton de partage retiré en 2.13.0 ; les anciens liens marchent).
 const lien = lireTrajet(location.search);

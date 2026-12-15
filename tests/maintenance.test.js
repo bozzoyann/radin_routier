@@ -192,10 +192,11 @@ test('maintenance : nombre d\'autoroutes au tarif réel et d\'ouvrages, comme da
 
 test('maintenance : partout dans la page, le même nombre d\'autoroutes au tarif réel et d\'ouvrages', () => {
   // Les textes d'aide des réglages aussi (« Tarif réel sur 40 autoroutes » restait faux à côté de la méthode).
+  // (3.23.0 : le texte d'aide du péage est parti avec son réglage ; la méthode reste.)
   const reels = Object.values(TARIFS_KM).filter(v => !String(v[2]).startsWith('estimé')).length;
   const autoroutes = [...html.matchAll(/(\d+) autoroutes/g)].map(m => +m[1]);
   const ouvrages = [...html.matchAll(/(\d+) ponts et tunnels/g)].map(m => +m[1]);
-  assert.ok(autoroutes.length >= 2 && ouvrages.length >= 2, 'textes introuvables');
+  assert.ok(autoroutes.length >= 1 && ouvrages.length >= 1, 'textes introuvables');
   assert.deepEqual([...new Set(autoroutes)], [reels], `autoroutes : ${autoroutes.join(', ')} au lieu de ${reels}`);
   assert.deepEqual([...new Set(ouvrages)], [OUVRAGES.length], `ouvrages : ${ouvrages.join(', ')} au lieu de ${OUVRAGES.length}`);
 });

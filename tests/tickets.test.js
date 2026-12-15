@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reseau, suites, ticketSuite, ticketsTrajet, coupesSuite, coupesTrajet, choisirCoupes, jumeauCoupe, lireBoucle, appuis, capDeg, FORFAIT_COUPE, DETOUR_MAX } from '../tickets.js';
+import { reseau, suites, ticketSuite, ticketsTrajet, transitsTrajet, coupesSuite, coupesTrajet, choisirCoupes, jumeauCoupe, lireBoucle, appuis, capDeg, FORFAIT_COUPE, DETOUR_MAX } from '../tickets.js';
 import { cost, DEF, encode } from '../cost.js';
 import { GARES, TICKETS, GARES_ANNEE } from '../gares-data.js';
 import { norm, nomGare, repare, wgs84 } from '../outils/gares.mjs';
@@ -32,6 +32,23 @@ test('ticketSuite : entrée, barrière traversée, sortie ; l\'échangeur voisin
   // Pas de ticket direct de A à C : la barrière B se paie (A → B, puis B → C).
   const sansAC = reseau(G, [[2, 50, 75, 1, 10, 15], [], [3, 30, 45], [], []]);
   assert.deepEqual(ticketSuite(pts, 0, 42, sansAC), { billets: [['A', 'B', 5, 7.5], ['B', 'C', 3, 4.5]], p1: 8, p2: 12 });
+});
+
+test('ticketSuite : au départ, la barrière franchie passe avant un échangeur voisin au même km (3.24.2)', () => {
+  // Le tracé part de la barrière Gi ; l'échangeur M est à 330 m, au même km, sans prix vers la sortie (A20, Gignac et Martel).
+  const G2 = [['M', 'A99', 45.003, 1.0, 'E'], ['Gi', 'A99', 45, 1.0, 'B'], ['S', 'A99', 45, 1.4, 'E']];
+  const r2 = reseau(G2, [[], [2, 159, 246], []]);
+  assert.deepEqual(ticketSuite(ligne(1.0, 1.4, 40), 0, 40, r2), { billets: [['Gi', 'S', 15.9, 24.6]], p1: 15.9, p2: 24.6 });
+  // Échangeur franchi (à moins de 150 m) : il garde sa place, comme avant.
+  const G3 = [['M', 'A99', 45.0005, 1.0, 'E'], ['Gi', 'A99', 45, 1.0, 'B'], ['S', 'A99', 45, 1.4, 'E']];
+  const r3 = reseau(G3, [[2, 100, 150], [2, 159, 246], []]);
+  assert.equal(ticketSuite(ligne(1.0, 1.4, 40), 0, 40, r3).billets[0][0], 'M');
+});
+
+test('ticketSuite : sortie juste après la fin du péage, essayée quand une barrière plus tôt n\'a pas de prix (3.24.2)', () => {
+  // La carte arrête le péage 800 m avant la sortie C ; la barrière B, au milieu, n'a pas de prix depuis A (A42, Pont-d'Ain).
+  const seulAC = reseau(G, [[3, 49, 73], [], [], [], []]);
+  assert.deepEqual(ticketSuite(pts, 0, 40, seulAC), { billets: [['A', 'C', 4.9, 7.3]], p1: 4.9, p2: 7.3 });
 });
 
 test('ticketSuite : un seul ticket jusqu\'à la sortie, la barrière croisée n\'est pas payée (3.0.0)', () => {
@@ -105,9 +122,13 @@ test('ticketSuite : entrée sans aucun prix, le ticket se prend à la première 
   // barrière F, 4 km plus loin. 3.11.0 : Rouen → Alençon partait de la gare de l'A13, que la grille de l'A28 ignore.
   const G5 = [['A', 'A99', 45, 1.0, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
   assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G5, [[], [2, 50, 75], []])), { billets: [['F', 'C', 5, 7.5]], p1: 5, p2: 7.5 });
-  // Barrière à plus de 30 km de l'entrée (RESTE_KM) : la route d'avant ne passe pas pour gratuite.
-  const G6 = [['A', 'A99', 45, 0.6, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
-  assert.equal(ticketSuite(ligne(0.6, 1.41, 70), 0, 70, reseau(G6, [[], [2, 50, 75], []])), null);
+  // Barrière à plus de 40 km de l'entrée (APRES_BARRIERE_KM, en dernier recours depuis la 3.24.3 ; RESTE_KM, 30 km,
+  // avant) : la route d'avant ne passe pas pour gratuite.
+  const G6 = [['A', 'A99', 45, 0.5, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  assert.equal(ticketSuite(ligne(0.5, 1.41, 91), 0, 91, reseau(G6, [[], [2, 50, 75], []])), null);
+  // 35 km (Tours → Le Mans : 36 km marqués payants avant la barrière de Saint-Christophe) : le ticket s'y prend.
+  const G7 = [['A', 'A99', 45, 0.6, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  assert.deepEqual(ticketSuite(ligne(0.6, 1.41, 70), 0, 70, reseau(G7, [[], [2, 50, 75], []])).billets, [['F', 'C', 5, 7.5]]);
 });
 
 test('ticketSuite : entrée loin du début du tronçon payant, ou trop de route payante après le dernier paiement', () => {
@@ -414,4 +435,16 @@ test('gares-data.js : grilles cohérentes', () => {
     for (let k = 0; k < t.length; k += 3) { n++; assert.ok(t[k] >= 0 && t[k] < GARES.length && t[k + 1] > 0 && t[k + 2] >= t[k + 1]); }
   }
   assert.ok(n > 20000);
+});
+
+test('A79 en flux libre : deux portiques d\'un même point de péage, prix « Transit » (3.23.0)', () => {
+  const G = [['O', 'A79', 46, 3, 'B'], ['E', 'A79', 46, 3.1, 'B'], ['X', 'A79', 46, 3.5, 'B']];
+  const res = reseau(G, [[], [], []], [[0, 4, 7], [1, 11, 17], [2, 19, 28]], [], [['P', 0, 1, 12, 20]]);
+  // les deux portiques, dans deux suites (la carte coupe parfois le péage entre eux) : un seul billet « Transit »
+  const out = transitsTrajet([{ billets: [['O', 'O', 0.4, 0.7]], p1: 0.4, p2: 0.7 }, { billets: [['E', 'E', 1.1, 1.7], ['X', 'X', 1.9, 2.8]], p1: 3, p2: 4.5 }], res);
+  assert.deepEqual(out.map(x => x.billets.map(b => b[0])), [['P'], ['X']]);
+  assert.equal(out.reduce((s, x) => s + x.p1, 0).toFixed(2), '3.10');
+  // un seul portique : son prix
+  const seul = transitsTrajet([{ billets: [['E', 'E', 1.1, 1.7]], p1: 1.1, p2: 1.7 }], res);
+  assert.equal(seul[0].p1, 1.1);
 });

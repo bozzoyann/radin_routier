@@ -10,20 +10,25 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Fait** : plus de relance au chargement (`relance` retiré de `garde.js`, message « Reprise de la dernière recherche… » et « recherche reprise » retirés) ; la touche Entrée dans un champ n'envoie plus le formulaire. Le cache de l'onglet reste : après un rechargement, « Comparer » rejoue la recherche en quelques secondes.
 - Revient sur la demande du collègue (3.2.0) : il garde ses résultats en un appui au lieu de zéro.
 
-### Détour acceptable à l'échelle du trajet : **fait (3.25.0, 15 décembre 2026)**
+### Détour acceptable à l'échelle du trajet : **fait (3.25.0, grille interpolée en 3.27.0, 15 décembre 2026)**
 *Idée d'un utilisateur, reprise par l'auteur.* Les pilules 30 min, 1 h, 2 h n'ont pas de sens sur un trajet d'une demi-heure (« +2 h, ça n'a pas de sens »).
-- **Retenu** : trois pilules par tranche de durée du plus rapide, une base, son double, son triple, **en chiffres ronds** (exigence de l'auteur : dizaines de minutes sous 1 h, puis heures et demi-heures ; « 1 h 20, c'est n'importe quoi ») ; « Max » partout.
+- **3.25.0** : grille de l'auteur, trois pilules par tranche (base, double, triple), **en chiffres ronds** (exigence de l'auteur : dizaines de minutes sous 1 h, puis heures et demi-heures ; « 1 h 20, c'est n'importe quoi ») ; « Max » partout ; détour par défaut : 20 % de la durée, arrondi à la pilule la plus proche de la tranche (gardé).
+- **Essai réel (3 trajets)** : trajet moyen de 1 h 52 (20 % = 22 min) → 20 min par défaut, « aucun détour rentable » ; le détour rentable à +30 min (−21 €), recommandé avant, passait dans « Avec plus de détour », et la tranche n'avait pas de pilule 30 min.
+- **3.27.0, grille interpolée** (choix de l'auteur) : ses quatre lignes, plus trois lignes intercalées où chaque pilule n'avance que d'un cran (aucune ne recule ; testé).
 
-  | Plus rapide | Pilules |
-  |---|---|
-  | < 30 min | 10 · 20 · 30 min |
-  | 30 min à 2 h | 20 · 40 min · 1 h |
-  | 2 h à 5 h | 30 min · 1 h · 1 h 30 |
-  | ≥ 5 h | 1 h · 2 h · 3 h |
+  | Plus rapide | Pilules | Défaut (20 %) |
+  |---|---|---|
+  | < 30 min | 10 · 20 · 30 min | 10 min |
+  | 30 min à 1 h | 20 · 30 · 40 min | 20 min |
+  | 1 h à 1 h 30 | 20 · 40 min · 1 h | 20 min |
+  | 1 h 30 à 2 h 30 | 30 · 40 min · 1 h | 30 min |
+  | 2 h 30 à 5 h | 30 min · 1 h · 1 h 30 | 30 min, 1 h dès 3 h 45 |
+  | 5 h à 8 h | 1 h · 1 h 30 · 2 h | 1 h, 1 h 30 dès 6 h 15 |
+  | ≥ 8 h | 1 h · 2 h · 3 h | 2 h |
 
-- Bornes choisies pour que les 20 % du détour par défaut (gardés) tombent entre la petite et la grande pilule : pas de saut à 5 h (1 h de part et d'autre).
+- Rejeu (412 × 960) : trajet court (≈ 50 min) 20 · 30 · 40, défaut 20, −4 € pour +4 min ; trajet moyen (1 h 52) 30 · 40 · 1 h, défaut 30, le détour à +30 min (−21 €) redevient recommandé ; long trajet (≈ 5 h) 1 h · 1 h 30 · 2 h, défaut 1 h, recommandé inchangé (98 € contre 174 €). « 1 h 30 » tient à 360 px (sombre).
 - Un choix hors de la tranche (lien de partage, plus rapide qui change pendant la recherche) passe au détour proposé le plus proche (à égalité, le plus long).
-- **Écartés** : la grille de l'utilisateur (5 · 10 · 15 sous 15 min…) et la première proposition de l'auteur (15 · 30 · 45 sous 1 h ; 30 · 1 h · 2 h dès 3 h : trou entre 2 et 3 h, règle ×4 à la fin) ; une version « racine carrée » (base 10, 15, 20, 30, 40) refusée pour 1 h 20 ; une pilule « Auto » au détour exact (pas rond).
+- **Écartés** : la grille de l'utilisateur (5 · 10 · 15 sous 15 min…) ; une version « racine carrée » (base 10, 15, 20, 30, 40 ; refusée pour 1 h 20) ; une échelle glissante (trois barreaux consécutifs de 10 min à 3 h : « trop éloignée de ma grille ») ; un défaut à 25 % (inutile avec la grille interpolée) ; une pilule « Auto » au détour exact (pas rond).
 - **Doute** : sur un trajet court sans péage, les petits détours rapportent rarement 2 € : les pilules 10 et 20 min diront souvent « aucun détour rentable ».
 
 ### Couverture du prix réel des péages, lots 1 à 3 : **faits (3.4.0 à 3.6.0, 12 décembre 2026)**

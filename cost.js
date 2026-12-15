@@ -741,12 +741,15 @@ export const MEME_PRIX = 1;
 export const LIMITE_DEF = 30;
 
 /**
- * Détours proposés (minutes), en plus de « Max », selon la durée du plus rapide (3.25.0) : trois pilules, une base,
- * son double et son triple, en chiffres ronds (dizaines de minutes sous 1 h, puis heures et demi-heures). Les bornes
- * (30 min, 2 h, 5 h) gardent les 20 % du détour par défaut entre la petite et la grande pilule.
- * Avant : 30 min, 1 h et 2 h pour tous les trajets (absurde sur un trajet de 20 min).
+ * Détours proposés (minutes), en plus de « Max », selon la durée du plus rapide : trois pilules en chiffres ronds
+ * (dizaines de minutes sous 1 h, puis heures et demi-heures). Grille de l'auteur (3.25.0 : base, double, triple ;
+ * 10·20·30, 20·40·60, 30·60·90, 60·120·180), interpolée en 3.27.0 : trois lignes intercalées, où chaque pilule
+ * n'avance que d'un cran (rien ne recule, rien ne saute deux crans). Sans la ligne 30·40·60, un trajet de 1 h 52
+ * (20 % : 22 min) tombait sur 20 min et perdait un détour rentable à +30 min.
+ * Avant la 3.25.0 : 30 min, 1 h et 2 h pour tous les trajets (absurde sur un trajet de 20 min).
  */
-export const TRANCHES = [[30, [10, 20, 30]], [120, [20, 40, 60]], [300, [30, 60, 90]], [Infinity, [60, 120, 180]]];
+export const TRANCHES = [[30, [10, 20, 30]], [60, [20, 30, 40]], [90, [20, 40, 60]], [150, [30, 40, 60]],
+  [300, [30, 60, 90]], [480, [60, 90, 120]], [Infinity, [60, 120, 180]]];
 export function detoursPour(minRapide) {
   return TRANCHES.find(([borne]) => minRapide < borne)[1];
 }

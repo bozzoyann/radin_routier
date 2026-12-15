@@ -15,7 +15,7 @@ import { garde, relance, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.20.0';
+export const VERSION = '3.21.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -325,7 +325,7 @@ function render() {
     // au trajet (« par Vierzon » : Vierzon en gras ; « par la D2020 » : la D2020 cerclée) ; 4. actions, au toucher.
     const role = best.id === id ? 'Recommandé' : id === rapide.id ? 'Le plus rapide' : id === utiles.at(-1).id ? 'Le plus économique' : '';   // la dernière marche : une variante dépliée peut coûter moins, sans valoir le temps perdu
     const dist = (role ? `<span class="pil${best.id === id ? ' pil-rec' : ''}">${role}</span>` : '')
-      + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique</span>` : '');
+      + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique${litresTxt(c)}</span>` : '');
     const n = nomme(nomsT.get(r.src || r) || '');
     const via = r.villes.length ? `<span class="via">${r.villes.map(v => (n.villes.has(v) ? `<b>${esc(v)}</b>` : esc(v))).join(' · ')}</span>` : '';
     const vues = r.refs.slice(0, 3);
@@ -368,6 +368,9 @@ ${jauge(c, rapide.c.eur)}
 
   // Relief, vent et bouchons : ce qu'ils ajoutent au carburant, entre parenthèses sur sa ligne (2.11.0) :
   // « Carburant 61 € (relief +2,9 L · bouchons +0,1 L) ». La ligne du dénivelé est retirée du détail (3.1.0).
+  // Litres (ou kWh) de moins que le recommandé, dans la pastille du plus écologique : « · −1,2 L » (3.21.0) ;
+  // comparé au plus rapide quand il est lui-même le recommandé.
+  const litresTxt = c => { const d = (best.c === c ? rapide.c : best.c).litres - c.litres; return d >= 0.05 ? ` · −${dec(d)}\u00a0${u}` : ''; };
   const u = unite(s.carbu), dec = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '−');
   const signe = x => (x >= 0 ? '+' : '') + dec(x);
   const effetsTxt = (r, c) => [

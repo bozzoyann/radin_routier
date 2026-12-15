@@ -15,7 +15,7 @@ import { garde, relance, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.19.0';
+export const VERSION = '3.20.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -224,7 +224,8 @@ const nomme = nom => {
 };
 // Un écart entre deux trajets s'écrit partout de la même façon : « −63 € pour +54 min » (marches, synthèse, graphique,
 // total du détail ; décision du 11 décembre 2026).
-const ecartTxt = (de, dt) => (de >= 1 && dt >= 1 ? `−${de} € pour +${fmtT(dt)}` : de >= 1 ? `−${de} €, même durée` : dt >= 1 ? `même prix, +${fmtT(dt)}` : 'même prix, même durée');
+const ecartTxt = (de, dt) => (de <= -1 ? `+${-de} €${dt >= 1 ? ` pour +${fmtT(dt)}` : ', même durée'}`   // plus cher (le plus écologique, 3.20.0)
+  : de >= 1 && dt >= 1 ? `−${de} € pour +${fmtT(dt)}` : de >= 1 ? `−${de} €, même durée` : dt >= 1 ? `même prix, +${fmtT(dt)}` : 'même prix, même durée');
 // Toujours sous cette forme (2.15.0, demande de l'auteur : « 2,1 € par minute » et « gain négligeable » retirés) ;
 // sous la minute, en secondes (2.16.1) : « 1 € toutes les 29 s » plutôt que « 0,5 min ».
 const tauxTxt = (dt, de) => {
@@ -396,12 +397,16 @@ ${jauge(c, rapide.c.eur)}
     const suite = [...utiles, ...autres].sort((a, b) => a.r.min - b.r.min);
     suite.forEach((x, j) => { if (j) html += pas(suite[j - 1], x); html += carte(x); });
   } else utiles.forEach((x, j) => {
+    // Le plus écologique, seul trajet replié affiché, suit le trajet de l'escalier juste avant lui, avec sa bulle
+    // « −1 € pour +16 min » comparée à ce trajet (demande de l'auteur).
+    const sobre = autres.find(v => v.id === sobreId && avant(v) === x);
     if (j) {
       html += pas(utiles[j - 1], x);
-      html += autres.filter(v => avant(v) === utiles[j - 1] && versSuivant(v)).map(v => carte(v)).join('');
+      html += autres.filter(v => v !== sobre && avant(v) === utiles[j - 1] && versSuivant(v)).map(v => carte(v)).join('');
     }
     html += carte(x);
-    html += autres.filter(v => avant(v) === x && !versSuivant(v)).map(v => carte(v)).join('');
+    if (sobre) html += pas(x, sobre) + carte(sobre);
+    html += autres.filter(v => v !== sobre && avant(v) === x && !versSuivant(v)).map(v => carte(v)).join('');
   });
   // Les variantes (trajets montrables mais pas dans l'escalier) : repliées. Les trajets écartés, eux, ne sont
   // que comptés dans le bilan et dessinés en pointillés sur la carte.

@@ -34,6 +34,23 @@ test('ticketSuite : entrée, barrière traversée, sortie ; l\'échangeur voisin
   assert.deepEqual(ticketSuite(pts, 0, 42, sansAC), { billets: [['A', 'B', 5, 7.5], ['B', 'C', 3, 4.5]], p1: 8, p2: 12 });
 });
 
+test('ticketSuite : au départ, la barrière franchie passe avant un échangeur voisin au même km (3.25.0)', () => {
+  // Le tracé part de la barrière Gi ; l'échangeur M est à 330 m, au même km, sans prix vers la sortie (A20, Gignac et Martel).
+  const G2 = [['M', 'A99', 45.003, 1.0, 'E'], ['Gi', 'A99', 45, 1.0, 'B'], ['S', 'A99', 45, 1.4, 'E']];
+  const r2 = reseau(G2, [[], [2, 159, 246], []]);
+  assert.deepEqual(ticketSuite(ligne(1.0, 1.4, 40), 0, 40, r2), { billets: [['Gi', 'S', 15.9, 24.6]], p1: 15.9, p2: 24.6 });
+  // Échangeur franchi (à moins de 150 m) : il garde sa place, comme avant.
+  const G3 = [['M', 'A99', 45.0005, 1.0, 'E'], ['Gi', 'A99', 45, 1.0, 'B'], ['S', 'A99', 45, 1.4, 'E']];
+  const r3 = reseau(G3, [[2, 100, 150], [2, 159, 246], []]);
+  assert.equal(ticketSuite(ligne(1.0, 1.4, 40), 0, 40, r3).billets[0][0], 'M');
+});
+
+test('ticketSuite : sortie juste après la fin du péage, essayée quand une barrière plus tôt n\'a pas de prix (3.25.0)', () => {
+  // La carte arrête le péage 800 m avant la sortie C ; la barrière B, au milieu, n'a pas de prix depuis A (A42, Pont-d'Ain).
+  const seulAC = reseau(G, [[3, 49, 73], [], [], [], []]);
+  assert.deepEqual(ticketSuite(pts, 0, 40, seulAC), { billets: [['A', 'C', 4.9, 7.3]], p1: 4.9, p2: 7.3 });
+});
+
 test('ticketSuite : un seul ticket jusqu\'à la sortie, la barrière croisée n\'est pas payée (3.0.0)', () => {
   // La société vend A → C d'un seul ticket : la barrière B est sur une bretelle voisine du tracé.
   assert.deepEqual(ticketSuite(pts, 0, 42, res), { billets: [['A', 'C', 9.9, 15]], p1: 9.9, p2: 15 });

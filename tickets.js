@@ -24,8 +24,9 @@ export const MEME_PLACE_KM = 0.05; // km : bretelle sur la place même d'une bar
 export const RAMPE_KM = 3;         // km : bretelle comptée dans les 3 premiers ou derniers km d'une suite payante (ou 2 km au-delà)
 
 /** Réseau prêt à l'emploi : gares (positions), prix d'un couple, dans un sens ou dans l'autre, et prix fixe d'une
- *  barrière de système ouvert (BARRIERES, 3.5.0), et bretelles à péage (RAMPES, 3.13.0 : [nom, p1, p2, lat, lon…]). */
-export function reseau(GARES, TICKETS, BARRIERES = [], RAMPES = []) {
+ *  barrière de système ouvert (BARRIERES, 3.5.0), bretelles à péage (RAMPES, 3.13.0 : [nom, p1, p2, lat, lon…]) et
+ *  points de péage en flux libre (TRANSITS, 3.23.0 : [nom, portique ouest, portique est, p1, p2]). */
+export function reseau(GARES, TICKETS, BARRIERES = [], RAMPES = [], TRANSITS = []) {
   const gares = GARES.map(([nom, a, ...p], i) => {
     const pos = [];
     for (let k = 0; k < p.length; k += 3) pos.push({ i, p: [p[k], p[k + 1]], type: p[k + 2] });
@@ -41,7 +42,8 @@ export function reseau(GARES, TICKETS, BARRIERES = [], RAMPES = []) {
     for (let k = 0; k < c.length; k += 2) cab.push([c[k], c[k + 1]]);
     return { nom, t: [p1 / 10, p2 / 10], cab };
   });
-  return { gares, positions: gares.flatMap(g => g.pos), prix, fixe: i => fixes.get(i) || null, aussiTicket: i => aussi.has(i), rampes };
+  const transits = TRANSITS.map(([nom, o, e, p1, p2]) => ({ nom, o: gares[o].nom, e: gares[e].nom, t: [p1 / 10, p2 / 10] }));
+  return { gares, positions: gares.flatMap(g => g.pos), prix, fixe: i => fixes.get(i) || null, aussiTicket: i => aussi.has(i), rampes, transits };
 }
 
 /**
@@ -316,6 +318,26 @@ export function ticketsTrajet(r, res, exclus = new Set(), opts) {
     const i0 = r.peages[suite[0]].i0, i1 = r.peages[suite.at(-1)].i1;
     const t = ticketSuite(r.pts, i0, Math.min(i1, r.pts.length - 1), res, opts);
     if (t) out.push({ troncons: suite, ...t });
+  }
+  return transitsTrajet(out, res);
+}
+
+/**
+ * Flux libre de l'A79 (3.23.0) : à chaque point de péage, un portique de part et d'autre de l'échangeur. Qui franchit
+ * les deux paie le prix « Transit », moins que la somme : les deux billets deviennent un. Sur tout le trajet, pas
+ * seulement dans une suite : la carte coupe parfois le péage entre les deux portiques (Molinet, vers l'est).
+ */
+export function transitsTrajet(out, res) {
+  for (const tr of res.transits || []) {
+    const o = out.find(x => x.billets.some(b => b[0] === tr.o && b[1] === tr.o));
+    const e = out.find(x => x.billets.some(b => b[0] === tr.e && b[1] === tr.e));
+    if (!o || !e) continue;
+    e.billets = e.billets.filter(b => !(b[0] === tr.e && b[1] === tr.e));
+    o.billets = o.billets.map(b => (b[0] === tr.o && b[1] === tr.o ? [tr.nom, tr.nom, ...tr.t] : b));
+    for (const x of [o, e]) {
+      x.p1 = +x.billets.reduce((s, b) => s + b[2], 0).toFixed(2);
+      x.p2 = +x.billets.reduce((s, b) => s + b[3], 0).toFixed(2);
+    }
   }
   return out;
 }

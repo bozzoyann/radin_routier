@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reseau, suites, ticketSuite, ticketsTrajet, coupesSuite, coupesTrajet, choisirCoupes, jumeauCoupe, lireBoucle, appuis, capDeg, FORFAIT_COUPE, DETOUR_MAX } from '../tickets.js';
+import { reseau, suites, ticketSuite, ticketsTrajet, transitsTrajet, coupesSuite, coupesTrajet, choisirCoupes, jumeauCoupe, lireBoucle, appuis, capDeg, FORFAIT_COUPE, DETOUR_MAX } from '../tickets.js';
 import { cost, DEF, encode } from '../cost.js';
 import { GARES, TICKETS, GARES_ANNEE } from '../gares-data.js';
 import { norm, nomGare, repare, wgs84 } from '../outils/gares.mjs';
@@ -414,4 +414,16 @@ test('gares-data.js : grilles cohérentes', () => {
     for (let k = 0; k < t.length; k += 3) { n++; assert.ok(t[k] >= 0 && t[k] < GARES.length && t[k + 1] > 0 && t[k + 2] >= t[k + 1]); }
   }
   assert.ok(n > 20000);
+});
+
+test('A79 en flux libre : deux portiques d\'un même point de péage, prix « Transit » (3.23.0)', () => {
+  const G = [['O', 'A79', 46, 3, 'B'], ['E', 'A79', 46, 3.1, 'B'], ['X', 'A79', 46, 3.5, 'B']];
+  const res = reseau(G, [[], [], []], [[0, 4, 7], [1, 11, 17], [2, 19, 28]], [], [['P', 0, 1, 12, 20]]);
+  // les deux portiques, dans deux suites (la carte coupe parfois le péage entre eux) : un seul billet « Transit »
+  const out = transitsTrajet([{ billets: [['O', 'O', 0.4, 0.7]], p1: 0.4, p2: 0.7 }, { billets: [['E', 'E', 1.1, 1.7], ['X', 'X', 1.9, 2.8]], p1: 3, p2: 4.5 }], res);
+  assert.deepEqual(out.map(x => x.billets.map(b => b[0])), [['P'], ['X']]);
+  assert.equal(out.reduce((s, x) => s + x.p1, 0).toFixed(2), '3.10');
+  // un seul portique : son prix
+  const seul = transitsTrajet([{ billets: [['E', 'E', 1.1, 1.7]], p1: 1.1, p2: 1.7 }], res);
+  assert.equal(seul[0].p1, 1.1);
 });

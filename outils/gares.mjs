@@ -13,7 +13,8 @@
 //     main (le site refuse les robots) et lues par outils/sanef.mjs dans outils/grilles/sanef.csv et sapn.csv.
 //   - A'liénor (A65, 3.8.0) : grille de l'arrêté tarifaire annuel des petites sociétés (Journal officiel), lue par
 //     outils/jo.mjs dans outils/grilles/alienor.csv ; ATMB (A40, 3.10.0) : même arrêté, outils/grilles/atmb.csv ;
-//     Atlandes (A63, 3.7.0) : prix du même arrêté, dans A_LA_MAIN.
+//     Atlandes (A63, 3.7.0) : prix du même arrêté, dans A_LA_MAIN ; de même l'A150 (ALBEA) et les portiques de l'A79
+//     (ALIAE, 3.23.0).
 //
 // Usage : node outils/gares.mjs > gares-data.js
 //   Ou : node outils/gares.mjs dossier > gares-data.js, le dossier contenant aprr.csv, area.csv, gares.csv,
@@ -227,8 +228,20 @@ export const OUVERTES = {
   'SAUGNACQ-ET-MURET': ['SAUGNACQ-ET-MURET', 'Système Ouvert'], 'CASTETS': ['CASTETS', 'Système Ouvert'],
   // A88, Alicorne (3.11.0) : barrière pleine voie de Ronai, à Nécy (Falaise → Argentan, 4,60 €) ; nom donné ici (absent
   // de la grille), placé dans POSITIONS. Le sud de l'A88 (Argentan → Sées, 4,10 €) est déjà dans les tickets Cofiroute.
-  'RONAI A88': ['Falaise Ouest', 'Argentan ouest']
+  'RONAI A88': ['Falaise Ouest', 'Argentan ouest'],
+  // 3.23.0 : A150 (ALBEA), barrière unique entre Écalles-Alix et Barentin, 4,20 € (A_LA_MAIN).
+  'A150 BARENTIN': ['A150 BARENTIN', 'Système Ouvert'],
+  // 3.23.0 : A79 (ALIAE), flux libre : à chaque point de péage, un portique de part et d'autre de l'échangeur (« Ouest »,
+  // « Est ») ; qui franchit les deux paie le prix « Transit » (TRANSITS), moins que la somme (A_LA_MAIN).
+  ...Object.fromEntries(['LE MONTET', 'MONTBEUGNY', 'MOLINET'].flatMap(p => ['OUEST', 'EST'].map(c => [`${p} ${c} A79`, [`${p} ${c} A79`, 'Système Ouvert']])))
 };
+/** Portiques d'un même point de péage en flux libre (A79, 3.23.0) : [nom, portique ouest, portique est, prix classe 1 et
+ *  classe 2 de qui franchit les deux], d'après l'annexe XII de l'arrêté tarifaire (Journal officiel du 30 janvier 2026). */
+export const TRANSITS = [
+  ['LE MONTET A79', 'LE MONTET OUEST A79', 'LE MONTET EST A79', 1.2, 2.0],
+  ['MONTBEUGNY A79', 'MONTBEUGNY OUEST A79', 'MONTBEUGNY EST A79', 1.9, 2.8],
+  ['MOLINET A79', 'MOLINET OUEST A79', 'MOLINET EST A79', 1.3, 2.0]
+];
 /** Barrières à prix fixe absentes des grilles en fichier (3.7.0) : [autoroute, prix classe 1, prix classe 2], saisis à
  *  la main d'après l'arrêté du 28 janvier 2026 relatif aux péages (Journal officiel du 30 janvier 2026). Atlandes (A63
  *  entre Salles et Saint-Geours-de-Maremne, annexe IX) : un prix « à chaque barrière », Saugnacq-et-Muret et Castets.
@@ -298,7 +311,14 @@ export const RAMPES = {
 };
 export const A_LA_MAIN = {
   'SAUGNACQ-ET-MURET': ['A63', 4.4, 6.6],
-  'CASTETS': ['A63', 4.4, 6.6]
+  'CASTETS': ['A63', 4.4, 6.6],
+  // 3.23.0, même arrêté : A150 (ALBEA, annexe X) ; A79 (ALIAE, annexe XII), un portique seul (sortie ou entrée à
+  // l'échangeur du point de péage). Tarif des véhicules « e » (électriques, moins cher) non compté ; portique « Ouest » de
+  // Deux-Chaises (0,20 €) : sur une bretelle, pas vu sur les tracés, non compté.
+  'A150 BARENTIN': ['A150', 4.2, 6.7],
+  'LE MONTET OUEST A79': ['A79', 0.4, 0.7], 'LE MONTET EST A79': ['A79', 1.1, 1.7],
+  'MONTBEUGNY OUEST A79': ['A79', 1.1, 1.7], 'MONTBEUGNY EST A79': ['A79', 1.0, 1.6],
+  'MOLINET OUEST A79': ['A79', 1.2, 1.7], 'MOLINET EST A79': ['A79', 0.4, 0.7]
 };
 /** Gares absentes du référentiel (récentes, ou oubliées) : autoroute, position et type, d'après OpenStreetMap
  *  (© contributeurs OpenStreetMap, ODbL). 3.4.0 : bâtiment de la gare de péage ou échangeur (Photon) ; 3.4.1 : nœud
@@ -317,6 +337,16 @@ export const POSITIONS = {
   'POUILLY-EN-AUXOIS': ['A6', 47.25249, 4.56116, 'B'], 'VAL DE SAONE': ['A406', 46.2954, 4.89783, 'B'],
   'SAINT EXUPERY': ['A432', 45.67273, 5.05143, 'B'],
   'PARIS (LA FOLIE BESSIN)': ['A10', 48.55324, 1.93063, 'B'], 'LA FOLIE-B/PARIS': ['A10', 48.55324, 1.93063, 'B'],
+  // 3.23.0 : barrière de l'A150 (cabines OpenStreetMap) ; portiques de l'A79 (nœuds « toll_gantry » franchis sur les
+  // tracés du serveur Valhalla, dans les deux sens, à 10 m l'un de l'autre : moyenne).
+  'A150 BARENTIN': ['A150', 49.54815, 0.9216, 'B'],
+  // SAPN, « YVETOT / A150 » : la gare de la sortie 4 (cabines OSM) et l'A150 elle-même, qui rejoint l'A29 sans cabine ;
+  // qui vient de Rouen par l'A150 paie à Épretot depuis là (5,70 €, en plus de Barentin). Point sur l'A150, entre la
+  // sortie 4 et l'A29, que les deux sens franchissent (à 1 km de l'A29 et des cabines d'Yvetot).
+  'YVETOT / A150': ['A29', 49.62741, 0.80622, 'E', 49.63606, 0.80029, 'B'],
+  'LE MONTET OUEST A79': ['A79', 46.38916, 3.03316, 'B'], 'LE MONTET EST A79': ['A79', 46.41735, 3.10723, 'B'],
+  'MONTBEUGNY OUEST A79': ['A79', 46.50438, 3.42617, 'B'], 'MONTBEUGNY EST A79': ['A79', 46.51637, 3.46898, 'B'],
+  'MOLINET OUEST A79': ['A79', 46.4563, 3.90425, 'B'], 'MOLINET EST A79': ['A79', 46.46324, 3.97732, 'B'],
   'DEUX CHAISES': ['A79', 46.37033, 3.02745, 'B'], 'DEUX-CHAISES': ['A79', 46.37033, 3.02745, 'B'],
   // 3.4.3 : barrière de Montreuil-aux-Lions (A4) sur ses cabines ; le référentiel la place entre elles et l'échangeur
   // n° 19 (moyenne de ses deux sens), sur la boucle de sortie : une entrée à l'échangeur aurait payé la barrière.
@@ -572,11 +602,18 @@ async function main() {
     if (!c || !pos.length) { console.error(`Bretelle ${nom} : ${c ? 'sans cabine' : `couple ${e} → ${s} absent`}`); continue; }
     rampes.push([nom, Math.round(c.p1 * 10), Math.round(c.p2 * 10), ...pos]);
   }
+  // Points de péage en flux libre (TRANSITS) : indices des deux portiques.
+  const transits = [];
+  for (const [nom, o, e, p1, p2] of TRANSITS) {
+    const io = index.get(o), ie = index.get(e);
+    if (io === undefined || ie === undefined) { console.error(`Transit ${nom} : portique sans position`); continue; }
+    transits.push([nom, io, ie, Math.round(p1 * 10), Math.round(p2 * 10)]);
+  }
   console.log(`// Fichier généré par outils/gares.mjs : ne pas modifier à la main.
 // Prix du ticket de gare à gare (classe 1 et classe 2, en dixièmes d'euro), tarifs ${ANNEE}, et position des gares.
 // Sources : data.gouv.fr (« Tarifs autoroutes APRR » : APRR et AREA, Licence Ouverte 2.0 ; « Gares de péage du réseau
 // routier national concédé », ODC-BY), tarifs internes publiés par VINCI Autoroutes (ASF, Escota, Cofiroute / Arcour), grilles Sanef et SAPN,
-// arrêté du 28 janvier 2026 relatif aux péages (Atlandes, A'liénor) et, pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
+// arrêté du 28 janvier 2026 relatif aux péages (Atlandes, A'liénor, ATMB, ALIS, Alicorne, ALBEA, ALIAE) et, pour quelques gares absentes du référentiel, position © contributeurs OpenStreetMap (ODbL).
 export const GARES_ANNEE = ${ANNEE};
 /** Gares : [nom, autoroute, puis lat, lon, type (E échangeur, B barrière pleine voie) de chaque gare de ce nom]. */
 export const GARES = ${JSON.stringify(gares)};
@@ -587,7 +624,10 @@ export const TICKETS = ${JSON.stringify(parEntree)};
 export const BARRIERES = ${JSON.stringify(barrieres)};
 /** Bretelles à péage (prix fixe en y entrant ou en sortant) : nom, prix classe 1, prix classe 2 (dixièmes d'euro), puis
  *  lat, lon de chaque cabine. */
-export const RAMPES = ${JSON.stringify(rampes)};`);
+export const RAMPES = ${JSON.stringify(rampes)};
+/** Points de péage en flux libre (A79) : nom, portique ouest, portique est (indices dans GARES), prix classe 1 et classe 2
+ *  (dixièmes d'euro) de qui franchit les deux, au lieu de la somme. */
+export const TRANSITS = ${JSON.stringify(transits)};`);
   console.error(`${gares.length} gares, ${tarifs.size} couples, ${barrieres.length} barrières à prix fixe, ${rampes.length} bretelles`);
 }
 

@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.23.0', '2026-12-15', 'Péage exact sur l\'A150 (4,20 €) et l\'A79 (portiques) ; réglage du tarif moyen retiré, valeur dans « Méthode de calcul ».'],
   ['3.22.1', '2026-12-15', 'Bulle du plus écologique : prix et temps seulement, sans les litres.'],
   ['3.22.0', '2026-12-15', 'Plus écologique : litres comparés au plus rapide ; plus cher que le trajet au-dessus, la bulle dit « +2 € et +16 min pour −0,8 L ».'],
   ['3.21.0', '2026-12-15', 'Pastille « Le plus écologique » : litres de moins que le recommandé (« −1,2 L »).'],

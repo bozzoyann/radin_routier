@@ -187,7 +187,7 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
   // (Souppes → Orléans : l'A77 est marquée payante 15 km avant la place de Gondreville) ; jamais payés au milieu.
   const uBR = [...uB, ...traversees(dans.filter(q => q.type === 'R'), rayon)].sort((a, b) => a.km - b.km);
   // Au bout même, quand la gare retenue n'est que voisine du tracé (plus de RAYON_BARRIERE), une barrière franchie passe
-  // devant (3.25.0 : trajet qui part de la barrière de Gignac, sur l'A20 ; l'échangeur de Martel, à 330 m, au même km,
+  // devant (3.24.2 : trajet qui part de la barrière de Gignac, sur l'A20 ; l'échangeur de Martel, à 330 m, au même km,
   // était pris pour entrée : aucun prix). Une gare déjà franchie garde sa place (Le Boulou, Mussidan : prix vérifiés), et
   // un échangeur ne passe jamais devant (Aire-sur-l'Adour, A65 : le tracé frôle l'échangeur Sud, la sortie est au centre).
   const franchie = q => q.type === 'B' && q.d <= RAYON_BARRIERE, voisine = q => q && q.d > RAYON_BARRIERE;
@@ -200,15 +200,16 @@ function bornes(proches, L, { rayon = RAYON_PASSE, bout = BOUT_KM, reste = RESTE
   // des positions d'échangeur, que traversees prendrait la première).
   const fixes = new Map();
   for (const q of dans) if (q.type === 'B' && q.d <= RAYON_BARRIERE && !fixes.has(q.i) && res?.fixe?.(q.i)) fixes.set(q.i, q);
-  // Échangeur traversé juste au-delà d'un bout (`hors`) : gardé comme autre choix, essayé si la chaîne échoue (3.25.0 :
+  // Échangeur traversé juste au-delà d'un bout (`hors`) : gardé comme autre choix, essayé si la chaîne échoue (3.24.2 :
   // Beynost → Pont-d'Ain, sur l'A42, la carte arrête le péage 600 m avant la sortie ; la barrière de La Côtière, 37 km
   // plus tôt, était prise pour sortie : aucun prix).
-  const E2 = hors.findLast(q => q.km < 0), S2 = hors.find(q => q.km > L);
+  // De même, une barrière d'entrée jusqu'à `apres` km du début, comme pour la sortie (3.24.3 : Tours → Le Mans, la carte
+  // marque l'A28 payante 36 km avant la barrière de Saint-Christophe ; l'échangeur de Tours Nord était pris : aucun prix).
+  const E2 = hors.findLast(q => q.km < 0), S2 = hors.find(q => q.km > L), E3 = uBR.find(q => q.km <= apres);
   const ok = (e, s) => e && s && s.km > e.km && e.i !== s.i;
-  const alt = (E2 && E2 !== E) || (S2 && S2 !== S) ? [E2 || E, S2 || S] : null;
-  const b = { u, uB, E, S, fixes };
-  if (alt && ok(...alt)) b.autre = { u, uB, E: alt[0], S: alt[1], fixes };
-  return ok(E, S) ? b : b.autre || null;
+  const autres = [[E2 || E, S2 || S], [E3, S]].filter(([e, s]) => (e !== E || s !== S) && ok(e, s)).map(([e, s]) => ({ u, uB, E: e, S: s, fixes }));
+  const b = { u, uB, E, S, fixes, autres };
+  return ok(E, S) ? b : autres.length ? { ...autres[0], autres: autres.slice(1) } : null;
 }
 
 /**
@@ -307,7 +308,9 @@ function ouvertes(proches, L, res, { rayon = RAYON_BARRIERE } = {}) {
 export function ticketSuite(pts, i0, i1, res, opts = {}) {
   const { L, proches } = garesProches(pts, i0, i1, res, 2 * (opts.rayon || RAYON_PASSE));
   const b = bornes(proches, L, opts, res);
-  const t = (b && (chaine(b, L, res, [], opts) || (b.autre && chaine(b.autre, L, res, [], opts)))) || ouvertes(proches, L, res);
+  let t = b && chaine(b, L, res, [], opts);
+  for (const x of b?.autres || []) t = t || chaine(x, L, res, [], opts);
+  t = t || ouvertes(proches, L, res);
   // Bretelles à péage (3.13.0) : en plus du ticket ; seules, quand la suite n'a ni entrée ni sortie de grille (système
   // ouvert sans barrière franchie), avec le même garde-fou de longueur que la chaîne.
   const r = rampesSuite(pts, i0, i1, res, t?.billets);

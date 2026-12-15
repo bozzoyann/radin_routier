@@ -34,7 +34,7 @@ test('ticketSuite : entrée, barrière traversée, sortie ; l\'échangeur voisin
   assert.deepEqual(ticketSuite(pts, 0, 42, sansAC), { billets: [['A', 'B', 5, 7.5], ['B', 'C', 3, 4.5]], p1: 8, p2: 12 });
 });
 
-test('ticketSuite : au départ, la barrière franchie passe avant un échangeur voisin au même km (3.25.0)', () => {
+test('ticketSuite : au départ, la barrière franchie passe avant un échangeur voisin au même km (3.24.2)', () => {
   // Le tracé part de la barrière Gi ; l'échangeur M est à 330 m, au même km, sans prix vers la sortie (A20, Gignac et Martel).
   const G2 = [['M', 'A99', 45.003, 1.0, 'E'], ['Gi', 'A99', 45, 1.0, 'B'], ['S', 'A99', 45, 1.4, 'E']];
   const r2 = reseau(G2, [[], [2, 159, 246], []]);
@@ -45,7 +45,7 @@ test('ticketSuite : au départ, la barrière franchie passe avant un échangeur 
   assert.equal(ticketSuite(ligne(1.0, 1.4, 40), 0, 40, r3).billets[0][0], 'M');
 });
 
-test('ticketSuite : sortie juste après la fin du péage, essayée quand une barrière plus tôt n\'a pas de prix (3.25.0)', () => {
+test('ticketSuite : sortie juste après la fin du péage, essayée quand une barrière plus tôt n\'a pas de prix (3.24.2)', () => {
   // La carte arrête le péage 800 m avant la sortie C ; la barrière B, au milieu, n'a pas de prix depuis A (A42, Pont-d'Ain).
   const seulAC = reseau(G, [[3, 49, 73], [], [], [], []]);
   assert.deepEqual(ticketSuite(pts, 0, 40, seulAC), { billets: [['A', 'C', 4.9, 7.3]], p1: 4.9, p2: 7.3 });
@@ -122,9 +122,13 @@ test('ticketSuite : entrée sans aucun prix, le ticket se prend à la première 
   // barrière F, 4 km plus loin. 3.11.0 : Rouen → Alençon partait de la gare de l'A13, que la grille de l'A28 ignore.
   const G5 = [['A', 'A99', 45, 1.0, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
   assert.deepEqual(ticketSuite(pts, 0, 42, reseau(G5, [[], [2, 50, 75], []])), { billets: [['F', 'C', 5, 7.5]], p1: 5, p2: 7.5 });
-  // Barrière à plus de 30 km de l'entrée (RESTE_KM) : la route d'avant ne passe pas pour gratuite.
-  const G6 = [['A', 'A99', 45, 0.6, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
-  assert.equal(ticketSuite(ligne(0.6, 1.41, 70), 0, 70, reseau(G6, [[], [2, 50, 75], []])), null);
+  // Barrière à plus de 40 km de l'entrée (APRES_BARRIERE_KM, en dernier recours depuis la 3.24.3 ; RESTE_KM, 30 km,
+  // avant) : la route d'avant ne passe pas pour gratuite.
+  const G6 = [['A', 'A99', 45, 0.5, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  assert.equal(ticketSuite(ligne(0.5, 1.41, 91), 0, 91, reseau(G6, [[], [2, 50, 75], []])), null);
+  // 35 km (Tours → Le Mans : 36 km marqués payants avant la barrière de Saint-Christophe) : le ticket s'y prend.
+  const G7 = [['A', 'A99', 45, 0.6, 'E'], ['F', 'A99', 45, 1.05, 'B'], ['C', 'A99', 45, 1.4, 'E']];
+  assert.deepEqual(ticketSuite(ligne(0.6, 1.41, 70), 0, 70, reseau(G7, [[], [2, 50, 75], []])).billets, [['F', 'C', 5, 7.5]]);
 });
 
 test('ticketSuite : entrée loin du début du tronçon payant, ou trop de route payante après le dernier paiement', () => {

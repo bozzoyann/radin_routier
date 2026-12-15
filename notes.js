@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.25.0', '2026-12-15', 'Détour acceptable à l\'échelle du trajet : 10, 20 ou 30 min sous 30 min de trajet, jusqu\'à 1 h, 2 h ou 3 h au-delà de 5 h.'],
   ['3.24.3', '2026-12-15', 'Tours → Le Mans au ticket (8,90 €, comme le retour) : la barrière d\'entrée est cherchée jusqu\'à 40 km.'],
   ['3.24.2', '2026-12-15', 'Péage exact retrouvé sur l\'A20 (Brive → Montauban, 15,90 €) et l\'A42 (vers Pont-d\'Ain, 4,90 €) quand le trajet part d\'une barrière ou sort juste après la fin du péage.'],
   ['3.24.1', '2026-12-15', '« Ticket coupé » devient « Sortir et re-rentrer au péage » (réglage, méthode) et « sortie-rentrée à … » sur les trajets.'],

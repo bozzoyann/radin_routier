@@ -5,6 +5,22 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### Détour acceptable à l'échelle du trajet : **fait (3.25.0, 15 décembre 2026)**
+*Idée d'un utilisateur, reprise par l'auteur.* Les pilules 30 min, 1 h, 2 h n'ont pas de sens sur un trajet d'une demi-heure (« +2 h, ça n'a pas de sens »).
+- **Retenu** : trois pilules par tranche de durée du plus rapide, une base, son double, son triple, **en chiffres ronds** (exigence de l'auteur : dizaines de minutes sous 1 h, puis heures et demi-heures ; « 1 h 20, c'est n'importe quoi ») ; « Max » partout.
+
+  | Plus rapide | Pilules |
+  |---|---|
+  | < 30 min | 10 · 20 · 30 min |
+  | 30 min à 2 h | 20 · 40 min · 1 h |
+  | 2 h à 5 h | 30 min · 1 h · 1 h 30 |
+  | ≥ 5 h | 1 h · 2 h · 3 h |
+
+- Bornes choisies pour que les 20 % du détour par défaut (gardés) tombent entre la petite et la grande pilule : pas de saut à 5 h (1 h de part et d'autre).
+- Un choix hors de la tranche (lien de partage, plus rapide qui change pendant la recherche) passe au détour proposé le plus proche (à égalité, le plus long).
+- **Écartés** : la grille de l'utilisateur (5 · 10 · 15 sous 15 min…) et la première proposition de l'auteur (15 · 30 · 45 sous 1 h ; 30 · 1 h · 2 h dès 3 h : trou entre 2 et 3 h, règle ×4 à la fin) ; une version « racine carrée » (base 10, 15, 20, 30, 40) refusée pour 1 h 20 ; une pilule « Auto » au détour exact (pas rond).
+- **Doute** : sur un trajet court sans péage, les petits détours rapportent rarement 2 € : les pilules 10 et 20 min diront souvent « aucun détour rentable ».
+
 ### Couverture du prix réel des péages, lots 1 à 3 : **faits (3.4.0 à 3.6.0, 12 décembre 2026)**
 - **Demande** : « continuer la couverture du prix des péages exact ». Plan en lots accepté par l'auteur : 1 (gares sans position : alias et positions OpenStreetMap), 2 (contrôle des axes) ; 3 (Sanef, SAPN) et 4 (A63, A65) plus tard.
 - **Constat** : 90 noms de grille sur 583 sans position (5 200 couples perdus sur 35 600). Moitié : un autre nom dans le référentiel (« AMBOISE CH.RENAULT », « Amboise Chateau Renault ») ; le reste : gares récentes ou absentes.

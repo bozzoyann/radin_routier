@@ -15,7 +15,7 @@ import { garde, relance, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.24.0';
+export const VERSION = '3.24.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -173,7 +173,7 @@ function gmaps({ r, c }, ref) {
 function gpx(r, n) {
   const pts = r.pts.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"/>`).join('');
   const name = `${ends.a.name} - ${ends.b.name} (trajet ${n})`;
-  const wpt = (r.coupe ? r.coupe.gares : []).map(g => `<wpt lat="${g.p[0].toFixed(6)}" lon="${g.p[1].toFixed(6)}"><name>${esc(`Ticket coupé : ${nomCoupe(g)}`)}</name></wpt>`).join('');
+  const wpt = (r.coupe ? r.coupe.gares : []).map(g => `<wpt lat="${g.p[0].toFixed(6)}" lon="${g.p[1].toFixed(6)}"><name>${esc(`Sortir et re-rentrer : ${nomCoupe(g)}`)}</name></wpt>`).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="radin-routier" xmlns="http://www.topografix.com/GPX/1/1">${wpt}<trk><name>${esc(name)}</name><trkseg>${pts}</trkseg></trk></gpx>`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' }));
@@ -311,7 +311,7 @@ function render() {
   // Le plus sobre reste affiché, même parmi les trajets repliés (liste et carte) : décision du 11 décembre 2026.
   domMap = new Set(autres.filter(x => x.id !== sobreId).map(x => x.id));
   const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
-  const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· ticket coupé à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
+  const nom = x => `${nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· sortie-rentrée à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
 
   // Ouvrir dans Maps et GPX : la même rangée en tête et sur chaque trajet, recommandé compris (2.12.0).
   const actions = (x, id) => `<a class="maps" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`
@@ -383,7 +383,7 @@ ${jauge(c, rapide.c.eur)}
   // Jumeau « à 110 », dans le détail : « À 110 au lieu de 130 : +28 min, −5,1 L (335 km d'autoroute) ».
   const a110Txt = (r, c) => `À 110 au lieu de 130 : +${fmtT(ecartT(r.src.min, r.min))}, ${signe(c.litres - cost(r.src, s).litres)} ${u} <small>(${Math.round(r.a110.km)} km d'autoroute)</small>`;
   // Ticket coupé, dans le détail : « Ticket coupé à Vierzon-Nord : sortir, payer, reprendre un ticket · −3,00 € pour +6 min ».
-  const coupeTxt = r => `Ticket coupé à ${garesTxt(r.coupe.gares)} : sortir, payer, reprendre un ticket · −${fmtEur(r.coupe.gain).replace(' ', '\u00a0')} pour +${fmtT(r.coupe.min)} <small>(détour et arrêt)</small>`;
+  const coupeTxt = r => `Sortie-rentrée à ${garesTxt(r.coupe.gares)} : sortir, payer, reprendre un ticket · −${fmtEur(r.coupe.gain).replace(' ', '\u00a0')} pour +${fmtT(r.coupe.min)} <small>(détour et arrêt)</small>`;
   // Une marche entre deux trajets de l'escalier : vert jusqu'à ton choix, orange jusqu'à « au-delà », gris ensuite.
   // D'un trajet à son jumeau « à 110 » : « même tracé à 110 » plutôt que le taux.
   const pas = (haut, bas) => {
@@ -775,7 +775,7 @@ let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancem
 // Étapes de la recherche, toutes montrées dès le clic sur « Comparer » ; chacune s'efface une fois faite (3.0.0, demande
 // de l'auteur : voir d'emblée tout ce qui reste à faire). L'étape en cours porte son compte (« Itinéraires 2/6 ») ; la
 // barre, elle, suit l'étape en cours (recherche, puis exploration, puis trafic).
-const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', peage: 'Péages exacts', coupe: 'Tickets coupés', expl: 'Exploration', trafic: 'Trafic' };
+const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', peage: 'Péages exacts', coupe: 'Sorties-rentrées', expl: 'Exploration', trafic: 'Trafic' };
 const FONDU_MS = 600;   // une étape faite s'efface en fondu
 let phasesVues = [], fondus = new Map();   // étapes du dernier affichage ; étapes faites → heure de fin
 function blocAvancement(nouveaux = derniersNeufs) {

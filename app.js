@@ -15,7 +15,7 @@ import { garde, relance, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.23.0';
+export const VERSION = '3.24.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1250,6 +1250,7 @@ async function majTrafic() {
 function etatCle(saisie) {
   const arret = { cle: 'Clé refusée par TomTom (clé ou domaine autorisé) : temps sans trafic.', quota: 'Quota TomTom atteint : temps sans trafic pour l\'instant.', reseau: 'TomTom injoignable : temps sans trafic pour cette recherche.' };
   $('cle-etat').textContent = cleTT ? (arret[tt.arret] || 'Clé enregistrée sur cet appareil : temps avec trafic.') : saisie ? 'Clé non valable (lettres et chiffres, 32 caractères).' : 'Sans clé : temps sans trafic.';
+  $('tt-etat').textContent = cleTT ? (tt.arret ? 'Clé en échec' : 'Clé active') : 'Sans clé';   // sur la ligne repliée (3.24.0)
 }
 function majCleTT(c, { annoncer = false } = {}) {
   cleTT = cleValide(c) ? c : null;
@@ -1305,7 +1306,8 @@ function chargerReglages() {
   pro = c.rembourse === true;
   $('a110').checked = c.a110 !== false;   // jumeaux « à 110 » montrés par défaut
   $('coupe').checked = c.coupe !== false;   // tickets coupés proposés par défaut
-  $('prix').disabled = $('prixauto').checked;
+  $('prixjour').hidden = $('prixauto').checked;
+  if (!$('prixauto').checked) $('prixinfo').textContent = 'Prix saisi.';
   afficherProfil();
 }
 
@@ -1316,16 +1318,15 @@ let demandePrix = 0;
 async function majPrixDuJour(pos) {
   const c = actif().carbu, moi = ++demandePrix;
   if (c === ELEC) {   // pas de flux officiel pour la recharge : prix saisi
-    $('prixinfo').textContent = 'Pas de prix du jour pour l\'électricité : prix saisi (environ 0,25 €/kWh à la maison, 0,50 € et plus sur borne rapide).';
-    $('prix').disabled = false; return;
+    $('prixinfo').textContent = 'Électricité : prix saisi (environ 0,25 €/kWh à la maison, 0,50 € sur borne rapide).';
+    return;
   }
   $('prixinfo').textContent = 'Recherche du prix du jour…';
   const r = await prixDuJour(c, pos);
   if (moi !== demandePrix || !$('prixauto').checked) return;   // une demande plus récente, ou mode manuel entre-temps
-  if (!r) { $('prixinfo').textContent = 'Prix du jour indisponible : prix saisi utilisé.'; $('prix').disabled = false; return; }
-  $('prix').value = r.prix; $('prix').disabled = true;
-  const jour = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-  $('prixinfo').textContent = `Moyenne de ${r.n.toLocaleString('fr-FR')} stations ${r.zone === 'local' && pos ? (pos.name === 'Ma position' ? 'autour du point de départ' : `autour ${/^[aeiouyhéèêâîô]/i.test(pos.name) ? 'd\'' : 'de '}${pos.name}`) : 'en France'}, le ${jour}.`;
+  if (!r) { $('prixinfo').textContent = 'Prix du jour indisponible : prix saisi.'; return; }
+  $('prix').value = r.prix;
+  $('prixinfo').textContent = `Prix du jour, ${r.n.toLocaleString('fr-FR')} stations ${r.zone === 'local' && pos ? (pos.name === 'Ma position' ? 'autour du point de départ' : `autour ${/^[aeiouyhéèêâîô]/i.test(pos.name) ? 'd\'' : 'de '}${pos.name}`) : 'en France'}`;
   render();
 }
 
@@ -1395,11 +1396,16 @@ $('carbu').addEventListener('change', () => {
   if ($('prixauto').checked) majPrixDuJour(ends && ends.a);
   render();
 });
-$('prixauto').addEventListener('change', () => {
-  if ($('prixauto').checked) majPrixDuJour(ends && ends.a);
-  else { $('prix').value = prixManuel(actif().carbu); $('prixinfo').textContent = ''; }
-  $('prix').disabled = $('prixauto').checked;
-  render();
+// Un seul champ prix (3.24.0) : le prix du jour tant qu'on n'y touche pas ; une saisie passe en prix manuel (avant
+// l'écouteur du formulaire, qui enregistre), « Prix du jour » y revient.
+$('prix').addEventListener('input', () => {
+  if (!$('prixauto').checked) return;
+  $('prixauto').checked = false; demandePrix++;
+  $('prixinfo').textContent = 'Prix saisi.'; $('prixjour').hidden = false;
+});
+$('prixjour').addEventListener('click', () => {
+  $('prixauto').checked = true; $('prixjour').hidden = true;
+  majPrixDuJour(ends && ends.a); save(); render();
 });
 for (const k of KEYS) $(k).addEventListener('input', render);
 $('a110').addEventListener('change', render);
@@ -1548,14 +1554,14 @@ $('partcle').addEventListener('click', partagerCle);
 const reponses = n => `${n.toLocaleString('fr-FR')} réponse${n > 1 ? 's' : ''}`;
 async function etatCache() {
   const n = await compterGarde();
-  if (n === 0) $('cache-etat').textContent = 'Cache vide.';
-  else if (n !== null) $('cache-etat').textContent = `${reponses(n)} des serveurs gardée${n > 1 ? 's' : ''} (12 h au plus), pour un rechargement rapide.`;
+  if (n === 0) $('cache-etat').textContent = 'Cache vide';
+  else if (n !== null) $('cache-etat').textContent = `${reponses(n)} gardée${n > 1 ? 's' : ''} 12 h`;
 }
 $('plusregl').addEventListener('toggle', () => { if ($('plusregl').open) etatCache(); });
 $('vidercache').addEventListener('click', async () => {
   const n = await compterGarde();
   await viderGarde();
-  $('cache-etat').textContent = `Cache vidé${n ? ` (${reponses(n)})` : ''} : la prochaine recherche interroge les serveurs.`;
+  $('cache-etat').textContent = `Cache vidé${n ? ` (${reponses(n)})` : ''}`;
 });
 // Lien reçu : …?de=…&a=…&temps=… remplit le trajet (bouton de partage retiré en 2.13.0 ; les anciens liens marchent).
 const lien = lireTrajet(location.search);

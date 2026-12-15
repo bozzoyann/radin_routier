@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, DETOURS, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, detoursPour, plusProche, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon } from './cost.js';
 import { PROFILES, RAPIDE_VARIANTES, MODERE, fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -11,11 +11,11 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
-import { garde, relance, viderGarde, compterGarde } from './garde.js';
+import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.24.3';
+export const VERSION = '3.27.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -238,13 +238,14 @@ const tauxTxt = (dt, de) => {
 };
 
 // « Détour acceptable » (temps en plus accepté) : une barre en tête du volet des résultats, au-dessus de la synthèse (v2.4.1).
-// De 30 min à 2 h, plus « Max » : 15 min retiré (2.7.0, « un quart d'heure, c'est trop peu ») ; libellé toujours entier.
-const LIMITES = [...DETOURS.map(v => [String(v), v < 60 ? `${v} min` : `${v / 60} h`]), ['inf', 'Max']];
-const pilule = l => (isFinite(l) ? LIMITES.map(([v]) => +v).find(v => v >= l) ?? Infinity : Infinity);   // 15 (ancien choix, lien) → 30
+// Trois pilules selon la durée du plus rapide (cost.js detoursPour, 3.25.0 : 10 min à 3 h, en chiffres ronds), plus
+// « Max » ; libellé toujours entier. Avant : 30 min, 1 h et 2 h pour tous les trajets.
+let pilules = detoursPour(0);
+const libDetour = v => (v < 60 ? `${v} <span class="unite">min</span>` : `${Math.floor(v / 60)} <span class="unite">h</span>${v % 60 ? ` ${v % 60}` : ''}`);
 function barreTemps() {
   const cle = isFinite(limite) ? String(limite) : 'inf';
   return `<div class="temps" role="group" aria-label="Détour acceptable"><span class="temps-tit">Détour acceptable</span><div class="seg">`
-    + LIMITES.map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t.replace(/ (min|h)$/, ' <span class="unite">$1</span>')}</button>`).join('')
+    + [...pilules.map(v => [String(v), libDetour(v)]), ['inf', 'Max']].map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${v === cle}"${v === 'inf' ? ' aria-label="Max : le moins cher qui rapporte, sans limite de temps"' : ''}>${t}</button>`).join('')
     + '</div></div>';
 }
 // Grilles des tickets de gare à gare (gares-data.js, environ 110 Ko compressé) : chargées à la demande, au premier
@@ -288,7 +289,12 @@ function render() {
   const rows = affiches.map(r => ({ r, id: r.id, c: cost(r, s) }));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
   // Détour par défaut, à chaque recherche : 20 % de la durée du plus rapide (2.9.0) ; une pilule touchée vaut pour la recherche.
-  if (limiteAuto) limite = detourAuto(Math.min(...rows.map(x => x.r.min0 ?? x.r.min)));
+  // Pilules de la tranche du plus rapide (durée de l'appli, sans trafic) ; un choix (pilule, lien) hors de la tranche
+  // passe au détour proposé le plus proche.
+  const minRapide = Math.min(...rows.map(x => x.r.min0 ?? x.r.min));
+  pilules = detoursPour(minRapide);
+  if (limiteAuto) limite = detourAuto(minRapide);
+  else if (isFinite(limite)) limite = plusProche(limite, pilules);
   const k = classer(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), limite, seuil);
   const utiles = k.escalier.map(j => rows[j]), autres = k.variantes.map(j => rows[j]);
   for (const x of autres) x.dom = true;
@@ -828,7 +834,6 @@ function blocBilan() {
     if (rech.arretee) bouts.push('recherche arrêtée');
     else if (expl.etat === 'fini' && expl.stop) bouts.push('exploration arrêtée');
     if (rech.echecs) bouts.push(`${rech.echecs} échec${pluriel(rech.echecs)}`);
-    if (rech.reprise) bouts.push('recherche reprise');   // page rechargée : la dernière recherche est revenue d'elle-même (3.3.0)
     h = `<span>${bouts.join(' · ')}</span>`;
   }
   return `<div id="bilan" class="avance-txt">${h}</div>`;
@@ -1052,7 +1057,6 @@ async function couperTickets(actif, avance = () => {}) {
 }
 
 const HORS_LIGNE = 'hors ligne', ARRET = 'arrêt';
-let reprise = false;   // la prochaine recherche est la reprise automatique, au rechargement de la page
 
 async function run(e) {
   e.preventDefault();
@@ -1064,14 +1068,12 @@ async function run(e) {
   let defile = false;
   try {
     if (!navigator.onLine) throw new Error(HORS_LIGNE);
-    const reprend = reprise; reprise = false;   // recherche relancée au rechargement de la page
-    st.textContent = reprend ? 'Reprise de la dernière recherche…' : 'Recherche des adresses…';
+    st.textContent = 'Recherche des adresses…';
     const a = await lieuDe('from'); await sleep(300);
     const b = await lieuDe('to');
     if ($('prixauto').checked) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
-    relance.noter();   // page rechargée (appli fermée en arrière-plan) : la recherche repart d'elle-même
     const nV = ++ventN, t0V = Date.now(); vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
     ventPrevu(a, b).then(json => { if (nV !== ventN || !json) return; vent = { json, t0: t0V }; if (routes.length) render(); });
     limiteAuto = !limiteLien; limiteLien = false;
@@ -1079,7 +1081,7 @@ async function run(e) {
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
     rech = { etat: 'encours', libelle: 'Calcul des itinéraires…', fait: 0, total: PROFILES.length + 8 + 6,   // total affiné en route
-      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '', reprise: reprend };
+      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '' };
     const found = []; let fails = 0;
     trouves = found;
     const calcul = async (...args) => { try { return await morceau(...args); } finally { rech.fait++; majAvancement(); } };
@@ -1159,7 +1161,7 @@ async function run(e) {
     });
     if (ends !== lieux) return;   // une autre recherche a pris la main
     const arretee = !!rech.stop;
-    rech = { etat: 'fini', echecs: fails, reprise: reprend, arretee };
+    rech = { etat: 'fini', echecs: fails, arretee };
     if (arretee) { expl = { etat: 'fini' }; render(); return; }   // « Arrêter » : ni exploration ni trafic
     expl = { etat: 'pret' }; render();
     // L'exploration démarre seule, à chaque recherche (bouton « Arrêter » pendant).
@@ -1574,7 +1576,7 @@ if (lien) {
   // sa voiture et le mode pro (raccourcis au-dessus du bouton).
   const lieu = l => (l.lat != null ? { lat: l.lat, lon: l.lon, name: l.nom } : null);
   $('from').value = lien.de.nom; $('to').value = lien.a.nom; choix = { from: lieu(lien.de), to: lieu(lien.a) };
-  if (lien.limite !== null) { limite = pilule(lien.limite); limiteLien = true; }
+  if (lien.limite !== null) { limite = lien.limite; limiteLien = true; }   // pilule la plus proche au calcul (render)
   history.replaceState(null, '', location.pathname);
   $('st').className = ''; $('st').textContent = 'Trajet reçu. Vérifier le véhicule et le mode, puis « Comparer ».';
 }
@@ -1628,8 +1630,7 @@ $('reglbtn').addEventListener('click', () => { $('regl').open = !$('regl').open;
 $('regl').addEventListener('toggle', () => $('reglbtn').setAttribute('aria-expanded', String($('regl').open)));
 $('wizbtn').addEventListener('click', () => { $('wiz').open = true; $('wiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
-// Page rechargée dans le même onglet (le téléphone ferme l'appli en arrière-plan, puis la recharge au retour) : la
-// dernière recherche repart d'elle-même, et les réponses déjà reçues reviennent du cache de l'onglet (garde.js), en
-// quelques secondes. Pas après un lien reçu : on attend « Comparer ».
-// « Reprise de la dernière recherche… » pendant le calcul, « recherche reprise » dans le bilan.
-if (!lien && od && $('from').value && $('to').value && relance.aFaire()) { reprise = true; $('f').requestSubmit(); }
+// La recherche ne part que sur « Comparer » (3.26.0, décision de l'auteur) : ni au rechargement de la page (la relance
+// de la 3.2.0 surprenait, par exemple pour changer un réglage), ni par la touche Entrée dans un champ. Après un
+// rechargement, « Comparer » rejoue les réponses gardées par l'onglet (garde.js) en quelques secondes.
+$('f').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });

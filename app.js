@@ -15,7 +15,7 @@ import { garde, relance, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.22.0';
+export const VERSION = '3.22.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -388,10 +388,7 @@ ${jauge(c, rapide.c.eur)}
     // Écarts lus sur les valeurs affichées (minutes et euros arrondis) : la bulle tombe juste avec les deux cartes, taux compris.
     const dt = ecartT(haut.r.min, bas.r.min), de = ecartE(haut.c.eur, bas.c.eur);
     const cls = bas.r.min <= best.r.min ? 'y' : sugg && bas.r.min <= sugg.r.min ? 'm' : 'n';
-    // Plus cher que le trajet au-dessus (seul le plus écologique replié peut l'être) : ce qu'il fait gagner, en litres (3.22.0).
-    const dl = haut.c.litres - bas.c.litres;
-    const txt = de <= -1 && dl >= 0.05 ? `+${-de} €${dt >= 1 ? ` et +${fmtT(dt)}` : ''} pour −${dec(dl)}\u00a0${u}` : ecartTxt(de, dt);
-    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${txt}${(t => (t ? `<span class="taux">${t}</span>` : ''))(tauxTxt(dt, de))}</span></li>`;
+    return `<li class="marche ${cls}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${ecartTxt(de, dt)}${(t => (t ? `<span class="taux">${t}</span>` : ''))(tauxTxt(dt, de))}</span></li>`;
   };
 
   // L'escalier, avec les variantes intermédiaires en retrait à leur place (si dépliées).

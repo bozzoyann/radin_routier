@@ -15,7 +15,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, POINTE, prochainOuvre, isoLocal, allerRetour } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.29.0';
+export const VERSION = '3.29.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -283,7 +283,10 @@ function render() {
     // Tickets coupés (2.19.0, couperTickets) : une ou deux coupes, sur le trajet et sur son jumeau « à 110 ».
     if (!r.coupesT) r.coupesT = (r.coupes || []).flatMap(o => [r, r.j110].filter(Boolean).map(b => Object.assign(jumeauCoupe(b, o), { id: b.id + COUPE * o.n })));
   }
-  const a110 = $('a110').checked, coupe = $('coupe').checked;   // options des réglages (3.0.0 : ticket coupé)
+  // Trajet quotidien (sous 30 min) : ni « à 110 » ni ticket coupé, même cochés (3.29.1, décision de l'auteur : sans
+  // intérêt sur un court trajet, et du calcul en moins).
+  court = estQuotidien(Math.min(...routes.map(r => r.min0 ?? r.min)));
+  const a110 = $('a110').checked && !court, coupe = $('coupe').checked && !court;   // options des réglages (3.0.0 : ticket coupé)
   affiches = routes.flatMap(r => [r, ...(a110 && r.j110 ? [r.j110] : []), ...(coupe ? r.coupesT.filter(t => a110 || !t.jumeau) : [])]);
   if (hot !== -1 && !affiches.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
   // Vent prévu : effet sur la conso, calculé une fois par trajet et par champ de vent (le jumeau, à 110 sur l'autoroute).
@@ -294,7 +297,7 @@ function render() {
   for (const r of affiches) if (r.ventVu !== cleVent) { r.vent = champ ? ventKm(r, champ, r.jumeau ? V_110 : Infinity, (GABARITS[s.gabarit] || GABARITS.compacte).aSurB) : null; r.ventVu = cleVent; }
   const minRapide = Math.min(...affiches.map(r => r.min0 ?? r.min));
   // Trajet quotidien (bêta) : sous 30 min, chaque coût passe au mois (cost.js auMois, 40 trajets).
-  mois = court = estQuotidien(minRapide);
+  mois = court;
   const cout = r => (mois ? auMois(cost(r, s)) : cost(r, s));
   const rows = affiches.map(r => ({ r, id: r.id, c: cout(r) }));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
@@ -1050,7 +1053,7 @@ async function verifierCoupe(r, sc, c) {
 async function couperTickets(actif, avance = () => {}) {
   let faits = 0;
   for (;;) {
-    if (!actif() || !$('coupe').checked || !dernierClassement || !reseauGares) return;   // option coupée : aucune requête
+    if (!actif() || !$('coupe').checked || court || !dernierClassement || !reseauGares) return;   // option coupée ou trajet quotidien : aucune requête
     const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, coupesVues, 3);
     if (!liste.length) return;
     const r = liste[0], tickets = r.tickets, sc = coupesTrajet(r, reseauGares, new Set(r.ouvrages.map(o => o.i)));

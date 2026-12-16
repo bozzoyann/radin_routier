@@ -104,7 +104,10 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 .options{gap:0}
 .options legend{margin-bottom:4px}
 .chk.ligne{flex-direction:row-reverse;justify-content:space-between}
-.options>.chk,.options>.tt{border-top:1px solid var(--line)}
+.options>.chk,.options>.tt,.options>.seuil-regl{border-top:1px solid var(--line)}
+.seuil-regl{padding:8px 0;margin-top:0;flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}.seuil-regl .temps-tit{font-size:15px;color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
+.plus-corps .prof{grid-template-columns:minmax(0,1fr) 44px 44px}
+.regl-corps>.prof{grid-template-columns:minmax(0,1fr)}
 .tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:15px;color:var(--ink)}
 .tt>summary::-webkit-details-marker{display:none}
 .tt-etat{margin-left:auto;color:var(--mut);font-size:14px}

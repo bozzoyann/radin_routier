@@ -41,23 +41,29 @@
 <details class="regl" id="regl">
 <summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="regl-corps">
-<!-- Mode simple : ouvert avant de lancer la recherche, il ne montre que le véhicule et le voyage pro (2.16.0) ; le reste est dans « Plus de réglages » -->
+<!-- 3.31.0 (dessin de l'auteur) : véhicule, voyage pro et options d'itinéraire en tête ; « Gérer mon profil de véhicule »
+     (nom, ajout, suppression, détails) ; « Paramètres » (clé TomTom, seuil de radinerie, cache) -->
 <div class="prof">
 <label><span>Véhicule</span><select id="prof"></select></label>
-<button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-<button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
 </div>
 <label class="chk ligne"><input type="checkbox" id="proChk"> Voyage pro (péage remboursé)</label>
 <!-- Mode pro actif : les indemnités km juste dessous (2.16.2 ; avant : sous « Plus de réglages ») -->
 <div class="pro" id="pro" hidden><label>Indemnités km<span class="u court"><input id="ik" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <p class="hint">Barème 2026, 6 CV 0,665 €/km.</p></div>
+<!-- 3.24.0 : une ligne par option, sans texte d'aide (l'explication est dans « Méthode de calcul ») -->
+<fieldset class="options">
+<label class="chk ligne"><input type="checkbox" id="a110" checked> Comparer à 110 km/h</label>
+<label class="chk ligne"><input type="checkbox" id="coupe" checked> Sortir et re-rentrer au péage</label>
+</fieldset>
 <!-- Résultats affichés : la ligne du haut disparaît, l'interrupteur du thème vient ici -->
 <details class="plus-regl" id="plusregl">
-<summary><span>Plus de réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary><span>Gérer mon profil de véhicule</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="plus-corps">
 <fieldset>
-<legend>Détails du véhicule</legend>
-<label>Nom du profil<input id="pnom" maxlength="40" autocomplete="off"></label>
+<div class="prof"><label>Nom du profil<input id="pnom" maxlength="40" autocomplete="off"></label>
+<button type="button" class="icone" id="padd" aria-label="Nouveau profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button type="button" class="icone" id="pdel" aria-label="Supprimer le profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+</div>
 <button type="button" class="secondaire" id="ptypes" hidden>Remettre les profils types</button>
 <label>Gabarit<select id="gabarit"></select></label>
 <div class="deux">
@@ -93,11 +99,12 @@
 <div class="revp" id="revp"><label>Prix de la révision<span class="u"><input id="rvp" type="number" min="0" step="any" inputmode="numeric"><span>€</span></span></label><label>Tous les<span class="u"><input id="rvk" type="number" min="0" step="any" inputmode="numeric"><span>km</span></span></label></div>
 <p class="wtot">Total : <b id="wtot"></b> <button type="button" class="secondaire" id="wapp">Appliquer au profil</button></p>
 </details>
-<!-- 3.24.0 : une ligne par option, sans texte d'aide (l'explication est dans « Méthode de calcul ») -->
+</div>
+</details>
+<details class="plus-regl" id="params">
+<summary><span>Paramètres</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="plus-corps">
 <fieldset class="options">
-<legend>Itinéraires</legend>
-<label class="chk ligne"><input type="checkbox" id="a110" checked> Comparer à 110</label>
-<label class="chk ligne"><input type="checkbox" id="coupe" checked> Sortir et re-rentrer au péage</label>
 <details class="tt" id="tt">
 <summary><span>Trafic TomTom</span><span class="tt-etat" id="tt-etat"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="tt-corps">
@@ -107,6 +114,7 @@
 <button type="button" class="secondaire" id="partcle" hidden>Partager la clé</button>
 </div>
 </details>
+<div class="temps seuil-bloc seuil-regl" role="group" aria-label="Seuil de radinerie : 1 € toutes les N min"><span class="temps-tit">Seuil de radinerie</span><div class="seg seuil-seg" id="seuil2"></div></div>
 </fieldset>
 <p class="cache"><span id="cache-etat" aria-live="polite"></span><button type="button" class="lien" id="vidercache">Vider le cache</button></p>
 </div>
@@ -146,7 +154,7 @@
 </svg>
 <figcaption><ol class="puces ex-leg"><li>Une marche, et sa ligne : 1&nbsp;€ toutes les <span class="seuil-n">4</span>&nbsp;min.</li><li>Le premier trajet sous la ligne.</li><li>Moins cher que le 2, à moins de 2&nbsp;€, et sous sa ligne à lui : c'est la marche suivante. Sinon, il ne pourrait plus suivre le 2 (marche de moins de 2&nbsp;€) : de l'argent perdu.</li></ol></figcaption>
 </figure>
-<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span>Seuil de radinerie</span> : 1 € toutes les</span><div class="seg" id="seuil"></div></div>
+<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span>Seuil de radinerie</span> : 1 € toutes les</span><div class="seg seuil-seg" id="seuil"></div></div>
 <p class="hint">Court : moins de détours. Long : plus d'économies. Le même en voyage pro.</p>
 </div>
 <div class="defs-bloc">

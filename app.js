@@ -15,7 +15,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.30.0';
+export const VERSION = '3.31.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -496,7 +496,8 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 
 // « Méthode de calcul » : le seuil de radinerie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
 function majSeuil() {
-  $('seuil').innerHTML = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${v} <span class="unite">min</span></button>`).join('');
+  const segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${v} <span class="unite">min</span></button>`).join('');
+  for (const e of document.querySelectorAll('.seuil-seg')) e.innerHTML = segs;   // « Méthode de calcul » et « Paramètres » (3.31.0)
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = seuil;
 }
 
@@ -1415,8 +1416,8 @@ function afficherProfil() {
 $('prof').addEventListener('change', () => {
   profils.actif = $('prof').value; afficherProfil();
   // Sur les résultats, choisir un autre véhicule dans les réglages simples les referme : le nouveau prix est aussitôt
-  // sous les yeux (sur l'écran plié, la synthèse passait sous les réglages). « Plus de réglages » ouvert : on règle, on reste.
-  if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
+  // sous les yeux (sur l'écran plié, la synthèse passait sous les réglages). « Gérer mon profil » ou « Paramètres » ouvert : on règle, on reste.
+  if ($('f').classList.contains('replie') && !$('plusregl').open && !$('params').open) $('regl').open = false;
 });
 // « Voyage pro » : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
 // Interrupteur dans les réglages simples, sous le véhicule (2.16.0 ; avant : pilule en haut de l'accueil, et mallette
@@ -1489,7 +1490,7 @@ $('list').addEventListener('change', e => {
   if (e.target.id !== 'arrivee') return;
   arrivee = lireHeure(e.target.value); oublierTT(); routes = ranger(trouves); render();
 });
-$('seuil').addEventListener('click', e => {
+for (const id of ['seuil', 'seuil2']) $(id).addEventListener('click', e => {
   const b = e.target.closest('button[data-s]'); if (!b) return;
   seuil = +b.dataset.s; render();
 });
@@ -1620,14 +1621,14 @@ chargerReglages();
 }
 $('cletomtom').addEventListener('change', e => majCleTT(e.target.value.trim()));
 $('partcle').addEventListener('click', partagerCle);
-// Cache des réponses (garde.js) : nombre de réponses gardées, lu à l'ouverture de « Plus de réglages » (3.19.0).
+// Cache des réponses (garde.js) : nombre de réponses gardées, lu à l'ouverture de « Paramètres » (3.19.0 ; 3.31.0 : déplacé).
 const reponses = n => `${n.toLocaleString('fr-FR')} réponse${n > 1 ? 's' : ''}`;
 async function etatCache() {
   const n = await compterGarde();
   if (n === 0) $('cache-etat').textContent = 'Cache vide';
   else if (n !== null) $('cache-etat').textContent = `${reponses(n)} gardée${n > 1 ? 's' : ''} 12 h`;
 }
-$('plusregl').addEventListener('toggle', () => { if ($('plusregl').open) etatCache(); });
+$('params').addEventListener('toggle', () => { if ($('params').open) etatCache(); });
 $('vidercache').addEventListener('click', async () => {
   const n = await compterGarde();
   await viderGarde();

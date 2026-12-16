@@ -81,6 +81,10 @@ test('même tracé, même clé ; à recalculer : escalier, variantes, puis 10 é
   const k = { escalier: [0, 16, 3], variantes: [5], masques: [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14] };
   const out = aRecalculer(rows, k, x => x === R[3]);
   assert.deepEqual(out.map(x => R.indexOf(x)), [0, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12]);   // 16 = jumeau de 0 ; 3 déjà fait
+  // Retirés (3.33.0) : à la fin, seulement si demandés.
+  const kr = { escalier: [0], variantes: [], masques: [], retires: [13, 14, 15] };
+  assert.deepEqual(aRecalculer(rows, kr, () => false).map(x => R.indexOf(x)), [0]);
+  assert.deepEqual(aRecalculer(rows, kr, () => false, 10, 2).map(x => R.indexOf(x)), [0, 13, 14]);
 });
 
 test('dedupe : un trajet recalculé avec le trafic reste le doublon de son jumeau de calcul', () => {

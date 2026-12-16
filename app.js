@@ -12,10 +12,10 @@ import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
-import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT } from './trafic.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.32.0';
+export const VERSION = '3.33.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1275,7 +1275,7 @@ async function majTrafic() {
   try {
     while (moi === tt && moi.requetes < BUDGET && !moi.arret) {
       for (const r of routes) if (!faitTT(r) && moi.cache.has(cleTrace(r))) appliquerTT(r, moi.cache.get(cleTrace(r)));
-      const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, faitTT);
+      const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, faitTT, undefined, MAX_RETIRES);
       moi.total = moi.fait + liste.length; majAvancement();
       if (!liste.length) break;
       const r = liste[0];

@@ -103,14 +103,20 @@ export const lienCle = (adresse, cle) => `${adresse.split(/[?#]/)[0]}#cle=${enco
 /** Même tracé (deux trajets trouvés par deux chemins de calcul) : une seule requête. */
 export const cleTrace = r => `${r.pts.length}|${Math.round(r.km * 10)}|${r.pts[Math.floor(r.pts.length / 2)]}`;
 
+/** Trajets retirés (plus lents et pas moins chers sur le papier) aussi recalculés par TomTom (3.33.0) : avec les
+ *  bouchons, l'un d'eux peut devenir le plus rapide. Essai sur un trajet quotidien en ville : la voie rapide de
+ *  contournement, estimée à 24 min sans trafic, en met 15 à l'heure de pointe, moins que la traversée du centre ;
+ *  retirée, elle n'était jamais recalculée. */
+export const MAX_RETIRES = 5;
+
 /**
  * Trajets à recalculer, dans l'ordre : escalier (le plus rapide d'abord), variantes, puis les `max` premiers écartés
- * (par durée). Un jumeau « à 110 » renvoie à son tracé (`src`). `fait(r)` : déjà recalculé ou en échec.
+ * (par durée), puis les `retires` premiers retirés (par durée). Un jumeau « à 110 » renvoie à son tracé (`src`). `fait(r)` : déjà recalculé ou en échec.
  * `rows` : [{ r }] ; `k` : résultat de cost.js classer.
  */
-export function aRecalculer(rows, k, fait, max = MAX_ECARTES) {
+export function aRecalculer(rows, k, fait, max = MAX_ECARTES, retires = 0) {
   const out = [];
-  for (const j of [...k.escalier, ...k.variantes, ...k.masques.slice(0, max)]) {
+  for (const j of [...k.escalier, ...k.variantes, ...k.masques.slice(0, max), ...(k.retires || []).slice(0, retires)]) {
     const r = rows[j].r.src || rows[j].r;
     if (!out.includes(r) && !fait(r)) out.push(r);
   }

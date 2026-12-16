@@ -81,6 +81,7 @@ export const part130 = v => Math.min(1, Math.max(0, (v - V_110) / (V_MOY_130 - V
  * v : limitation en km/h (0 si inconnue) ; t : payant (true, false, ou null si le point n'est rattaché à aucune
  * arête) ; a : numéro d'autoroute de l'arête (« A 14 » → 'A14', null sinon).
  */
+const feu = x => !!(x.traffic_signal || (x.end_node && x.end_node.traffic_signal));
 export function segmentsTrace(rep, pts) {
   const e = rep.edges || [], mp = rep.matched_points || [];
   let arete = i => e[mp[i]?.edge_index];
@@ -94,16 +95,52 @@ export function segmentsTrace(rep, pts) {
     let k = 0, fin = (e[0].length || 0) * f;
     arete = i => {
       const m = (cum[i] + cum[i + 1]) / 2;
-      while (k < e.length - 1 && m > fin) fin += (e[++k].length || 0) * f;
+      while (k < e.length - 1 && m > fin) { if (feu(e[k])) feuPasse[i] = true; fin += (e[++k].length || 0) * f; }
       return f > 0 ? e[k] : undefined;
     };
   }
-  return pts.slice(0, -1).map((_, i) => {
-    const x = arete(i);
+  const feuPasse = [];   // feu au bout d'une arête finie avant le milieu du segment i (arêtes plus courtes que les segments)
+  const ar = pts.slice(0, -1).map((_, i) => arete(i));
+  return ar.map((x, i) => {
     if (!x) return { v: 0, t: null, a: null };
     const l = x.speed_limit;
-    return { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: (x.names || []).map(numAutoroute).find(Boolean) || null };
+    const o = { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: (x.names || []).map(numAutoroute).find(Boolean) || null };
+    // Feu au bout de l'arête : porté par son dernier segment. Rond-point : chaque segment de l'anneau (4.0 bêta).
+    if (feu(x) && ar[i + 1] !== x) o.f = true;
+    if (feuPasse[i + 1]) o.f = true;
+    if (x.roundabout) o.g = true;
+    return o;
   });
+}
+
+/**
+ * Trajet quotidien (4.0 bêta) : ville ou route d'après les limitations réelles, et arrêts (feux, ronds-points).
+ * Valhalla compte en ville toute portion lente selon lui, même une voie rapide limitée à 70 (20 km/h supposés sur
+ * une route principale urbaine, décembre 2026). Ici, chaque segment d'une manœuvre hors autoroute est classé par sa
+ * limitation : V_ROUTE_MIN km/h ou plus → route, moins → ville ; inconnue : la manœuvre décide (classe).
+ * Arrêts : feux (deux feux à moins de ECART_FEUX km comptent pour un carrefour : une route à deux chaussées en porte
+ * deux) et ronds-points (une entrée par anneau parcouru). `seg(i)` : attributs du segment i (segmentsTrace) ou
+ * undefined. Renvoie {villeKm, routeKm, feux, ronds} ; les km sont recalés sur ceux de l'analyse.
+ */
+export const V_ROUTE_MIN = 70, ECART_FEUX = 0.08;
+export function villeLimites(r, seg) {
+  let ville = 0, route = 0, feux = 0, ronds = 0, dFeu = Infinity, anneau = false;
+  for (const m of r.rv || []) {
+    const d = [];
+    for (let i = m.i0; i < m.i1; i++) d.push(dkm(r.pts[i], r.pts[i + 1]));
+    const D = d.reduce((x, y) => x + y, 0);
+    if (!(D > 0)) { if (m.c === 'ville') ville += m.L; else route += m.L; continue; }
+    d.forEach((x, k) => {
+      const s = seg(m.i0 + k), L = x * m.L / D, v = s ? s.v : 0;
+      if (v >= V_ROUTE_MIN || (!v && m.c === 'route')) route += L; else ville += L;
+      dFeu += x;
+      if (s && s.f) { if (dFeu > ECART_FEUX) feux++; dFeu = 0; }
+      if (s && s.g && !anneau) ronds++;
+      anneau = !!(s && s.g);
+    });
+  }
+  const T = ville + route, f = T > 0 ? (r.villeKm + r.routeKm) / T : 0;
+  return { villeKm: ville * f, routeKm: route * f, feux, ronds };
 }
 
 /**
@@ -307,6 +344,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   const peages = [];   // tronçons payants : {km, i0, i1, ref} (indices dans pts, numéro d'autoroute)
   let gain = 0;   // secondes retirées par la correction (négatif si les villes ralentissent plus qu'on ne gagne)
   const hwm = [];   // manœuvres d'autoroute : indices dans pts, km, temps corrigé (s), pour le jumeau « à 110 » (a110Limites)
+  const rv = [];   // manœuvres hors autoroute : indices, km, classe, pour le trajet quotidien (villeLimites)
   const air = [];   // manœuvres d'autoroute et de route : indices, km, temps corrigé (s), pour le vent (ventKm)
   for (const m of man) {
     const L = m.length || 0, c = classe(m);
@@ -322,7 +360,8 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
       gain += t - tc;
       air.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc, auto: false });
     }
-    else {
+    if (!hw) rv.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, c });
+    if (c === 'ville') {
       // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
       const bout = (debut && sum < boutKm) || (fin && long - sum - L < boutKm);
       gain += t * (1 - (bout ? kVille : kVillage));
@@ -347,7 +386,7 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     refs: refsOf(man), refsKm: refsKm(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
     // Jumeau « à 110 » (jumeau110) estimé d'après la vitesse moyenne ; revu avec les limitations réelles quand elles arrivent.
     a110: a110Limites({ pts, hw }, () => 0), hw,
-    air: air.map(a => ({ ...a, L: a.L * f })),
+    air: air.map(a => ({ ...a, L: a.L * f })), rv: rv.map(m => ({ ...m, L: m.L * f })),
     // Relief : altitudes du serveur d'itinéraires (elevation_interval), dénivelé lissé ; null si absentes.
     relief: leg.elevation && leg.elevation.length > 1 ? denivele(leg.elevation, leg.elevation_interval || PAS_RELIEF) : null
   };
@@ -371,8 +410,8 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   // Relief (montées moins une part des descentes) et vent (de face ou de dos) : des litres en plus ou en moins.
   const g = GABARITS[s.gabarit] || GABARITS.compacte;
   const relief = litresRelief(r.relief, s.carbu, g.masse), vent = r.vent ? (r.vent.auto * s.cauto + r.vent.route * s.croute) / 100 : 0;
-  const bouchon = litresBouchon(r, s.carbu);
-  const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent + bouchon);
+  const bouchon = litresBouchon(r, s.carbu), arrets = litresArrets(r, s.carbu, g.masse);
+  const litres = Math.max(0, (r.villeKm * s.cville + r.routeKm * s.croute + hwConso * s.cauto) / 100 + relief + vent + bouchon + arrets);
   // Péage (2.18.0) : d'abord les tickets de gare à gare (grilles officielles, tickets.js), classe 1 ou 2 exacte ;
   // puis chaque tronçon restant au tarif médian au km de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
@@ -392,11 +431,11 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   // Kilomètres payants sans tronçon identifié (résumé « péage » sans manœuvre marquée) : tarif estimé.
   const sansTroncon = Math.max(0, r.tollKm - kmTroncons);
   kmMoyen += sansTroncon;
-  const fuel = litres * s.prix, wear = r.km * s.usure;
+  const fuel = litres * s.prix, wear = r.km * s.usure + usureArrets(r);
   // Fourgon de plus de 2 m : classe 2. Tickets : prix de la classe 2 ; le reste : classe 1 × PEAGE_CLASSE2 (estimé).
   const toll = prixTickets + (peageTroncons + sansTroncon * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1);
   const eur = fuel + wear + (s.rembourse ? 0 : toll);
-  return { litres, relief, vent, bouchon, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels],
+  return { litres, relief, vent, bouchon, arrets, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels],
     tickets: tickets.length, kmMoyen };
 }
 
@@ -466,6 +505,21 @@ export const minutesBouchon = r => (r.trafic ? Math.max(0, r.trafic.min - r.traf
 export function litresBouchon(r, carbu = 'SP95-E10') {
   return minutesBouchon(r) / 60 * (BOUCHON_H[carbu] ?? BOUCHON_H['SP95-E10']);
 }
+
+/* ---------- Arrêts : feux et ronds-points (4.0 bêta) ---------- */
+
+/** Hypothèse du 16 décembre 2026, à caler sur des traces GPS : un feu sur deux arrête la voiture ; repartir de 50 km/h
+ *  (≈ 145 kJ pour 1 500 kg, moteur à 25 %) coûte ≈ 0,02 L d'essence, d'où ≈ 0,01 L par feu ; un rond-point, ralenti
+ *  sans arrêt, ≈ 0,006 L. Gazole : un peu moins ; électrique : le freinage récupère une part de l'énergie. La conso de
+ *  ville du profil comprend déjà des arrêts : ne compte que l'écart à ARRETS_KM arrêts par km de ville (négatif si moins).
+ *  Usure (freins, embrayage) : USURE_ARRET € par arrêt, sur le même écart. */
+export const ARRET_L = { 'SP95-E10': 0.010, 'Gazole': 0.008, 'Électrique': 0.006 }, ROND_POINT = 0.6;
+export const ARRETS_KM = 2, USURE_ARRET = 0.004;
+const arretsEnTrop = r => (r.arrets ? r.arrets.feux + ROND_POINT * r.arrets.ronds - ARRETS_KM * r.villeKm : 0);
+export function litresArrets(r, carbu = 'SP95-E10', masse = MASSE) {
+  return arretsEnTrop(r) * (ARRET_L[carbu] ?? ARRET_L['SP95-E10']) * masse / MASSE;
+}
+export const usureArrets = r => arretsEnTrop(r) * USURE_ARRET;
 
 /* ---------- Gabarit du véhicule ---------- */
 
@@ -788,7 +842,7 @@ export const SEUIL_QUOTIDIEN = 1.5;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
 /** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables dans « Paramètres », 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
 export function auMois(c, n = TRAJETS_MOIS) {
-  const k = ['litres', 'relief', 'vent', 'bouchon', 'fuel', 'wear', 'toll', 'eur'];
+  const k = ['litres', 'relief', 'vent', 'bouchon', 'arrets', 'fuel', 'wear', 'toll', 'eur'];
   return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });
 }
 

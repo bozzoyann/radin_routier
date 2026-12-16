@@ -31,7 +31,7 @@ const fetchPhoton = garde(fetchDelai()), fetchValhalla = garde(fetchDelai(), { d
  *  (polyline encodée, précision 6), et l'arête de chaque point du tracé. */
 export function traceCorps(shape) {
   return JSON.stringify({ encoded_polyline: shape, shape_match: 'walk_or_snap', costing: 'auto',
-    filters: { attributes: ['edge.speed_limit', 'edge.toll', 'edge.names', 'edge.length', 'matched.edge_index'], action: 'include' } });
+    filters: { attributes: ['edge.speed_limit', 'edge.toll', 'edge.names', 'edge.length', 'edge.roundabout', 'edge.traffic_signal', 'node.traffic_signal', 'matched.edge_index'], action: 'include' } });
 }
 
 /** Attributs des arêtes le long d'un tracé (cost.js segmentsTrace). POST en text/plain : pas de requête préalable

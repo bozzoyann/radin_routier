@@ -769,3 +769,24 @@ test('trajet quotidien : le classement compare des euros par mois à des minutes
   const lent = [{ min: 14, eur: 38 }, { min: 19, eur: 35.6 }];
   assert.equal(classer(lent, 10, SEUIL_QUOTIDIEN).choix, 0);
 });
+
+import { villeLimites, litresArrets, ARRET_L, ARRETS_KM } from '../cost.js';
+test('villeLimites : limitation ≥ 70 en route, ville sinon, inconnue selon la manœuvre ; feux voisins comptés une fois', () => {
+  // 5 segments de 1 km environ (0,009° de latitude ≈ 1 km) dans une seule manœuvre classée ville.
+  const pts = [0, 1, 2, 3, 4, 5].map(k => [k * 0.009, 0]);
+  const r = { pts, villeKm: 5, routeKm: 0, rv: [{ i0: 0, i1: 5, L: 5, c: 'ville' }] };
+  const segs = [{ v: 50, f: true }, { v: 70 }, { v: 90, g: true }, { v: 0, g: true }, { v: 30, f: true }];
+  const v = villeLimites(r, i => segs[i]);
+  assert.ok(Math.abs(v.routeKm - 2) < 1e-6); assert.ok(Math.abs(v.villeKm - 3) < 1e-6);
+  assert.equal(v.feux, 2); assert.equal(v.ronds, 1, 'un anneau parcouru sur deux segments : un rond-point');
+  // Deux feux à moins de 80 m : un seul carrefour.
+  const p2 = [[0, 0], [0.0003, 0], [0.0006, 0]];
+  assert.equal(villeLimites({ pts: p2, villeKm: 0.07, routeKm: 0, rv: [{ i0: 0, i1: 2, L: 0.07, c: 'ville' }] }, () => ({ v: 50, f: true })).feux, 1);
+});
+
+test('litresArrets : seul l\'écart à la densité moyenne de la ville compte', () => {
+  assert.equal(litresArrets({ villeKm: 5 }), 0, 'arrêts inconnus : rien');
+  assert.equal(litresArrets({ villeKm: 5, arrets: { feux: 5 * ARRETS_KM, ronds: 0 } }), 0);
+  assert.ok(Math.abs(litresArrets({ villeKm: 1, arrets: { feux: ARRETS_KM + 4, ronds: 0 } }) - 4 * ARRET_L['SP95-E10']) < 1e-9);
+  assert.ok(litresArrets({ villeKm: 4, arrets: { feux: 1, ronds: 0 } }) < 0, 'moins d\'arrêts que la moyenne : un gain');
+});

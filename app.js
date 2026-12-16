@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, detoursPour, plusProche, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon, MEME_TEMPS, estQuotidien, auMois, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, detoursPour, plusProche, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
 import { PROFILES, RAPIDE_VARIANTES, MODERE, fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -15,7 +15,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.33.0';
+export const VERSION = '3.34.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -391,7 +391,7 @@ ${jauge(c, rapide.c.eur)}
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b></p>
 <p>${peage}</p>
 <p>Total <b>${p.tot} €</b>${mois ? ` par mois <small>(${unTrajet(c)}, ${trajetsMois()} trajets)</small>` : ''}${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))}` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, refKm(rapide))) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
-<p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}</p>
+<p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}${arretsTxt(r)}</p>
 </div></div>
 </div>
 </li>`;
@@ -486,9 +486,11 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Bandeau du trajet quotidien (bêta) : sous 30 min (bouton « Un seul trajet » retiré en 3.29.0 : pas compris).
   // 3.30.0 : heure d'arrivée (avec une clé TomTom) et « Partir maintenant » (trajet unique, prix d'un trajet, trafic du moment).
   const hh = arrivee != null ? `${String(Math.floor(arrivee / 60)).padStart(2, '0')}:${String(arrivee % 60).padStart(2, '0')}` : '';
-  const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span class="quot-t">${mois ? `Trajet quotidien · ${jours} jours aller-retour` : 'Trajet unique · départ maintenant'}</span></div>`
-    + `<div class="quot-c">${mois && cleTT ? `<label class="arr"><span>Arrivée</span><input type="time" id="arrivee" value="${hh}"></label>` : ''}`
-    + `<button type="button" id="quot" class="${mois ? 'quot-maint' : ''}" aria-pressed="${!mois}">${mois ? 'Partir maintenant' : 'Trajet quotidien'}</button></div></li>`;
+  // Choix segmenté (4.0 bêta) : seul le mode actif est en bleu. Sans clé TomTom, pas d'heure d'arrivée : « Chaque jour ».
+  const gauche = cleTT ? `<span>Arriver à</span><input type="time" id="arrivee" value="${hh}">` : '<span>Chaque jour</span>';
+  const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span class="quot-t">${mois ? `Trajet quotidien · ${jours} jours aller-retour` : 'Trajet unique'}</span></div>`
+    + `<div class="quot-seg" role="group" aria-label="Moment du trajet"><label class="qs${mois ? ' on' : ''}" data-q="mois">${gauche}</label>`
+    + `<button type="button" class="qs${mois ? '' : ' on'}" data-q="maint" aria-pressed="${!mois}">Partir maintenant</button></div></li>`;
   $('list').innerHTML = quot + `<li class="temps-li">${barreTemps()}</li><li class="synth${derniersNeufs ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom);
@@ -953,6 +955,13 @@ function renderBientot() {
   renderBientot.t = setTimeout(() => { renderBientot.t = 0; render(); }, 400);
 }
 
+/** Feux et ronds-points d'un trajet quotidien (« · 10 feux · 2 ronds-points »), ou rien. */
+function arretsTxt(r) {
+  const a = (r.src || r).arrets;
+  if (!a) return '';
+  return [[a.feux, 'feu', 'feux'], [a.ronds, 'rond-point', 'ronds-points']].filter(([n]) => n > 0).map(([n, u, us]) => ` · ${n} ${n > 1 ? us : u}`).join('');
+}
+
 /** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
 const memePoint = (p, q) => !!p && !!q && p.lat === q.lat && p.lon === q.lon;
 
@@ -1000,7 +1009,10 @@ async function explorer() {
 let segs = new Map();   // segment du tracé (« lat,lon>lat,lon ») → {v: limitation, t: payant, a: autoroute}
 const cleSeg = (pts, i) => `${pts[i]}>${pts[i + 1]}`;
 const indicesSegs = list => (list || []).flatMap(h => Array.from({ length: Math.max(0, h.i1 - h.i0) }, (_, k) => h.i0 + k));
-const segsUtiles = r => new Set([...(r.hwKm >= MIN_KM_110 ? indicesSegs(r.hw) : []), ...indicesSegs(r.peages)]);
+// Trajet quotidien (4.0 bêta) : tout le tracé est lu, pour classer ville et route d'après les limitations et compter
+// les feux et les ronds-points (cost.js villeLimites).
+const segsUtiles = r => (court && r.rv ? new Set(r.pts.slice(1).map((_, i) => i))
+  : new Set([...(r.hwKm >= MIN_KM_110 ? indicesSegs(r.hw) : []), ...indicesSegs(r.peages)]));
 const manque = (r, u = segsUtiles(r), a = 0, b = r.pts.length - 1) => [...u].some(i => i >= a && i < b && !segs.has(cleSeg(r.pts, i)));
 // Seuls les trajets qui comptent sont lus (escalier, autres choix, 10 premiers écartés : trafic.js aRecalculer),
 // un par un, l'escalier d'abord ; le classement est refait après chaque lecture (un trajet peut y entrer). Les
@@ -1014,6 +1026,7 @@ function exactifier() {   // trajets dont tous les segments utiles sont connus (
     if (r.peages && r.peages.length) { Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; delete r.tickets; delete r.coupes; }
     const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et étiquettes de la carte
     if (m.troncons !== r.troncons) { Object.assign(r, m); delete r.etapes; delete r.villesPassage; }
+    if (court && r.rv) { const v = villeLimites(r, at); Object.assign(r, { villeKm: v.villeKm, routeKm: v.routeKm, arrets: { feux: v.feux, ronds: v.ronds } }); }
     r.exact = true; delete r.j110; n++;   // ponts, tunnels et jumeau refaits au prochain affichage
   }
   return n;
@@ -1025,7 +1038,7 @@ async function lireTraces(actif, avance) {
     if (!actif()) return;
     if (exactifier()) render();   // nouveau classement (dernierClassement)
     if (!dernierClassement) return;
-    const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, traceLue);
+    const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, traceLue, undefined, court ? MAX_RETIRES : 0);   // trajet quotidien : les retirés aussi
     if (!liste.length) return;
     const r = liste[0], u = segsUtiles(r), bouts = decoupe(r.pts).filter(([a, b]) => manque(r, u, a, b));
     for (const [n, [a, b]] of bouts.entries()) {
@@ -1487,7 +1500,11 @@ $('coupe').addEventListener('change', () => {
 });
 $('gabarit').addEventListener('change', render);
 $('list').addEventListener('click', e => {
-  if (e.target.closest('#quot')) { maintenant = !maintenant; limiteAuto = true; oublierTT(); routes = ranger(trouves); render(); return; }
+  const q = e.target.closest('.quot-seg [data-q]');
+  if (q) {
+    if ((q.dataset.q === 'maint') !== maintenant) { maintenant = !maintenant; limiteAuto = true; oublierTT(); routes = ranger(trouves); render(); }
+    return;
+  }
   const b = e.target.closest('.temps button[data-l]'); if (!b) return;
   limite = b.dataset.l === 'inf' ? Infinity : +b.dataset.l; limiteAuto = false; render();
 });

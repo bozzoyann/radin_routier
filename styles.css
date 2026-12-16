@@ -320,8 +320,13 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .pil-sobre{background:var(--vert-pale);color:var(--vert)}   /* « Le plus écologique » et sa feuille (2.9.0) */
 /* Trajet quotidien (bêta, 3.28.0) : bandeau en tête du volet, montants « /mois » */
 .pil-beta{background:var(--orange-pale);color:var(--orange)}
-.quot-li{display:flex;align-items:center;gap:8px;padding:2px 2px 0;font-size:13px;color:var(--mut)}
-.quot-li .quot-t{flex:1;min-width:0}
+.quot-li{display:flex;flex-direction:column;gap:6px;padding:2px 2px 0;font-size:13px;color:var(--mut)}
+.quot-l{display:flex;align-items:center;gap:8px}
+.quot-c{display:flex;gap:8px}.quot-c:empty{display:none}
+.quot-c .arr{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px;border-radius:12px;background:var(--champ);color:var(--mut)}
+.quot-c .arr input{flex:1;min-width:0;min-height:40px;border:0;background:none;color:var(--ink);font:600 15px var(--police);color-scheme:light dark}
+.quot-c button{flex:1;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--champ);color:var(--bleu-txt);font:600 13px var(--police);cursor:pointer;white-space:nowrap}
+.quot-c button.quot-maint{background:var(--bleu);color:#fff}   /* « Partir maintenant » bien visible (demande de l'auteur) */
 
 small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .tr.choisi small.mois{color:inherit;opacity:.8}

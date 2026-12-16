@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.30.0', '2026-12-16', 'Trajet quotidien : heure d\'arrivée (trafic habituel, heure de départ, arriver 10 ou 20 min plus tôt) et bouton « Partir maintenant ».'],
   ['3.29.1', '2026-12-16', 'Trajet quotidien : ni trajet « à 110 » ni ticket coupé, même cochés (calcul plus court).'],
   ['3.29.0', '2026-12-16', 'Trajet quotidien : avec une clé TomTom, durées selon le trafic habituel, aller à 8 h et retour à 18 h.'],
   ['3.28.0', '2026-12-16', 'Trajet quotidien (bêta) : sous 30 min, prix par mois (20 jours aller-retour), prix d\'un trajet au centime, détours de 2, 5 ou 10 min.'],

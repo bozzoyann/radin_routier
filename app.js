@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, detoursPour, plusProche, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon, MEME_TEMPS, estQuotidien, auMois, SEUIL_QUOTIDIEN, TRAJETS_MOIS, JOURS_MOIS } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, analyse, dedupe, cost, along, classer, ecartT, LIMITE_DEF, detoursPour, plusProche, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe , minutesBouchon, MEME_TEMPS, estQuotidien, auMois, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
 import { PROFILES, RAPIDE_VARIANTES, MODERE, fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { candidats, reglagesMixte, joindre, pointsDePassage } from './mixtes.js';
 import { villesTraversees, villesEtapes, nomsTrajets } from './villes.js';
@@ -15,7 +15,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.31.0';
+export const VERSION = '3.32.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -65,6 +65,10 @@ let court = false;   // plus rapide sous 30 min au dernier affichage : trajet qu
 // Trajet quotidien (3.30.0) : heure d'arrivée voulue (minutes depuis minuit, mémorisée ; null : pas d'heure, trafic du
 // moment) ; `maintenant` : « Partir maintenant » touché pour la recherche en cours (trajet unique, prix d'un trajet).
 let arrivee = null, maintenant = false;
+// Jours de travail par mois (3.32.0, réglable dans « Paramètres ») : 20 par défaut ; trajets du mois = jours × 2.
+let jours = JOURS_MOIS;
+const trajetsMois = () => jours * TRAJETS_JOUR;
+const lireJours = v => { const n = Math.round(Number(String(v).replace(',', '.'))); return n >= 1 && n <= 31 ? n : JOURS_MOIS; };
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
 const J110 = 100000;       // identifiant d'un jumeau « à 110 » : celui de son trajet + J110
 const COUPE = 200000;      // ticket coupé (2.19.0) : celui du trajet (ou de son jumeau « à 110 ») + COUPE × nombre de coupes
@@ -156,7 +160,7 @@ function save() {
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
-  store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, arrivee, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked, coupe: $('coupe').checked });
+  store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, arrivee, jours, prices, prixAuto: $('prixauto').checked, a110: $('a110').checked, coupe: $('coupe').checked });
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(versChamp('usure', s.usure))} €/100 km${s.rembourse ? ' · péage remboursé' : ''}`;
 }
@@ -301,7 +305,7 @@ function render() {
   const minRapide = Math.min(...affiches.map(r => r.min0 ?? r.min));
   // Trajet quotidien (bêta) : sous 30 min, chaque coût passe au mois (cost.js auMois, 40 trajets).
   mois = court && !maintenant;
-  const cout = r => (mois ? auMois(cost(r, s)) : cost(r, s));
+  const cout = r => (mois ? auMois(cost(r, s), trajetsMois()) : cost(r, s));
   const rows = affiches.map(r => ({ r, id: r.id, c: cout(r) }));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
   // Détour par défaut, à chaque recherche : 20 % de la durée du plus rapide (2.9.0) ; une pilule touchée vaut pour la recherche.
@@ -312,7 +316,7 @@ function render() {
   else if (isFinite(limite)) limite = plusProche(limite, pilules);
   seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 1 €/mois toutes les 1,5 min de plus par trajet
   const k = classer(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), limite, seuilVu);
-  const refKm = rapide0 => rapide0.r.km * (mois ? TRAJETS_MOIS : 1);   // IK du mode pro, sur le mois aussi
+  const refKm = rapide0 => rapide0.r.km * (mois ? trajetsMois() : 1);   // IK du mode pro, sur le mois aussi
   const unMois = mois ? '<small class="mois">/mois</small>' : '';
   const unTrajet = c => (mois ? `${fmtEur(c.trajet)} le trajet` : '');
   const utiles = k.escalier.map(j => rows[j]), autres = k.variantes.map(j => rows[j]);
@@ -386,7 +390,7 @@ ${jauge(c, rapide.c.eur)}
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b>${(e => (e ? ` <small>(${e})</small>` : ''))(effetsTxt(r, c))}</p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b></p>
 <p>${peage}</p>
-<p>Total <b>${p.tot} €</b>${mois ? ` par mois <small>(${unTrajet(c)}, ${TRAJETS_MOIS} trajets)</small>` : ''}${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))}` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, refKm(rapide))) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
+<p>Total <b>${p.tot} €</b>${mois ? ` par mois <small>(${unTrajet(c)}, ${trajetsMois()} trajets)</small>` : ''}${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))}` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, refKm(rapide))) : ''}</div></div>${gratuits ? `<p>${gratuits}</p>` : ''}
 <p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}</p>
 </div></div>
 </div>
@@ -463,7 +467,7 @@ ${jauge(c, rapide.c.eur)}
   const etiquette = `Trajet recommandé : ${pb.tot} € : carburant ${pb.conso} €, usure ${pb.usure} €, ${pb.peage >= 1 ? `péage ${pb.peage} €` : remb ? `péage ${fmtE(best.c.toll)} remboursé, hors du total` : 'sans péage'}${eco >= 1 ? `, soit ${eco} € de moins que le plus rapide` : ''}.`;
   synth += `<div class="choix-tete"><div class="choix-g">
 <div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(best === rapide ? `Le plus rapide${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
-<div class="ligne"><span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span></div>${mois ? `<div class="trafic-h">${unTrajet(best.c)} · ${JOURS_MOIS} jours aller-retour</div>` : ''}<div class="chips">${ecart}</div>${best.r.trafic ? `<div class="trafic-h">${best.r.trafic.arrivee != null ? departTxt(best.r.trafic) : `Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}`}</div>${plusTotTxt(best.r.src || best.r)}` : ''}</div>
+<div class="ligne"><span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span></div>${mois ? `<div class="trafic-h">${unTrajet(best.c)} · ${jours} jours aller-retour</div>` : ''}<div class="chips">${ecart}</div>${best.r.trafic ? `<div class="trafic-h">${best.r.trafic.arrivee != null ? departTxt(best.r.trafic) : `Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}`}</div>${plusTotTxt(best.r.src || best.r)}` : ''}</div>
 ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 <div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Carburant <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}`;
   synth += `<div class="actions">${actions(best, best.id)}</div>`;
@@ -482,7 +486,7 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Bandeau du trajet quotidien (bêta) : sous 30 min (bouton « Un seul trajet » retiré en 3.29.0 : pas compris).
   // 3.30.0 : heure d'arrivée (avec une clé TomTom) et « Partir maintenant » (trajet unique, prix d'un trajet, trafic du moment).
   const hh = arrivee != null ? `${String(Math.floor(arrivee / 60)).padStart(2, '0')}:${String(arrivee % 60).padStart(2, '0')}` : '';
-  const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span class="quot-t">${mois ? `Trajet quotidien · ${JOURS_MOIS} jours aller-retour` : 'Trajet unique · départ maintenant'}</span></div>`
+  const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span class="quot-t">${mois ? `Trajet quotidien · ${jours} jours aller-retour` : 'Trajet unique · départ maintenant'}</span></div>`
     + `<div class="quot-c">${mois && cleTT ? `<label class="arr"><span>Arrivée</span><input type="time" id="arrivee" value="${hh}"></label>` : ''}`
     + `<button type="button" id="quot" class="${mois ? 'quot-maint' : ''}" aria-pressed="${!mois}">${mois ? 'Partir maintenant' : 'Trajet quotidien'}</button></div></li>`;
   $('list').innerHTML = quot + `<li class="temps-li">${barreTemps()}</li><li class="synth${derniersNeufs ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
@@ -1366,6 +1370,7 @@ function chargerReglages() {
   for (const k of CRIT_KEYS) $(k).value = versChamp(k, c[k] != null ? c[k] : DEF[k]);
   seuil = SEUILS.includes(c.seuil) ? c.seuil : MIN_PAR_EURO;
   arrivee = Number.isInteger(c.arrivee) ? c.arrivee : null;
+  jours = c.jours != null ? lireJours(c.jours) : JOURS_MOIS; $('jours').value = jours;
   majSeuil();
   $('prixauto').checked = c.prixAuto !== false;   // prix du jour par défaut
   pro = c.rembourse === true;
@@ -1474,6 +1479,7 @@ $('prixjour').addEventListener('click', () => {
 });
 for (const k of KEYS) $(k).addEventListener('input', render);
 $('a110').addEventListener('change', render);
+$('jours').addEventListener('change', e => { jours = lireJours(e.target.value); e.target.value = jours; render(); });
 // Ticket coupé remis en route après une recherche faite sans lui : les coupes des trajets se cherchent alors, en silence.
 $('coupe').addEventListener('change', () => {
   render();

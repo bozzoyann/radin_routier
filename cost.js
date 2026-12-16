@@ -786,7 +786,7 @@ export const DETOURS_QUOTIDIEN = [2, 5, 10];
  *  trajets = 2 h pour 2 €), loin des 15 €/h du mode normal (qui vaudrait 10 € par mois par minute). */
 export const SEUIL_QUOTIDIEN = 1.5;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
-/** Le coût d'un trajet ramené au mois (`n` trajets) ; `trajet` garde le prix d'un seul trajet. */
+/** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables dans « Paramètres », 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
 export function auMois(c, n = TRAJETS_MOIS) {
   const k = ['litres', 'relief', 'vent', 'bouchon', 'fuel', 'wear', 'toll', 'eur'];
   return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });

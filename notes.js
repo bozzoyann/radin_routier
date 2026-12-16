@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.32.0', '2026-12-16', 'Paramètres : jours de travail par mois (20 par défaut), pour les montants du trajet quotidien.'],
   ['3.31.0', '2026-12-16', 'Réglages réorganisés : options d\'itinéraire en tête, « Gérer mon profil de véhicule », « Paramètres » (clé TomTom, seuil de radinerie).'],
   ['3.30.0', '2026-12-16', 'Trajet quotidien : heure d\'arrivée (trafic habituel, heure de départ, arriver 10 ou 20 min plus tôt) et bouton « Partir maintenant ».'],
   ['3.29.1', '2026-12-16', 'Trajet quotidien : ni trajet « à 110 » ni ticket coupé, même cochés (calcul plus court).'],

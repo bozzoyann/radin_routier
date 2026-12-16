@@ -322,7 +322,7 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .pil-beta{background:var(--orange-pale);color:var(--orange)}
 .quot-li{display:flex;align-items:center;gap:8px;padding:2px 2px 0;font-size:13px;color:var(--mut)}
 .quot-li .quot-t{flex:1;min-width:0}
-.quot-li button{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--champ);color:var(--bleu-txt);font:600 13px var(--police);cursor:pointer;white-space:nowrap}
+
 small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .tr.choisi small.mois{color:inherit;opacity:.8}
 .tr .via b{font-weight:700;color:var(--ink)}

@@ -12,10 +12,10 @@ import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
-import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime } from './trafic.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, POINTE, prochainOuvre, isoLocal, allerRetour } from './trafic.js';
 
 /** Version affichée en haut de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.28.0';
+export const VERSION = '3.29.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -58,9 +58,10 @@ let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu i
 let limiteAuto = true;     // détour choisi par l'appli (detourAuto) tant qu'aucune pilule n'est touchée dans la recherche
 let limiteLien = false;    // détour reçu par un lien de partage : il vaut pour la recherche suivante
 let seuil = MIN_PAR_EURO;  // seuil de radinerie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
-// Trajet quotidien (bêta, 3.28.0) : sous 30 min, montants au mois (40 trajets) ; `quotidienOff` : un seul trajet
-// demandé pour la recherche en cours ; `mois` : mode actif au dernier affichage ; `seuilVu` : seuil de ce classement.
-let quotidienOff = false, mois = false, seuilVu = MIN_PAR_EURO;
+// Trajet quotidien (bêta, 3.28.0) : sous 30 min, montants au mois (40 trajets) ; `mois` : mode actif au dernier
+// affichage ; `seuilVu` : seuil de ce classement.
+let mois = false, seuilVu = MIN_PAR_EURO;
+let court = false;   // plus rapide sous 30 min au dernier affichage : trafic à l'heure de pointe (3.29.0)
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
 const J110 = 100000;       // identifiant d'un jumeau « à 110 » : celui de son trajet + J110
 const COUPE = 200000;      // ticket coupé (2.19.0) : celui du trajet (ou de son jumeau « à 110 ») + COUPE × nombre de coupes
@@ -293,7 +294,7 @@ function render() {
   for (const r of affiches) if (r.ventVu !== cleVent) { r.vent = champ ? ventKm(r, champ, r.jumeau ? V_110 : Infinity, (GABARITS[s.gabarit] || GABARITS.compacte).aSurB) : null; r.ventVu = cleVent; }
   const minRapide = Math.min(...affiches.map(r => r.min0 ?? r.min));
   // Trajet quotidien (bêta) : sous 30 min, chaque coût passe au mois (cost.js auMois, 40 trajets).
-  mois = estQuotidien(minRapide) && !quotidienOff;
+  mois = court = estQuotidien(minRapide);
   const cout = r => (mois ? auMois(cost(r, s)) : cost(r, s));
   const rows = affiches.map(r => ({ r, id: r.id, c: cout(r) }));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
@@ -456,7 +457,7 @@ ${jauge(c, rapide.c.eur)}
   const etiquette = `Trajet recommandé : ${pb.tot} € : carburant ${pb.conso} €, usure ${pb.usure} €, ${pb.peage >= 1 ? `péage ${pb.peage} €` : remb ? `péage ${fmtE(best.c.toll)} remboursé, hors du total` : 'sans péage'}${eco >= 1 ? `, soit ${eco} € de moins que le plus rapide` : ''}.`;
   synth += `<div class="choix-tete"><div class="choix-g">
 <div class="ligne"><button type="button" class="sel titre" data-sel="${best.id}" aria-label="Trajet recommandé : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(best === rapide ? `Le plus rapide${nom(best) ? ` · ${nom(best)}` : ''}` : nom(best) || `Trajet ${numero.get(best.id)}`)}</button></div>
-<div class="ligne"><span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span></div>${mois ? `<div class="trafic-h">${unTrajet(best.c)} · ${JOURS_MOIS} jours aller-retour</div>` : ''}<div class="chips">${ecart}</div>${best.r.trafic ? `<div class="trafic-h">Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}</div>` : ''}</div>
+<div class="ligne"><span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span></div>${mois ? `<div class="trafic-h">${unTrajet(best.c)} · ${JOURS_MOIS} jours aller-retour</div>` : ''}<div class="chips">${ecart}</div>${best.r.trafic ? `<div class="trafic-h">${best.r.trafic.pointe ? `Moyenne : ${pointeTxt(best.r.trafic.pointe)}` : `Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}`}</div>` : ''}</div>
 ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
 <div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Carburant <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}`;
   synth += `<div class="actions">${actions(best, best.id)}</div>`;
@@ -472,9 +473,8 @@ ${anneau(best.c, rapide.c.eur, { etiquette, taille: 88 })}</div>
   // Détour acceptable : tout en haut du volet, au-dessus de la synthèse (décision du 11 décembre 2026) ; c'est le
   // réglage qui décide du trajet recommandé.
   const lu = reperesLecture();
-  // Bandeau du trajet quotidien (bêta) : sous 30 min ; un bouton pour revenir au trajet seul, et inversement.
-  const quot = !estQuotidien(minRapide) ? '' : `<li class="quot-li"><span class="pil pil-beta">Bêta</span><span class="quot-t">${mois ? `Trajet quotidien · ${JOURS_MOIS} jours aller-retour` : 'Un seul trajet'}</span>`
-    + `<button type="button" id="quot" aria-pressed="${mois}">${mois ? 'Un seul trajet' : 'Trajet quotidien'}</button></li>`;
+  // Bandeau du trajet quotidien (bêta) : sous 30 min (bouton « Un seul trajet » retiré en 3.29.0 : pas compris).
+  const quot = mois ? `<li class="quot-li"><span class="pil pil-beta">Bêta</span><span class="quot-t">Trajet quotidien · ${JOURS_MOIS} jours aller-retour</span></li>` : '';
   $('list').innerHTML = quot + `<li class="temps-li">${barreTemps()}</li><li class="synth${derniersNeufs ? ' bravo' : ''}">${synth}</li>` + html + pli + `<li class="nuage-li"><figure class="nuage" id="nuage"></figure></li><li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom);
@@ -1091,7 +1091,7 @@ async function run(e) {
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
     const nV = ++ventN, t0V = Date.now(); vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
     ventPrevu(a, b).then(json => { if (nV !== ventN || !json) return; vent = { json, t0: t0V }; if (routes.length) render(); });
-    limiteAuto = !limiteLien; limiteLien = false; quotidienOff = false;
+    limiteAuto = !limiteLien; limiteLien = false;
     const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); planCalcule = null; tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
@@ -1204,12 +1204,15 @@ let dernierClassement = null;   // { rows, k } du dernier affichage : les trajet
 const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec (null)
 // Dans le détail : « Trafic : +4 min de ralentissement (TomTom) » ; la durée du trajet l'inclut déjà (2.11.0). Même mesure
 // que les bouchons (durée avec trafic moins sans trafic), pas le retard annoncé par TomTom, souvent plus faible.
-const traficTxt = r => (m => `Trafic : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r));
+const traficTxt = r => (r.trafic.pointe ? `Trafic habituel : ${pointeTxt(r.trafic.pointe)} <small>(TomTom, ${fmtT(r.trafic.sansTrafic)} sans trafic)</small>`
+  : (m => `Trafic : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r)));
+// « 31 min à 8 h · 36 min à 18 h » (retour absent : l'aller seul).
+const pointeTxt = p => `${fmtT(p.aller)} à ${POINTE.aller} h · ${fmtT(p.retour)} à ${POINTE.retour} h`;
 
 // Réponses gardées le temps de l'onglet (garde.js), PAUSE_MS entre deux vraies requêtes ; la clé, en en-tête, n'est pas gardée.
 const fetchTT = garde(fetchDelai(), { delai: PAUSE_MS });
-async function appelTT(pts, moi) {
-  const { url, corps } = requete(pts);
+async function appelTT(pts, moi, depart = null) {
+  const { url, corps } = requete(pts, depart);
   moi.requetes++;
   const rep = await fetchTT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
   const txt = await rep.text().catch(() => ''); let j = null;
@@ -1221,6 +1224,12 @@ async function appelTT(pts, moi) {
 }
 // Le tracé d'un seul tenant ; s'il n'est pas suivi (longueur différente), par morceaux de 150 km.
 async function tempsTT(r, moi) {
+  // Trajet quotidien (3.29.0) : trafic habituel du prochain jour ouvré, aller à 8 h, retour à 18 h (tracé à l'envers).
+  if (moi.pointe) {
+    const a = await appelTT(r.pts, moi, isoLocal(prochainOuvre(POINTE.aller)));
+    const b = await appelTT([...r.pts].reverse(), moi, isoLocal(prochainOuvre(POINTE.retour)));
+    return allerRetour(suivi(a, r.km) ? a : null, suivi(b, r.km) ? b : null);
+  }
   const t = await appelTT(r.pts, moi);
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
   const parts = [];
@@ -1240,6 +1249,7 @@ async function majTrafic() {
   if (!cleTT || tt.encours || tt.arret || rech.etat !== 'fini' || !dernierClassement) return;
   const moi = tt;
   moi.encours = true;
+  moi.pointe ??= court;   // fixé une fois par recherche : les temps restent comparables entre eux
   try {
     while (moi === tt && moi.requetes < BUDGET && !moi.arret) {
       for (const r of routes) if (!faitTT(r) && moi.cache.has(cleTrace(r))) appliquerTT(r, moi.cache.get(cleTrace(r)));
@@ -1433,7 +1443,6 @@ $('coupe').addEventListener('change', () => {
 });
 $('gabarit').addEventListener('change', render);
 $('list').addEventListener('click', e => {
-  if (e.target.closest('#quot')) { quotidienOff = !quotidienOff; limiteAuto = true; render(); return; }
   const b = e.target.closest('.temps button[data-l]'); if (!b) return;
   limite = b.dataset.l === 'inf' ? Infinity : +b.dataset.l; limiteAuto = false; render();
 });

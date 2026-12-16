@@ -121,3 +121,27 @@ test('ratiosTT : mémoire (temps sans trafic) avant le premier recalcul, puis le
   assert.ok(r.ratios[0] < 0.95 && r.memo[0] < r.ratios[0], `${r.ratios[0]} ${r.memo[0]}`);   // sans trafic : plus rapide
   assert.ok(Math.abs(avecMemo.memo[0] - (1 + r.memo[0]) / 2) < 1e-9);   // moyenne avec l'ancienne mémoire
 });
+
+test('trajet quotidien : prochain jour ouvré à l\'heure de pointe, date ISO locale', async () => {
+  const { prochainOuvre, isoLocal } = await import('../trafic.js');
+  const mer = new Date(2026, 11, 16, 7, 30);   // mercredi 7 h 30
+  assert.equal(prochainOuvre(8, mer).getDate(), 16);
+  assert.equal(prochainOuvre(18, mer).getDate(), 16);
+  assert.equal(prochainOuvre(8, new Date(2026, 11, 16, 9)).getDate(), 17);   // 9 h passé : demain
+  const ven = new Date(2026, 11, 18, 19);   // vendredi soir : lundi
+  assert.equal(prochainOuvre(8, ven).getDate(), 21);
+  assert.equal(prochainOuvre(8, new Date(2026, 11, 19, 10)).getDay(), 1);   // samedi : lundi
+  assert.match(isoLocal(new Date(2026, 11, 17, 8)), /^2026-12-17T08:00:00[+-]\d\d:\d\d$/);
+});
+
+test('trajet quotidien : aller et retour en un temps moyen, un sens absent', async () => {
+  const { allerRetour, requete } = await import('../trafic.js');
+  const a = { min: 31, retard: 0, sansTrafic: 19, km: 12 }, r = { min: 36, retard: 0, sansTrafic: 19, km: 12.2 };
+  const t = allerRetour(a, r);
+  assert.equal(t.min, 33.5); assert.equal(t.sansTrafic, 19); assert.equal(t.km, 12);
+  assert.deepEqual(t.pointe, { aller: 31, retour: 36 });
+  assert.equal(allerRetour(a, null), null, 'retour pas suivi : estimé');
+  assert.equal(allerRetour(null, r), null, 'aller pas suivi : estimé');
+  assert.match(requete([[43.6, 1.3], [43.61, 1.44]], '2026-12-17T08:00:00+01:00').url, /departAt=2026-12-17T08%3A00%3A00%2B01%3A00/);
+  assert.doesNotMatch(requete([[43.6, 1.3], [43.61, 1.44]]).url, /departAt/);
+});

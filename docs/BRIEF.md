@@ -178,9 +178,20 @@ Les ruses du radin : payer le péage à son vrai prix, puis le payer moins cher,
 - [x] Ticket coupé (v2.19.0, `tickets.js`) : sortir à un échangeur, payer, reprendre aussitôt un ticket quand deux tickets coûtent moins qu'un ; au plus 2 coupes. Détour vérifié par le serveur d'itinéraires (boucle sortie-retour contre trajet direct ; demi-échangeur refusé), plus 2 min d'arrêt par coupe. Chaque coupe rentable donne un trajet à part (« · ticket coupé »), classé comme les autres, sur le trajet et sur son jumeau « à 110 ». Le nom de l'échangeur est dans le détail, la synthèse et sur la carte (ciseaux) ; le lien Maps et le GPX passent par lui ; interrupteur dans les réglages (v3.0.0) (voir `docs/IDEES.md`).
 - [x] Trajet « à 110 » (v1.40.0) : rattaché à la v3, c'est la première ruse (voir plus haut).
 - [x] Toutes les étapes de la recherche affichées d'emblée, chacune s'efface une fois faite (v3.0.0).
-- [ ] Plus tard : les stations-service près des sorties (pas dans la 3.0.0).
+- [ ] Plus tard : les stations-service près des sorties (pas dans la 3.0.0 ; reportées après la v4, décision de l'auteur du 16 décembre 2026).
 
 La v3 est terminée quand : le prix réel du ticket couvre au moins 80 % des km payants d'une douzaine de grands trajets ; les prix publiés pour ces trajets (presse ou simulateur de la société) se retrouvent à 5 % près ; un ticket coupé n'est proposé qu'après vérification du détour par le serveur d'itinéraires, avec le point de sortie dans « Ouvrir dans Maps » ; décoché, l'interrupteur ne coûte aucune requête ; la recherche ne prend pas plus de 20 s de plus ; et l'affichage tient à 1031 × 689, 412 × 960 et 360 × 840, en clair comme en sombre.
+
+**v4 : le radin du quotidien (nom provisoire ; ouverte le 16 décembre 2026)**
+
+Le trajet répété (domicile-travail) : ce qu'il coûte au mois, et le meilleur chemin à l'heure où on le fait.
+
+- [x] Prototype bêta (3.28.0) : sous 30 min, montants au mois (20 jours ouvrés aller-retour, 40 trajets), prix d'un trajet au centime, classement en euros par mois contre minutes par trajet, détours 2 · 5 · 10 min.
+- [ ] Heure de pointe (3.29) : avec une clé TomTom, temps prévus d'après le trafic habituel, aller à 8 h et retour à 18 h, sur le même tracé.
+- [ ] Le plus régulier (3.30) : plusieurs heures de départ, écart des temps ; un trajet régulier peut passer devant un trajet plus rapide mais imprévisible.
+- [ ] Seuil de radinerie du mode quotidien tranché après essais (3.28.0 : 2 € par mois pour 3 min, soit 1 € de l'heure perdue).
+
+La v4 (4.0.0, bêta retirée) est terminée quand, sur un vrai trajet domicile-travail, le trajet recommandé à 8 h tient compte du trafic et que le choix reste le même d'un jour à l'autre.
 
 **Plus tard, des idées** : des étapes intermédiaires, l'historique des trajets, le trafic en temps réel (fait en v2.0.0 avec une clé TomTom par utilisateur, voir `docs/IDEES.md`), « ton trajet habituel » repéré d'une recherche à l'autre, l'heure d'arrivée, un bouton aller-retour, une exigence qui suit la pilule (« patience » : 1 € toutes les 2 min avec 15 min, toutes les 8 min sans limite ; à décider sur un trajet où la pilule ne change rien), un mode pro complet (IK au barème). Fait : l'interrupteur « Voyage pro (péage remboursé) » (même réglage que le bouton du haut) retire le péage des prix et du classement, en le laissant dans le détail, et affiche ta marge : note de frais (IK au barème, 0,665 €/km par défaut, soit 6 CV, sur la distance du trajet le plus rapide, plus le péage) moins le coût réel (`cost.js` margePro).
 

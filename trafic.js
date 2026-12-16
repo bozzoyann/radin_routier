@@ -47,11 +47,13 @@ export function morceaux(pts, km = MORCEAU_KM) {
 }
 
 const fixe = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
-/** Requête pour un tracé : adresse et corps (POST). Départ maintenant ; tracé rendu compressé (le plus léger). */
-export function requete(pts) {
+/** Requête pour un tracé : adresse et corps (POST). Départ maintenant, ou à `depart` (texte ISO, trafic habituel à
+ *  cette heure : trajet quotidien, 3.29.0) ; tracé rendu compressé (le plus léger). */
+export function requete(pts, depart = null) {
   const ap = appuis(pts);
+  const quand = depart ? `&departAt=${encodeURIComponent(depart)}` : '';
   return {
-    url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live&routeRepresentation=encodedPolyline`,
+    url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live${quand}&routeRepresentation=encodedPolyline`,
     corps: JSON.stringify({ supportingPoints: ap.map(p => ({ latitude: +p[0].toFixed(5), longitude: +p[1].toFixed(5) })) })
   };
 }
@@ -72,7 +74,9 @@ export function lireReponse(j) {
 export const sommer = liste => liste.reduce((a, b) => ({ min: a.min + b.min, retard: a.retard + b.retard, sansTrafic: a.sansTrafic + b.sansTrafic, km: a.km + b.km }));
 
 /** Vrai si TomTom a suivi notre tracé : même longueur à ECART_KM près. */
-export const suivi = (t, km) => !!t && km > 0 && Math.abs(t.km - km) / km <= ECART_KM;
+export const suivi = (t, km) => !!t && km > 0 && Math.abs(t.km - km) <= Math.max(ECART_KM * km, ECART_MIN_KM);
+/** Écart toléré au moins (km) : en ville, 3 % d'un trajet de 12 km font 350 m, moins qu'un pâté de maisons (3.29.0). */
+export const ECART_MIN_KM = 0.5;
 
 /** Nature d'un refus : 'quota' (quota du mois atteint, trop de requêtes), 'cle' (clé refusée), 'autre'. */
 export function refus(status, j) {
@@ -172,4 +176,33 @@ export function ratiosTT(fait, memo) {
   const vif = modeleTT(fait.map(x => ({ m: x.m, t: x.trafic.min })));
   const libre = modeleTT(fait.map(x => ({ m: x.m, t: x.trafic.sansTrafic })));
   return { ratios: vif, source: 'trafic', memo: memo ? memo.map((x, i) => (x + libre[i]) / 2) : libre };
+}
+
+/* ---------- Trajet quotidien : heure de pointe (3.29.0) ---------- */
+// Essai du 16 décembre 2026 : avec une heure de départ future, TomTom rend le temps du trafic habituel à cette heure
+// (court trajet urbain : 19 min la nuit, 31 min à 8 h, 36 min à 18 h) ; son « retard » reste à 0 (incidents du moment
+// seulement) : le ralentissement se lit comme ailleurs, durée moins durée sans trafic.
+/** Heures de départ du trajet quotidien : l'aller le matin, le retour (tracé à l'envers) le soir. */
+export const POINTE = { aller: 8, retour: 18 };
+/** Prochain jour ouvré (lundi à vendredi) à `heure` h, heure locale, après `maintenant`. */
+export function prochainOuvre(heure, maintenant = new Date()) {
+  const d = new Date(maintenant);
+  d.setHours(heure, 0, 0, 0);
+  if (d <= maintenant) d.setDate(d.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return d;
+}
+/** Date au format ISO avec le décalage horaire local : « 2026-12-17T08:00:00+01:00 ». */
+export function isoLocal(d) {
+  const p = n => String(Math.abs(n)).padStart(2, '0'), o = -d.getTimezoneOffset();
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${o >= 0 ? '+' : '-'}${p(Math.trunc(o / 60))}:${p(o % 60)}`;
+}
+/** Aller et retour en un temps : la moyenne (le mois compte autant d'allers que de retours). Les deux sens sont
+ *  exigés : sur un trajet test, le retour seul (23 min) passait devant un trajet plus rapide le matin (essai du
+ *  16 décembre 2026). Un sens pas suivi (sens unique) : null, temps estimé d'après les trajets recalculés. */
+export function allerRetour(aller, retour) {
+  if (!aller || !retour) return null;
+  const moy = k => (aller[k] + retour[k]) / 2;
+  return { min: moy('min'), retard: moy('retard'), sansTrafic: moy('sansTrafic'), km: aller.km,
+    pointe: { aller: aller.min, retour: retour.min } };
 }

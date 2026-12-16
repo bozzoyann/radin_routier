@@ -750,8 +750,8 @@ export const LIMITE_DEF = 30;
  */
 export const TRANCHES = [[30, [10, 20, 30]], [60, [20, 30, 40]], [90, [20, 40, 60]], [150, [30, 40, 60]],
   [300, [30, 60, 90]], [480, [60, 90, 120]], [Infinity, [60, 120, 180]]];
-export function detoursPour(minRapide) {
-  return TRANCHES.find(([borne]) => minRapide < borne)[1];
+export function detoursPour(minRapide, quotidien = false) {
+  return quotidien ? DETOURS_QUOTIDIEN : TRANCHES.find(([borne]) => minRapide < borne)[1];
 }
 /** Le détour proposé le plus proche de `l` (à égalité, le plus long) : pilule à jour quand la tranche change. */
 export function plusProche(l, detours) {
@@ -764,8 +764,32 @@ export const PART_DETOUR = 0.2;
  * de sa tranche (à égalité, le plus long). Durée de l'appli, sans trafic : le choix ne bouge pas quand les temps
  * TomTom arrivent.
  */
-export function detourAuto(minRapide) {
-  return plusProche(minRapide * PART_DETOUR, detoursPour(minRapide));
+export function detourAuto(minRapide, quotidien = false) {
+  return plusProche(minRapide * PART_DETOUR, detoursPour(minRapide, quotidien));
+}
+
+// ---------- Trajet quotidien (bêta, 3.28.0, décision de l'auteur du 16 décembre 2026) ----------
+// Sous 30 min (plus rapide, durée de l'appli sans trafic), le trajet est pris pour un trajet répété : domicile-travail.
+// Les montants passent au mois : 20 jours ouvrés, aller et retour, soit 40 trajets (le retour est supposé coûter
+// comme l'aller). Le classement compare des euros par mois à des minutes par trajet : c'est ainsi qu'on raisonne
+// (« 2 € de moins par mois pour 3 min de plus par trajet »). Les seuils en euros (2 € par marche, 1 € de gain)
+// valent alors par mois ; le seuil de radinerie devient SEUIL_QUOTIDIEN.
+/** Durée du plus rapide (min) sous laquelle un trajet est quotidien. */
+export const QUOTIDIEN_MAX = 30;
+/** Jours ouvrés d'un mois, et trajets par jour (aller et retour). */
+export const JOURS_MOIS = 20, TRAJETS_JOUR = 2;
+export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
+/** Détours proposés en mode quotidien (min par trajet) : 10 min de plus chaque jour, c'est déjà beaucoup. */
+export const DETOURS_QUOTIDIEN = [2, 5, 10];
+/** Seuil de radinerie du mode quotidien : 1 € par mois toutes les 1,5 min de plus par trajet (exemple de l'auteur :
+ *  « au moins 2 € par mois pour 3 min de plus »). À l'essai : c'est 1 € de l'heure réellement perdue (3 min × 40
+ *  trajets = 2 h pour 2 €), loin des 15 €/h du mode normal (qui vaudrait 10 € par mois par minute). */
+export const SEUIL_QUOTIDIEN = 1.5;
+export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
+/** Le coût d'un trajet ramené au mois (`n` trajets) ; `trajet` garde le prix d'un seul trajet. */
+export function auMois(c, n = TRAJETS_MOIS) {
+  const k = ['litres', 'relief', 'vent', 'bouchon', 'fuel', 'wear', 'toll', 'eur'];
+  return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });
 }
 
 /** « Avec plus de détour » : l'escalier continue jusqu'à 3 fois le détour acceptable (2 fois, ou 3 fois pour 20 %

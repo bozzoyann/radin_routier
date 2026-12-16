@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.28.0', '2026-12-16', 'Trajet quotidien (bêta) : sous 30 min, prix par mois (20 jours aller-retour), prix d\'un trajet au centime, détours de 2, 5 ou 10 min.'],
   ['3.27.0', '2026-12-15', 'Détour acceptable plus progressif : 7 tranches de durée au lieu de 4 (par exemple 30, 40 min ou 1 h pour un trajet de 1 h 30 à 2 h 30).'],
   ['3.26.0', '2026-12-15', 'La recherche ne part que sur « Comparer » : plus au rechargement de la page, ni par la touche Entrée.'],
   ['3.25.0', '2026-12-15', 'Détour acceptable à l\'échelle du trajet : 10, 20 ou 30 min sous 30 min de trajet, jusqu\'à 1 h, 2 h ou 3 h au-delà de 5 h.'],

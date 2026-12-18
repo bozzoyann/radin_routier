@@ -740,19 +740,32 @@ export const MEME_PRIX = 1;
 /** Temps en plus accepté par défaut (minutes), par rapport au trajet le plus rapide. */
 export const LIMITE_DEF = 30;
 
-/** Détours proposés (minutes), en plus de « Max ». 15 min retiré en 2.7.0. */
-export const DETOURS = [30, 60, 120];
+/**
+ * Détours proposés (minutes), en plus de « Max », selon la durée du plus rapide : trois pilules en chiffres ronds
+ * (dizaines de minutes sous 1 h, puis heures et demi-heures). Grille de l'auteur (3.25.0 : base, double, triple ;
+ * 10·20·30, 20·40·60, 30·60·90, 60·120·180), interpolée en 3.27.0 : trois lignes intercalées, où chaque pilule
+ * n'avance que d'un cran (rien ne recule, rien ne saute deux crans). Sans la ligne 30·40·60, un trajet de 1 h 52
+ * (20 % : 22 min) tombait sur 20 min et perdait un détour rentable à +30 min.
+ * Avant la 3.25.0 : 30 min, 1 h et 2 h pour tous les trajets (absurde sur un trajet de 20 min).
+ */
+export const TRANCHES = [[30, [10, 20, 30]], [60, [20, 30, 40]], [90, [20, 40, 60]], [150, [30, 40, 60]],
+  [300, [30, 60, 90]], [480, [60, 90, 120]], [Infinity, [60, 120, 180]]];
+export function detoursPour(minRapide) {
+  return TRANCHES.find(([borne]) => minRapide < borne)[1];
+}
+/** Le détour proposé le plus proche de `l` (à égalité, le plus long) : pilule à jour quand la tranche change. */
+export function plusProche(l, detours) {
+  return detours.reduce((m, v) => (Math.abs(v - l) <= Math.abs(m - l) ? v : m));
+}
 /** Part de la durée du plus rapide acceptée en détour, par défaut (2.9.0 : 20 % ; 10 % en 2.8.0, peu visible). */
 export const PART_DETOUR = 0.2;
 /**
  * Détour acceptable par défaut : 20 % de la durée du trajet le plus rapide, arrondi au détour proposé le plus proche
- * (à égalité, le plus long) : 30 min jusqu'à 3 h 45, 1 h jusqu'à 7 h 30, 2 h au-delà. Le détour choisi reste ainsi
- * entre 13 et 27 % du temps (pour les trajets de plus de 2 h 30). Durée de l'appli, sans trafic : le choix ne bouge
- * pas quand les temps TomTom arrivent.
+ * de sa tranche (à égalité, le plus long). Durée de l'appli, sans trafic : le choix ne bouge pas quand les temps
+ * TomTom arrivent.
  */
 export function detourAuto(minRapide) {
-  const c = minRapide * PART_DETOUR;
-  return DETOURS.reduce((m, v) => (Math.abs(v - c) <= Math.abs(m - c) ? v : m));
+  return plusProche(minRapide * PART_DETOUR, detoursPour(minRapide));
 }
 
 /** « Avec plus de détour » : l'escalier continue jusqu'à 3 fois le détour acceptable (2 fois, ou 3 fois pour 20 %

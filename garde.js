@@ -1,6 +1,6 @@
 // Réponses des serveurs gardées le temps de l'onglet (décision du 12 décembre 2026) : quand le téléphone ferme l'appli
-// en arrière-plan, la page se recharge au retour ; l'appli relance la dernière recherche, et les réponses déjà reçues
-// reviennent de ce cache en quelques secondes, sans redemander les serveurs. Les réponses vont dans IndexedDB (quelques
+// en arrière-plan, la page se recharge au retour ; « Comparer » relance la dernière recherche (plus de relance d'elle-même
+// depuis la 3.26.0), et les réponses déjà reçues reviennent de ce cache en quelques secondes, sans redemander les serveurs. Les réponses vont dans IndexedDB (quelques
 // Mo : trop pour sessionStorage), rangées sous un numéro de session gardé dans sessionStorage : un nouvel onglet ne lit
 // pas celles d'un autre. Les réponses d'erreur ne sont jamais gardées (quota, panne : on redemande).
 
@@ -102,10 +102,3 @@ export function garde(fetchFn, { delai = 0, magasin, maintenant = () => Date.now
     return reponse(rep);
   };
 }
-
-/** Dernière recherche de l'onglet : relancée au rechargement de la page tant que l'onglet vit. */
-const RELANCE = 'rr-relance';
-export const relance = {
-  noter() { try { sessionStorage.setItem(RELANCE, '1'); } catch (e) { /* stockage indisponible */ } },
-  aFaire() { try { return sessionStorage.getItem(RELANCE) === '1'; } catch (e) { return false; } }
-};

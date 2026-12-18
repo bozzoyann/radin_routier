@@ -11,6 +11,18 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.27.0', '2026-12-15', 'Détour acceptable plus progressif : 7 tranches de durée au lieu de 4 (par exemple 30, 40 min ou 1 h pour un trajet de 1 h 30 à 2 h 30).'],
+  ['3.26.0', '2026-12-15', 'La recherche ne part que sur « Comparer » : plus au rechargement de la page, ni par la touche Entrée.'],
+  ['3.25.0', '2026-12-15', 'Détour acceptable à l\'échelle du trajet : 10, 20 ou 30 min sous 30 min de trajet, jusqu\'à 1 h, 2 h ou 3 h au-delà de 5 h.'],
+  ['3.24.3', '2026-12-15', 'Tours → Le Mans au ticket (8,90 €, comme le retour) : la barrière d\'entrée est cherchée jusqu\'à 40 km.'],
+  ['3.24.2', '2026-12-15', 'Péage exact retrouvé sur l\'A20 (Brive → Montauban, 15,90 €) et l\'A42 (vers Pont-d\'Ain, 4,90 €) quand le trajet part d\'une barrière ou sort juste après la fin du péage.'],
+  ['3.24.1', '2026-12-15', '« Ticket coupé » devient « Sortir et re-rentrer au péage » (réglage, méthode) et « sortie-rentrée à … » sur les trajets.'],
+  ['3.24.0', '2026-12-15', 'Réglages allégés : une ligne par option, un seul champ prix (prix du jour tant qu\'on n\'y touche pas), clé TomTom repliée, cache en petite ligne.'],
+  ['3.23.0', '2026-12-15', 'Péage exact sur l\'A150 (4,20 €) et l\'A79 (portiques) ; réglage du tarif moyen retiré, valeur dans « Méthode de calcul ».'],
+  ['3.22.1', '2026-12-15', 'Bulle du plus écologique : prix et temps seulement, sans les litres.'],
+  ['3.22.0', '2026-12-15', 'Plus écologique : litres comparés au plus rapide ; plus cher que le trajet au-dessus, la bulle dit « +2 € et +16 min pour −0,8 L ».'],
+  ['3.21.0', '2026-12-15', 'Pastille « Le plus écologique » : litres de moins que le recommandé (« −1,2 L »).'],
+  ['3.20.0', '2026-12-15', 'Bulle prix et temps au-dessus du trajet le plus écologique, comparé au trajet juste au-dessus.'],
   ['3.19.0', '2026-12-12', 'Nombre de réponses gardées affiché au-dessus du bouton « Vider le cache des trajets ».'],
   ['3.18.0', '2026-12-12', 'Bouton « Vider le cache des trajets » dans les réglages.'],
   ['3.17.0', '2026-12-12', 'Sortie de Nécy sur l\'A88 (1,80 €) : Caen → Argentan au ticket.'],

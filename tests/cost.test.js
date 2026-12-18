@@ -708,9 +708,36 @@ test('classer : les trajets sans 1 € de gain sur le plus rapide sont retirés,
   assert.deepEqual(tous, items.map((_, i) => i));
 });
 
-test('detourAuto : 20 % de la durée du plus rapide, arrondi au détour proposé le plus proche', async () => {
-  const { detourAuto, DETOURS } = await import('../cost.js');
-  assert.deepEqual(DETOURS, [30, 60, 120]);
-  // 30 min jusqu'à 3 h 45 (9 min de détour à 45), 1 h jusqu'à 7 h 30, 2 h au-delà ; à égalité, le plus long.
-  for (const [min, d] of [[60, 30], [224, 30], [225, 60], [305, 60], [388, 60], [449, 60], [450, 120], [1200, 120]]) assert.equal(detourAuto(min), d, `${min} min`);
+test('detoursPour : trois pilules rondes selon la durée du plus rapide', async () => {
+  const { detoursPour } = await import('../cost.js');
+  for (const [min, d] of [[12, [10, 20, 30]], [29, [10, 20, 30]], [30, [20, 30, 40]], [59, [20, 30, 40]], [60, [20, 40, 60]],
+    [89, [20, 40, 60]], [90, [30, 40, 60]], [149, [30, 40, 60]], [150, [30, 60, 90]], [299, [30, 60, 90]],
+    [300, [60, 90, 120]], [479, [60, 90, 120]], [480, [60, 120, 180]], [900, [60, 120, 180]]]) assert.deepEqual(detoursPour(min), d, `${min} min`);
+});
+
+test('TRANCHES : en chiffres ronds, et aucune pilule ne recule d\'une tranche à la suivante', async () => {
+  const { TRANCHES } = await import('../cost.js');
+  const ronds = [10, 20, 30, 40, 60, 90, 120, 180];
+  for (let t = 0; t < TRANCHES.length; t++) {
+    const p = TRANCHES[t][1];
+    assert.ok(p.every(v => ronds.includes(v)) && p[0] < p[1] && p[1] < p[2], `tranche ${t}`);
+    if (t) for (let k = 0; k < 3; k++) {
+      assert.ok(p[k] >= TRANCHES[t - 1][1][k], `tranche ${t}, pilule ${k + 1}`);
+    }
+  }
+});
+
+test('detourAuto : 20 % de la durée du plus rapide, arrondi au détour le plus proche de sa tranche', async () => {
+  const { detourAuto, detoursPour } = await import('../cost.js');
+  for (const [min, d] of [[20, 10], [45, 20], [80, 20], [112, 30], [180, 30], [225, 60], [305, 60], [374, 60], [376, 90], [480, 120], [1200, 180]])
+    assert.equal(detourAuto(min), d, `${min} min`);
+  for (let m = 5; m < 1500; m++) assert.ok(detoursPour(m).includes(detourAuto(m)), `${m} min`);
+});
+
+test('plusProche : le détour proposé le plus proche, le plus long à égalité', async () => {
+  const { plusProche } = await import('../cost.js');
+  assert.equal(plusProche(40, [30, 60, 90]), 30);
+  assert.equal(plusProche(45, [30, 60, 90]), 60);
+  assert.equal(plusProche(120, [10, 20, 30]), 30);
+  assert.equal(plusProche(15, [20, 40, 60]), 20);
 });

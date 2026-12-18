@@ -93,16 +93,26 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px
 legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:10px}
 .prof{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:end}
 .deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.prixauto{display:flex;align-items:flex-end;padding-bottom:1px}   /* en face du carburant, aligné sur le bas du champ */
 .prix-champ small{font-size:13px;color:var(--mut)}
-/* Prix du jour actif : la valeur est grisée (lue, pas saisie) ; sinon, champ à saisir comme les autres */
-#prix:disabled{opacity:1;color:var(--mut);background:transparent;border-color:var(--line);cursor:default}
 /* Cases à cocher : des interrupteurs */
 .chk{display:flex;gap:12px;align-items:center;min-height:44px;color:var(--ink);font-size:15px;cursor:pointer}
 .chk input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;min-height:0;padding:0;border:0;border-radius:14px;background:var(--pointille);position:relative;cursor:pointer;transition:background .15s}
 .chk input::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .15s}
 .chk input:checked{background:var(--bleu)}
 .chk input:checked::before{transform:translateX(18px)}
+/* Réglages en lignes (3.24.0) : libellé à gauche, interrupteur ou état à droite, un filet entre deux lignes, pas de texte d'aide */
+.options{gap:0}
+.options legend{margin-bottom:4px}
+.chk.ligne{flex-direction:row-reverse;justify-content:space-between}
+.options>.chk,.options>.tt{border-top:1px solid var(--line)}
+.tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:15px;color:var(--ink)}
+.tt>summary::-webkit-details-marker{display:none}
+.tt-etat{margin-left:auto;color:var(--mut);font-size:14px}
+.tt>summary .chevron{margin-left:0}
+.tt-corps{display:flex;flex-direction:column;gap:8px;padding:2px 0 10px}
+.prix-info{margin-top:-4px}
+.lien{border:0;background:none;padding:0 4px;min-height:44px;color:var(--bleu-txt);font:600 13px var(--police);cursor:pointer}
+.cache{margin:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
 .conso{display:grid;gap:6px}.conso-titre{font-size:13px;color:var(--mut)}
 .trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .trois label{background:var(--champ);border-radius:14px;padding:8px 4px 2px;text-align:center;font-size:12px}

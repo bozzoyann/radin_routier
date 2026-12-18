@@ -560,13 +560,6 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Le retour.** Il n'est pas toujours le symétrique de l'aller (sens uniques, bretelles) : soit on double l'aller (simple, aucune requête de plus), soit on calcule le retour (deux fois plus de requêtes au serveur d'itinéraires).
 - **Liens.** « Favoris et aller-retour » écarté en novembre 2026 (un bouton à toucher ; ici, rien à toucher) ; « Mode radin, trajet du boulot » (ramener à l'année) ; « Départ à froid » (+15 % en ville moteur froid ; 14 L/100 affichés sur moins de 1 km).
 
-### Détour acceptable : des pilules à l'échelle du trajet
-*Idée du 13 décembre 2026.* Les pilules 30 min, 1 h, 2 h parlent mal sur un trajet d'une heure (30 min, c'est la moitié du trajet). Idée : quelques jeux de pilules **fixes** selon la durée du plus rapide, entre 10 et 50 % du trajet environ ; stables, pas recalculés au plus juste à chaque recherche.
-- Exemple de l'auteur : pour un trajet d'environ 1 h, 10, 20 et 40 min. Paliers et valeurs à définir (par exemple moins de 1 h 30, de 1 h 30 à 4 h, au-delà), « Max » toujours là.
-- Le détour par défaut (20 % arrondi à la pilule la plus proche, `detourAuto`) tomberait presque toujours sur la pilule du milieu : une règle de moins à expliquer.
-- **À trancher.** « 15 min » avait été retiré (« un quart d'heure, c'est trop peu ») et parler en pourcentage écarté (difficile à comprendre) : ici, les pilules restent en minutes, seul le jeu change avec la durée. Le saut d'un palier à l'autre (trajet de 1 h 29 contre 1 h 31). Un lien de partage garde son détour : que devient-il si le jeu de pilules change ?
-- **Lien.** L'exigence qui suit la pilule (« patience », `docs/BRIEF.md`, « Plus tard, des idées »).
-
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.
 

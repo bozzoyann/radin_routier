@@ -12,6 +12,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
 - **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
+- **Pressé demande un gain plus net** : 1 € toutes les 2 min au moins, contre 4 en Équilibré et Radin (22 décembre 2026). Il garde donc plus souvent le plus rapide : c'est voulu.
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur

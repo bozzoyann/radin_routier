@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUIL_MAX, SEUIL_PRESSE, seuilCran, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { pointsDePassage } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.54.1';
+export const VERSION = '3.55.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -303,11 +303,13 @@ function render() {
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
   // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
   const detour = detourAuto(minRapide, cran);
-  seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 4 €/mois pour 3 min de plus par trajet
-  const ranges = (l, d = detour, souplesse) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur, hw: mois ? 0 : x.r.hwKm })), d, seuilVu, mois ? seuilVu : undefined, souplesse);   // au quotidien, Max garde le seuil du mois
+  const seuilDe = c => (mois ? SEUIL_QUOTIDIEN : seuilCran(c, seuil));   // quotidien : 4 €/mois pour 3 min de plus par trajet ; Pressé, plus exigeant (3.55.0)
+  seuilVu = seuilDe(cran);
+  const ranges = (l, d = detour, souplesse, n = seuilVu) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur, hw: mois ? 0 : x.r.hwKm })), d, n, mois ? n : undefined, souplesse);   // au quotidien, Max garde le seuil du mois
   const k = ranges(rows);
   recoId = rows[k.choix].id;
-  const recos = CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]);
+  const parCran = CRANS.map((_, i) => (i === cran ? k : ranges(rows, detourAuto(minRapide, i), undefined, seuilDe(i)))), recos = parCran.map(x => rows[x.choix]);
+  if (cran === 0) for (const c of ['numeros', 'marchesMax', 'max']) k[c] = parCran[CRAN_DEF][c];   // le seuil de Pressé ne renumérote rien
   k.crans = recos.map(x => rows.indexOf(x));   // leurs prix, écrits en priorité sur le graphique
   // Max ouvre le graphique sur tous les trajets, au lieu de le resserrer sur les marches (3.39.0, retour de l'auteur) ; l'étendue
   // suit la pastille, pas le trajet touché. Fondu dans une autre pastille, il l'ouvre quand on la touche, et la retoucher resserre.
@@ -502,9 +504,9 @@ ${depenses(best.c, rapide.c.eur, remb)}${ticket}
 }
 
 // « Méthode de calcul » : le seuil de radinerie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
+const seuilTxt = v => (v < 1 ? `${v * 60} s` : `${v} min`);
 function majSeuil() {
-  const txt = v => (v < 1 ? `${v * 60} s` : `${v} min`);
-  const segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
+  const txt = seuilTxt, segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
   for (const e of document.querySelectorAll('.seuil-seg')) e.innerHTML = segs;   // « Méthode de calcul » et réglages (3.31.0)
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
 }
@@ -649,6 +651,8 @@ function majMethode() {
     k = classer(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), 60, seuil); nom = () => '';
     opt = { lim: 60, n: seuil, reco: rows[k.choix].id };
   }
+  const n = nuageArgs && !mois ? seuilVu : seuil;   // le dessin des marches suit la pastille choisie : Pressé a son seuil (3.55.0)
+  for (const e of document.querySelectorAll('.seuil-vu')) e.textContent = n < seuil ? `${seuilTxt(n)} en Pressé` : seuilTxt(n);
   for (const etape of [1, 2, 3]) {
     const f = $(`m${etape}`), W = Math.max(240, f.clientWidth);
     f.innerHTML = svgNuage(rows, k, nom, W, Math.min(Math.round(W * 0.62), 230), { ...opt, etape });
@@ -1222,7 +1226,7 @@ async function couperTickets(actif, avance = () => {}) {
     const r = liste[0], tickets = r.tickets, sc = coupesTrajet(r, reseauGares, new Set(r.ouvrages.map(o => o.i)));
     let options;
     for (let n = 0; ;) {
-      const ch = choisirCoupes(sc, reseauGares, cle => detours.get(cle), [seuil, Math.max(seuil, SEUIL_MAX)]);   // Max accepte des coupes que les autres pastilles refusent (3.46.1)
+      const ch = choisirCoupes(sc, reseauGares, cle => detours.get(cle), [seuil, Math.max(seuil, SEUIL_MAX), Math.min(seuil, SEUIL_PRESSE)]);   // Max accepte des coupes que les autres refusent (3.46.1), Pressé en préfère de plus courtes (3.55.0)
       if (!ch.aVerifier.length || n >= COUPES_VERIF) { options = ch.options; break; }
       for (const [j, c] of ch.aVerifier.entries()) {
         avance(faits, faits + liste.length, Math.min(0.9, (n + j) / COUPES_VERIF));

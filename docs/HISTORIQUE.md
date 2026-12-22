@@ -5,6 +5,22 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pressé, plus exigeant : **3.55.0 (22 décembre 2026)**
+**D'où ça part.** Pressé, Équilibré et Radin demandaient le même gain par minute ; seul le détour permis changeait. Sur un long trajet, Pressé acceptait 14 min de plus pour 6 €. L'auteur : « rends le mode Pressé plus exigeant ».
+
+- **La règle** (`cost.js`, `SEUIL_PRESSE`, `seuilCran`) : en Pressé, 1 € toutes les 2 min au moins, ou le seuil réglé s'il est plus strict. Les autres pastilles et le quotidien ne changent pas. Le graphique suit : sous Pressé, ses pointillés sont plus raides et les marches moins nombreuses.
+- **Mesuré sur 41 trajets, sans trafic** (Pressé, face au plus rapide) :
+
+| Seuil de Pressé | Trajets changés | Gain moyen | Détour moyen | Garde le plus rapide |
+|---|---|---|---|---|
+| 4 min (avant) | | 16,5 € | +13 min | 7 |
+| 3 min | 4 | 15,9 € | +12 min | 9 |
+| **2 min (retenu)** | 20 | 14,3 € | +8 min | 15 |
+| 1 min | 28 | 11,8 € | +5 min | 20 |
+
+- **Effet de bord** : la préférence pour l'autoroute ne joue que si sa marche est rentable ; à 2 min, elle s'efface une fois (4 € de moins, même durée, 21 km d'autoroute de moins).
+- **Tickets coupés** : les coupes sont aussi choisies au seuil de Pressé. Aucune requête de plus sur le trajet rejoué.
+
 ### La courbe du graphique suit le vrai front : **3.54.0 (22 décembre 2026)**
 **D'où ça part.** L'auteur voit des ronds creux (« Autres ») sous la ligne, donc meilleurs qu'elle. Elle ne reliait que les marches : quand trois trajets se tiennent à moins de 2 € (69,90 €, 68,70 €, 68,30 €), un seul en devient une, le moins cher s'il vaut son temps, et les deux autres passaient dessous.
 

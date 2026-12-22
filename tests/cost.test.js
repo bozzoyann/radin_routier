@@ -299,7 +299,7 @@ test('analyse : numéro d\'autoroute des tronçons payants', () => {
   assert.deepEqual(r.peages.map(p => p.ref), ['A43', null]);
 });
 
-import { classer } from '../cost.js';
+import { classer, seuilCran } from '../cost.js';
 
 test('choixLimite : les marches, du plus rapide au moins cher rentable', () => {
   const t = [{ min: 230, eur: 115 }, { min: 238, eur: 91 }, { min: 319, eur: 64 }];
@@ -842,6 +842,18 @@ test('souplesse : la marche la plus lointaine qui la vaut, même si une autre, p
   const k = classer(l, 120, 4);
   assert.equal(k.choix, 2, 'une piste de plus ne fait pas perdre 3 €');
   assert.ok(k.escalier.includes(2)); assert.equal(new Set(k.escalier).size, k.escalier.length);
+});
+
+test('Pressé est plus exigeant : 1 € toutes les 2 min au moins (3.55.0)', () => {
+  assert.deepEqual([0, 1, 2, 3].map(c => seuilCran(c, 4)), [2, 4, 4, 4]);
+  assert.equal(seuilCran(0, 1), 1, 'un seuil réglé plus exigeant est gardé');
+  assert.equal(seuilCran(0, 10), 2);
+  // 6,30 € pour 14 min : assez en Équilibré, pas en Pressé.
+  const l = [[264, 134.2], [279, 117.4], [293, 111.1]].map(([min, eur]) => ({ min, eur })), choix = c => l[classer(l, 30, seuilCran(c, 4)).choix].eur;
+  assert.equal(choix(0), 117.4); assert.equal(choix(1), 111.1);
+  // Et rien ne vaut le détour : le plus rapide.
+  const m = [{ min: 300, eur: 159 }, { min: 328, eur: 149 }];
+  assert.equal(classer(m, 30, seuilCran(0, 4)).choix, 0);
 });
 
 test('classer : la courbe du graphique passe par tous les meilleurs, aucun trajet affiché dessous (3.54.0)', () => {

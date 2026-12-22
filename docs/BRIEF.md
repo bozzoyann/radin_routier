@@ -40,7 +40,7 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 
 - une **marche** est le premier trajet qui fait gagner au moins **2 €** et **1 € toutes les N min** (N : seuil de radinerie, 4 min par défaut, réglable de 30 s à 10 min) ;
 - à 2 min ou 2 € près, on prend le moins cher s'il le vaut ;
-- **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h ou 2 h au-delà de 4 h de trajet, moins sur un trajet plus court, en pente entre 3 h et 4 h ; dépassé de 10 % au plus si ça rapporte le double du seuil ; Max : sans limite, tant que ça rapporte 1 € toutes les 10 min) ; toucher un point du graphique change ce détour ;
+- **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h ou 2 h au-delà de 4 h de trajet, moins sur un trajet plus court, en pente entre 3 h et 4 h ; dépassé de 10 % au plus si ça rapporte le double du seuil ; Pressé : 1 € toutes les 2 min au moins, 3.55.0 ; Max : sans limite, tant que ça rapporte 1 € toutes les 10 min) ; toucher un point du graphique change ce détour ;
 - à prix presque égal (3 %, 5 € au plus ; 1 % et 2 € en 3.49.0), **l'autoroute** : un trajet plus rapide avec 20 km d'autoroute de plus devient le recommandé, sauf en Max (3.49.0) ;
 - **retirés** : moins de 1 € de gain sur le plus rapide ; **écartés** (en gris) : un autre trajet est plus rapide et moins cher, ou presque pareil.
 

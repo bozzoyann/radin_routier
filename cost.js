@@ -849,6 +849,11 @@ export const SEUILS = [0.5, 1, 2, 4, 10];
 /** Seuil du cran Max : 1 € toutes les 10 min, même si le seuil réglé est plus exigeant (3.38.1, décision de l'auteur : sans
  *  seuil du tout, il conseillait 1 h 43 de plus pour 3 €). */
 export const SEUIL_MAX = 10;
+/** Seuil du cran Pressé : 1 € toutes les 2 min au moins, même si le seuil réglé est plus souple (3.55.0, décision de l'auteur :
+ *  pressé, un quart d'heure de plus pour 6 € ne se justifie pas). */
+export const SEUIL_PRESSE = 2;
+/** Seuil d'un cran, d'après le seuil réglé `n`. (Max garde ici le seuil réglé : le sien ne sert qu'à aller plus loin, voir classer.) */
+export const seuilCran = (cran, n = MIN_PAR_EURO) => (cran === 0 ? Math.min(n, SEUIL_PRESSE) : n);
 /** Souplesse du détour accepté (3.45.0, accord de l'auteur) : jusqu'à 10 % de plus, si ce dépassement rapporte le double du
  *  seuil (1 € toutes les 2 min, au seuil de 4 min). Sans elle, 17 € étaient refusés pour 3 min de trop sur un trajet de 6 h. */
 export const SOUPLESSE = 0.1;

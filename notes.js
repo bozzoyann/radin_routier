@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.55.0', '2026-12-22', 'Pressé plus exigeant : chaque détour doit rapporter 1 € toutes les 2 min au moins (4 min en Équilibré et Radin).'],
   ['3.54.1', '2026-12-22', 'Légende du graphique : « Petits gains » remplace « Autres » pour les ronds creux.'],
   ['3.54.0', '2026-12-22', 'Graphique : la ligne passe par tous les trajets que rien ne bat, pas seulement les marches. Plus aucun point ne peut se trouver dessous.'],
   ['3.53.0', '2026-12-22', 'La pastille choisie s\'ouvre sur le résultat, comme un onglet : un seul contour pour les deux, à la place du titre « Recommandé ».'],

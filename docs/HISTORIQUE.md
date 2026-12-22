@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Liste de dix lignes, économie dans la barre, réglages à plat : **3.46.0 (22 décembre 2026)**
+Suite de la relecture, trois accords de l'auteur.
+- **Liste** (`cost.js` lignesListe) : au plus dix lignes, espacées de 2 % du prix ; les marches trop serrées passent derrière « Voir N trajets de plus ». Lyon → Bordeaux : 14 → 9 lignes. Sur 30 trajets et quatre crans : 17 → 10 au plus, 6,5 → 5,3 en moyenne. Le premier essai montait la marche minimale à 2 % du prix : il changeait aussi le recommandé (0,20 € perdus en moyenne). Seule la liste se resserre donc : le recommandé, le graphique et la carte gardent tout. Le plus rapide, les quatre pastilles, le plus sobre et le trajet choisi restent toujours dans la liste.
+- **Barre** : le bloc vert dit « Économie 38 € », « Économie, sans péage » quand il n'y en a pas, ou « −8 € » s'il est trop étroit.
+- **Réglages** : « Paramètres » disparaît, son contenu est directement dans « Réglages » (trafic TomTom, seuil, jours de travail, cache). La ligne de résumé ne répète plus le véhicule, écrit juste au-dessus : elle tient en entier de 360 à 1031 px et dit « usure ». Champs de consommation à 44 px de haut.
+- **Détail d'un trajet** : « Mélange de 5 itinéraires, trouvé par l'appli » au lieu de « Assemblé avec 5 des trajets reçus ».
+
 ### Détour souple, recollage tôt, retour depuis « Modifier » : **3.45.0 (22 décembre 2026)**
 Suite de la relecture d'ensemble (interface et recherche) ; quatre points sur sept acceptés par l'auteur, les autres dans [`IDEES.md`](IDEES.md). Mesures : 30 trajets entre villes, cache rejoué, avant et après.
 - **Souplesse** (`cost.js` SOUPLESSE) : le recommandé peut dépasser le détour de 10 % si ce dépassement rapporte le double du seuil. Dijon → Nice, dans l'appli : 191 € à +52 min (468 km à 110 et une sortie-rentrée) → 174 € à +63 min, sans ruse. Sur le graphique, la zone bleue va jusqu'au recommandé. Un détour choisi à la main ou reçu par un lien reste strict.

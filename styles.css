@@ -102,6 +102,7 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 .regl>summary{min-height:52px;padding:0 16px;display:flex;align-items:center;gap:10px}
 .regl-titre{font-weight:600;font-size:var(--t-m);flex:none}
 .sum{font-size:var(--t-s);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum small{font-size:inherit}@media(max-width:399px){.sum small{display:none}}
 .regl[open]>summary .sum{display:none}   /* ouvert, le véhicule est juste dessous */
 .chevron{margin-left:auto;transition:transform .15s}
 details[open]>summary .chevron{transform:rotate(180deg)}
@@ -145,7 +146,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .trois label{background:var(--surf);border:1.5px solid var(--bord);border-radius:var(--r-m);padding:8px 4px 2px;text-align:center;font-size:var(--t-xs)}
 .trois label:focus-within{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(--bleu-txt)}
-.trois input{background:transparent;border:0;box-shadow:none!important;text-align:center;font:700 var(--t-xl) var(--chiffres);padding:0;min-height:36px}
+.trois input{background:transparent;border:0;box-shadow:none!important;text-align:center;font:700 var(--t-xl) var(--chiffres);padding:0;min-height:44px}
 .trois output{padding:4px 0 8px;font-size:var(--t-s);font-weight:600;color:var(--bleu-txt);font-variant-numeric:tabular-nums}
 .usure{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
 .secondaire{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:600 var(--t-m) var(--police);cursor:pointer}
@@ -250,7 +251,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .depenses span:first-child{border-radius:var(--r-s) 4px 4px var(--r-s)}.depenses span:last-child{border-radius:4px var(--r-s) var(--r-s) 4px}
 .depenses b{font-weight:600;font-variant-numeric:tabular-nums}.depenses i{font-style:normal;font-size:var(--t-xs)}
 .depenses .b-conso{color:var(--sur-conso)}
-.depenses .b-eco{min-width:0;color:var(--ink);align-items:flex-start;padding-left:6px}
+.depenses .b-eco{min-width:0;color:var(--ink)}
 .cherche .depenses{opacity:.55}
 .barre{display:flex;gap:2px;height:6px}
 .barre span{border-radius:3px}

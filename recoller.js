@@ -208,7 +208,7 @@ export async function recoller(recus, a, b, { couts = DEF, poids = POIDS_PEAGE, 
     if (vus.has(cle)) continue;
     vus.add(cle);
     const n = new Set(m.map(x => x.q)).size;
-    out.push({ ...analyse(assemblerMorceaux(m, R.T)), mixte: { texte: `Assemblé avec ${n} des trajets reçus` }, explore: true, coutures: m.length - 1 });
+    out.push({ ...analyse(assemblerMorceaux(m, R.T)), mixte: { texte: `Mélange de ${n} itinéraires, trouvé par l'appli` }, explore: true, coutures: m.length - 1 });
   }
   return out;
 }

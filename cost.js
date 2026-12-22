@@ -830,7 +830,7 @@ export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
  *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
 export const SEUIL_QUOTIDIEN = 0.75;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
-/** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables dans « Paramètres », 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
+/** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables, 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
 export function auMois(c, n = TRAJETS_MOIS) {
   const k = ['litres', 'relief', 'vent', 'bouchon', 'arrets', 'fuel', 'wear', 'toll', 'eur'];
   return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });
@@ -950,6 +950,26 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
     rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front, max,
     choix: limite === Infinity ? max : front[cl.choix], numeros
   };
+}
+
+/** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */
+export const LIGNES_MAX = 10, ECART_LIGNES = 0.02;
+/**
+ * Les lignes de la liste : `montres` (indices de `items`), sans les marches trop serrées. On retire une à une celle qui est la
+ * plus proche en prix d'une voisine, jusqu'à ce que toutes soient espacées et que la liste soit assez courte. `tenus` : jamais
+ * retirés (le plus rapide, les pastilles, le trajet choisi…). Rien d'autre ne change : le graphique et la carte gardent tout.
+ */
+export function lignesListe(items, montres, tenus, max = LIGNES_MAX) {
+  const l = [...new Set(montres)].sort((a, b) => items[a].min - items[b].min || items[b].eur - items[a].eur);
+  const pas = Math.max(PAS_EUR, ECART_LIGNES * Math.max(...l.map(i => items[i].eur)));
+  const ecart = k => Math.min(...[l[k - 1], l[k + 1]].filter(j => j !== undefined).map(j => Math.abs(items[j].eur - items[l[k]].eur)));
+  for (;;) {
+    const libres = l.map((_, k) => k).filter(k => !tenus.includes(l[k]));
+    if (!libres.length) return l;
+    const k = libres.reduce((a, b) => (ecart(b) < ecart(a) ? b : a));
+    if (l.length <= max && ecart(k) >= pas) return l;
+    l.splice(k, 1);
+  }
 }
 
 /**

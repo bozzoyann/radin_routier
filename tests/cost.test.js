@@ -821,3 +821,17 @@ test('Max (sans limite de temps) : plus loin que le seuil réglé, jusqu\'à 1 �
   assert.equal(j.choix, 3); assert.ok(j.variantes.includes(3));
   assert.deepEqual(k.front, [0, 1, 2, 3]);
 });
+
+test('liste : dix lignes au plus, espacées de 2 % du prix, sans toucher aux trajets tenus', async () => {
+  const { lignesListe, LIGNES_MAX } = await import('../cost.js');
+  // 17 marches de 3 à 12 €, comme sur un long trajet.
+  const eur = [208, 203, 191, 176, 174, 172, 168, 165, 156, 154, 149, 146, 142, 138, 133, 129, 123], items = eur.map((e, i) => ({ min: 385 + i * 9, eur: e }));
+  const tous = eur.map((_, i) => i), l = lignesListe(items, tous, [0, 1, 4, 15, 16]);
+  assert.ok(l.length <= LIGNES_MAX); for (const i of [0, 1, 4, 15, 16]) assert.ok(l.includes(i), `tenu ${i}`);
+  assert.deepEqual(l, [...l].sort((a, b) => a - b), 'du plus rapide au plus lent');
+  l.forEach((i, k) => { if (k && ![0, 1, 4, 15, 16].includes(i)) assert.ok(eur[l[k - 1]] - eur[i] >= 0.02 * 208); });
+  // Peu de marches, bien espacées : rien ne bouge. Deux marches à 1,50 € : la plus serrée passe derrière « Voir N trajets de plus ».
+  assert.deepEqual(lignesListe([{ min: 60, eur: 40 }, { min: 70, eur: 35 }, { min: 80, eur: 30 }], [0, 1, 2], [0, 2]), [0, 1, 2]);
+  assert.deepEqual(lignesListe([{ min: 60, eur: 40 }, { min: 70, eur: 31.5 }, { min: 80, eur: 30 }], [0, 1, 2], [0, 2]), [0, 2]);
+  assert.deepEqual(lignesListe(items, tous, tous), tous, 'tous tenus : tous gardés');
+});

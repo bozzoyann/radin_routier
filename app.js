@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { pointsDePassage } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.45.0';
+export const VERSION = '3.46.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -71,7 +71,7 @@ let court = false;   // plus rapide sous 30 min au dernier affichage : trajet qu
 // Trajet quotidien (3.30.0) : heure d'arrivée voulue (minutes depuis minuit, mémorisée ; null : pas d'heure, trafic du
 // moment) ; `maintenant` : « Partir maintenant » touché pour la recherche en cours (trajet unique, prix d'un trajet).
 let arrivee = null, maintenant = false;
-// Jours de travail par mois (3.32.0, réglable dans « Paramètres ») : 20 par défaut ; trajets du mois = jours × 2.
+// Jours de travail par mois (3.32.0, réglable dans les réglages) : 20 par défaut ; trajets du mois = jours × 2.
 let jours = JOURS_MOIS;
 const trajetsMois = () => jours * TRAJETS_JOUR;
 const lireJours = v => { const n = Math.round(nombre(v)); return n >= 1 && n <= 31 ? n : JOURS_MOIS; };
@@ -173,7 +173,7 @@ function save() {
   store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, cran, arrivee, jours, prices, prixAuto, a110: $('a110').checked, coupe: $('coupe').checked });
   for (const k of ['cville', 'croute', 'cauto']) $(`k-${k}`).textContent = fmtEur(s[k] * s.prix + s.usure * 100);
   const fr = n => String(n).replace('.', ',');
-  $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(versChamp('usure', s.usure))} €/100 km${s.rembourse ? ' · péage remboursé' : ''}`;
+  $('sum').innerHTML = `${fr(s.prix)} €/${esc(unite(p.carbu))} · usure ${fr(versChamp('usure', s.usure))} €<small>/100 km</small>`;   // le véhicule et « Pro » sont juste au-dessus
 }
 
 function gmaps({ r, c }, ref) {
@@ -432,13 +432,16 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   const coupeTxt = r => `Sortie-rentrée à ${garesTxt(r.coupe.gares)} : sortir, payer, reprendre un ticket · −${fmtEur(r.coupe.gain).replace(' ', '\u00a0')} pour +${fmtT(r.coupe.min)} <small>(détour et arrêt)</small>`;
   // L'escalier : une ligne par trajet montré, du plus rapide au plus lent, chacune comparée à la ligne juste au-dessus
   // (3.39.0 ; avant, des bulles entre les cartes, et la marche qui suivait une variante se comparait à la marche d'avant).
-  const suite = montres.filter(x => voirDomines || !domMap.has(x.id)).sort((a, b) => a.r.min - b.r.min || b.c.eur - a.c.eur);
+  // Dix lignes au plus, les autres dans « Voir N trajets de plus » (3.46.0) ; les pastilles et le trajet choisi y sont toujours.
+  const rang = new Map(rows.map((x, j) => [x, j])), tenus = [rapide, best, ...recos, ...montres.filter(garde)].map(x => rang.get(x));
+  const lignesVues = new Set(lignesListe(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), montres.filter(x => !domMap.has(x.id)).map(x => rang.get(x)), tenus).map(j => rows[j]));
+  const suite = montres.filter(x => voirDomines || lignesVues.has(x)).sort((a, b) => a.r.min - b.r.min || b.c.eur - a.c.eur);
   let html = suite.length > 1 ? '<li class="tr-note">Écart avec la marche du dessus</li>' : '';
   suite.forEach((x, j) => { html += carte(x, suite[j - 1]); });
-  // Les variantes (trajets montrables mais pas dans l'escalier) : repliées. Les trajets écartés, eux, ne sont
-  // que comptés dans le bilan et dessinés en pointillés sur la carte.
-  const replies = domMap.size;   // le plus sobre et le trajet choisi sont déjà affichés
-  const pli = (voirDomines ? autres.length : replies) ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}"><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${voirDomines ? (autres.length > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : replies > 1 ? `Voir ${replies} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
+  // Les marches trop serrées et les variantes (trajets montrables mais pas dans l'escalier) : repliées. Les trajets écartés, eux,
+  // ne sont que comptés dans le bilan et dessinés en pointillés sur la carte.
+  const replies = montres.length - lignesVues.size;
+  const pli = replies ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}"><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${voirDomines ? (replies > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : replies > 1 ? `Voir ${replies} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
 
   // Synthèse : en tête du panneau, le trajet choisi.
   // Les trouvailles de l'exploration se comptent sur l'escalier sans limite de temps (pluie de billets retirée en 2.10.0) ;
@@ -493,11 +496,11 @@ ${depenses(best.c, rapide.c.eur, remb)}${ticket}
 function majSeuil() {
   const txt = v => (v < 1 ? `${v * 60} s` : `${v} min`);
   const segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
-  for (const e of document.querySelectorAll('.seuil-seg')) e.innerHTML = segs;   // « Méthode de calcul » et « Paramètres » (3.31.0)
+  for (const e of document.querySelectorAll('.seuil-seg')) e.innerHTML = segs;   // « Méthode de calcul » et réglages (3.31.0)
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
 }
 
-/** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans « Paramètres »), chacune avec ce qu'elle rapporte
+/** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans les réglages), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
  *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
  *  tous : « Équilibré (idem Radin et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut. */
@@ -512,7 +515,7 @@ const pastilles = (recos, rapide, vu) => {
 };
 
 /** Où part l'argent : une seule barre, le poste et son montant dans chaque bloc (3.40.0). Sa longueur entière est le prix du plus
- *  rapide, le vide ce qui est économisé. Chaque bloc garde la place de son texte (BLOC_MIN), même pour un péage de 4 € : écrit à
+ *  rapide, le bloc vert ce qui est économisé. Chaque bloc garde la place de son texte (BLOC_MIN), même pour un péage de 4 € : écrit à
  *  côté, dans le vide, on croyait que le vide était le péage (3.41.0). */
 const BLOC_MIN = 44;   // px, comme .depenses span dans styles.css
 function depenses(c, ref, remb) {
@@ -520,10 +523,12 @@ function depenses(c, ref, remb) {
   const p = parts(c), eco = Math.max(0, Math.round(ref) - p.tot), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
   const tient = (texte, place) => largeurEtiquette(texte) - 14 <= place;
   const bloc = (k, mot, v) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${v} €</b></span>`);
-  const vide = p.peage < 1 && !remb && tient('Sans péage', px(eco)) ? 'Sans péage' : '';
+  // L'économie, dans son bloc vert (3.46.0) ; trop étroit pour le mot, « −8 € », comme dans la pastille.
+  const mot = [...(p.peage < 1 && !remb ? ['Économie, sans péage'] : []), 'Économie'].find(x => tient(x, px(eco)));
+  const gain = mot ? `<i>${mot}</i><b>${eco} €</b>` : tient(`−${eco} €`, px(eco)) ? `<b>−${eco} €</b>` : '';
   return `<div class="depenses" role="img" aria-label="Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'sans péage'}${eco >= 1 ? `, ${eco} € économisés sur le plus rapide` : ''}">`
     + bloc('conso', 'Carburant', p.conso) + bloc('usure', 'Usure', p.usure) + bloc('peage', 'Péage', p.peage)
-    + (eco >= 1 ? `<span class="b-eco" style="flex:${eco}">${vide}</span>` : '') + '</div>';
+    + (eco >= 1 ? `<span class="b-eco" style="flex:${eco}">${gain}</span>` : '') + '</div>';
 }
 
 // Le graphique, toujours visible : sur téléphone sous le prix, en écran large en vignette sur la carte, réductible en
@@ -1532,8 +1537,8 @@ function afficherProfil() {
 $('prof').addEventListener('change', () => {
   profils.actif = $('prof').value; afficherProfil();
   // Sur les résultats, choisir un autre véhicule dans les réglages simples les referme : le nouveau prix est aussitôt
-  // sous les yeux (sur l'écran plié, la synthèse passait sous les réglages). « Gérer mon profil » ou « Paramètres » ouvert : on règle, on reste.
-  if ($('f').classList.contains('replie') && !$('plusregl').open && !$('params').open) $('regl').open = false;
+  // sous les yeux (sur l'écran plié, la synthèse passait sous les réglages). « Gérer mon profil » ouvert : on règle, on reste.
+  if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
 });
 // « Voyage pro » : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
 // Interrupteur dans les réglages simples, sous le véhicule (2.16.0 ; avant : pilule en haut de l'accueil, et mallette
@@ -1773,14 +1778,14 @@ carteAccueil();
 }
 $('cletomtom').addEventListener('change', e => majCleTT(e.target.value.trim()));
 $('partcle').addEventListener('click', partagerCle);
-// Cache des réponses (garde.js) : nombre de réponses gardées, lu à l'ouverture de « Paramètres » (3.19.0 ; 3.31.0 : déplacé).
+// Cache des réponses (garde.js) : nombre de réponses gardées, lu à l'ouverture des réglages (3.19.0).
 const reponses = n => `${n.toLocaleString('fr-FR')} réponse${n > 1 ? 's' : ''}`;
 async function etatCache() {
   const n = await compterGarde();
   if (n === 0) $('cache-etat').textContent = 'Cache vide';
   else if (n !== null) $('cache-etat').textContent = `${reponses(n)} gardée${n > 1 ? 's' : ''} 12 h`;
 }
-$('params').addEventListener('toggle', () => { if ($('params').open) etatCache(); });
+$('regl').addEventListener('toggle', () => { if ($('regl').open) etatCache(); });
 $('vidercache').addEventListener('click', async () => {
   const n = await compterGarde();
   await viderGarde();

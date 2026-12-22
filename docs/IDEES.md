@@ -15,13 +15,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-Relecture du 22 décembre 2026 (interface et recherche), mesurée sur 30 trajets entre villes en rejouant le banc. Faits en 3.45.0 : souplesse et pente du détour, recollage tôt, retour depuis « Modifier ». Restent :
+Relecture du 22 décembre 2026 (interface et recherche), mesurée sur 30 trajets entre villes en rejouant le banc. Faits en 3.45.0 : souplesse et pente du détour, recollage tôt, retour depuis « Modifier » ; en 3.46.0 : liste de dix lignes, économie écrite dans la barre, réglages sur un niveau. Reste :
 
 | Constat | Proposition |
 |---|---|
-| **Escalier trop long** : jusqu'à 17 lignes, plus de la moitié des marches font moins de 5 € | Marche d'au moins 2 % du prix : 10 lignes au plus, 0,20 € perdus en moyenne ; le reste dans « Voir N trajets de plus » |
 | **Sorties et doubles bascules** de l'exploration : 15 requêtes sur 66 ; retirées l'une ou l'autre, le choix d'un cran change sur 1 trajet sur 29 au plus (2 € perdus au pire) | Les échanger contre des villes à côté des routes trouvées (le manque connu, voir plus bas), à mesurer |
-| **Petits défauts** : bloc vert de la barre sans mot, « Réglages » contient « Paramètres », résumé des réglages coupé en 1031 px, « Assemblé avec 5 des trajets reçus » | Un mot dans le vert, un seul niveau de réglages, un résumé plus court, un texte clair |
 
 ## Pistes ouvertes
 

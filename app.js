@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.38.3';
+export const VERSION = '3.39.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -308,7 +308,11 @@ function render() {
   recoId = rows[k.choix].id;
   const recos = CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]);
   k.crans = recos.map(x => rows.indexOf(x));   // leurs prix, écrits en priorité sur le graphique
-  if (limiteAuto) limite = detour;
+  // Max (ou Radin quand Max n'apporte rien de plus) ouvre le graphique sur tous les trajets, au lieu de le resserrer sur les
+  // marches (3.39.0, retour de l'auteur) ; l'étendue suit la pastille, pas le trajet touché.
+  k.tout = cran === 3 || (cran === 2 && recos[2] === recos[3]);
+  k.detour = k.tout ? detourAuto(minRapide, 2) : detour;
+  if (limiteAuto) limite = k.tout ? Infinity : detour;
   else {
     const plus = j => rows[j].r.min - rows[k.rapide].r.min, main = [...k.escalier, ...k.variantes].find(j => rows[j].id === choixMain);
     // Trajet choisi disparu (temps recalculés, doublon) ou détour reçu par un lien : la dernière marche dans ce détour.
@@ -327,7 +331,6 @@ function render() {
   choixId = best.id;
   prixDe = id => { const x = rows.find(x => x.id === id); return x ? fmtE(x.c.eur) : ''; };
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec le détour choisi
-  const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
   // Les trajets montrés se nomment par leurs villes (« par Albi · Mende ») ; « Trajet N » sinon.
   // Un jumeau « à 110 » prend le nom de son tracé, suivi de « · à 110 » ; un ticket coupé, de « · ticket coupé à » et du nom
   // de la gare où sortir (3.1.0 : « ticket coupé » seul ne disait pas où).
@@ -357,18 +360,25 @@ function render() {
 
   // Distinctions d'un trajet, en pastilles : le recommandé, puis sa place (la dernière marche : une variante dépliée peut
   // coûter moins, sans valoir le temps perdu), et la feuille du plus sobre.
-  const roles = ({ id, c }) => (id === recoId ? '<span class="pil pil-rec">Recommandé</span>' : '')
-    + (id === rapide.id ? '<span class="pil">Le plus rapide</span>' : id === maxId && id !== recoId ? '<span class="pil">Le plus économique</span>' : '')
+  const roles = ({ id, c }, enLigne = false) => (id === recoId ? '<span class="pil pil-rec">Recommandé</span>' : '')
+    + (id === rapide.id ? (enLigne ? '' : '<span class="pil">Le plus rapide</span>') : id === maxId && id !== recoId ? '<span class="pil">Le plus économique</span>' : '')
     + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique${litresTxt(c)}</span>` : '');
 
-  // Un trajet : une carte avec sa pastille de couleur, prix puis durée, routes et villes, actions au toucher.
-  const carte = x => {
+  // Un trajet : une ligne de l'escalier. Prix, durée et écart avec la ligne du dessus (`haut`) ; routes et villes ; le reste au toucher.
+  const carte = (x, haut) => {
     const { r, id, c, dom: estDomine } = x;
-    // Une carte, cinq emplacements qui ne changent jamais de nature (décision du 11 décembre 2026) :
-    // 0. distinctions en pastilles, s'il y en a ; 1. chiffres (prix, durée, km) ; 2. coût (jauge) ; 3. itinéraire : allure
-    // (panneau 110), routes, villes ; 4. détail et actions, au toucher.
-    const dist = roles(x);
-    const via = r.villes.length ? `<span class="via">${r.villes.map((v, i) => `<span>${esc(v)}${i < r.villes.length - 1 ? '\u00a0·' : ''}</span>`).join(' ')}</span>` : '';
+    // Des emplacements qui ne changent jamais de nature (décision du 11 décembre 2026) : 0. distinctions en pastilles, s'il y
+    // en a ; 1. chiffres (prix, durée, écart) ; 2. itinéraire : allure (panneau 110), routes, villes ; 3. au toucher : km,
+    // jauge, détail et actions.
+    const dist = roles(x, true);
+    // Écart lu sur les valeurs affichées (minutes et euros arrondis) : il tombe juste avec les deux lignes, taux compris.
+    // Vert jusqu'au trajet choisi, gris ensuite, ou si le trajet coûte plus que celui du dessus.
+    const dt = haut ? ecartT(haut.r.min, r.min) : 0, de = haut ? ecartE(haut.c.eur, c.eur) : 0, taux = haut ? tauxTxt(dt, de) : '';
+    const face = haut ? `<span class="face${de >= 1 && r.min <= best.r.min ? '' : ' apres'}">${ecartTxt(de, dt).replace('/mois', '')}</span>` : id === rapide.id ? '<span class="face apres">Le plus rapide</span>' : '';
+    // Les mêmes villes que la ligne du dessus ne se répètent pas : les routes font la différence. En entier dans le détail.
+    const villes = r.villes.map((v, i) => `<span>${esc(v)}${i < r.villes.length - 1 ? '\u00a0·' : ''}</span>`).join(' ');
+    const memes = !!haut && !!r.villes.length && r.villes.join() === haut.r.villes.join();
+    const via = villes && `<span class="via">${memes ? 'mêmes villes' : villes}</span>`;
     const refs = ((r.src || r).routes || r.refs.slice(0, 3)).map(x => `<span class="c${x[0] === 'D' ? ' cD' : ''}">${esc(x)}</span>`).join('');
     const payants = r.ouvrages.filter(o => !o.gratuit);
     const dont = payants.map(o => `dont ${esc(o.nom)} ${fmtEur(o.prix)}${o.verifier ? ' (à vérifier)' : ''}`).join(', ');
@@ -385,19 +395,17 @@ function render() {
       estimes.length ? `tarif estimé ${estimes.join(', ')}` : '', c.classe === 2 && c.kmMoyen >= 1 ? 'classe 2 estimée' : ''].filter(Boolean).join(', ');
     const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
       : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Sans péage';
-    const cls = ['tr', hot === id ? 'on' : '', best.id === id ? 'choisi' : '', estDomine ? 'variante' : '', dist ? 'distingue' : ''].filter(Boolean).join(' ');
-    return `<li class="${cls}" data-i="${id}" ${domMap.has(id) && !voirDomines ? ' hidden' : ''}>
-<div class="rail"><span class="point"></span></div>
+    const cls = ['tr', hot === id ? 'on' : '', best.id === id ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
+    return `<li class="${cls}" data-i="${id}">
 <div class="corps">
-${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="prix">${fmtE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
-${jauge(c, rapide.c.eur)}
+${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="point"></span><span class="prix">${fmtE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span>${face}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
 <div class="refs${r.coupe ? ' coupe' : ''}" aria-label="${esc(nom(x))}">${PICTOS(r, 18)}${r.coupe ? `<span class="coupe-nom">${esc(r.coupe.gares.map(nomCoupe).join(', '))}</span>` : ''}${refs}${via}</div>
-<div class="act">${actions({ r, c }, id)}
-<div class="dt">${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.coupe ? `<p>${coupeTxt(r)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r)}</p>` : r.estime && !r.jumeau ? `<p>Trafic : estimé <small>(d'après ${r.estimeDe === 'memo' ? 'les recherches précédentes' : 'les trajets recalculés'})</small></p>` : ''}<div class="repart-dt">
+<div class="act">${jauge(c, rapide.c.eur)}${actions({ r, c }, id)}
+<div class="dt">${memes ? `<p>par ${villes}</p>` : ''}${taux ? `<p>Depuis la marche du dessus : <b>${taux}</b></p>` : ''}${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.coupe ? `<p>${coupeTxt(r)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r)}</p>` : r.estime && !r.jumeau ? `<p>Trafic : estimé <small>(d'après ${r.estimeDe === 'memo' ? 'les recherches précédentes' : 'les trajets recalculés'})</small></p>` : ''}<div class="repart-dt">
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b>${(e => (e ? ` <small>(${e})</small>` : ''))(effetsTxt(r, c))}</p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b></p>
 <p>${peage}</p>
-<p>Total <b>${p.tot} €</b>${mois ? ` par mois <small>(${unTrajet(c)}, ${trajetsMois()} trajets)</small>` : ''}${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))}` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, refKm(rapide))) : ''}</div>${gratuits ? `<p>${gratuits}</p>` : ''}
+<p>Total <b>${p.tot} €</b>${mois ? ` par mois <small>(${unTrajet(c)}, ${trajetsMois()} trajets)</small>` : ''}${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))} sur le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, refKm(rapide))) : ''}</div>${gratuits ? `<p>${gratuits}</p>` : ''}
 <p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}${arretsTxt(r)}</p>
 </div></div>
 </div>
@@ -420,34 +428,11 @@ ${jauge(c, rapide.c.eur)}
   const a110Txt = (r, c) => `À 110 au lieu de 130 : +${fmtT(ecartT(r.src.min, r.min))}, ${signe(c.litres - cout(r.src).litres)} ${u} <small>(${Math.round(r.a110.km)} km d'autoroute)</small>`;
   // Ticket coupé, dans le détail : « Ticket coupé à Vierzon-Nord : sortir, payer, reprendre un ticket · −3,00 € pour +6 min ».
   const coupeTxt = r => `Sortie-rentrée à ${garesTxt(r.coupe.gares)} : sortir, payer, reprendre un ticket · −${fmtEur(r.coupe.gain).replace(' ', '\u00a0')} pour +${fmtT(r.coupe.min)} <small>(détour et arrêt)</small>`;
-  // Une marche entre deux trajets de l'escalier : verte jusqu'au choix, grise ensuite.
-  // D'un trajet à son jumeau « à 110 » : « même tracé à 110 » plutôt que le taux.
-  const pas = (haut, bas) => {
-    // Écarts lus sur les valeurs affichées (minutes et euros arrondis) : la bulle tombe juste avec les deux cartes, taux compris.
-    const dt = ecartT(haut.r.min, bas.r.min), de = ecartE(haut.c.eur, bas.c.eur);
-    return `<li class="marche${bas.r.min <= best.r.min ? '' : ' apres'}" aria-label="De ${esc(nom(haut))} à ${esc(nom(bas))}"><span class="ecart">${ecartTxt(de, dt)}${(t => (t ? `<span class="taux">${t}</span>` : ''))(tauxTxt(dt, de))}</span></li>`;
-  };
-
-  // L'escalier, avec les variantes intermédiaires en retrait à leur place (si dépliées).
-  let html = '';
-  const versSuivant = v => { const p = avant(v), n = utiles[utiles.indexOf(p) + 1]; return !!n && n.r.min - v.r.min < v.r.min - p.r.min; };
-  if (voirDomines && autres.length) {
-    // Dépliées, les variantes prennent leur place dans la suite (par durée) et chaque bulle compare les deux
-    // trajets entre lesquels elle se trouve : « +2 min · −1 € » sous le recommandé, puis de la variante au suivant.
-    const suite = [...utiles, ...autres].sort((a, b) => a.r.min - b.r.min);
-    suite.forEach((x, j) => { if (j) html += pas(suite[j - 1], x); html += carte(x); });
-  } else utiles.forEach((x, j) => {
-    // Le plus écologique et celui de Max, seuls trajets repliés affichés, suivent le trajet de l'escalier juste avant eux,
-    // avec leur bulle « −1 € pour +16 min » comparée au précédent (demande de l'auteur).
-    const seuls = autres.filter(v => garde(v) && avant(v) === x).sort((a, b) => a.r.min - b.r.min);
-    if (j) {
-      html += pas(utiles[j - 1], x);
-      html += autres.filter(v => !garde(v) && avant(v) === utiles[j - 1] && versSuivant(v)).map(v => carte(v)).join('');
-    }
-    html += carte(x);
-    seuls.forEach((v, i) => { html += pas(seuls[i - 1] || x, v) + carte(v); });
-    html += autres.filter(v => !garde(v) && avant(v) === x && !versSuivant(v)).map(v => carte(v)).join('');
-  });
+  // L'escalier : une ligne par trajet montré, du plus rapide au plus lent, chacune comparée à la ligne juste au-dessus
+  // (3.39.0 ; avant, des bulles entre les cartes, et la marche qui suivait une variante se comparait à la marche d'avant).
+  const suite = montres.filter(x => voirDomines || !domMap.has(x.id)).sort((a, b) => a.r.min - b.r.min || b.c.eur - a.c.eur);
+  let html = suite.length > 1 ? '<li class="tr-note">Écart avec la marche du dessus</li>' : '';
+  suite.forEach((x, j) => { html += carte(x, suite[j - 1]); });
   // Les variantes (trajets montrables mais pas dans l'escalier) : repliées. Les trajets écartés, eux, ne sont
   // que comptés dans le bilan et dessinés en pointillés sur la carte.
   const replies = domMap.size;   // le plus sobre et le trajet choisi sont déjà affichés
@@ -511,9 +496,13 @@ function majSeuil() {
 
 /** Le détour accepté : quatre pastilles sous le prix (3.38.0 ; avant, dans « Paramètres »), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
- *  à la main, aucune pastille n'est active). */
-const pastilles = (recos, rapide, vu) => `<div class="crans" id="crans" role="group" aria-label="Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${recos.map((x, i) =>
-  `<button type="button" data-c="${i}" style="--cran:var(--cran-${i})" aria-pressed="${i === cran && x === vu}"><span>${CRANS[i]}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`).join('')}</div>`;
+ *  à la main, aucune pastille n'est active). Max n'apporte rien de plus que Radin : les deux n'en font qu'une, de même
+ *  largeur à elles deux (3.39.0). */
+const pastilles = (recos, rapide, vu) => {
+  const fusion = recos[2] === recos[3], actif = i => (fusion && i === 2 ? cran >= 2 : i === cran);
+  return `<div class="crans" id="crans" role="group" aria-label="Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${recos.map((x, i) => (fusion && i === 3 ? '' :
+    `<button type="button"${fusion && i === 2 ? ' class="fusion"' : ''} data-c="${actif(i) ? cran : i}" style="--cran:var(--cran-${i})" aria-pressed="${actif(i) && x === vu}"><span>${fusion && i === 2 ? `${CRANS[2]} · ${CRANS[3]}` : CRANS[i]}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`)).join('')}</div>`;
+};
 
 // Le graphique, toujours visible : sur téléphone sous le prix, en écran large en vignette sur la carte, réductible en
 // pilule. Chaque trajet selon son temps en plus (→) et son prix (↑), l'escalier avec ses prix, la zone du détour accepté
@@ -527,7 +516,7 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   const G = 38, D = 14, HT = 16, B = 26;   // marges (gauche, droite, haut, bas)
   const rapide = rows[k.rapide], t0 = rapide.r.min, p0 = rapide.c.eur;
   const montres = [...k.escalier, ...k.variantes], choix = rows[k.choix];
-  const xmax = Math.max(10, ...montres.map(j => rows[j].r.min - t0), isFinite(lim) ? lim : 0) * 1.08;
+  const xmax = Math.max(10, ...(k.tout ? [...montres, ...k.masques] : montres).map(j => rows[j].r.min - t0), ...[lim, k.detour].filter(Number.isFinite)) * 1.08;
   const ys = montres.map(j => rows[j].c.eur), etendue = p0 - Math.min(...ys);
   const ymin = Math.min(...ys) - Math.max(etendue * 0.3, 2), ymax = p0 + Math.max(etendue * 0.18, 2);   // en bas, la place des étiquettes
   const X = m => G + m / xmax * (W - G - D), Y = e => HT + (ymax - e) / (ymax - ymin) * (H - HT - B);
@@ -631,6 +620,17 @@ let choixId = -1;          // identifiant du trajet choisi (le recommandé, sauf
 let prixDe = () => '';     // prix d'un trajet du dernier affichage, écrit sur la carte
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
 let carte = null, calque = null, cadrage = '';
+// Carte bougée à la main et trajet hors de vue : elle le retrouve quand le panneau bouge, au pliage, ou quand on choisit un
+// trajet (3.39.0). Une carte zoomée sur un bout du trajet reste où elle est.
+function retrouverTrajet() {
+  if (cadrageLibre && dernierCadrage && carte) {
+    const { paddingTopLeft: [g, h], paddingBottomRight: [d, b] } = marges(), t = carte.getSize(), z = L.latLngBounds(dernierCadrage.zone);
+    const p = carte.latLngToContainerPoint(z.getNorthWest()), q = carte.latLngToContainerPoint(z.getSouthEast());
+    const commun = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c)) / Math.max(1, Math.min(b - a, d - c));
+    if (commun(g, t.x - d, p.x, q.x) * commun(h, t.y - b, p.y, q.y) < 1 / 3) cadrageLibre = false;
+  }
+  recadrerCarte();
+}
 let recadrerCarte = () => {};   // recadre sur les trajets (sauf carte déplacée à la main) : voir creerCarte
 // Fond OpenStreetMap, gratuit et sans clé (attribution visible, usage modéré), passé en gris dans styles.css
 // pour que la couleur reste aux tracés. (CARTO, plus sobre, demande désormais une clé nominative : écarté.)
@@ -676,10 +676,11 @@ function creerCarte() {
       const z = carte.getZoom(), decal = centreVisible().subtract(carte.getSize().divideBy(2));
       if (garde) carte.setView(carte.unproject(carte.project(garde, z).subtract(decal), z), z, { animate: false });
       garde = null;
+      retrouverTrajet();
     }, 200);
   }).observe($('carte'));
   // La plaque grandit pendant la recherche (avancement) et reprend sa taille ensuite : le tracé reste sous elle.
-  new ResizeObserver(() => { const h = $('plaque').offsetHeight; if (h !== hPlaque) { hPlaque = h; recadrer(); } }).observe($('plaque'));
+  new ResizeObserver(() => { const h = $('plaque').offsetHeight; document.body.style.setProperty('--plaque', `${$('plaque').offsetTop + h}px`); if (h !== hPlaque) { hPlaque = h; recadrer(); } }).observe($('plaque'));
 }
 // Écran large, avant toute recherche : la carte de France à droite de la saisie (3.35.0).
 const FRANCE = [[42.3, -4.8], [51.1, 8.3]];
@@ -869,7 +870,7 @@ function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
 function choisir(id, ouvrir = false) {
   limiteAuto = id === recoId; choixMain = limiteAuto ? -1 : id;
   hot = ouvrir ? id : -1;
-  render();
+  render(); if (cadrageLibre) retrouverTrajet();
   if (!ouvrir) defilerDoux(behavior => scrollTo({ top: 0, behavior }));   // la synthèse, qui vient de changer
 }
 // Titre de la synthèse : le détail du trajet, déplié dans la liste.
@@ -1580,6 +1581,7 @@ $('list').addEventListener('change', e => {
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button[data-c]'); if (!b) return;
   cran = +b.dataset.c; limiteAuto = true; choixMain = -1; render();   // le recommandé de ce cran, même après un choix à la main
+  if (cadrageLibre) retrouverTrajet();
   $('crans').querySelector(`[data-c="${cran}"]`).focus();
 });
 for (const id of ['seuil', 'seuil2']) $(id).addEventListener('click', e => {
@@ -1601,31 +1603,37 @@ function choisirDansNuage(e) {
 }
 $('list').addEventListener('click', choisirDansNuage);
 $('list').addEventListener('keydown', choisirDansNuage);
-// Téléphone et pliant fermé : la poignée du panneau le range (seule la poignée reste), la carte prend l'écran ; un nouveau toucher, ou le défilement, le remonte (décision du 8 décembre 2026). Toucher ou glisser.
-function cartePleine(oui) {
-  if (document.body.classList.contains('carte-pleine') === oui) return;
-  document.body.classList.toggle('remonte', !oui);   // la carte rapetisse après le panneau (styles.css)
-  document.body.classList.toggle('carte-pleine', oui);
-  clearTimeout(cartePleine.t); cartePleine.t = setTimeout(() => document.body.classList.remove('remonte'), 300);
-  $('poignee').setAttribute('aria-expanded', oui);
-  $('poignee').setAttribute('aria-label', oui ? 'Remonter le panneau' : 'Agrandir la carte');
-  defilerDoux(behavior => scrollTo({ top: 0, behavior }));
-  setTimeout(recadrerCarte, oui ? 0 : 300);
+// Téléphone et pliant fermé : le panneau a trois hauteurs (3.39.0) : rangé (0 : la carte prend l'écran), à mi-hauteur (1),
+// monté sous la plaque (2 : la carte passe dessous, sans bouger). Glisser la poignée : une hauteur de plus ou de moins. La
+// toucher : ranger, ou revenir à mi-hauteur.
+const volet = () => (document.body.classList.contains('carte-pleine') ? 0 : document.body.classList.contains('volet-haut') ? 2 : 1);
+function poserVolet(n) {
+  const avant = volet(), c = document.body.classList;
+  if (n === avant) return;
+  c.toggle('remonte', avant === 0);   // la carte rapetisse après le panneau (styles.css)
+  c.toggle('carte-pleine', n === 0); c.toggle('volet-haut', n === 2);
+  clearTimeout(poserVolet.t); poserVolet.t = setTimeout(() => c.remove('remonte'), 300);
+  $('poignee').setAttribute('aria-expanded', n === 0);
+  $('poignee').setAttribute('aria-label', ['Remonter le panneau', 'Agrandir la carte', 'Descendre le panneau'][n]);
+  if (n === 0 || avant === 0) defilerDoux(behavior => scrollTo({ top: 0, behavior }));   // entre 1 et 2, ce qu'on lit reste en place
+  setTimeout(retrouverTrajet, n === 0 ? 0 : 300);
 }
+const cartePleine = oui => poserVolet(oui ? 0 : 1);
 // Barre d'avancement épinglée en haut de l'écran dès que la plaque (départ, arrivée, barre) en sort (demande du
 // 11 décembre 2026 : suivre l'exploration en lisant l'escalier).
 new IntersectionObserver(([e]) => document.body.classList.toggle('plaque-cachee', !e.isIntersecting)).observe($('plaque'));
-let glisse = { y: null, ignorer: false };
-$('poignee').addEventListener('pointerdown', e => { glisse.y = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); });   // le doigt peut sortir de la poignée
-$('poignee').addEventListener('pointercancel', () => { glisse.y = null; });
-$('poignee').addEventListener('pointerup', e => {
-  if (glisse.y === null) return;
-  const dy = e.clientY - glisse.y; glisse.y = null;
-  if (Math.abs(dy) > 24) { glisse.ignorer = true; cartePleine(dy > 0); }
+// Le panneau part dès 24 px de glissement, sans attendre que le doigt se lève.
+let glisse = { y: null, fait: false };
+$('poignee').addEventListener('pointerdown', e => { glisse = { y: e.clientY, fait: false }; e.currentTarget.setPointerCapture(e.pointerId); });   // le doigt peut sortir de la poignée
+$('poignee').addEventListener('pointermove', e => {
+  const dy = e.clientY - glisse.y;
+  if (glisse.y === null || glisse.fait || Math.abs(dy) <= 24) return;
+  glisse.fait = true; poserVolet(Math.min(2, Math.max(0, volet() + (dy < 0 ? 1 : -1))));
 });
-$('poignee').addEventListener('click', () => {
-  if (glisse.ignorer) { glisse.ignorer = false; return; }
-  cartePleine(!document.body.classList.contains('carte-pleine'));
+for (const fin of ['pointerup', 'pointercancel']) $('poignee').addEventListener(fin, () => { glisse.y = null; });
+$('poignee').addEventListener('click', e => {
+  if (glisse.fait && e.detail) return;   // la fin d'un glissement n'est pas un toucher
+  poserVolet(volet() === 1 ? 0 : 1);
 });
 $('v-graph').addEventListener('click', choisirDansNuage);
 $('v-graph').addEventListener('keydown', choisirDansNuage);

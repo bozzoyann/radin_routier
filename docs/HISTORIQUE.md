@@ -5,6 +5,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Escalier compact, panneau qui remonte, Max grand ouvert : **3.39.0 (22 décembre 2026)**
+Quatre retours de l'auteur, à l'usage, sur le pliant.
+- **Max resserrait le graphique** : l'axe s'arrêtait aux marches montrées, sans détour pour l'élargir. Il va maintenant jusqu'au trajet le plus lent. Quand Max n'apporte rien de plus que Radin (15 trajets sur 30 au banc), les deux pastilles n'en font qu'une, large comme deux. L'axe suit la pastille, pas le trajet touché.
+- **Escalier compact** : la maquette du matin, enfin appliquée. Une ligne par trajet au lieu d'une carte et d'une bulle ; km, barre des dépenses et « 1 € toutes les … » passent dans le détail, au toucher. Des villes identiques à celles de la ligne du dessus s'écrivent « mêmes villes » : les routes font alors la différence, et le détail les donne en entier. Lyon → Bordeaux, 14 trajets, en 412 px : 2 071 → 1 067 px.
+- **Écart avec la marche du dessus** : la maquette comparait au plus rapide. Avant elle, une marche placée après une variante affichée se comparait à la marche d'avant, pas à la ligne qu'on lisait. Chaque ligne se compare maintenant à celle juste au-dessus, liste dépliée ou non, et un titre de colonne le dit.
+- **Panneau bloqué sur téléphone** : depuis la 3.35.0 il s'arrêtait à 60 % de l'écran, trop peu sur un pliant fermé et court (520 × 731). Tirer la poignée vers le haut le monte sous la plaque ; la carte ne bouge pas, elle est seulement cachée. Le panneau part dès 24 px, sans attendre que le doigt se lève.
+- Trouvé en rejouant les gestes au doigt : après un glissement de la poignée, le toucher suivant était ignoré.
+- **Carte qui perdait le trajet** : bougée à la main, elle n'était plus jamais recadrée, même au pliage. Elle retrouve le trajet s'il est hors de vue quand le panneau bouge, au pliage ou quand on choisit un trajet. Un zoom sur un bout du trajet reste en place.
+
 ### Contour des champs : **3.38.3 (22 décembre 2026)**
 Remarque de l'auteur, capture à l'appui : dans les réglages, on ne voyait pas les champs. Mesuré : 1,02 pour 1 entre un champ et son panneau en paysage, 1,2 au mieux ailleurs, en clair comme en sombre (repère : 3 pour 1). Tout ce qui se remplit ou se coche a maintenant un contour (jeton `--bord`, au moins 3 pour 1, vérifié par `tests/contraste.test.js`) et le fond `--surf` ; les exemples grisés prennent `--mut`. `--champ` reste pour les fonds sans saisie.
 

@@ -5,7 +5,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Principes tenus (décisions de l'auteur)
 
-- **Le trajet se voit toujours sur une carte**, avec son prix (22 décembre 2026).
+- **Le trajet se voit toujours sur une carte**, avec son prix ; seul un geste sur la poignée fait passer le panneau par-dessus (22 décembre 2026).
+- **Un écart dans la liste se lit face à la marche du dessus**, jamais face au plus rapide ; celui de la synthèse et des pastilles, face au plus rapide (22 décembre 2026).
 - **Le graphique reste**, et l'appli exploite **un maximum de pistes** : ne jamais proposer d'en réduire le nombre pour aller plus vite.
 - Usage privé : l'auteur, quelques proches et collègues. Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
@@ -58,10 +59,8 @@ Rien pour l'instant.
 | Détour par défaut à 20 % de la durée, jusqu'à 3 h | Trop pour les uns, pas assez pour les autres : quatre crans au choix (3.37.0) |
 | Détour par défaut de 10 min au quotidien | 5 min : au-delà, personne n'en veut chaque jour |
 | Liste des trajets repliée, étapes de la recherche réduites à celle en cours | Il faudrait cliquer pour voir par où on passe |
-| Fusionner les pastilles identiques (Radin et Max) | Toujours quatre, même quand elles disent la même chose |
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
-| Remplacer l'escalier par une liste plus serrée | L'escalier reste, sous les pastilles et le graphique |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 
 ## Mise à jour des chiffres

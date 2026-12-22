@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.39.1', '2026-12-22', 'Résultat plus court : prix, durée et heure du trafic sur une ligne. Carburant, usure et péage sont dans le détail de chaque trajet.'],
   ['3.39.0', '2026-12-22', 'Liste deux fois plus courte, chaque écart face à la marche du dessus. Sur téléphone, le panneau remonte sous le doigt. Max montre tous les trajets sur le graphique.'],
   ['3.38.3', '2026-12-22', 'Réglages lisibles : chaque champ a un contour net, en clair comme en sombre.'],
   ['3.38.2', '2026-12-22', 'Graphique : les prix ne se touchent plus et ne cachent plus les points.'],

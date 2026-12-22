@@ -60,6 +60,7 @@ Rien pour l'instant.
 | Détour par défaut de 10 min au quotidien | 5 min : au-delà, personne n'en veut chaque jour |
 | Liste des trajets repliée, étapes de la recherche réduites à celle en cours | Il faudrait cliquer pour voir par où on passe |
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
+| Écart, barre des dépenses et « Carburant, Usure, Péage » sous le prix | En double avec les pastilles et le détail du trajet ; seuls restent le prix, la durée et l'heure du trafic |
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 

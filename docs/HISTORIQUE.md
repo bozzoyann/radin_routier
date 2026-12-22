@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Synthèse sur une ligne : **3.39.1 (22 décembre 2026)**
+Remarque de l'auteur, capture hachurée à l'appui : sous le nom du trajet, tout était devenu un doublon. L'écart est dans la pastille ; carburant, usure, péage et leur barre sont dans le détail du trajet. Restent le prix et la durée, que les pastilles ne donnent pas, et l'heure du trafic, sur la même ligne. L'écart ne revient que pour un trajet choisi à la main, quand aucune pastille n'est active. Au quotidien, l'heure de départ reste ; en mode pro, la note de frais aussi.
+Corrigé au passage : le trait noir de la pastille « Radin · Max » perçait dans le coin du bas.
+
 ### Escalier compact, panneau qui remonte, Max grand ouvert : **3.39.0 (22 décembre 2026)**
 Quatre retours de l'auteur, à l'usage, sur le pliant.
 - **Max resserrait le graphique** : l'axe s'arrêtait aux marches montrées, sans détour pour l'élargir. Il va maintenant jusqu'au trajet le plus lent. Quand Max n'apporte rien de plus que Radin (15 trajets sur 30 au banc), les deux pastilles n'en font qu'une, large comme deux. L'axe suit la pastille, pas le trajet touché.

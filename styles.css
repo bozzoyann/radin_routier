@@ -125,7 +125,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .crans button{min-height:76px;padding:8px 2px;border:0;border-top:4px solid var(--cran);border-radius:var(--r-m);background:var(--champ);color:var(--ink);font:500 var(--t-xs)/1.3 var(--police);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;white-space:nowrap}
 .crans b{font:600 var(--t-l)/1.1 var(--chiffres);font-variant-numeric:tabular-nums}.crans small{font-size:var(--t-xs);color:var(--mut)}
 /* Radin et Max donnent le même trajet : une seule pastille, large comme deux, au trait des deux couleurs */
-.crans .fusion{--fond:var(--champ);grid-column:span 2;border-top-color:transparent;background:linear-gradient(var(--fond),var(--fond)) padding-box,linear-gradient(90deg,var(--cran-2) 50%,var(--cran-3) 50%) border-box}
+.crans .fusion{--fond:var(--champ);grid-column:span 2;border-top-color:transparent;background:linear-gradient(var(--fond),var(--fond)) padding-box,linear-gradient(90deg,var(--cran-2) 50%,var(--cran-3) 50%) top/100% 50% no-repeat border-box}   /* moitié haute seulement : le trait ne perce pas aux coins du bas */
 .crans .fusion[aria-pressed=true]{--fond:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu)}
 .crans button:not(.fusion)[aria-pressed=true]{background:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu)}
 /* Jours de travail par mois (3.32.0) : libellé à gauche, champ court à droite */
@@ -226,7 +226,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .synth .ecart{align-self:center;margin-left:auto;font-size:var(--t-s);font-weight:600;color:var(--vert);background:var(--vert-pale);border-radius:var(--r-s);padding:4px 10px;font-variant-numeric:tabular-nums}
 .synth .ecart.neutre{color:var(--mut);background:var(--champ)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer;text-align:left;min-height:44px}
-.trafic-h{font-size:var(--t-s);color:var(--mut)}   /* « Durée selon le trafic de 17 h 03 », sous le prix du recommandé (2.8.0) */
+.trafic-h{font-size:var(--t-s);color:var(--mut)}   /* « trafic 17 h 03 », à côté de la durée ; au quotidien, l'heure de départ, dessous */
 .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.synth .dist{gap:0 8px}
 /* Seuil de radinerie : une barre segmentée ; le titre passe au-dessus si la place manque */
 .temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
@@ -236,8 +236,6 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .temps button[aria-pressed=true]{background:var(--bleu);color:#fff;font-weight:600}
 .synth .sel.titre{font-size:var(--t-m);line-height:1.3;margin:-6px 0;color:var(--ink);display:flex;align-items:center}
 @media(max-width:419px){.temps button{font-size:var(--t-xs)}}
-.repart{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--t-s);color:var(--mut)}
-.repart b{color:var(--ink);font-weight:600}
 .pt{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
 .pt-conso{background:var(--conso)}.pt-usure{background:var(--usure)}.pt-peage{background:var(--peage)}
 .barre{display:flex;gap:2px;height:6px}
@@ -319,7 +317,6 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .cherche .anneau{animation:tour 1s linear var(--h,0ms) infinite}.cherche .anneau .arc{stroke-dasharray:28 72}.cherche .anneau .coche{display:none}
 body:not(.cherche) .anneau .coche{animation:coche 350ms ease-out}
 .cherche .synth .prix,.cherche .synth .duree{color:transparent;background:linear-gradient(100deg,var(--mut) 40%,var(--line) 50%,var(--mut) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;animation:reflet 1.8s linear var(--h,0ms) infinite}
-.cherche .synth .jauge{opacity:.55}
 .cherche .synth .maps{background:var(--bleu-pale);color:var(--bleu-txt)}.synth .maps{transition:background .4s,color .4s}
 .cherche .synth .pil-rec{background:var(--bleu-pale);color:var(--bleu-txt)}
 .n-onde{display:none;fill:none;stroke:var(--bleu-txt);stroke-width:2;transform-box:fill-box;transform-origin:center}

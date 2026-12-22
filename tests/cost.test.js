@@ -781,3 +781,15 @@ test('vehiculePerso : créé, renommé ou réglé ; un profil type intact reste 
   assert.equal(vehiculePerso({ ...t, cauto: t.cauto + 0.3 }), true);
   assert.equal(vehiculePerso({ ...t, carbu: 'E85' }), true);
 });
+
+test('Max (sans limite de temps) : le trajet le moins cher, sans seuil ; les autres crans gardent le seuil', () => {
+  // +2 h pour 9 € : 1 € toutes les 13 min, hors seuil ; les marches ne bougent pas.
+  const t = [{ min: 300, eur: 100 }, { min: 330, eur: 80 }, { min: 450, eur: 71 }];
+  const k = classer(t, Infinity, 4);
+  assert.equal(k.choix, 2); assert.equal(k.moinsCher, 2); assert.deepEqual(k.escalier, [0, 1]); assert.deepEqual(k.variantes, [2]);
+  assert.equal(classer(t, 600, 4).choix, 1, 'même très large, une limite de temps garde le seuil');
+  assert.equal(classer(t, 0, 4).moinsCher, 2, 'ne dépend pas du détour');
+  assert.equal(classer([{ min: 300, eur: 100 }, { min: 330, eur: 80.4 }, { min: 500, eur: 79.8 }], Infinity).choix, 1, 'pas 3 h de plus pour 60 centimes');
+  assert.equal(classer([{ min: 300, eur: 100 }, { min: 330, eur: 101 }], Infinity).choix, 0, 'le plus rapide est le moins cher');
+  assert.deepEqual(k.front, [0, 1, 2]);
+});

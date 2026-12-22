@@ -5,6 +5,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pastilles sous le prix, Max sans seuil, villes qui distinguent : **3.38.0 (22 décembre 2026)**
+Décisions de l'auteur sur maquettes : les quatre pastilles et le graphique en haut, **l'escalier reste dessous** ; rien à toucher pour voir par où passe un trajet.
+- **Max** : ni limite de temps ni seuil, le trajet le moins cher (à prix affiché égal, le plus rapide). Avant, le seuil l'arrêtait et il donnait presque toujours le même trajet que Radin. Sur 30 trajets, il en diffère maintenant 21 fois (7 avant) ; sur les 20 qu'il change, 6 € de mieux en moyenne pour 53 min de plus. Les extrêmes : Nice → Bordeaux, −32 € pour +4 h 10 ; Paris → Bordeaux, −2 € pour +2 min. C'est le trajet du radin absolu, à prendre pour ce qu'il est.
+- Le moins cher est donc toujours affiché dans l'escalier, même s'il n'est pas une marche (comme le plus écologique).
+- **Villes** : sur Lyon → Bordeaux, des trajets de suite s'écrivaient tous « Clermont-Ferrand · Brive-la-Gaillarde · Libourne ». Chaque trajet montre d'abord les villes que les autres n'ont pas (Tulle, Bellac, Confolens). Une ville longée à moins de 3 km près ne distingue pas.
+- **Routes** : souvent, les villes sont vraiment les mêmes (six trajets de suite, ici), seule la sortie change. Les panneaux montrent alors les routes qui font la différence (D2089, D1089, D6089), quatre au plus. Restent quelques jumeaux qui ne diffèrent que par les km faits sur chaque route : 146, 145 et 142 € sur ce trajet.
+- Le choix se fait face à tous les trajets non dominés : les noms ne changent ni avec la pastille, ni avec le seuil.
+
 ### Contre-examen de la recherche, recollage, détour en quatre crans : **3.36.0 et 3.37.0 (22 décembre 2026)**
 Question de l'auteur : la 3.35.0 a-t-elle été réglée pour le seul trajet d'exemple, et passe-t-elle à côté de routes ailleurs ? Contrôle sur **dix grands trajets jamais utilisés**, face à trois juges : l'ancienne recherche (3.34.1), les itinéraires de TomTom, et une force brute (40 requêtes de plus par trajet).
 

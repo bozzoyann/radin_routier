@@ -73,3 +73,32 @@ test('nomsTrajets : mêmes villes, la route qui fait la différence, puis un num
 test('nomsTrajets : sans ville repère, la route', () => {
   assert.deepEqual(nomsTrajets([[], []], [['A35', 'D422'], ['D422', 'D500']]), ['par l\'A35', 'par la D500']);
 });
+
+import { villesProches, villesDistinctives } from '../villes.js';
+
+test('villesDistinctives : ce qui sépare un trajet des autres d\'abord, les plus grandes villes ensuite', () => {
+  // Trois trajets de 200 km à l'équateur ; au milieu, l'un monte par « Nord », l'autre descend par « Sud ».
+  const v = [['Commune', 0, 0.3, 200000], ['Nord', 0.3, 0.9, 12000], ['Sud', -0.3, 0.9, 9000], ['Fin', 0, 1.5, 90000], ['Longée', 0.06, 1.2, 30000]];
+  const haut = [[0, 0], [0, 0.6], [0.3, 0.9], [0, 1.2], [0, 1.8]], bas = [[0, 0], [0, 0.6], [-0.3, 0.9], [0, 1.2], [0, 1.8]], droit = [[0, 0], [0, 1.8]];
+  const p = [haut, bas, droit].map(x => villesProches(x, { villes: v }));
+  const [a, b, c] = villesDistinctives(p);
+  assert.ok(a.includes('Nord') && b.includes('Sud'), `${a} / ${b}`);
+  assert.deepEqual(a, [...a].sort((x, y) => v.find(z => z[0] === x)[2] - v.find(z => z[0] === y)[2]), "dans l'ordre du parcours");
+  assert.ok(c.includes('Commune') && !c.includes('Nord'), `${c}`);
+  assert.deepEqual(villesDistinctives([p[0]], { max: 2 })[0].length, 2, 'seul : les plus grandes');
+  assert.deepEqual(villesDistinctives([villesProches([[0, 0]], { villes: v })]), [[]]);
+});
+
+import { routesDistinctives } from '../villes.js';
+
+test('routesDistinctives : aux mêmes villes, les routes qui changent ; sinon les plus longues', () => {
+  const v = ['Riom', 'Libourne'];
+  const a = { villes: v, refs: ['A89', 'A20', 'D941', 'D1089'], refsKm: { A89: 400, A20: 16, D941: 22, D1089: 42 } };
+  const b = { villes: v, refs: ['A89', 'A20', 'D942', 'D2089'], refsKm: { A89: 440, A20: 16, D942: 11, D2089: 26, D941: 4 } };
+  const c = { villes: ['Guéret'], refs: ['N7', 'A714', 'N141', 'D46', 'A20'], refsKm: { N7: 100, A714: 118, N141: 186, D46: 30, A20: 37 } };
+  const [x, y, z] = routesDistinctives([a, b, c]);
+  assert.ok(x[0] === 'A89' && x.includes('D941') && !y.includes('D941'), `${x} / ${y}`);
+  assert.ok(y.some(r => ['D942', 'D2089'].includes(r)), `${y}`);
+  assert.deepEqual(z, ['N7', 'A714', 'N141']);
+  assert.deepEqual(routesDistinctives([{ villes: [], refs: [], refsKm: {} }]), [[]]);
+});

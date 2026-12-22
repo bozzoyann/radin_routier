@@ -794,7 +794,8 @@ export const MEME_PRIX = 1;
 export const LIMITE_DEF = 30;
 
 /**
- * Détour accepté : quatre crans au choix (3.37.0, décision de l'auteur), chacun le double du précédent, puis sans limite.
+ * Détour accepté : quatre crans au choix (3.37.0, décision de l'auteur), chacun le double du précédent, puis Max : ni
+ * limite de temps ni seuil, le trajet le moins cher (3.38.0, voir classer).
  * Les avis se partagent : sur 14 h de route, l'un refuse d'en ajouter une minute, l'autre n'est plus à 2 h près. Bornes de
  * l'auteur sur un long trajet : 30 min au moins, 2 h au plus ; presque rien sur un trajet court. Avant : 20 % de la
  * durée pour tous, jusqu'à 3 h.
@@ -888,6 +889,9 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
  *  - l'escalier : du plus rapide, marche par marche, chacune rapportant au moins 2 € et 1 € toutes les `n` min ;
  *    le choix en est une marche ;
  *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
+ * Sans limite de temps (`limite` : Infinity, le cran Max ; 3.38.0), le seuil ne compte plus : le choix est `moinsCher`, le
+ * trajet montré le moins cher (à prix affiché égal, le plus rapide), marche ou variante.
+ * `front` : les trajets non dominés, qui ne dépendent ni du détour ni du seuil.
  * `marchesMax` : l'escalier sans limite de temps (ne change pas avec le détour choisi).
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
@@ -912,14 +916,16 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {
     if (ref - items[i].eur < MEME_PRIX) continue;
     variantes.push(i); montres.push(i);
   }
+  const prixBas = Math.round(Math.min(...montres.map(i => items[i].eur)));
+  const moinsCher = montres.sort(parTemps).find(i => Math.round(items[i].eur) <= prixBas);
   const reste = items.map((_, i) => i).filter(i => !esc.includes(i) && !variantes.includes(i)).sort(parTemps);
   const sansGain = i => prixRapide - items[i].eur < MEME_PRIX;   // même prix que le plus rapide, ou plus cher
   const retires = reste.filter(sansGain), masques = reste.filter(i => !sansGain(i));
   const fixes = [...marchesMax, ...front.filter(i => !marchesMax.includes(i))];
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
-    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax,
-    choix: front[cl.choix], numeros
+    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front, moinsCher,
+    choix: limite === Infinity ? moinsCher : front[cl.choix], numeros
   };
 }
 

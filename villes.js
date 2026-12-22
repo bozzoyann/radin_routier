@@ -71,6 +71,77 @@ export function villesEtapes(routes, { n = 2, popMin = 50000, de = 0.3, a = 0.8,
   return out.map(({ nom, lat, lon }) => ({ nom, lat, lon }));
 }
 
+/** Écart (km) au-delà duquel un trajet « ne passe pas » par une ville qu'un autre traverse : l'autoroute qui longe Tulle à
+ *  8 km ne vaut pas la nationale qui passe dedans. */
+const A_COTE = 3;
+/** Les villes proches du tracé, avec leur distance : la matière de villesDistinctives, à calculer une fois par tracé. */
+export function villesProches(pts, { rayon = 5, marge = 15, villes = VILLES } = {}) {
+  if (pts.length < 2) return { L: 0, villes: new Map() };
+  const { R, cum } = suivi(pts), A = pts[0], B = pts.at(-1), loin = rayon + A_COTE, out = new Map();
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+  for (const [la, lo] of R) { la0 = Math.min(la0, la); la1 = Math.max(la1, la); lo0 = Math.min(lo0, lo); lo1 = Math.max(lo1, lo); }
+  for (const [nom, la, lo, pop] of villes) {
+    if (la < la0 - 0.1 || la > la1 + 0.1 || lo < lo0 - 0.15 || lo > lo1 + 0.15) continue;
+    const v = [la, lo];
+    if (dkm(v, A) < marge || dkm(v, B) < marge) continue;
+    const { best, at } = projette(v, R, cum);
+    if (best <= loin) out.set(nom, { nom, pop, at, d: best, dedans: best <= rayon });
+  }
+  return { L: cum.at(-1), villes: out };
+}
+
+/**
+ * Les villes qui distinguent chaque trajet des autres (3.38.0, demande de l'auteur : cinq trajets de suite disaient
+ * « Clermont-Ferrand · Brive-la-Gaillarde · Libourne »). Pour chacun, jusqu'à `max` villes traversées, une à une : celle qui
+ * écarte le plus d'autres trajets encore confondus, à avantage égal la plus grande ; puis les plus grandes, réparties, s'il
+ * reste de la place. Dans l'ordre du parcours. `proches[i]` : villesProches du trajet i.
+ */
+export function villesDistinctives(proches, { max = 3 } = {}) {
+  return proches.map((x, i) => {
+    const miennes = [...x.villes.values()].filter(v => v.dedans), prises = [];
+    const libre = (v, part) => prises.every(p => Math.abs(p.at - v.at) >= part * x.L);
+    let confondus = proches.filter((_, j) => j !== i);
+    const passe = (o, v) => { const w = o.villes.get(v.nom); return !!w && w.d <= v.d + A_COTE; };
+    while (prises.length < max && confondus.length) {
+      let best = null, note = 0;
+      for (const v of miennes) {
+        if (prises.includes(v) || !libre(v, 0.1)) continue;
+        const n = confondus.filter(o => !passe(o, v)).length * Math.log10(v.pop);
+        if (n > note) { note = n; best = v; }
+      }
+      if (!best) break;
+      prises.push(best); confondus = confondus.filter(o => passe(o, best));
+    }
+    for (const v of miennes.sort((a, b) => b.pop - a.pop)) if (prises.length < max && !prises.includes(v) && libre(v, 0.25)) prises.push(v);
+    return prises.sort((a, b) => a.at - b.at).map(v => v.nom);
+  });
+}
+
+/**
+ * Les routes à montrer sur chaque trajet (3.38.0). Aux mêmes villes, seule la route change (« A89, D2089 » ou « A89, D1089 »
+ * le long de la même autoroute) : la principale d'abord, puis celles qui écartent les trajets de mêmes villes, puis les plus
+ * longues, trois au moins, `max` au plus. `liste[i]` : {refs (de la principale à la moindre), refsKm, villes (montrées)}.
+ */
+export function routesDistinctives(liste, { max = 4, min = 3 } = {}) {
+  const cle = x => (x.villes || []).join('|'), km = (x, r) => x.refsKm?.[r] || 0;
+  return liste.map((x, i) => {
+    const prises = x.refs.slice(0, 1);
+    let confondus = liste.filter((o, j) => j !== i && cle(o) === cle(x));
+    const passe = (o, r) => km(o, r) >= km(x, r) / 2;   // l'autre la prend aussi, sur une bonne part
+    while (prises.length < max && confondus.length) {
+      let best = null, note = 0;
+      for (const r of x.refs) {
+        const n = prises.includes(r) ? 0 : confondus.filter(o => !passe(o, r)).length;
+        if (n > note) { note = n; best = r; }
+      }
+      if (!best) break;
+      prises.push(best); confondus = confondus.filter(o => passe(o, best));
+    }
+    for (const r of x.refs) if (prises.length < min && !prises.includes(r)) prises.push(r);
+    return x.refs.filter(r => prises.includes(r));
+  });
+}
+
 /** Longueur au-delà de laquelle un nom ne tient plus sur une ligne de téléphone : deux villes au lieu de trois. */
 const NOM_MAX = 36;
 /**

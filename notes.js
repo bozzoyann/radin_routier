@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.38.0', '2026-12-22', 'Les quatre détours, avec leur gain, sous le prix. « Max » : le trajet le moins cher, sans seuil. Chaque trajet montre en entier les villes et les routes qui le distinguent des autres.'],
   ['3.37.0', '2026-12-22', 'Détour accepté au choix : Pressé, Équilibré, Radin ou Max. Pendant la recherche, une voiture roule vers le drapeau ; à la fin, une coche. « Mes véhicules » à part. Seuil de 30 s à 10 min.'],
   ['3.36.0', '2026-12-22', 'Recollage : les morceaux de tous les trajets reçus sont réassemblés, sans attente de plus. Sur 10 grands trajets, 14 € de mieux en moyenne, jusqu\'à 58 €. Quotidien : 4 €/mois pour 3 min.'],
   ['3.35.0', '2026-12-22', 'Carte toujours à l\'écran, avec le prix de chaque trajet ; toucher un point du graphique choisit le trajet ; quatre fois plus de pistes ; méthode de calcul en trois gestes.'],

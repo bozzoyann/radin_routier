@@ -5,6 +5,31 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À étudier
 
+### Recherche, interface et charte : critique et propositions : **à trancher (22 décembre 2026)**
+Trois recherches réelles chronométrées (3.34.0), requêtes comptées par étape ; essais rejoués hors navigateur (péages au tarif médian au km).
+
+| Trajet | Durée | Trouver les routes | Péages, sorties-rentrées | Exploration |
+|---|---|---|---|---|
+| Paris → Rouen | 76 s | 30 s | 11 s | 35 s |
+| Toulouse → Lyon | 193 s | 42 s | 44 s | 107 s |
+| Nantes → Strasbourg | 213 s | 46 s | 46 s | 121 s |
+
+- **Constat** : la route recommandée sort en 5 à 8 s ; près des deux tiers du temps sont des pauses (1,1 s après chaque réponse, environ 0,5 s de calcul). Sur Toulouse → Lyon, un autre trajet est recommandé de 7 à 59 s, tant que les péages exacts manquent.
+- **Exploration** : aucune marche de l'escalier ne vient d'elle sur ces trois trajets ; meilleur prix inchangé à +10, 20, 30, 45, 60, 90 et 120 min. Trois trajets ne suffisent pas à conclure. L'auteur tient à garder un maximum de pistes.
+- **Doublons trop larges** (`cost.js` dedupe : moins de 1 % d'écart en km et en temps, sans regarder le prix ni le tracé) : sur Toulouse → Lyon, 11 des 48 trajets fusionnés passaient ailleurs, dont un à 126 € jeté pour un à 162 €. Avec le prix en plus : +6, +0 et +13 pistes. Pas corrigé : change les résultats, à valider.
+- **Variantes sur chaque morceau exploré** (`alternates: 2`) : 56 → 193 pistes (Toulouse → Lyon), 25 → 75 (Paris → Rouen), même nombre de requêtes ; meilleur prix inchangé.
+- **Interdire un tronçon payant** (`exclude_locations`, 9 requêtes par trajet) : 1 € de mieux au plus. Laissé de côté.
+- **Proposé** : un départ de requête par seconde, une à la fois (règle du serveur à vérifier à la source ; durée estimée −40 %) ; péages des meilleurs dès la 3ᵉ requête ; variantes et doublons ci-dessus ; points posés un par un sur le graphique pendant l'exploration ; banc d'essai de 20 trajets (euros gagnés par étape) avant tout choix sur l'exploration ; second service d'adresses en secours (Photon en panne pendant les essais : la recherche ne part pas).
+- **Interface, proposé** : graphique sous le prix, toucher une marche fixe le détour (les pilules donnent la même réponse sur deux trajets sur trois ; revient sur la décision du 9 décembre pour le téléphone) ; trajet nommé par ses villes (« par l'A7 » nomme une route qui passe par Albi et Mende) ; véhicule et ruses en pastilles au-dessus de « Comparer » ; gain de chaque option affiché sous son interrupteur ; méthode en trois gestes sur le graphique de l'utilisateur (près de 1 400 mots aujourd'hui).
+- **Charte, proposé** : une couleur par rôle (le recommandé est rose sur la carte, bleu dans la liste, vert sur le graphique) ; 6 tailles de texte au lieu de 15 ; 3 arrondis au lieu de 12 ; gris secondaire plus foncé (4,35 → 5,7 de contraste sur les cartes).
+
+### Ménage du code : **fait (3.34.1, 22 décembre 2026)**
+- **Code mort retiré** : case cachée du prix automatique (une variable), enveloppe `auto`, départ fixe et retard TomTom, vent « du moment », fabrication des liens de partage (la lecture reste), `CO2_L`, champs jamais lus (`mixte.via`, `points`, `n`, `km`…), une vingtaine de règles CSS.
+- **Doublons réunis** : km cumulés, cap et longueurs de segments (`mixtes.js` cumul, capDeg ; `cost.js` longueurs), découpe d'un tracé, lecture des réponses Valhalla, lecture d'un nombre saisi, fins de recherche et d'exploration (`FINITIONS`), choix d'un trajet (`choisirTrajet`), règles `[hidden]`, `summary` et `.maps`.
+- **Corrigé** : `joindre` perdait les km par route et les manœuvres hors autoroute : pastilles incomplètes sur les trajets assemblés (« A89 A6 » au lieu de « A89 A20 A62 ») et, au quotidien, ni feux ni ronds-points. Lien de la licence (404).
+- **Contrôle** : 239 tests ; Toulouse → Lyon rejoué avant et après, mêmes prix, mêmes durées, même escalier (clair, pro sombre), trajet court identique ; seules les pastilles corrigées changent.
+- **Reste** : `joindre` ne garde pas les entrées et sorties d'autoroute (`ech`) ; les ajouter changerait le plan d'exploration.
+
 ### La recherche ne part que sur « Comparer » : **fait (3.26.0, 15 décembre 2026)**
 - **Demande de l'auteur** : la relance automatique (3.2.0, recherche relancée au rechargement de la page) est « super pénible », avec des effets de bord (rafraîchir, changer un réglage).
 - **Fait** : plus de relance au chargement (`relance` retiré de `garde.js`, message « Reprise de la dernière recherche… » et « recherche reprise » retirés) ; la touche Entrée dans un champ n'envoie plus le formulaire. Le cache de l'onglet reste : après un rechargement, « Comparer » rejoue la recherche en quelques secondes.

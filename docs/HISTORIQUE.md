@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### La courbe du graphique suit le vrai front : **3.54.0 (22 décembre 2026)**
+**D'où ça part.** L'auteur voit des ronds creux (« Autres ») sous la ligne, donc meilleurs qu'elle. Elle ne reliait que les marches : quand trois trajets se tiennent à moins de 2 € (69,90 €, 68,70 €, 68,30 €), un seul en devient une, le moins cher s'il vaut son temps, et les deux autres passaient dessous.
+
+- **La courbe** passe par tous les trajets que rien ne bat (`classer`, `ligne`), sauf les retirés, invisibles. Un test vérifie qu'aucun point affiché n'est dessous. Elle traverse donc aussi quelques points gris (moins de 1 € de gain).
+- **Inchangés** : les marches (points pleins), leurs prix, le seuil en tirets, les conseils, la liste. L'auteur confirme la règle : 68 € à +40 min plutôt que 70 € à +34.
+
 ### La pastille choisie devient un onglet : **3.53.0 (22 décembre 2026)**
 Idée de l'auteur, à la place du titre « Recommandé » de la 3.52.0 : montrer que la carte du résultat est le détail de la pastille choisie. Les deux partagent un seul contour bleu, sans trait entre elles ; la teinte de la pastille se fond dans la carte. En tirets pendant la recherche, plein à la fin. Un trajet choisi à la main n'a pas d'onglet : sa carte garde le cadre pâle. « Recommandé » reste écrit dans la liste et sur le graphique.
 

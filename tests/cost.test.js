@@ -844,6 +844,19 @@ test('souplesse : la marche la plus lointaine qui la vaut, même si une autre, p
   assert.ok(k.escalier.includes(2)); assert.equal(new Set(k.escalier).size, k.escalier.length);
 });
 
+test('classer : la courbe du graphique passe par tous les meilleurs, aucun trajet affiché dessous (3.54.0)', () => {
+  const l = [[0, 100.2], [3, 99.8], [6.8, 99], [18, 94.2], [24.5, 75.3], [30.4, 73.3], [33.8, 69.9], [37.1, 68.7], [39.8, 68.3], [46, 67.6], [57.9, 67.2], [64.5, 66.2], [42, 71], [29.6, 74.7], [60, 80]].map(([min, eur]) => ({ min, eur }));
+  const k = classer(l, 40), affiches = [...k.escalier, ...k.variantes, ...k.masques], c = k.ligne.map(i => l[i]);
+  assert.ok(!k.escalier.includes(6) && k.ligne.includes(6), '69,90 € : pas une marche, mais sur la courbe');
+  assert.ok(!k.ligne.includes(1), 'un trajet retiré (moins de 1 € de gain) ne plie pas la courbe');
+  for (const j of k.escalier) assert.ok(k.ligne.includes(j));
+  for (const i of affiches) {
+    const n = c.findIndex(p => p.min >= l[i].min); if (n < 1) continue;
+    const [a, b] = [c[n - 1], c[n]], y = a.eur + (b.eur - a.eur) * (l[i].min - a.min) / (b.min - a.min);
+    assert.ok(l[i].eur >= y - 1e-9, `${l[i].eur} € sous la courbe`);
+  }
+});
+
 test("classer : à prix presque égal, l'autoroute est préférée (3.49.0, seuils de la 3.51.0)", () => {
   const t = (min, eur, hw) => ({ min, eur, hw }), choix = (l, ...x) => classer(l, ...x).choix;
   const l = [t(300, 180, 400), t(330, 154.4, 250), t(336, 150, 200)];

@@ -936,7 +936,8 @@ function versAutoroute(items, cl, n) {
  * Sans limite de temps (`limite` : Infinity, le cran Max), le choix est `max` : depuis la dernière marche, on continue tant
  * qu'un trajet rapporte au moins 2 € et 1 € toutes les `nMax` min (SEUIL_MAX). C'est une marche, ou la variante montrée après.
  * `souplesse` : dépassement toléré du détour (SOUPLESSE ; 0 : la limite est stricte, pour un détour choisi à la main).
- * `front` : les trajets non dominés, qui ne dépendent ni du détour ni du seuil.
+ * `front` : les trajets non dominés, qui ne dépendent ni du détour ni du seuil. `ligne` : les mêmes sans les retirés, la courbe
+ * du graphique ; aucun trajet affiché ne passe dessous (3.54.0).
  * `marchesMax` : l'escalier sans limite de temps (ne change pas avec le détour choisi).
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
@@ -969,7 +970,7 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   const fixes = [...marchesMax, ...front.filter(i => !marchesMax.includes(i))];
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
-    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front, max,
+    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front, ligne: front.filter(i => !retires.includes(i)), max,
     choix: limite === Infinity ? max : front[cl.choix], numeros
   };
 }

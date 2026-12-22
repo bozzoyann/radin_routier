@@ -16,7 +16,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.53.0.
+Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.54.0.
 
 ## Pistes ouvertes
 

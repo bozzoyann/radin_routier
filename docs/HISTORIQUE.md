@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Barre des dépenses à montants dedans, pastilles fusionnées : **3.40.0 (22 décembre 2026)**
+Demandes de l'auteur : une visualisation des coûts dans la place libérée, et une seule pastille pour les détours qui donnent le même trajet, les autres noms entre parenthèses.
+- **Barre** : une seule ligne de 38 px au lieu d'une barre et d'une légende. Chaque bloc porte son poste et son montant ; la longueur entière est le prix du plus rapide, le gris ce qui est économisé. Sans péage, le gris le dit. Essais écartés : « Péage 29 € » sur une ligne (le mot disparaissait sur les petits écrans), puis écrit dans le gris (on croyait que le gris était le péage) ; il n'y va plus que pour un péage de quelques euros. Contraste des textes d'au moins 4,5 pour 1, vérifié par un test.
+- **Pastilles** : tous les crans voisins qui donnent le même trajet se réunissent, pas seulement Radin et Max. Le trait du haut garde leurs couleurs.
+- **Max fondu dans une autre pastille** : le graphique reste resserré sur les marches ; toucher la pastille l'ouvre sur tous les trajets, la retoucher le resserre. Sinon, l'ouverture d'office écraserait les marches à gauche, même pour qui n'a jamais choisi Max.
+
 ### Synthèse sur une ligne : **3.39.1 (22 décembre 2026)**
 Remarque de l'auteur, capture hachurée à l'appui : sous le nom du trajet, tout était devenu un doublon. L'écart est dans la pastille ; carburant, usure, péage et leur barre sont dans le détail du trajet. Restent le prix et la durée, que les pastilles ne donnent pas, et l'heure du trafic, sur la même ligne. L'écart ne revient que pour un trajet choisi à la main, quand aucune pastille n'est active. Au quotidien, l'heure de départ reste ; en mode pro, la note de frais aussi.
 Corrigé au passage : le trait noir de la pastille « Radin · Max » perçait dans le coin du bas.

@@ -16,6 +16,7 @@
   --marche:light-dark(#5b94e3,#6f9fe3);--trace-ecarte:light-dark(#4b5563,#b4bac4);--lisere:light-dark(#ffffff,#0e1014);
   --vert:light-dark(#116a32,#5ccf90);--vert-pale:light-dark(#e7f6ec,#163222);
   --conso:light-dark(#1c3f94,#4a78e0);--usure:light-dark(#8db1ee,#a9c4f5);--peage:light-dark(#f2b233,#f0b845);--eco:light-dark(#d5d9df,#3a3f48);
+  --sur-conso:light-dark(#ffffff,#06080d);--sur-clair:light-dark(#111827,#06080d);   /* textes posés sur ces couleurs */
   --cran-0:light-dark(#b9cdf3,#c9d9f8);--cran-1:light-dark(#5b94e3,#7fadf0);--cran-2:light-dark(#1c3f94,#3a5fc0);--cran-3:light-dark(#111827,#eef0f3);   /* détour accepté, de Pressé à Max */
   --bad:light-dark(#b3261e,#ff8a80);--rouge:#d4202a;--jaune:#facc15;--asphalte:#374151;
   --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:20px;--t-xl:24px;--t-xxl:44px;
@@ -122,12 +123,10 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .options>.chk,.options>.tt,.options>.seuil-regl,.options>.ligne-champ{border-top:1px solid var(--line)}
 /* Détour accepté (3.37.0) : quatre pastilles, chacune avec ce qu'elle rapporte */
 .crans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-.crans button{min-height:76px;padding:8px 2px;border:0;border-top:4px solid var(--cran);border-radius:var(--r-m);background:var(--champ);color:var(--ink);font:500 var(--t-xs)/1.3 var(--police);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;white-space:nowrap}
+.crans button{min-height:76px;padding:8px 2px;border:0;border-top:4px solid transparent;border-radius:var(--r-m);--fond:var(--champ);background:linear-gradient(var(--fond),var(--fond)) padding-box,linear-gradient(90deg,var(--trait)) top/100% 50% no-repeat border-box;color:var(--ink);font:500 var(--t-xs)/1.3 var(--police);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;white-space:nowrap}
 .crans b{font:600 var(--t-l)/1.1 var(--chiffres);font-variant-numeric:tabular-nums}.crans small{font-size:var(--t-xs);color:var(--mut)}
-/* Radin et Max donnent le même trajet : une seule pastille, large comme deux, au trait des deux couleurs */
-.crans .fusion{--fond:var(--champ);grid-column:span 2;border-top-color:transparent;background:linear-gradient(var(--fond),var(--fond)) padding-box,linear-gradient(90deg,var(--cran-2) 50%,var(--cran-3) 50%) top/100% 50% no-repeat border-box}   /* moitié haute seulement : le trait ne perce pas aux coins du bas */
-.crans .fusion[aria-pressed=true]{--fond:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu)}
-.crans button:not(.fusion)[aria-pressed=true]{background:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu)}
+.crans button[aria-pressed=true]{--fond:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu)}
+.crans i{font-style:normal;color:var(--mut)}
 /* Jours de travail par mois (3.32.0) : libellé à gauche, champ court à droite */
 .ligne-champ{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:var(--t-m);color:var(--ink)}
 .ligne-champ .u{flex:0 0 110px}
@@ -238,6 +237,14 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 @media(max-width:419px){.temps button{font-size:var(--t-xs)}}
 .pt{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
 .pt-conso{background:var(--conso)}.pt-usure{background:var(--usure)}.pt-peage{background:var(--peage)}
+/* Où part l'argent, dans la synthèse : montants dans la barre */
+.depenses{display:flex;gap:2px;height:38px;font-size:var(--t-s);line-height:1.2;white-space:nowrap}
+.depenses span{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;color:var(--sur-clair)}
+.depenses span:first-child{border-radius:var(--r-s) 4px 4px var(--r-s)}.depenses span:last-child{border-radius:4px var(--r-s) var(--r-s) 4px}
+.depenses b{font-weight:600;font-variant-numeric:tabular-nums}.depenses i{font-style:normal;font-size:var(--t-xs)}
+.depenses .b-conso{color:var(--sur-conso)}
+.depenses .b-eco{color:var(--ink);align-items:flex-start;padding-left:6px}
+.cherche .depenses{opacity:.55}
 .barre{display:flex;gap:2px;height:6px}
 .barre span{border-radius:3px}
 .b-conso{background:var(--conso)}.b-usure{background:var(--usure)}.b-peage{background:var(--peage)}.b-eco{background:var(--eco)}

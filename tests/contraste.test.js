@@ -18,3 +18,10 @@ test('contraste : le contour des champs se voit (3 pour 1), les textes se lisent
     }
   }
 });
+
+test('contraste : les montants se lisent dans la barre des dépenses (4,5 pour 1), en clair et en sombre', () => {
+  for (const mode of [0, 1]) for (const [texte, fond] of [['sur-conso', 'conso'], ['sur-clair', 'usure'], ['sur-clair', 'peage'], ['ink', 'eco']]) {
+    const c = contraste(jeton(texte)[mode], jeton(fond)[mode]);
+    assert.ok(c >= 4.5, `${texte} sur ${fond} : ${c.toFixed(2)}`);
+  }
+});

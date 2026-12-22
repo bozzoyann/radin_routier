@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.39.1';
+export const VERSION = '3.40.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -58,6 +58,7 @@ let vent = null, ventN = 0;      // vent prévu (meteo.js) : prévision de la re
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
 let defileAppli = 0;              // fin d'un défilement lancé par l'appli (defilerDoux) : la liste n'est pas recalée pendant
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
+let grandAngle = false;    // pastille contenant Max touchée : tous les trajets sur le graphique
 let cran = CRAN_DEF;       // détour accepté : Pressé, Équilibré, Radin, Max (cost.js CRANS)
 let limiteAuto = true;     // détour choisi par l'appli (detourAuto) tant qu'aucun trajet n'est choisi à la main
 let choixMain = -1, recoId = -1;   // trajet choisi à la main (graphique, carte ou liste ; -1 : aucun) ; trajet recommandé
@@ -308,9 +309,9 @@ function render() {
   recoId = rows[k.choix].id;
   const recos = CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]);
   k.crans = recos.map(x => rows.indexOf(x));   // leurs prix, écrits en priorité sur le graphique
-  // Max (ou Radin quand Max n'apporte rien de plus) ouvre le graphique sur tous les trajets, au lieu de le resserrer sur les
-  // marches (3.39.0, retour de l'auteur) ; l'étendue suit la pastille, pas le trajet touché.
-  k.tout = cran === 3 || (cran === 2 && recos[2] === recos[3]);
+  // Max ouvre le graphique sur tous les trajets, au lieu de le resserrer sur les marches (3.39.0, retour de l'auteur) ; l'étendue
+  // suit la pastille, pas le trajet touché. Fondu dans une autre pastille, il l'ouvre quand on la touche, et la retoucher resserre.
+  k.tout = cran === 3 || (grandAngle && recos[cran] === recos[3]);
   k.detour = k.tout ? detourAuto(minRapide, 2) : detour;
   if (limiteAuto) limite = k.tout ? Infinity : detour;
   else {
@@ -446,7 +447,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
   const rien = best === rapide && recoId === rapide.id;   // le plus rapide est aussi le recommandé
   // Une seule ligne sous le nom : prix, durée, heure du trafic (3.39.1). L'écart est déjà dans la pastille : il ne s'écrit que
-  // pour un trajet choisi à la main. Carburant, usure et péage : dans le détail du trajet.
+  // pour un trajet choisi à la main.
   const ecart = best !== rapide ? best === recos[cran] ? '' : `<div class="ecart">${ecartTxt(eco, ecartT(t0, best.r.min))}</div>` : rien && !mois ? '<div class="ecart neutre">Aucun détour rentable</div>' : '';
   const mp = s.rembourse ? margePro(best.c, s.ik, refKm(rapide)) : null;   // déplacement pro : note de frais − coût réel
   // Mode pro : la note de frais comme un ticket (sur téléphone, en une seule ligne, intitulés courts : « IK », « Coût »). Le péage, remboursé, est hors du coût (pb.tot) : marge = IK − coût.
@@ -458,7 +459,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   // Prix, jauge, graphique (téléphone), Maps : l'essentiel dans le premier écran, sous la carte.
   synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(base(best))}</button></div>
 <div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${best.r.trafic && best.r.trafic.arrivee == null ? `<span class="trafic-h">trafic ${heureTxt(best.r.trafic.heure)}</span>` : ''}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
-${ticket}
+${depenses(best.c, rapide.c.eur, remb)}${ticket}
 ${pastilles(recos, rapide, best)}
 <figure class="nuage" id="nuage"></figure>`;
   synth += `<div class="actions">${actions(best, best.id)}</div>`;
@@ -497,13 +498,32 @@ function majSeuil() {
 
 /** Le détour accepté : quatre pastilles sous le prix (3.38.0 ; avant, dans « Paramètres »), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
- *  à la main, aucune pastille n'est active). Max n'apporte rien de plus que Radin : les deux n'en font qu'une, de même
- *  largeur à elles deux (3.39.0). */
+ *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
+ *  tous : « Équilibré (Radin, Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut. */
 const pastilles = (recos, rapide, vu) => {
-  const fusion = recos[2] === recos[3], actif = i => (fusion && i === 2 ? cran >= 2 : i === cran);
-  return `<div class="crans" id="crans" role="group" aria-label="Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${recos.map((x, i) => (fusion && i === 3 ? '' :
-    `<button type="button"${fusion && i === 2 ? ' class="fusion"' : ''} data-c="${actif(i) ? cran : i}" style="--cran:var(--cran-${i})" aria-pressed="${actif(i) && x === vu}"><span>${fusion && i === 2 ? `${CRANS[2]} · ${CRANS[3]}` : CRANS[i]}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`)).join('')}</div>`;
+  const groupes = [];
+  recos.forEach((x, i) => { if (i && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
+  return `<div class="crans" id="crans" role="group" aria-label="Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
+    const x = recos[g[0]], c = [cran, CRAN_DEF].find(i => g.includes(i)) ?? g[0], n = g.length;
+    const trait = g.map((i, j) => `var(--cran-${i}) ${j / n * 100}% ${(j + 1) / n * 100}%`).join(',');
+    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(${g.slice(1).map(i => CRANS[i]).join(', ')})</i>` : ''}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`;
+  }).join('')}</div>`;
 };
+
+/** Où part l'argent : une seule barre, le poste et son montant dans chaque bloc (3.40.0). Sa longueur entière est le prix du plus
+ *  rapide, le vide ce qui est économisé. Un péage trop court pour son texte (quelques euros) l'écrit juste à côté, dans le vide. */
+function depenses(c, ref, remb) {
+  const l = depenses.l = $('list').clientWidth, W = (l || 360) - (ecranLarge() ? 32 : 0);
+  const p = parts(c), eco = Math.max(0, Math.round(ref) - p.tot), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
+  const tient = (texte, v) => largeurEtiquette(texte) - 14 <= px(v);
+  const texte = (mot, v) => `<i>${mot}</i><b>${v} €</b>`, place = (mot, v, l = v) => tient(mot, l) && tient(`${v} €`, l);
+  const dehors = p.peage >= 1 && !place('Péage', p.peage) && place('Péage', p.peage, eco);
+  const bloc = (k, mot, v, muet = false) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${muet ? '' : place(mot, v) ? texte(mot, v) : tient(`${v} €`, v) ? `<b>${v} €</b>` : ''}</span>`);
+  const vide = dehors ? texte('Péage', p.peage) : p.peage < 1 && !remb && tient('Sans péage', eco) ? 'Sans péage' : '';
+  return `<div class="depenses" role="img" aria-label="Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'sans péage'}${eco >= 1 ? `, ${eco} € économisés sur le plus rapide` : ''}">`
+    + bloc('conso', 'Carburant', p.conso) + bloc('usure', 'Usure', p.usure) + bloc('peage', 'Péage', p.peage, dehors)
+    + (eco >= 1 ? `<span class="b-eco" style="flex:${eco}">${vide}</span>` : '') + '</div>';
+}
 
 // Le graphique, toujours visible : sur téléphone sous le prix, en écran large en vignette sur la carte, réductible en
 // pilule. Chaque trajet selon son temps en plus (→) et son prix (↑), l'escalier avec ses prix, la zone du détour accepté
@@ -1211,7 +1231,7 @@ async function run(e) {
     const nV = ++ventN, t0V = Date.now(); vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
     ventPrevu(a, b).then(json => { if (nV !== ventN || !json) return; vent = { json, t0: t0V }; if (routes.length) render(); });
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set();
-    const lieux = ends = { a, b }; hot = -1; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
+    const lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
     rech = { etat: 'encours', fait: 0, total: 24,   // total affiné en route
@@ -1581,6 +1601,7 @@ $('list').addEventListener('change', e => {
 });
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button[data-c]'); if (!b) return;
+  grandAngle = 'max' in b.dataset && !(grandAngle && b.getAttribute('aria-pressed') === 'true');
   cran = +b.dataset.c; limiteAuto = true; choixMain = -1; render();   // le recommandé de ce cran, même après un choix à la main
   if (cadrageLibre) retrouverTrajet();
   $('crans').querySelector(`[data-c="${cran}"]`).focus();
@@ -1639,7 +1660,7 @@ $('poignee').addEventListener('click', e => {
 $('v-graph').addEventListener('click', choisirDansNuage);
 $('v-graph').addEventListener('keydown', choisirDansNuage);
 $('v-ouvrir').addEventListener('click', () => { vignetteOuverte = !vignetteOuverte; redessinerNuage(); recadrerCarte(); });
-addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(() => { carteAccueil(); redessinerNuage(); }, 150); });
+addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(() => { carteAccueil(); if (dernierClassement && $('list').clientWidth !== depenses.l) render(); else redessinerNuage(); }, 150); });
 // « Méthode de calcul » et notes de version : plein écran une fois ouvertes (styles.css) ; Échap les referme.
 addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of [$('calcul'), $('notes')]) if (d.open) d.open = false; });
 $('calcul').addEventListener('toggle', majMethode);

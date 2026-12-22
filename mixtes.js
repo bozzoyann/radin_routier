@@ -41,6 +41,41 @@ export function dSegment(p, a, b) {
   return 111.2 * Math.hypot(ax + t * dx, ay + t * dy);
 }
 
+// Un tracé rangé en paquets de segments, chacun dans sa boîte (latitudes et longitudes extrêmes), calculé une fois par tracé.
+const PAQUET = 32, boites = new WeakMap();
+function boitesDe(pts) {
+  let B = boites.get(pts);
+  if (B) return B;
+  const n = Math.ceil((pts.length - 1) / PAQUET);
+  boites.set(pts, B = new Float64Array(4 * n));
+  for (let k = 0; k < n; k++) {
+    let s = Infinity, h = -Infinity, o = Infinity, e = -Infinity;
+    for (let i = k * PAQUET; i <= Math.min((k + 1) * PAQUET, pts.length - 1); i++) {
+      const [la, lo] = pts[i];
+      if (la < s) s = la; if (la > h) h = la; if (lo < o) o = lo; if (lo > e) e = lo;
+    }
+    B.set([s, h, o, e], 4 * k);
+  }
+  return B;
+}
+/** Segment du tracé le plus proche de `p`, entre les points i0 et i1 : [distance en km, indice], ou [Infinity, i0] si rien n'est à
+ *  `max` km ou moins. Même résultat que dSegment sur chaque segment, mais un paquet trop loin est sauté d'un coup : des
+ *  centaines de gares contre des centaines de tracés bloquaient l'écran pendant l'exploration (3.58.0). */
+export function plusProche(pts, i0, i1, p, max = Infinity) {
+  const B = boitesDe(pts), k = Math.cos(p[0] * Math.PI / 180);
+  let d = Infinity, at = i0, lim = max;
+  for (let i = i0; i < i1;) {
+    const q = Math.floor(i / PAQUET), fin = Math.min(i1, (q + 1) * PAQUET), b = 4 * q;
+    const dy = Math.max(0, B[b] - p[0], p[0] - B[b + 1]), dx = Math.max(0, B[b + 2] - p[1], p[1] - B[b + 3]) * k;
+    if (111.2 * Math.hypot(dx, dy) > lim + 1e-6) { i = fin; continue; }
+    for (; i < fin; i++) {
+      const x = dSegment(p, pts[i], pts[i + 1]);
+      if (x < d && x <= max) { d = x; at = i; lim = x; }
+    }
+  }
+  return [d, at];
+}
+
 /** Un trajet « libre » (sans péage, peu d'autoroute) et un trajet « autoroute ». */
 export const estLibre = r => r.tollKm < 1 && r.hwKm < 0.3 * r.km;
 export const estAutoroute = r => r.hwKm >= 0.3 * r.km;
@@ -56,13 +91,7 @@ export function bascules(f, m, { pres = 0.4, marge = 15 } = {}) {
   for (let i = 0; i < F.length; i++) {
     if (i) dist += dkm(F[i - 1], F[i]);
     const p = F[i];
-    let proche = false;
-    for (let j = 1; j < M.length && !proche; j++) {
-      const a = M[j - 1], b = M[j];
-      // Filtre rapide : segment trop loin en latitude (0,02° ≈ 2 km).
-      if (Math.min(a[0], b[0]) - 0.02 > p[0] || Math.max(a[0], b[0]) + 0.02 < p[0]) continue;
-      proche = dSegment(p, a, b) < pres;
-    }
+    const proche = plusProche(M, 0, M.length - 1, p, pres)[0] < pres;
     if (avant !== null && proche !== avant && dist > marge && f.km - dist > marge) {
       out.push({ p: F[i], sens: proche ? 'rejoint' : 'quitte', at: dist });
     }
@@ -134,15 +163,7 @@ export function pointsDePassage(pts, ref, { n = 3, seuil = 2, pas = 1 } = {}) {
   const R = reechantillonne(pts, pas), F = reechantillonne(ref, 2);
   const repartis = () => [0.25, 0.5, 0.75].slice(0, n).map(f => R[Math.min(R.length - 1, Math.round(f * (R.length - 1)))]);
   if (R.length < 3 || F.length < 2) return repartis();
-  const d = R.map(p => {
-    let m = Infinity;
-    for (let j = 1; j < F.length; j++) {
-      const a = F[j - 1], b = F[j];
-      if (Math.min(a[0], b[0]) - 0.05 > p[0] + m / 111 || Math.max(a[0], b[0]) + 0.05 < p[0] - m / 111) continue;   // trop loin en latitude
-      m = Math.min(m, dSegment(p, a, b));
-    }
-    return m;
-  });
+  const d = R.map(p => plusProche(F, 0, F.length - 1, p, seuil)[0]);   // Infinity : à plus de `seuil`
   // Les portions qui s'écartent du trajet de référence : [début, fin].
   const sections = [];
   for (let i = 0; i < R.length; i++) {

@@ -1,6 +1,6 @@
 // Villes repères traversées par un trajet (« par Le Mans · Laval »), sans requête réseau.
 import { VILLES } from './villes-data.js';
-import { dkm, cumul, dSegment, reechantillonne } from './mixtes.js';
+import { dkm, cumul, plusProche, reechantillonne } from './mixtes.js';
 
 /** Tracé rééchantillonné tous les 2 km et km cumulés à chacun de ses points. */
 function suivi(pts) {
@@ -10,12 +10,8 @@ function suivi(pts) {
 
 /** Distance du point `v` au tracé `R` (km) et position de son point le plus proche, en km depuis le départ. */
 function projette(v, R, cum) {
-  let best = Infinity, at = 0;
-  for (let j = 1; j < R.length; j++) {
-    const d = dSegment(v, R[j - 1], R[j]);
-    if (d < best) { best = d; at = cum[j - 1] + Math.sqrt(Math.max(0, dkm(R[j - 1], v) ** 2 - d * d)); }
-  }
-  return { best, at };
+  const [d, j] = plusProche(R, 0, R.length - 1, v);
+  return { best: d, at: d === Infinity ? 0 : cum[j] + Math.sqrt(Math.max(0, dkm(R[j], v) ** 2 - d * d)) };
 }
 
 /**

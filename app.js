@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUIL_MAX, SEUIL_PRESSE, seuilCran, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, enLice, cost, along, classer, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUIL_MAX, SEUIL_PRESSE, seuilCran, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { pointsDePassage } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.57.0';
+export const VERSION = '3.58.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -108,8 +108,24 @@ const nombre = v => { const n = parseFloat(String(v).replace(',', '.')); return 
 const num = id => { const v = nombre($(id).value); return v >= 0 ? depuisChamp(id, v) : DEF[id]; };   // usure et péage : champ en €/100 km, valeur en €/km
 const heureTxt = (ms = Date.now()) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };   // « 17 h 03 »
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TRANCHE = 30;   // ms : au-delà, un long calcul rend la main à l'écran (3.58.0)
 const pluriel = (n, s = 's') => (n > 1 ? s : '');
-const ranger = liste => { estimerTT(liste); return dedupe(liste).sort((x, y) => x.min - y.min); };   // trajets sans doublon, du plus rapide au plus lent
+/** Trajets sans doublon, du plus rapide au plus lent ; ceux qu'un autre bat de loin n'y sont pas (cost.js enLice). La recherche les
+ *  garde tous (trouves) : une voiture ou un péage remboursé changés, et le tri est refait (render). Jugés sur l'estimation d'arrivée
+ *  (`brut`, sans trafic ni vrais péages), la même pour tous. Un trajet choisi à la main reste. */
+let triVu = '';   // réglages du dernier tri
+function ranger(liste) {
+  const s = settings(), cle = triVu = JSON.stringify(s);
+  const items = liste.map(r => {
+    r.brut ??= { ...r };
+    if (r.brut.cle !== cle) { r.brut.cle = cle; r.brut.eur = cost(r.brut, s).eur; }
+    return { min: r.min0 ?? r.min, eur: r.brut.eur };
+  });
+  const court = items.length && estQuotidien(Math.min(...items.map(x => x.min)));   // petit trajet : peu de pistes, et les bouchons changent tout
+  const la = new Set(court ? items.keys() : enLice(items)), garde = liste.filter((r, i) => la.has(i) || (choixMain >= 0 && choixMain % J110 === r.id));
+  estimerTT(garde);
+  return dedupe(garde).sort((x, y) => x.min - y.min);
+}
 
 /** Trafic (avec une clé) : les trajets pas (encore) recalculés par TomTom prennent un temps estimé d'après ceux qui
  *  le sont (trafic.js ratiosTT : un rapport par type de route), pour que tous se comparent sur la même base pendant et
@@ -176,15 +192,18 @@ function save() {
   $('sum').innerHTML = `${fr(s.prix)} €/${esc(unite(p.carbu))} · usure ${fr(versChamp('usure', s.usure))} €<small>/100 km</small>`;   // le véhicule et « Pro » sont juste au-dessus
 }
 
+const passagesVus = new WeakMap();
 function gmaps({ r, c }, ref) {
   // 3 points de passage là où le trajet s'écarte du plus rapide `ref` (mixtes.js pointsDePassage) : le GPS est
   // obligé de suivre le détour au lieu de reprendre l'autoroute.
-  const cle = ref && ref !== r ? ref.id : -1;
-  if (!r.passage || r.passage.cle !== cle) r.passage = { cle, pts: cle !== -1 ? pointsDePassage(r.pts, ref.pts) : along(r.pts, [0.25, 0.5, 0.75]) };
+  // Gardés par tracé : le double à 110 d'un trajet, refait à chaque prix, a les mêmes (3.58.0).
+  const cle = ref && ref !== r ? ref.pts : null;
+  let passage = passagesVus.get(r.pts);
+  if (!passage || passage.cle !== cle) passagesVus.set(r.pts, passage = { cle, pts: cle ? pointsDePassage(r.pts, cle) : along(r.pts, [0.25, 0.5, 0.75]) });
   // Départ « Ma position » : on ne l'envoie pas, Maps part du téléphone (bouton « Démarrer » direct).
   const ici = ends && ends.a && ends.a.name === 'Ma position';
   // Ticket coupé : le point gratuit de chaque coupe (après le péage) d'abord, puis les points de passage, dans l'ordre du tracé.
-  let passages = r.passage.pts;
+  let passages = passage.pts;
   if (r.coupe) {
     const rang = p => r.pts.reduce((m, q, i) => (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) < m[0] ? [Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]), i] : m), [Infinity, 0])[1];
     passages = [...r.coupe.gares.map(g => g.p), ...passages.slice(0, 3 - r.coupe.n)].map(p => [rang(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -266,6 +285,7 @@ function render() {
   majSeuil();
   if (!routes.length) { nuageArgs = null; $('vignette').hidden = true; majRuses(); return; }
   const s = settings();
+  if (JSON.stringify(s) !== triVu) routes = ranger(trouves());
   const auj = new Date();
   for (const r of routes) {
     if (r.id == null) r.id = seq++;   // identifiant stable : couleur et sélection ne bougent pas quand la liste se réordonne
@@ -299,6 +319,8 @@ function render() {
   mois = court && !maintenant;
   const cout = r => (mois ? auMois(cost(r, s), trajetsMois()) : cost(r, s));
   const lignes = new Map(tous.map(r => [r, { r, id: r.id, c: cout(r) }]));
+  // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne montre que ce qui est en lice.
+  if (!court) { const la = new Set(enLice(affiches.map(r => ({ min: r.min, eur: lignes.get(r).c.eur })))); affiches = affiches.filter((r, i) => la.has(i) || r.id === choixMain); }
   const rows = affiches.map(r => lignes.get(r));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
   // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
@@ -480,7 +502,7 @@ ${depenses(best.c, rapide.c.eur, remb)}${ticket}
   if (best.r.coupe && !attente) synth += `<div class="note110">${CISEAUX(22)}<span>Sortir à ${garesTxt(best.r.coupe.gares)}, payer, reprendre un ticket</span></div>`;
   // La pastille choisie s'ouvre sur cette carte, comme un onglet (3.53.0) ; un trajet choisi à la main n'en a pas.
   synth = `<div class="cadre${best === recos[cran] ? ' lie' : ''}">${synth}</div><figure class="nuage" id="nuage"></figure>`;
-  compte = rows.length;
+  compte = trouves().length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   // Le graphique : sous le prix sur téléphone (3.35.0 ; du 9 au 22 décembre 2026, après l'escalier), sur la carte en écran large.
   const lu = reperesLecture();
@@ -1000,15 +1022,14 @@ function blocAvancement(nouveaux = derniersNeufs) {
     : `<span class="ph${k in cpt ? ' en' : ''}">${PHASES[k]}${cpt[k] ? ` ${cpt[k].trim()}` : ''}</span>`).join('');
   return { pc: course.pc, txt };
 }
-// Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 écartés »,
-// la preuve de tout ce qui a été cherché ; les écartés sont en gris sur le graphique. « · exploration arrêtée »
+// Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 324 trajets comparés »,
+// la preuve de tout ce qui a été cherché ; le graphique ne montre que ceux qui restent en lice. « · exploration arrêtée »
 // et « · 2 échecs » seulement s'il y a lieu. Plus de durée ni de sort de l'exploration : ses trouvailles sont annoncées
 // dans l'avancement (« · 2 nouveaux »). Le bouton « Explorer encore » est retiré en v1.59.2 (l'exploration démarre seule).
 function blocBilan() {
   let h = '';
   if (rech.etat === 'fini' && expl.etat !== 'encours') {
     const bouts = [`${compte} trajets comparés`];
-    if (masques.size) bouts.push(`${masques.size} écartés`);
     const nTT = routes.filter(r => r.trafic).length;
     if (nTT) bouts.push("trafic pris en compte");   // « N avec trafic » se lisait « N embouteillés » (2.0.1) ; une ligne dès 412 px
     if (tt.arret && !(tt.arret === 'stop' && (rech.arretee || !cleTT))) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible', stop: 'trafic arrêté' }[tt.arret]);
@@ -1101,7 +1122,8 @@ function recaler(reperes) {
 
 // Plan d'exploration des trajets trouvés, calculé une fois par recherche (40 ms et plus : il était refait trois fois).
 // Pendant l'exploration, les trajets arrivent en rafale (morceaux déjà connus) : un affichage toutes les 400 ms au plus.
-function renderBientot() {
+function renderBientot(neufs = false) {   // `neufs` : des trajets sont arrivés, à trier d'abord
+  if (neufs) triVu = '';
   if (renderBientot.t) return;
   renderBientot.t = setTimeout(() => { renderBientot.t = 0; render(); }, 400);
 }
@@ -1121,7 +1143,7 @@ async function explorer() {
   for await (const x of m.exploration()) {
     if (!enCours()) break;
     moi.testes = m.testes - t0;
-    if (m.trouves.length > vus) { vus = m.trouves.length; routes = ranger(m.trouves); renderBientot(); }
+    if (m.trouves.length > vus) { vus = m.trouves.length; renderBientot(true); }
     if (x.fini) break;
   }
   // Les morceaux de l'exploration, recollés à leur tour (recoller.js) : aucune requête.
@@ -1145,16 +1167,29 @@ const cleSeg = (pts, i) => `${pts[i]}>${pts[i + 1]}`;
 const indicesSegs = list => (list || []).flatMap(h => Array.from({ length: Math.max(0, h.i1 - h.i0) }, (_, k) => h.i0 + k));
 // Trajet quotidien (4.0 bêta) : tout le tracé est lu, pour classer ville et route d'après les limitations et compter
 // les feux et les ronds-points (cost.js villeLimites).
-const segsUtiles = r => (court && r.rv ? new Set(r.pts.slice(1).map((_, i) => i))
-  : new Set([...(r.hwKm >= MIN_KM_110 ? indicesSegs(r.hw) : []), ...indicesSegs(r.peages)]));
-const manque = (r, u = segsUtiles(r), a = 0, b = r.pts.length - 1) => [...u].some(i => i >= a && i < b && !segs.has(cleSeg(r.pts, i)));
+const segsUtiles = r => (court && r.rv ? r.pts.slice(1).map((_, i) => i)
+  : [...new Set([...(r.hwKm >= MIN_KM_110 ? indicesSegs(r.hw) : []), ...indicesSegs(r.peages)])]);
+const manque = (r, u, a, b) => u.some(i => i >= a && i < b && !segs.has(cleSeg(r.pts, i)));
+// Tout est-il connu ? `segs` ne fait que grandir : chaque trajet reprend au premier segment qui lui manquait, au lieu de tout
+// relire à chaque question (3.58.0 : des centaines de trajets, à chaque lecture, bloquaient l'écran).
+const lectures = new WeakMap();   // trajet → {de : ce dont dépend la liste, u : segments utiles, n : ceux déjà connus, cle : le prochain}
+function lecture(r) {
+  let l = lectures.get(r);
+  const de = [segs, court, r.hw, r.peages, r.hwKm];
+  if (!l || l.de.some((x, i) => x !== de[i])) lectures.set(r, l = { de, u: segsUtiles(r), n: 0, cle: '' });
+  while (l.n < l.u.length && segs.has(l.cle ||= cleSeg(r.pts, l.u[l.n]))) { l.n++; l.cle = ''; }
+  return l;
+}
+const toutLu = r => { const l = lecture(r); return l.n === l.u.length; };
 // Seuls les trajets qui comptent sont lus (escalier, autres choix, 10 premiers écartés : trafic.js aRecalculer),
 // un par un, l'escalier d'abord ; le classement est refait après chaque lecture (un trajet peut y entrer). Les
 // autres gardent les estimations (2.0.2 : avant, tous les trajets, et la recherche traînait sans dire pourquoi).
-const traceLue = r => r.exact || r.lu || !manque(r);
-function exactifier() {   // trajets dont tous les segments utiles sont connus (lus, ou partagés avec un trajet lu)
-  let n = 0;
-  for (const r of routes) if (!r.exact && segsUtiles(r).size && !manque(r)) {
+const traceLue = r => r.exact || r.lu || toutLu(r);
+async function exactifier() {   // trajets dont tous les segments utiles sont connus (lus, ou partagés avec un trajet lu)
+  let n = 0, t = performance.now();
+  for (const r of [...routes]) {
+    if (performance.now() - t > TRANCHE) { await sleep(0); t = performance.now(); }
+    if (r.exact || !toutLu(r) || !lecture(r).u.length) continue;
     const at = i => segs.get(cleSeg(r.pts, i));
     if (r.hw && r.hw.length) r.a110 = a110Limites(r, i => (at(i) || {}).v || 0);
     if (r.peages && r.peages.length) { r.toll0 ??= r.tollKm; Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; delete r.tickets; delete r.coupes; }
@@ -1171,12 +1206,12 @@ async function lireTraces(actif, avance, essentiel = false) {
   let lus = 0;
   for (;;) {
     if (!actif()) return;
-    if (exactifier()) render();   // nouveau classement (dernierClassement)
+    if (await exactifier()) render();   // nouveau classement (dernierClassement)
     if (!dernierClassement) return;
     const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, traceLue, undefined, court ? MAX_RETIRES : 0)   // trajet quotidien : les retirés aussi
       .filter(r => !essentiel || [k.choix, k.rapide].some(j => (rows[j].r.src || rows[j].r) === r));
     if (!liste.length) return;
-    const r = liste[0], u = segsUtiles(r), bouts = decoupe(r.pts).filter(([a, b]) => manque(r, u, a, b));
+    const r = liste[0], { u } = lecture(r), bouts = decoupe(r.pts).filter(([a, b]) => manque(r, u, a, b));
     for (const [n, [a, b]] of bouts.entries()) {
       avance(lus, lus + liste.length, n / bouts.length);   // un long trajet : plusieurs requêtes, la barre avance
       if (!actif()) return;

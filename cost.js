@@ -406,6 +406,23 @@ export function memeTrajet(o, r, tol = 0.01) {
 /** Supprime les doublons, garde le premier vu. */
 export const dedupe = (list, tol) => list.reduce((out, r) => { if (!out.some(o => memeTrajet(o, r, tol))) out.push(r); return out; }, []);
 
+/** Trajets encore en lice (3.58.0, demande de l'auteur : 700 pistes, jusqu'à +12 h, « ça devient absurde »). Une piste sort quand une
+ *  autre la bat de loin, en temps et en prix à la fois : [part du temps du plus rapide, part du prix]. Plus elle est lente, moins il
+ *  faut d'écart de prix. Ces marges couvrent ce qui n'est pas encore connu : vrais péages, limitations, bouchons. Mesuré sur
+ *  40 trajets : 20 % des pistes gardées, aucun choix changé, même avec 3 % de hasard sur les durées ; plus serré, il en changeait. */
+export const LICE = [[0.08, 0.08], [0.16, 0.04], [0.24, 0]], LICE_MIN = 10, LICE_EUR = 3;   // petit trajet : 10, 20 et 30 min d'écart au moins, et 3 €
+/** `items` : [{min, eur}], estimés de la même façon pour toutes. Renvoie les indices gardés, du plus rapide au plus lent. */
+export function enLice(items) {
+  const tri = items.map((_, i) => i).sort((a, b) => items[a].min - items[b].min);
+  if (!tri.length) return tri;
+  const t0 = items[tri[0]].min, regles = LICE.map(([t, p], n) => ({ avance: Math.max(LICE_MIN * (n + 1), t * t0), p, j: 0, prix: Infinity }));
+  return tri.filter(i => regles.every(g => {
+    const x = items[i];
+    while (items[tri[g.j]].min <= x.min - g.avance) g.prix = Math.min(g.prix, items[tri[g.j++]].eur);   // le moins cher de ceux qui ont assez d'avance
+    return g.prix > x.eur - (g.p ? Math.max(LICE_EUR, g.p * x.eur) : 0);
+  }));
+}
+
 /** Coût d'un trajet analysé avec les réglages `s` (voir DEF), en euros, poste par poste.
  *  `s.rembourse` (déplacement pro) : le péage est remboursé, il reste calculé (`toll`) mais sort du prix (`eur`). */
 export function cost(r, s, tarifs = TARIFS_KM) {

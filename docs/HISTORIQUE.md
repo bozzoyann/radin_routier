@@ -5,6 +5,24 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Une exploration qui ne fige plus l'écran, un graphique lisible : **3.58.0 (23 décembre 2026)**
+**Retours de l'auteur** sur un trajet de 1 250 km : « ça rame toujours super fort une fois qu'il fait l'exploration », et « une quantité astronomique […], des trucs tellement loin du trajet le plus long, ça devient absurde ».
+
+**Le coupable n'était pas la carte** (3.56.0) mais les calculs, refaits sur toutes les pistes à chaque nouvelle : distance de chaque gare de péage à chaque segment, segments déjà lus relus un par un, points de passage pour Maps, réseau du recollage.
+
+| Trajet de 1 250 km, réponses en cache (Chrome) | 3.57.0 | 3.58.0 |
+|---|---|---|
+| Écran bloqué, en tout | 47 s | 6 s |
+| Le plus long blocage | 3,8 s | 0,5 s |
+| Tracés suivis | 406 | 87 |
+| Points sur le graphique | 847 | 223 |
+
+- **Pistes en lice** (`enLice`, cost.js) : une piste sort quand une autre la bat de 8 % en temps et 8 % en prix, ou 16 % et 4 %, ou 24 % en temps à prix au plus égal (petit trajet : 10, 20, 30 min et 3 € au moins). Les mêmes requêtes partent : la recherche garde tout, l'appli ne suit que ce qui peut encore servir. Voiture ou péage remboursé changés, le tri est refait. Rien n'est trié sur un trajet quotidien.
+- **Marges mesurées** sur 40 trajets, 11 210 pistes : 20 % gardées, aucun des 160 choix changé, aucun point de la ligne perdu, même avec 3 % de hasard sur les durées. Plus serré (12 % et 4 %, 16 % et 0) : deux choix changés, jusqu'à 4 €.
+- **Calculs** : tracés rangés en boîtes (`plusProche`, mixtes.js, même résultat que segment par segment), lecture reprise où elle s'était arrêtée (`lecture`, app.js), réseau du recollage gardé d'une étape à l'autre, longs calculs coupés en tranches de 25 à 30 ms.
+- **Bilan** : « N trajets comparés » compte les tracés, sans leurs doubles à 110 ni leurs sorties-rentrées.
+- **À confirmer sur un vrai téléphone**, dans Firefox : mesuré ici dans Chrome seulement.
+
 ### Quatre trajets sur la carte, aux couleurs des pastilles : **3.57.0 (22 décembre 2026)**
 **Demande de l'auteur**, après la 3.56.0 : « enlève les prix sur la carte et trace seulement les quatre trajets des quatre propositions en respectant le code couleur des pastilles ».
 

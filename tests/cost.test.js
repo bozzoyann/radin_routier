@@ -882,3 +882,13 @@ test("classer : à prix presque égal, l'autoroute est préférée (3.49.0, seui
   assert.equal(choix(l, 60, 4, 10, 0), 2, 'détour choisi à la main : rien ne bouge');
   assert.equal(choix(l, Infinity), 2, 'Max : le moins cher');
 });
+
+import { enLice } from '../cost.js';
+test('enLice : une piste battue de loin, en temps et en prix à la fois, sort ; les autres restent (3.58.0)', () => {
+  const garde = l => enLice(l).map(i => `${l[i].min}/${l[i].eur}`), p = (...l) => l.map(([min, eur]) => ({ min, eur }));
+  // Plus rapide 600 min : 8 % = 48 min, 16 % = 96, 24 % = 144.
+  assert.deepEqual(garde(p([600, 400], [640, 470], [660, 420], [660, 460], [700, 300])), ['600/400', '640/470', '660/420', '700/300']);   // 660/460 : 60 min et 60 € de trop
+  assert.deepEqual(garde(p([600, 400], [700, 300], [780, 310], [800, 310], [800, 320], [850, 301], [900, 299])), ['600/400', '700/300', '780/310', '800/310', '900/299']);
+  assert.deepEqual(garde(p([40, 9], [48, 14], [52, 14], [52, 11])), ['40/9', '48/14', '52/11']);   // court : 10 min et 3 € au moins
+  assert.deepEqual(enLice([]), []); assert.deepEqual(enLice([{ min: 5, eur: 1 }]), [0]);
+});

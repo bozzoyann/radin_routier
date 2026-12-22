@@ -1,6 +1,6 @@
 // Ouvrages à péage (ponts, tunnels, viaducs) : un prix fixe au lieu du péage estimé au kilomètre.
 // Fonctions pures, testées sous Node (tests/ouvrages.test.js).
-import { dkm, dSegment } from './mixtes.js';
+import { dkm, plusProche } from './mixtes.js';
 
 /** Année des tarifs : à mettre à jour chaque année (les péages changent au 1er février). */
 export const TARIFS_OUVRAGES = 2026;
@@ -37,9 +37,7 @@ export function ouvragesTraverses(r, date = new Date(), { tol = 1, ouvrages = OU
   const out = [];
   for (const o of ouvrages) {
     for (const [i, seg] of (r.peages || []).entries()) {
-      let d = Infinity;
-      for (let j = Math.max(seg.i0 + 1, 1); j <= seg.i1 && j < r.pts.length; j++) d = Math.min(d, dSegment(o.p, r.pts[j - 1], r.pts[j]));
-      if (d > tol) continue;
+      if (plusProche(r.pts, Math.max(seg.i0, 0), Math.min(seg.i1, r.pts.length - 1), o.p, tol)[0] > tol) continue;
       // Sens gratuit (pont de Ré au retour) : le tronçon ne coûte rien, mais il est retiré du prix au kilomètre.
       const debut = r.pts[seg.i0];
       const gratuit = !!o.paye && dkm(debut, o.paye.de) > dkm(debut, o.paye.vers);

@@ -12,7 +12,7 @@ import { TARIFS_KM } from './peages-data.js';
 export const PAS_MIN = 0.5, PAS_EUR = 0.3, PLUS_MAX = 130;
 /** Poids du péage estimé au km : les tickets réels s'en écartent, trois fronts au lieu d'un ratissent plus large. */
 export const POIDS_PEAGE = [0.8, 1, 1.25];
-const LOT = 20;   // trajets lus entre deux pauses
+const TRANCHE = 25;   // ms de calcul entre deux pauses, pour que l'écran réponde (3.58.0 ; avant, tous les 20 trajets : jusqu'à 0,6 s)
 
 const refAutoroute = m => { for (const n of m.street_names || []) { const x = /^A\s?(\d+)\b/.exec(n.trim()); if (x) return 'A' + x[1]; } return null; };
 
@@ -42,9 +42,13 @@ function tas() {
   };
 }
 
+// Longueurs et sommets de chaque trajet reçu, gardés d'un recollage à l'autre : la liste ne fait que grandir (3.58.0).
+const lus = new WeakMap();
 /** Le réseau : arêtes orientées (deux points voisins d'un tracé), puis chaînes d'arêtes sans carrefour. */
 async function reseauDe(recus, a, b, couts, pause) {
-  const A = [a.lat, a.lon], B = [b.lat, b.lon], sommets = new Map(), rang = new Map(), aretes = [], lieux = new Map();
+  const A = [a.lat, a.lon], B = [b.lat, b.lon], rang = new Map(), aretes = [], lieux = new Map();
+  if (!lus.has(recus)) lus.set(recus, { sommets: new Map(), faits: [] });
+  const { sommets, faits } = lus.get(recus);
   const sommet = p => {
     const k = (Math.round(p[0] * 1e6) + 9e7) * 4e8 + Math.round(p[1] * 1e6) + 2e8;
     let i = sommets.get(k);
@@ -57,10 +61,16 @@ async function reseauDe(recus, a, b, couts, pause) {
     return lieux.get(k);
   };
   const T = [];
+  let t0 = performance.now();
   for (const [q, { de, vers, trip, pts }] of recus.entries()) {
-    if (q % LOT === LOT - 1) await pause();
-    const man = trip.legs[0].maneuvers || [], L = new Float64Array(pts.length), suite = new Int32Array(pts.length).fill(-1);
-    for (let i = 1; i < pts.length; i++) L[i] = L[i - 1] + dkm(pts[i - 1], pts[i]);
+    if (performance.now() - t0 > TRANCHE) { await pause(); t0 = performance.now(); }
+    const man = trip.legs[0].maneuvers || [], suite = new Int32Array(pts.length).fill(-1);
+    if (faits[q]?.pts !== pts) {
+      const L = new Float64Array(pts.length);
+      for (let i = 1; i < pts.length; i++) L[i] = L[i - 1] + dkm(pts[i - 1], pts[i]);
+      faits[q] = { pts, L, S: Int32Array.from(pts, sommet) };
+    }
+    const { L, S } = faits[q];
     T.push({ leg: trip.legs[0], man, pts, L, suite });
     let avant = -1;
     for (const m of man) {
@@ -70,9 +80,9 @@ async function reseauDe(recus, a, b, couts, pause) {
       const c = classe(m), f = (m.length || 0) / d, t = (m.time || 0) / 60 / d, ref = m.toll ? refAutoroute(m) : null;
       const km = ((c === 'ville' ? couts.cville : c === 'route' ? couts.croute : couts.cauto) / 100 * couts.prix + couts.usure) * f;
       const peage = m.toll && !couts.rembourse ? (ref && TARIFS_KM[ref] ? TARIFS_KM[ref][0] : couts.peage) * f : 0;
-      let u = sommet(pts[i0]);
+      let u = S[i0];
       for (let i = i0; i < i1; i++) {
-        const w = sommet(pts[i + 1]);
+        const w = S[i + 1];
         if (u === w) continue;
         const k = u * 4194304 + w;
         let e = rang.get(k);

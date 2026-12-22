@@ -73,29 +73,29 @@ export async function viderGarde(magasin) {
 }
 
 /**
- * fetch qui garde les réponses réussies le temps de la session, et espace les vraies requêtes d'au moins `delai` ms
- * (compté depuis la fin de la précédente). Une réponse gardée revient tout de suite, sans attente : c'est ce qui rend le
+ * fetch qui garde les réponses réussies le temps de la session, et espace les départs des vraies requêtes d'au moins
+ * `delai` ms. Serveur saturé (429) : la suivante attend `recul` ms. Une réponse gardée revient tout de suite, sans attente : c'est ce qui rend le
  * rechargement rapide. Les requêtes d'une même garde doivent passer une par une pour que l'espacement tienne (file de
  * l'appli pour Valhalla, boucle du trafic pour TomTom). La réponse rendue porte l'heure de la vraie requête dans
  * l'en-tête `x-garde-heure` (heure du trafic).
  */
-export function garde(fetchFn, { delai = 0, magasin, maintenant = () => Date.now(), attendre } = {}) {
+export function garde(fetchFn, { delai = 0, recul = 10000, magasin, maintenant = () => Date.now(), attendre } = {}) {
   const memoire = new Map();
   memoires.add(memoire);
-  let fin = -Infinity;
+  let prochain = -Infinity;   // heure à partir de laquelle la prochaine vraie requête peut partir
   attendre ??= ms => new Promise(r => setTimeout(r, ms));
   const reponse = rep => new Response(rep.t, { status: rep.s, headers: { 'content-type': rep.type || 'application/json', 'x-garde-heure': String(rep.h) } });
   return async (url, opts = {}) => {
     const cle = cleRequete(url, opts), m = magasin === undefined ? magasinDefaut() : magasin;
     let rep = memoire.get(cle) ?? (m ? await m.lire(cle) : undefined);
     if (rep) { memoire.set(cle, rep); return reponse(rep); }
-    const attente = fin + delai - maintenant();
+    const attente = prochain - maintenant();
     if (attente > 0) await attendre(attente);
-    let r;
-    try { r = await fetchFn(url, opts); } finally { fin = maintenant(); }
+    prochain = maintenant() + delai;
+    const r = await fetchFn(url, opts);
+    if (r.status === 429) prochain = maintenant() + recul;
     if (!r.ok) return r;
     const t = await r.text();
-    fin = maintenant();
     rep = { s: r.status, t, h: Date.now(), type: r.headers.get('content-type') || '' };
     memoire.set(cle, rep);
     if (m) m.ecrire(cle, rep);

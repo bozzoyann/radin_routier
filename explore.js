@@ -2,11 +2,11 @@
 // Fonctions pures, sans réseau ni DOM, testées sous Node (tests/explore.test.js).
 import { dkm, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';
-import { RAPIDE, LIBRE, MODERE, RAPIDE_VARIANTES } from './routing.js';
+import { RAPIDE, LIBRE, MODERE } from './routing.js';
 
 /** Clé d'un morceau de trajet : chaque morceau n'est calculé qu'une fois, puis réutilisé (recherche par étapes
- *  comprise). Même requête, même clé : `alt` absent ou à 0 revient au même (routing.js routeUrl). */
-export const cleMorceau = (a, b, prof) => `${a.lat.toFixed(4)},${a.lon.toFixed(4)}>${b.lat.toFixed(4)},${b.lon.toFixed(4)}|${JSON.stringify(prof.auto)}|${prof.alt || 0}`;
+ *  comprise). */
+export const cleMorceau = (a, b, prof) => `${a.lat.toFixed(4)},${a.lon.toFixed(4)}>${b.lat.toFixed(4)},${b.lon.toFixed(4)}|${JSON.stringify(prof.auto)}`;
 
 const pt = p => ({ lat: p[0], lon: p[1] });
 
@@ -37,7 +37,7 @@ export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch =
   }
   for (const v of villesEtapes(routes, { n: 5, popMin: 30000, ...(villes ? { villes } : {}) })) {
     const V = { lat: v.lat, lon: v.lon };
-    for (const p1 of [RAPIDE_VARIANTES, MODERE, LIBRE]) for (const p2 of [RAPIDE, MODERE, LIBRE]) {
+    for (const p1 of [RAPIDE, MODERE, LIBRE]) for (const p2 of [RAPIDE, MODERE, LIBRE]) {
       plan.push({ gen: 'ville', ville: v.nom, morceaux: [[a, V, p1], [V, b, p2]] });
     }
   }

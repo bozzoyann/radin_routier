@@ -52,6 +52,21 @@ test('espacement : seules les vraies requêtes attendent', async () => {
   assert.deepEqual(attentes, [1000]);
 });
 
+test('espacement : compté de départ à départ, pas depuis la fin de la réponse', async () => {
+  let t = 0; const departs = [];
+  const lent = async () => { departs.push(t); t += departs.length === 2 ? 3000 : 400; return new Response('ok'); };   // la deuxième réponse est lente
+  const g = garde(lent, { delai: 1100, magasin: null, maintenant: () => t, attendre: async ms => { t += ms; } });
+  for (const u of ['https://1', 'https://2', 'https://3']) await g(u);
+  assert.deepEqual(departs, [0, 1100, 4100]);   // jamais deux à la fois : la troisième part dès la fin de la deuxième
+});
+
+test('serveur saturé (429) : la requête suivante attend plus longtemps', async () => {
+  let t = 0; const attentes = [];
+  const g = garde(faux([[429, 'trop']]), { delai: 1100, recul: 10000, magasin: null, maintenant: () => t, attendre: async ms => { attentes.push(ms); t += ms; } });
+  await g('https://1'); await g('https://2');
+  assert.deepEqual(attentes, [10000]);
+});
+
 test('viderGarde : mémoire et magasin vidés, la requête suivante repart au serveur', async () => {
   const mag = { ...magasinMap(), vider: async () => { mag.m.clear(); } };
   const f = faux([[200, 'a'], [200, 'b']]), g = garde(f, { magasin: mag });

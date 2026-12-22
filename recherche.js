@@ -1,0 +1,84 @@
+// Moteur de recherche : dans quel ordre demander les morceaux de trajet au serveur, et comment les assembler. Sans DOM ni
+// réseau (`demander` est fourni) : l'appli (app.js) et le banc d'essai (outils/banc.mjs) font exactement la même recherche.
+// Testé sous Node (tests/recherche.test.js).
+import { analyse, dedupe, memeTrajet } from './cost.js';
+import { candidats, reglagesMixte, joindre } from './mixtes.js';
+import { villesEtapes } from './villes.js';
+import { PROFILES, RAPIDE, LIBRE, MODERE } from './routing.js';
+import { planExploration, coutPlan, produit, assembler, cleMorceau } from './explore.js';
+
+/** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
+const memePoint = (p, q) => p.lat === q.lat && p.lon === q.lon;
+const lieu = p => ({ lat: p[0], lon: p[1] });
+
+/**
+ * Une recherche de `a` à `b` ({lat, lon}). `demander(de, vers, réglage)` renvoie les trajets du serveur (le principal et
+ * ses variantes) ou échoue. Les trajets analysés s'ajoutent à `trouves` ; chaque étape est un générateur, qui rend la
+ * main avant chaque pas ({n, sur} : numéro du pas, nombre de pas) et une dernière fois à la fin ({fini: true}) : c'est
+ * là que l'appelant affiche, lit les péages du trajet recommandé, ou s'arrête.
+ */
+export function recherche(a, b, demander) {
+  const trouves = [], analyses = new Map();
+  const m = { trouves, testes: 0, echecs: 0 };
+
+  /** Trajets analysés d'un morceau (analysés une seule fois par recherche). */
+  async function etudier(de, vers, prof) {
+    const k = cleMorceau(de, vers, prof);
+    if (!analyses.has(k)) analyses.set(k, (await demander(de, vers, prof)).map(t => analyse(t, { debut: memePoint(de, a), fin: memePoint(vers, b) })));
+    return analyses.get(k);
+  }
+  /** Ajoute les enchaînements des variantes de chaque morceau. Un doublon est reconnu sur les sommes, avant l'assemblage
+   *  (copier des milliers de points pour rien prenait l'essentiel du temps). */
+  function ajouter(listes, assemble) {
+    for (const parts of produit(listes)) {
+      m.testes++;
+      const somme = k => parts.reduce((t, r) => t + r[k], 0);
+      const s = { km: somme('km'), min: somme('min'), tollKm: somme('tollKm') };
+      if (!trouves.some(o => memeTrajet(o, s))) trouves.push(assemble(parts));
+    }
+  }
+  /** Déroule des pas l'un après l'autre ; un pas raté n'empêche pas les autres. */
+  async function* derouler(pas) {
+    for (const [k, faire] of pas.entries()) {
+      yield { n: k + 1, sur: pas.length };
+      try { await faire(); } catch (err) { m.echecs++; }
+    }
+    yield { n: pas.length, sur: pas.length, fini: true };
+  }
+
+  /** 1. Dix réglages contrastés sur le trajet complet. Deux échecs d'affilée sans aucun trajet : inutile d'insister. */
+  m.itineraires = async function* () {
+    for await (const x of derouler(PROFILES.map(p => async () => ajouter([await etudier(a, b, p)], ([r]) => r)))) {
+      yield x;
+      if (!trouves.length && m.echecs >= 2) return;
+    }
+  };
+
+  /** 2. Trajets mixtes, là où un trajet sans autoroute rejoint (ou quitte) un trajet par autoroute. */
+  m.combinaisons = () => derouler(candidats(dedupe(trouves)).map(c => async () => {
+    const P = lieu(c.p), [r1, r2] = reglagesMixte(c.sens, RAPIDE, LIBRE);
+    ajouter([await etudier(a, P, r1), await etudier(P, b, r2)], ([x, y]) => joindre(x, y, c));
+  }));
+
+  /** 3. Trajet coupé à une grande ville traversée : sur un morceau plus court, le serveur propose des variantes qu'il
+   *  ignore sur le trajet complet. */
+  m.etapes = () => derouler(villesEtapes(dedupe(trouves)).map(v => async () => {
+    const V = { lat: v.lat, lon: v.lon };
+    const debuts = [...await etudier(a, V, RAPIDE), ...await etudier(a, V, MODERE)];
+    ajouter([debuts, await etudier(V, b, RAPIDE)], ([x, y]) => joindre(x, y, { texte: `Variante jusqu'à ${v.nom}, puis le plus rapide` }));
+  }));
+
+  /** Plan de l'exploration, calculé une fois, à partir des trajets trouvés jusque-là. */
+  let plan = null;
+  m.plan = () => (plan ??= planExploration(trouves, a, b));
+  /** Requêtes que l'exploration fera encore (`connus` : morceaux déjà demandés). */
+  m.cout = connus => coutPlan(m.plan(), connus);
+
+  /** 4. Exploration : entrées et sorties d'autoroute, doubles bascules, villes étapes des deux côtés (explore.js). */
+  m.exploration = () => derouler(m.plan().map(comb => async () => {
+    const listes = [];
+    for (const x of comb.morceaux) listes.push(await etudier(...x));
+    ajouter(listes, parts => assembler(parts, comb));
+  }));
+  return m;
+}

@@ -16,7 +16,6 @@ test('routeUrl : requête GET Valhalla complète', () => {
   assert.deepEqual(req.locations, [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }]);
   assert.equal(req.units, 'kilometers');
   assert.equal(req.alternates, 2);
-  assert.equal(JSON.parse(decodeURIComponent(routeUrl({ lat: 1, lon: 2 }, { lat: 3, lon: 4 }, PROFILES[1]).slice(VALHALLA.length))).alternates, undefined);
 });
 
 test('PROFILES : 10 réglages distincts', () => {

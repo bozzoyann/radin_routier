@@ -5,7 +5,9 @@ export const VALHALLA = 'https://valhalla1.openstreetmap.de/route?json=';
 export const PHOTON_BASE = 'https://photon.komoot.io/api/?lang=fr&lat=46.6&lon=2.4';
 export const PHOTON = PHOTON_BASE + '&limit=1&q=';
 
-/** Délai minimal entre deux requêtes Valhalla (serveur public partagé). */
+/** Délai entre les départs de deux requêtes Valhalla, une à la fois. Règle du serveur public (FOSSGIS,
+ *  https://routing.openstreetmap.de/about.html) : une requête par seconde au plus. Jusqu'à la 3.34.1, le délai partait de
+ *  la fin de la réponse : un tiers plus lent, sans raison. */
 export const DELAI_VALHALLA = 1100;
 export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
 
@@ -46,21 +48,20 @@ export async function traceSegments(shape, fetchFn = fetchValhalla) {
 export const RAPIDE = { auto: { use_tolls: 1, use_highways: 1 } };
 export const LIBRE = { auto: { use_tolls: 0, use_highways: 0 } };
 export const MODERE = { auto: { use_tolls: 0.5, use_highways: 1 } };
-export const RAPIDE_VARIANTES = { ...RAPIDE, alt: 2 };
 
 /** 10 réglages pour obtenir des trajets variés. Les plus contrastés d'abord, pour afficher vite des choix différents. */
 export const PROFILES = [
-  RAPIDE_VARIANTES,
+  RAPIDE,
   LIBRE,
-  { auto: { use_tolls: 0, use_highways: 1 }, alt: 1 },
+  { auto: { use_tolls: 0, use_highways: 1 } },
   { auto: { shortest: true } },
   MODERE,
   { auto: { use_tolls: 0, use_highways: 0.4 } },
-  // Ajoutés en v1.7 après un banc d'essai : péage faible ou autoroute modérée, avec variantes.
-  { auto: { use_tolls: 0.2, use_highways: 1 }, alt: 2 },
-  { auto: { use_tolls: 1, use_highways: 0.6 }, alt: 2 },
-  { auto: { use_tolls: 0.2, use_highways: 0.6 }, alt: 2 },
-  { auto: { use_tolls: 1, use_highways: 0.2 }, alt: 2 }
+  // Ajoutés en v1.7 après un banc d'essai : péage faible ou autoroute modérée.
+  { auto: { use_tolls: 0.2, use_highways: 1 } },
+  { auto: { use_tolls: 1, use_highways: 0.6 } },
+  { auto: { use_tolls: 0.2, use_highways: 0.6 } },
+  { auto: { use_tolls: 1, use_highways: 0.2 } }
 ];
 
 /** Lit « lat, lon » saisi directement. Renvoie null si ce n'en est pas. */
@@ -71,15 +72,19 @@ export function parseLatLon(q) {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, name: q.trim() } : null;
 }
 
+/** Variantes demandées avec chaque trajet : le serveur en rend 0 à 2 de plus, sans requête de plus (3.35.0 : partout ;
+ *  avant, sur certains réglages seulement, et trois fois moins de pistes). */
+export const VARIANTES = 2;
+
 /** Construit l'URL GET Valhalla (GET : pas de requête préalable CORS). */
 export function routeUrl(a, b, prof) {
   const req = {
     locations: [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }],
     costing: 'auto', costing_options: { auto: prof.auto },
     units: 'kilometers', language: 'fr-FR', directions_type: 'maneuvers',
-    elevation_interval: 100   // altitudes tous les 100 m le long du tracé, pour le relief (cost.js denivele)
+    elevation_interval: 100,   // altitudes tous les 100 m le long du tracé, pour le relief (cost.js denivele)
+    alternates: VARIANTES
   };
-  if (prof.alt) req.alternates = prof.alt;
   return VALHALLA + encodeURIComponent(JSON.stringify(req));
 }
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planExploration, coutPlan, produit, assembler, cleMorceau } from '../explore.js';
-import { LIBRE, RAPIDE, MODERE, RAPIDE_VARIANTES } from '../routing.js';
+import { LIBRE, RAPIDE, MODERE } from '../routing.js';
 
 const a = { lat: 0, lon: 0 }, b = { lat: 0, lon: 3 };   // ~333 km à l'équateur
 // Un trajet par autoroute : entrée à lon 0,5, sortie à lon 2,5 ; plus une entrée trop près du départ.
@@ -26,9 +26,9 @@ test('planExploration : villes étapes, 3 × 3 réglages', () => {
   const v = plan.filter(c => c.gen === 'ville');
   assert.equal(v.length, 9);
   assert.equal(coutPlan(v), 6);   // 3 débuts + 3 fins, combinés 9 fois
-  // Les morceaux déjà demandés par la recherche par étapes (rapide avec variantes et péage modéré jusqu'à la ville,
+  // Les morceaux déjà demandés par la recherche par étapes (rapide et péage modéré jusqu'à la ville,
   // le plus rapide ensuite) ne se redemandent pas.
-  const V = { lat: 0, lon: 1.5 }, connus = new Set([cleMorceau(a, V, RAPIDE_VARIANTES), cleMorceau(a, V, { ...MODERE, alt: 0 }), cleMorceau(V, b, RAPIDE)]);
+  const V = { lat: 0, lon: 1.5 }, connus = new Set([cleMorceau(a, V, RAPIDE), cleMorceau(a, V, MODERE), cleMorceau(V, b, RAPIDE)]);
   assert.equal(coutPlan(v, connus), 3);
 });
 
@@ -50,9 +50,3 @@ test('cleMorceau : identique pour le même morceau', () => {
   assert.notEqual(cleMorceau(a, b, LIBRE), cleMorceau(a, b, RAPIDE));
 });
 
-
-test('cleMorceau : même requête, même clé (alt absent ou à 0)', () => {
-  const a = { lat: 45, lon: 2 }, b = { lat: 46, lon: 3 };
-  assert.equal(cleMorceau(a, b, MODERE), cleMorceau(a, b, { ...MODERE, alt: 0 }));
-  assert.notEqual(cleMorceau(a, b, RAPIDE), cleMorceau(a, b, RAPIDE_VARIANTES));
-});

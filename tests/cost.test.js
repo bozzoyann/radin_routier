@@ -95,6 +95,13 @@ test('dedupe : moins de 1 % d\'écart en distance ET en temps', () => {
   assert.deepEqual(dedupe([]), []);
 });
 
+test('dedupe : même route en apparence, mais pas les mêmes km payants : deux trajets', () => {
+  const a = { km: 548, min: 413, tollKm: 330 }, b = { km: 550, min: 417, tollKm: 40 }, c = { km: 549, min: 414, tollKm: 327 };
+  assert.deepEqual(dedupe([a, b, c]), [a, b]);
+  // Les péages exacts, lus ensuite, ne séparent ni ne rapprochent deux trajets : on compare les valeurs de départ.
+  assert.deepEqual(dedupe([{ ...a, toll0: 330, tollKm: 280 }, b, c]).length, 2);
+});
+
 test('along : points de passage à 25, 50 et 75 %', () => {
   const pts = [0, 1, 2, 3, 4].map(i => [0, i]); // équateur : pas de déformation
   assert.deepEqual(along(pts, [0, 0.25, 0.5, 0.75, 1]), [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]);

@@ -392,15 +392,17 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   };
 }
 
-/** Supprime les doublons : moins de 1 % d'écart en distance ET en temps. Garde le premier vu. */
-export function dedupe(list, tol = 0.01) {
-  // Temps de l'appli (min0, gardé quand le trafic remplace min) : deux doublons restent doublons, recalculés ou non.
-  const t = r => r.min0 ?? r.min, out = [];
-  for (const r of list) {
-    if (!out.some(o => Math.abs(o.km - r.km) / o.km < tol && Math.abs(t(o) - t(r)) / t(o) < tol)) out.push(r);
-  }
-  return out;
+/** Écart de km payants au-delà duquel deux trajets de même longueur et de même durée ne sont pas des doublons : environ
+ *  1 €, l'écart de prix que l'appli sait montrer (3.35.0 : avant, une route à 126 € disparaissait derrière une à 162 €). */
+export const MEME_PEAGE_KM = 8;
+/** Doublon : moins de 1 % d'écart en distance ET en temps, et autant de km payants. Sur les valeurs de départ (`min0`,
+ *  `toll0`, gardées quand le trafic ou les péages exacts les remplacent) : deux doublons le restent toute la recherche. */
+export function memeTrajet(o, r, tol = 0.01) {
+  const t = x => x.min0 ?? x.min, p = x => x.toll0 ?? x.tollKm ?? 0;
+  return Math.abs(o.km - r.km) / o.km < tol && Math.abs(t(o) - t(r)) / t(o) < tol && Math.abs(p(o) - p(r)) < MEME_PEAGE_KM;
 }
+/** Supprime les doublons, garde le premier vu. */
+export const dedupe = (list, tol) => list.reduce((out, r) => { if (!out.some(o => memeTrajet(o, r, tol))) out.push(r); return out; }, []);
 
 /** Coût d'un trajet analysé avec les réglages `s` (voir DEF), en euros, poste par poste.
  *  `s.rembourse` (déplacement pro) : le péage est remboursé, il reste calculé (`toll`) mais sort du prix (`eur`). */

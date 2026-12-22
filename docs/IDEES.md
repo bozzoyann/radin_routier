@@ -25,6 +25,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 |---|---|
 | **Le plus régulier** (quotidien) : même arrivée du lundi au vendredi, écart des temps | Rien : peut démarrer (clé TomTom) |
 | **Le plus confortable** : le moins de feux et de ronds-points | Vérifier que les comptes reflètent le ressenti |
+| **Voiture louée (LOA, LLD)** : l'usure n'y pèse pas pareil. Sous le forfait de km, elle est déjà payée par le loyer, au plus près de 0 ; au-delà, chaque km est facturé, [5 à 10 centimes](https://www.maif.fr/vehicule-mobilite/guide-achat-voiture/depassement-kilometrage-loa) ou plus selon le contrat, l'ordre de grandeur de l'usure actuelle | Chantier à prévoir (demande de l'auteur, 22 décembre 2026) : voir un ou deux vrais contrats (forfait, prix du km en trop, pneus et entretien compris ou non). En attendant, le champ « Usure » se règle à la main |
 | **Abonnement trajets fréquents** (badge, ≈ −30 %) | Relever les vraies offres |
 | **Départ à froid** : ≈ 0,1 L par départ, coût fixe | Quelques petits trajets mesurés de plus |
 | **Coût d'une relance** (feu, rond-point) : 0,01 L par feu, supposé | Traces GPS en ville et sur départementale |

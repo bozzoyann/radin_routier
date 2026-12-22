@@ -771,3 +771,13 @@ test('litresArrets : seul l\'écart à la densité moyenne de la ville compte', 
   assert.ok(Math.abs(litresArrets({ villeKm: 1, arrets: { feux: ARRETS_KM + 4, ronds: 0 } }) - 4 * ARRET_L['SP95-E10']) < 1e-9);
   assert.ok(litresArrets({ villeKm: 4, arrets: { feux: 1, ronds: 0 } }) < 0, 'moins d\'arrêts que la moyenne : un gain');
 });
+
+test('vehiculePerso : créé, renommé ou réglé ; un profil type intact reste « par défaut »', async () => {
+  const { vehiculePerso, PROFILS_TYPES } = await import('../cost.js');
+  for (const t of PROFILS_TYPES) assert.equal(vehiculePerso({ ...t }), false, t.nom);
+  const t = PROFILS_TYPES[1];
+  assert.equal(vehiculePerso({ ...t, gabarit: 'compacte' }), false, 'gabarit par défaut écrit en clair');
+  assert.equal(vehiculePerso({ ...t, nom: 'Ma voiture' }), true);
+  assert.equal(vehiculePerso({ ...t, cauto: t.cauto + 0.3 }), true);
+  assert.equal(vehiculePerso({ ...t, carbu: 'E85' }), true);
+});

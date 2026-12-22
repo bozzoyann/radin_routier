@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { pointsDePassage } from './mixtes.js';
 import { villesTraversees, nomsTrajets } from './villes.js';
@@ -165,6 +165,7 @@ function save() {
   p.carbu = $('carbu').value; p.gabarit = $('gabarit').value;
   if (!prixAuto) prices[p.carbu] = s.prix;   // le prix du jour ne remplace pas ton prix manuel
   store.set(PKEY, profils);
+  listerVehicules();   // un profil par défaut qu'on règle passe dans « Mes véhicules »
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
   store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, cran, arrivee, jours, prices, prixAuto, a110: $('a110').checked, coupe: $('coupe').checked });
@@ -1466,11 +1467,19 @@ async function majPrixDuJour(pos) {
   render();
 }
 
+/** La liste des véhicules, en deux groupes : les siens d'abord (créés ou réglés), puis ceux par défaut. Refaite seulement si
+ *  un véhicule change de groupe ou de nom. */
+let listeVue = '';
+function listerVehicules() {
+  const groupe = (titre, l) => (l.length ? `<optgroup label="${titre}">${l.map(x => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('')}</optgroup>` : '');
+  const h = groupe('Mes véhicules', profils.list.filter(vehiculePerso)) + groupe('Véhicules par défaut', profils.list.filter(p => !vehiculePerso(p)));
+  if (h !== listeVue) { $('prof').innerHTML = listeVue = h; }
+  $('prof').value = profils.actif;
+}
 function afficherProfil() {
   const p = actif();
   profils.actif = p.id;
-  $('prof').innerHTML = profils.list.map(x => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('');
-  $('prof').value = p.id;
+  listerVehicules();
   $('pnom').value = p.nom;
   $('carbu').value = p.carbu;
   $('gabarit').value = gabaritDe(p);
@@ -1496,7 +1505,7 @@ $('prof').addEventListener('change', () => {
 $('proChk').addEventListener('change', e => { pro = e.target.checked; render(); });
 $('pnom').addEventListener('input', () => {
   actif().nom = $('pnom').value.trim() || 'Sans nom';
-  $('prof').selectedOptions[0].textContent = actif().nom; save(); majTypes();
+  save(); majTypes();
 });
 // « Remettre les profils types » : les profils types supprimés (ou renommés) reviennent, aux valeurs du catalogue.
 // Le bouton n'apparaît que s'il en manque.

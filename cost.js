@@ -731,6 +731,15 @@ export function profilsManquants(noms) {
   return PROFILS_TYPES.filter(t => !pris.has(t.nom.toLowerCase()));
 }
 
+/** Un véhicule à soi (3.37.0) : créé ou renommé par l'utilisateur, ou profil type dont un réglage a été changé. Sert à
+ *  ranger la liste en deux groupes, « Mes véhicules » et « Véhicules par défaut ». */
+export function vehiculePerso(p) {
+  const t = PROFILS_TYPES.find(x => x.nom.toLowerCase() === String(p.nom).trim().toLowerCase());
+  if (!t) return true;
+  return (p.gabarit || 'compacte') !== (t.gabarit || 'compacte') || p.carbu !== t.carbu
+    || ['cville', 'croute', 'cauto', 'usure'].some(k => Math.abs((p[k] ?? DEF[k]) - t[k]) > 5e-4);
+}
+
 /** Met à jour, dans `profils` (modifiés sur place), les champs des profils types restés à une ancienne valeur du
  *  catalogue. Un champ modifié par l'utilisateur n'est pas touché. Renvoie le nombre de champs changés. */
 export function majProfilsTypes(profils, vu = 0) {

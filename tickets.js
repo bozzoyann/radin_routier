@@ -420,7 +420,8 @@ export function coupesTrajet(r, res, exclus = new Set(), opts) {
 
 /**
  * La meilleure option à une coupe et la meilleure à deux (deux dans une suite, ou une dans chacune de deux suites),
- * chacune jugée sur son gain moins son temps perdu (1 € toutes les `n` min, le seuil de radinerie) : détour vérifié,
+ * chacune jugée sur son gain moins son temps perdu (1 € toutes les `n` min, le seuil de radinerie ; une liste : les
+ * meilleures à chaque seuil, 3.46.1) : détour vérifié,
  * ou DETOUR_SUPPOSE tant qu'il ne l'est pas, plus FORFAIT_COUPE par coupe. `detour(cle)` : {min, km, p} si vérifié,
  * null si refusé, undefined si pas encore demandé. Renvoie {aVerifier: [échangeur], options} : les échangeurs retenus
  * pas encore vérifiés, et les options retenues dont tous les échangeurs le sont : [{n, gain, min, km,
@@ -433,7 +434,7 @@ export function choisirCoupes(sc, res, detour, n = MIN_PAR_EURO) {
   for (let a = 0; a < un.length; a++) for (let b = a + 1; b < un.length; b++) if (un[a][0].s !== un[b][0].s) deux.push([un[a][0], un[b][0]]);
   const coupesDe = x => x.flatMap(({ o }) => o.coupes), gainDe = x => x.reduce((t, { o }) => t + o.gain, 0);
   const minDe = x => coupesDe(x).reduce((t, c) => { const d = detour(c.cle); return d === null ? Infinity : t + (d ? d.min : DETOUR_SUPPOSE) + FORFAIT_COUPE; }, 0);
-  const meilleur = liste => {
+  const meilleur = (liste, n) => {
     let m = null;
     for (const x of liste) {
       const g = gainDe(x), v = g - minDe(x) / n;
@@ -441,7 +442,7 @@ export function choisirCoupes(sc, res, detour, n = MIN_PAR_EURO) {
     }
     return m && m.x;
   };
-  const choix = [meilleur(un), meilleur(deux)].filter(Boolean);
+  const choix = [...new Set([].concat(n).flatMap(x => [meilleur(un, x), meilleur(deux, x)]).filter(Boolean))];
   const vus = new Set(), aVerifier = choix.flatMap(coupesDe).filter(c => detour(c.cle) === undefined && !vus.has(c.cle) && vus.add(c.cle));
   const options = choix.filter(x => coupesDe(x).every(c => detour(c.cle))).map(x => {
     const gares = coupesDe(x).map(c => { const d = detour(c.cle), g = res.gares[c.i]; return { i: c.i, nom: g.nom, a: g.a, p: d.p, min: d.min, km: d.km, ...(d.sortie ? { sortie: d.sortie } : {}) }; });

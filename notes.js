@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.46.1', '2026-12-22', '« Limiteur à 110 » s\'écrit en haut, avec son panneau. Neuf défauts corrigés : croix de « Modifier » couverte pendant la recherche, sorties-rentrées oubliées en Max, adresse mal devinée.'],
   ['3.46.0', '2026-12-22', 'Liste plus courte : dix trajets au plus, les autres dans « Voir N trajets de plus ». L\'économie s\'écrit dans la barre. Réglages sur un seul niveau.'],
   ['3.45.0', '2026-12-22', 'Le recommandé peut dépasser un peu le détour accepté quand ça rapporte vraiment. Le bon prix arrive plus tôt. « Modifier » a une croix pour revenir aux résultats.'],
   ['3.44.0', '2026-12-22', 'Sur téléphone, le graphique est toujours grand et ne bouge plus quand on touche un point. « Limiteur à 110 » passe au-dessus, sous le bouton Maps.'],

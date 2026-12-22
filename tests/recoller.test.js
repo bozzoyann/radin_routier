@@ -132,3 +132,30 @@ test('un premier jet recollé cède la place au suivant, sauf s\'il est déjà t
     if (!tenu) assert.ok(m.maj > maj, 'l\'appli voit le changement');
   }
 });
+
+test('un trajet tenu cède à sa version moins chère, sauf choisi à la main ; le trafic ne trompe pas les doublons', async () => {
+  for (const main of [false, true]) {
+    let n = 0;
+    const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }), garder: r => r.lu, choisi: r => main && r.marque });
+    for await (const x of m.itineraires());
+    for await (const x of m.recollage(true));
+    // Le premier jet, plus cher de 0,9 % de route en plus, a déjà ses péages lus et son temps avec trafic.
+    const bon = m.trouves.find(r => r.coutures), i = m.trouves.indexOf(bon), autres = m.trouves.length;
+    const gonfle = o => ({ ...o, km: o.km * 1.009, villeKm: o.villeKm + 60 });
+    const vieux = { ...gonfle(bon), brut: gonfle(bon.brut), min0: bon.min, min: bon.min * 1.05, lu: true, marque: true }; m.trouves[i] = vieux;
+    for await (const x of m.exploration());
+    for await (const x of m.recollage());
+    assert.equal(m.trouves.includes(vieux), main); assert.ok(m.trouves.length >= autres);
+    if (!main) assert.ok(m.trouves.some(r => r.coutures && Math.abs(r.km - bon.km) < 1e-6), 'la version moins chère est là');
+  }
+  // Repris du premier jet avec son temps estimé (min), il se compare aux autres sur son temps de départ (min0).
+  let n = 0;
+  const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }) });
+  for await (const x of m.itineraires());
+  for await (const x of m.recollage(true));
+  const r = m.trouves.find(x => x.coutures), autre = { ...r, coutures: undefined, provisoire: false, min: r.min * 1.05 };
+  r.min0 = r.min; r.min *= 1.05; m.trouves.push(autre);   // même route, 5 % plus lente au départ : pas un doublon
+  for await (const x of m.exploration());
+  for await (const x of m.recollage());
+  assert.ok(m.trouves.includes(r) && m.trouves.includes(autre));
+});

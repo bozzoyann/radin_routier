@@ -91,22 +91,33 @@ export function routeUrl(a, b, prof) {
   return VALHALLA + encodeURIComponent(JSON.stringify(req));
 }
 
-/** Lieux trouvés pour un texte (GeoJSON) : Photon, sinon le secours. Une demande annulée par l'appelant s'arrête là. */
-async function chercherAdresse(q, n, fetchFn, signal) {
+/** Texte réduit à ses mots, sans accents ni casse, « St » écrit « Saint ». */
+const mots = t => ` ${String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(m => ({ st: 'saint', ste: 'sainte' })[m] || m).join(' ')} `;
+/** La commune d'un résultat, ou son code postal, est écrite dans la demande. Le secours ne connaît que la France et trouve
+ *  toujours quelque chose : « Barcelone » y devient une rue du Var, notée 0,95 sur 1 (3.46.1). */
+const communeEcrite = (q, { city, name, postcode } = {}) => [city || name, postcode].some(x => x && mots(q).includes(mots(x)));
+
+/** Lieux trouvés pour un texte (GeoJSON) : Photon, sinon le secours (`sur` : seulement ceux dont la commune est écrite).
+ *  Une demande annulée par l'appelant s'arrête là. */
+async function chercherAdresse(q, n, fetchFn, signal, sur = false) {
   const fin = `&limit=${n}&q=${encodeURIComponent(q)}`, opt = () => (signal ? [{ signal: AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(DELAI_ADRESSE)]) : signal }] : []);
   try {
     const r = await fetchFn(PHOTON + fin, ...opt());
     if (r.ok) return (await r.json()).features || [];
   } catch (e) { if (signal && signal.aborted) throw e; }
-  const r = await fetchFn(PHOTON_SECOURS + fin, ...opt());
+  const r = await fetchFn(PHOTON_SECOURS + (sur ? fin.replace(`limit=${n}`, 'limit=8') : fin), ...opt());   // le bon lieu n'est pas toujours le premier
   if (!r.ok) throw new Error('recherche d\'adresse indisponible');
-  return (await r.json()).features || [];
+  const l = (await r.json()).features || [];
+  if (!sur || !l.length) return l;
+  const surs = l.filter(f => communeEcrite(q, f.properties));
+  if (!surs.length) throw new Error(`lieu incertain : « ${q} ». Choisir une suggestion, ou écrire la commune`);
+  return surs;
 }
 
 export async function geocode(q, fetchFn = fetchAdresse) {
   const ll = parseLatLon(q);
   if (ll) return ll;
-  const [f] = await chercherAdresse(q, 1, fetchFn);
+  const [f] = await chercherAdresse(q, 1, fetchFn, undefined, true);
   if (!f) throw new Error(`lieu introuvable : « ${q} »`);
   return lieu(f, q);
 }

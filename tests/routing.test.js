@@ -132,3 +132,14 @@ test('adresses : le secours prend le relais quand Photon ne répond pas', async 
   await assert.rejects(suggest('Lyon', { signal: c.signal, fetchFn: async () => { n++; throw new DOMException('annulée', 'AbortError'); } }));
   assert.equal(n, 1);
 });
+
+test('adresses, secours : une commune qui n\'est pas écrite dans la demande n\'est jamais prise pour l\'arrivée', async () => {
+  const f = (city, postcode, name = city) => ({ geometry: { coordinates: [5, 45] }, properties: { city, postcode, name, score: 0.95 } });
+  const ff = (...l) => async url => (url.includes('photon') ? { ok: false } : { ok: true, json: async () => ({ features: l }) });
+  await assert.rejects(geocode('Barcelone', ff(f('Saint-Maximin-la-Sainte-Baume', '83470', 'Barcelone'))), /lieu incertain/);
+  await assert.rejects(geocode('Rome', ff(f('Rom', '79120'))), /lieu incertain/);
+  assert.equal((await geocode('St Etienne', ff(f('Saint-Étienne', '42000')))).name, 'Saint-Étienne (42)');
+  assert.equal((await geocode('10 rue de la Paix 75002', ff(f('Paris', '75002', '10 Rue de la Paix')))).lat, 45);
+  assert.equal((await geocode('Gare de Dijon', ff(f('Beaune', '21200', 'Rue de la Gare'), f('Dijon', '21000', 'Gare')))).name, 'Gare (21)', 'le premier dont la commune est écrite');
+  await assert.rejects(geocode('Zzzz', ff()), /lieu introuvable/);
+});

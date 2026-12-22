@@ -895,8 +895,11 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
 function choixSouple(items, limite, n, souplesse) {
   const strict = choixLimite(items, limite, n);
   if (!souplesse || !items.length || limite === Infinity) return strict;
-  const large = choixLimite(items, limite * (1 + souplesse), n);
-  return large.choix !== strict.choix && rentable(items[strict.choix], items[large.choix], n / 2) ? large : strict;
+  // La plus lointaine des marches du dépassement qui le vaut (3.46.1 ; avant, la dernière seulement : une piste de plus
+  // pouvait faire perdre 3 € au recommandé).
+  const large = choixLimite(items, limite * (1 + souplesse), n), loin = large.marches.slice(0, large.marches.indexOf(large.choix) + 1);
+  const choix = loin.filter(j => items[j].min > items[0].min + limite && rentable(items[strict.choix], items[j], n / 2)).at(-1);
+  return choix === undefined ? strict : { choix, marches: [...loin.slice(0, loin.indexOf(choix) + 1), ...chemin(items, choix, Infinity, n)] };
 }
 
 /**

@@ -5,6 +5,25 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Chasse aux défauts : **3.46.1 (22 décembre 2026)**
+Relecture de tout le code changé depuis la 3.34.1, à la demande de l'auteur. Neuf défauts, chacun reproduit ou vérifié, tous corrigés.
+
+| Défaut | Effet | Correction |
+|---|---|---|
+| Barre d'avancement épinglée par-dessus la croix de « Modifier » | Toucher la croix arrêtait la recherche | Barre cachée quand la saisie est ouverte |
+| Adresse introuvable après une recherche finie | Résultats rendus sans leur bilan, trafic arrêté | L'état d'avant est remis (`run`, `avant`) |
+| Recommandé tenu dès le premier recollage (péages lus) | Sa version améliorée, à moins de 1 %, était jetée comme doublon | Elle prend sa place si elle coûte moins, à estimation égale (`brut`) ; un trajet choisi à la main ne bouge pas |
+| Trajet repris du premier jet avec son temps de trafic estimé | Pris à tort pour le doublon d'un autre | Doublons comparés sur les temps de départ (`min0`) |
+| Souplesse : seule la dernière marche du dépassement était essayée | Une piste de plus pouvait faire perdre 3 € au recommandé | La plus lointaine qui la vaut |
+| Sorties-rentrées choisies au seuil réglé seulement | En Max, une coupe de 2,50 € pour 14 min oubliée | Choisies aussi au seuil de Max |
+| Tuile « Sortie-rentrée » : « aucun gain ici » sans calcul | Ruse écartée à tort | Le gain ne s'écrit qu'une fois les échangeurs vérifiés |
+| « Méthode de calcul » en trajet quotidien : coût du mois, « par trajet » | 40 fois le vrai prix | « par mois » |
+| Secours d'adresses : prend toujours le premier résultat | « Barcelone » devenait une rue du Var (note 0,95 sur 1) | Commune ou code postal écrits dans la demande, sinon « lieu incertain » |
+
+Aussi, demandé par l'auteur : « Limiteur à » et le petit panneau 110, en couleur, en tête, à côté de « Recommandé » ; la ligne « Limiteur à 110 sur l'autoroute : N km » disparaît. Le panneau reste aussi sur la carte.
+
+**Banc**, 30 trajets en cache, mêmes requêtes, 234 pistes en moyenne avant et après : aucun prix ne change (127,97, 115,75, 102,76 et 97,50 € aux quatre pastilles). En imitant l'appli, qui tient le recommandé dès le premier recollage (ce que le banc ne fait pas), trois prix baissent et aucun ne monte : Lyon → Bordeaux −0,70 € en Équilibré, Lille → Brest −0,50 €. Secours d'adresses essayé sur le vrai service : communes, adresses et codes postaux trouvés, « Barcelone », « Milano » et « Genève » refusés.
+
 ### Liste de dix lignes, économie dans la barre, réglages à plat : **3.46.0 (22 décembre 2026)**
 Suite de la relecture, trois accords de l'auteur.
 - **Liste** (`cost.js` lignesListe) : au plus dix lignes, espacées de 2 % du prix ; les marches trop serrées passent derrière « Voir N trajets de plus ». Lyon → Bordeaux : 14 → 9 lignes. Sur 30 trajets et quatre crans : 17 → 10 au plus, 6,5 → 5,3 en moyenne. Le premier essai montait la marche minimale à 2 % du prix : il changeait aussi le recommandé (0,20 € perdus en moyenne). Seule la liste se resserre donc : le recommandé, le graphique et la carte gardent tout. Le plus rapide, les quatre pastilles, le plus sobre et le trajet choisi restent toujours dans la liste.

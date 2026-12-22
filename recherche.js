@@ -1,12 +1,12 @@
 // Moteur de recherche : dans quel ordre demander les morceaux de trajet au serveur, et comment les assembler. Sans DOM ni
 // réseau (`demander` est fourni) : l'appli (app.js) et le banc d'essai (outils/banc.mjs) font exactement la même recherche.
 // Testé sous Node (tests/recherche.test.js).
-import { analyse, decode, dedupe, memeTrajet } from './cost.js';
+import { analyse, cost, decode, dedupe, memeTrajet, DEF } from './cost.js';
 import { candidats, reglagesMixte, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';
 import { PROFILES, RAPIDE, LIBRE, MODERE } from './routing.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau } from './explore.js';
-import { recoller } from './recoller.js';
+import { recoller, PAS_EUR } from './recoller.js';
 
 /** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
 const memePoint = (p, q) => p.lat === q.lat && p.lon === q.lon;
@@ -18,9 +18,10 @@ const lieu = p => ({ lat: p[0], lon: p[1] });
  * main avant chaque pas ({n, sur} : numéro du pas, nombre de pas) et une dernière fois à la fin ({fini: true}) : c'est
  * là que l'appelant affiche, lit les péages du trajet recommandé, ou s'arrête. `reglages()` : la voiture (cost.js DEF),
  * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul ; `garder(trajet)` : vrai pour un trajet
- * recollé que l'appelant tient déjà (péages lus, choisi à la main), jamais remplacé.
+ * recollé que l'appelant tient déjà (péages lus), remplacé seulement par sa version moins chère ; `choisi(trajet)` : à la
+ * main, jamais remplacé.
  */
-export function recherche(a, b, demander, { reglages, pause, garder = () => false } = {}) {
+export function recherche(a, b, demander, { reglages, pause, garder = () => false, choisi = () => false } = {}) {
   const trouves = [], analyses = new Map(), recus = [];   // recus : réponses du serveur, tracé décodé (recoller.js)
   // Les trajets du serveur seuls, sans les recollés : la suite de la recherche se décide sur eux. Recoller tôt ne change
   // donc aucune des pistes demandées ensuite (3.45.0).
@@ -42,8 +43,9 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
   function ajouter(listes, assemble, colle = false) {
     for (const parts of produit(listes)) {
       m.testes++;
-      const somme = k => parts.reduce((t, r) => t + r[k], 0);
-      const s = { km: somme('km'), min: somme('min'), tollKm: somme('tollKm') };
+      const somme = f => parts.reduce((t, r) => t + f(r), 0);
+      // Les valeurs de départ (min0, toll0) : un trajet repris du premier jet porte peut-être déjà son temps avec trafic (3.46.1).
+      const s = { km: somme(r => r.km), min: somme(r => r.min0 ?? r.min), tollKm: somme(r => r.toll0 ?? r.tollKm) };
       const ou = [trouves, ...(colle ? [] : [serveur])].filter(l => !l.some(o => memeTrajet(o, s)));
       if (!ou.length) continue;
       const r = assemble(parts);
@@ -94,15 +96,22 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
     }
     const neufs = await recoller(recus, a, b, { couts: reglages && reglages(), pause });
     colles = recus.length;
-    const partis = trouves.filter(r => r.provisoire && !garder(r));
+    const jet = trouves.filter(r => r.provisoire), partis = jet.filter(r => !garder(r) && !choisi(r));
     if (partis.length) {
       m.maj++;
       trouves.splice(0, trouves.length, ...trouves.filter(r => !partis.includes(r)));
       for (const r of serveur) if (!trouves.some(o => memeTrajet(o, r))) trouves.push(r);   // celui qu'un premier jet cachait
     }
+    // Un trajet tenu par l'appli (péages déjà lus) ne bloque pas non plus sa version améliorée (3.46.1) : moins chère, elle
+    // prend sa place, les deux estimés tels que reçus (`brut`). Un trajet choisi à la main, lui, ne bouge pas.
+    const tenus = jet.filter(r => !partis.includes(r));
+    for (const r of tenus) r.provisoire = provisoire;
+    const s = { ...DEF, ...(reglages && reglages()) }, estime = r => cost(r.brut || r, s).eur;
     for (const r of neufs) {
+      const i = tenus.findIndex(o => !choisi(o) && memeTrajet(o, r) && estime(r) < estime(o) - PAS_EUR);
+      if (i >= 0) { trouves.splice(trouves.indexOf(tenus[i]), 1); tenus.splice(i, 1); m.maj++; }
       const x = partis.find(o => memeTrajet(o, r, 1e-9)) || r;   // retrouvé tel quel : le même objet, son numéro ne bouge pas
-      x.provisoire = provisoire;
+      x.provisoire = provisoire; x.brut ??= { ...x };
       ajouter([[x]], ([y]) => y, true);
     }
   }]);

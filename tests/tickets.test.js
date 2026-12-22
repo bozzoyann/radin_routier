@@ -333,6 +333,12 @@ test('choisirCoupes : vérifier d\'abord les échangeurs retenus, puis les optio
   assert.deepEqual(c.options.map(o => [o.n, o.gain, o.min]), [[1, 2, 1 + FORFAIT_COUPE], [2, 3.5, 2 * (1 + FORFAIT_COUPE)]]);
   // Un détour trop long pour ce qu'il rapporte (1 € toutes les 4 min) : rien.
   assert.deepEqual(choisirCoupes(sc, resC, () => ({ min: 15, km: 9, p }), 4).options, []);
+  // Deux seuils (3.46.1) : ce que Max accepte (1 € toutes les 10 min) s'ajoute, sans doubler ce que le premier retient déjà.
+  const lent = () => ({ min: 7, km: 4, p });
+  assert.deepEqual(choisirCoupes(sc, resC, lent, 4).options, []);
+  assert.deepEqual(choisirCoupes(sc, resC, lent, [4, 10]).options, choisirCoupes(sc, resC, lent, 10).options);
+  assert.ok(choisirCoupes(sc, resC, lent, [4, 10]).options.length);
+  assert.deepEqual(choisirCoupes(sc, resC, () => ({ min: 1, km: 0.5, p }), [4, 10]).options, c.options);
 });
 
 test('jumeauCoupe et cost : tickets coupés, détour en temps et en km', () => {

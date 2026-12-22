@@ -835,3 +835,11 @@ test('liste : dix lignes au plus, espacées de 2 % du prix, sans toucher aux tra
   assert.deepEqual(lignesListe([{ min: 60, eur: 40 }, { min: 70, eur: 31.5 }, { min: 80, eur: 30 }], [0, 1, 2], [0, 2]), [0, 2]);
   assert.deepEqual(lignesListe(items, tous, tous), tous, 'tous tenus : tous gardés');
 });
+
+test('souplesse : la marche la plus lointaine qui la vaut, même si une autre, plus loin, ne la vaut pas', () => {
+  const l = [{ min: 300, eur: 100 }, { min: 418, eur: 60 }, { min: 421, eur: 57 }, { min: 432, eur: 54.2 }];
+  assert.equal(classer(l.slice(0, 3), 120, 4).choix, 2);
+  const k = classer(l, 120, 4);
+  assert.equal(k.choix, 2, 'une piste de plus ne fait pas perdre 3 €');
+  assert.ok(k.escalier.includes(2)); assert.equal(new Set(k.escalier).size, k.escalier.length);
+});

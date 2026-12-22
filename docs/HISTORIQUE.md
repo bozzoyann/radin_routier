@@ -5,6 +5,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Le résultat principal attend aussi 20 %, « Recommandé » en titre : **3.52.0 (22 décembre 2026)**
+Deux demandes de l'auteur.
+
+**Attendre.** Le prix, la durée, les villes et la barre des coûts attendent comme les pastilles. À leur place, des barres qui miroitent ; les boutons « Ouvrir dans Maps » et « GPX » sont inactifs. Un trajet touché sur le graphique ou la carte se montre quand même. La carte, le graphique et la liste restent en direct ; dans la liste, la ligne recommandée ne se colore qu'à 20 %.
+
+**Un seul réglage** : `MONTANTS_PC` (`app.js`), lu par `etatResultat()`, pour les pastilles, le résultat principal et la ligne recommandée de la liste.
+
+**« Recommandé »** n'est plus une pastille mais le titre du cadre, posé sur son trait : une ligne de moins à lire, et le trait bleu relie la carte à la pastille choisie (tirets pendant la recherche, plein à la fin). Un trajet choisi à la main garde le cadre pâle, sans titre. Le cadre revient aussi sur téléphone, autour du résultat seul (graphique dehors) : essayé d'abord avec un simple trait, l'auteur préfère le cadre entier.
+
 ### Noms seuls au début, autoroute jusqu'à 3 % : **3.51.0 (22 décembre 2026)**
 Deux choix de l'auteur, au vu des chiffres de la 3.49.0 et de la 3.50.0.
 

@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.51.0';
+export const VERSION = '3.52.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -363,7 +363,10 @@ function render() {
 
   // Distinctions d'un trajet, en pastilles : le recommandé, puis sa place (la dernière marche : une variante dépliée peut
   // coûter moins, sans valoir le temps perdu), et la feuille du plus sobre.
-  const roles = ({ id, c, r }, enLigne = false) => (id === recoId ? '<span class="pil pil-rec">Recommandé</span>' : '')
+  // Dans la carte du résultat, « Recommandé » est le titre du cadre (3.52.0), pas une pastille. Au tout début de la recherche
+  // (`attente`), la liste ne le montre pas encore ; un trajet choisi à la main se montre toujours.
+  const attente = etatResultat() === 'noms' && best === recos[cran];
+  const roles = ({ id, c, r }, enLigne = false) => (enLigne && id === recoId && !attente ? '<span class="pil pil-rec">Recommandé</span>' : '')
     + (id === rapide.id ? (enLigne ? '' : '<span class="pil">Le plus rapide</span>') : id === maxId && id !== recoId ? '<span class="pil">Le plus économique</span>' : '')
     + (!enLigne && r.jumeau ? `<span class="pil pil-110" role="img" aria-label="Limiteur à 110">Limiteur à${PANNEAU(24)}</span>` : '')
     + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique${litresTxt(c)}</span>` : '');
@@ -399,7 +402,7 @@ function render() {
       estimes.length ? `tarif estimé ${estimes.join(', ')}` : '', c.classe === 2 && c.kmMoyen >= 1 ? 'classe 2 estimée' : ''].filter(Boolean).join(', ');
     const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
       : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Pas de péage';
-    const cls = ['tr', hot === id ? 'on' : '', best.id === id ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
+    const cls = ['tr', hot === id ? 'on' : '', best.id === id && !attente ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
     return `<li class="${cls}" data-i="${id}">
 <div class="corps">
 ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="point"></span><span class="prix">${fmtE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span>${face}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
@@ -464,13 +467,18 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
     + `<span class="m"><small>Marge</small><b>${mp.marge >= 0 ? '+' : '−'}${Math.abs(mp.marge)} €</b></span></div>` : '';
   // « Limiteur à 110 » : la consigne que Maps ne sait pas donner, à côté de « Recommandé », le 110 dans son panneau (3.46.1 ; avant, le panneau seul ici et une ligne sous Maps).
   // Prix, barre, Maps, puis le graphique sur téléphone (3.43.0) : partir ne demande pas de défiler, même pliant fermé.
-  synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${best.r.coupe ? CISEAUX(22) : ''}${esc(base(best))}</button></div>
+  // Au tout début, la place du résultat, sans les chiffres (3.52.0).
+  if (best.id === recoId) synth += '<div class="legende">Recommandé</div>';
+  if (attente) synth += `<div class="dist"><span class="vide v-nom"></span></div>
+<div class="ligne">${ANNEAU}<span class="prix vide">&nbsp;</span><span class="duree vide">&nbsp;</span></div><div class="vide v-barre"></div>
+<div class="actions"><button type="button" class="maps" disabled>Ouvrir dans Maps</button><button type="button" class="gpx" disabled>GPX</button></div>`;
+  else synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${best.r.coupe ? CISEAUX(22) : ''}${esc(base(best))}</button></div>
 <div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${best.r.trafic && best.r.trafic.arrivee == null ? `<span class="trafic-h">trafic ${heureTxt(best.r.trafic.heure)}</span>` : ''}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${depenses(best.c, rapide.c.eur, remb)}${ticket}
 <div class="actions">${actions(best, best.id)}</div>`;
   // Ticket coupé : où sortir (le lien Maps passe par le péage de la coupe).
-  if (best.r.coupe) synth += `<div class="note110">${CISEAUX(22)}<span>Sortir à ${garesTxt(best.r.coupe.gares)}, payer, reprendre un ticket</span></div>`;
-  synth += '<figure class="nuage" id="nuage"></figure>';
+  if (best.r.coupe && !attente) synth += `<div class="note110">${CISEAUX(22)}<span>Sortir à ${garesTxt(best.r.coupe.gares)}, payer, reprendre un ticket</span></div>`;
+  synth = `<div class="cadre${best.id === recoId ? ' reco' : ''}">${synth}</div><figure class="nuage" id="nuage"></figure>`;
   compte = rows.length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   // Le graphique : sous le prix sur téléphone (3.35.0 ; du 9 au 22 décembre 2026, après l'escalier), sur la carte en écran large.
@@ -501,9 +509,10 @@ function majSeuil() {
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
 }
 
-// Où en sont les pastilles : leurs noms seuls avant MONTANTS_PC % (3.51.0), des montants provisoires, puis les définitifs.
+// Où en est le résultat : rien de chiffré avant MONTANTS_PC % (pastilles 3.51.0, résultat principal 3.52.0), des montants
+// provisoires, puis les définitifs. MONTANTS_PC est le seul réglage : les pastilles et le résultat principal le suivent.
 const MONTANTS_PC = 20;
-const etatPastilles = () => (!enCours() ? 'fini' : rech.etat === 'encours' && (course ? course.pc : 0) < MONTANTS_PC ? 'noms' : 'provisoire');
+const etatResultat = () => (!enCours() ? 'fini' : rech.etat === 'encours' && (course ? course.pc : 0) < MONTANTS_PC ? 'noms' : 'provisoire');
 
 /** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans les réglages), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
@@ -512,13 +521,12 @@ const etatPastilles = () => (!enCours() ? 'fini' : rech.etat === 'encours' && (c
  *  Tant que ça cherche, les quatre restent séparées : fusionnées, elles passaient pour un résultat définitif (3.50.0). Au tout
  *  début, leurs noms seuls : les premiers montants bougent trop (3.51.0). */
 const pastilles = (recos, rapide, vu) => {
-  const groupes = [], etat = etatPastilles(), prov = etat !== 'fini';
-  pastilles.vues = [recos, rapide, vu];
+  const groupes = [], etat = etatResultat(), prov = etat !== 'fini';
   recos.forEach((x, i) => { if (!prov && i && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
   return `<div class="crans" id="crans" data-etat="${etat}" role="group" aria-label="${prov ? 'Provisoire. ' : ''}Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
     const x = recos[g[0]], c = [cran, CRAN_DEF].find(i => g.includes(i)) ?? g[0], n = g.length;
     const trait = g.map((i, j) => `var(--cran-${i}) ${j / n * 100}% ${(j + 1) / n * 100}%`).join(',');
-    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span>${etat === 'noms' ? '<b>&nbsp;</b><small>&nbsp;</small>' : `<b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small>`}</button>`;
+    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span>${etat === 'noms' ? '<b class="vide">&nbsp;</b><small class="vide">&nbsp;</small>' : `<b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small>`}</button>`;
   }).join('')}</div>`;
 };
 
@@ -527,7 +535,7 @@ const pastilles = (recos, rapide, vu) => {
  *  côté, dans le vide, on croyait que le vide était le péage (3.41.0). */
 const BLOC_MIN = 44;   // px, comme .depenses span dans styles.css
 function depenses(c, ref, remb) {
-  const l = depenses.l = $('list').clientWidth, W = (l || 360) - (ecranLarge() ? 32 : 0);
+  const l = depenses.l = $('list').clientWidth, W = (l || 360) - (ecranLarge() ? 32 : 24);   // moins le cadre (styles.css .cadre)
   const p = parts(c), eco = Math.max(0, Math.round(ref) - p.tot), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
   const tient = (texte, place) => largeurEtiquette(texte) - 14 <= place;
   const bloc = (k, mot, v) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${v} €</b></span>`);
@@ -1044,7 +1052,7 @@ function majAvancement() {
   poserBarre($('avancement'), a);
   // Résultat provisoire : prix, bouton, graphique et carte bougent tant que ça cherche (styles.css, body.cherche).
   document.body.classList.toggle('cherche', enCours());
-  const p = $('crans'); if (p && p.dataset.etat !== etatPastilles()) p.outerHTML = pastilles(...pastilles.vues);   // les montants arrivent, puis les pastilles pareilles se rejoignent
+  const p = $('crans'); if (p && p.dataset.etat !== etatResultat()) renderBientot();   // les montants arrivent, puis les pastilles pareilles se rejoignent
   // La même, épinglée en haut de l'écran quand la plaque en est sortie, avec « Arrêter » tant que quelque chose tourne :
   // recherche, exploration ou trafic (3.3.1 ; avant, pendant l'exploration seulement).
   const arretable = enCours();

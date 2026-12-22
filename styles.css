@@ -209,7 +209,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
   body.resultats :is(.tr,.synth){scroll-margin-top:calc(var(--haut-carte) + 52px)}   /* sous la carte et la poignée */
   body.resultats .leaflet-bottom{bottom:24px}
   body.resultats .leaflet-control-zoom{display:none}
-  body.resultats .synth{border:0;box-shadow:none;padding:0 0 12px;margin:0 0 4px}   /* le panneau fait déjà le cadre */
+  body.resultats .cadre{padding-inline:10px}
 }
 @media(prefers-reduced-motion:reduce){body.resultats .feuille,body.resultats .poignee,body.remonte .fig{transition:none!important}}
 
@@ -226,7 +226,11 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 }
 
 /* Synthèse : en tête du panneau */
-.synth{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:2px solid var(--bleu-pale);border-radius:var(--r-l);background:var(--surf);box-shadow:0 4px 16px rgb(17 24 39/.08);margin-bottom:10px}
+.synth{display:flex;flex-direction:column;gap:12px;margin-bottom:10px}
+.cadre{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:2px solid var(--bleu-pale);border-radius:var(--r-l);background:var(--surf);box-shadow:0 4px 16px rgb(17 24 39/.08)}
+/* « Recommandé » : le titre du cadre, posé sur son trait (3.52.0). Tant que ça cherche, le trait est en tirets, comme la pastille choisie. */
+.cadre.reco{position:relative;margin-top:8px;padding-top:16px;border-color:var(--bleu)}.cherche .cadre.reco{border-style:dashed}
+.legende{position:absolute;top:0;left:10px;transform:translateY(calc(-50% - 1px));padding:0 8px;background:var(--surf);color:var(--bleu-txt);font:600 var(--t-m)/1.2 var(--police)}
 .synth .ligne{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .synth .prix{font:700 var(--t-xxl)/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .synth .duree{font:600 var(--t-xl)/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
@@ -288,7 +292,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .note-frais i{font-style:normal;font-weight:600;color:var(--mut)}
 .pro{display:flex;flex-direction:column;gap:6px}
 .maps{flex-grow:1;display:flex;align-items:center;justify-content:center;background:var(--bleu);color:#fff;font-weight:600;text-decoration:none}
-.actions .maps{min-height:48px;border-radius:var(--r-m)}
+.actions .maps{min-height:48px;border-radius:var(--r-m)}button.maps{border:0;font:600 var(--t-m) var(--police)}.actions button:disabled{opacity:.5}
 
 /* Avancement : une petite route qui se trace */
 .bilan-li{padding:4px 4px 8px}.bilan-li:has(#bilan:empty){display:none}
@@ -335,10 +339,11 @@ body:not(.cherche) .anneau .coche{animation:coche 350ms ease-out}
 /* Pastilles provisoires (3.50.0) : le trait de couleur devient des tirets qui avancent, le contour de la choisie aussi est en tirets */
 .cherche .crans button{background:linear-gradient(var(--fond),var(--fond)) padding-box,repeating-linear-gradient(90deg,var(--teinte) 0 8px,transparent 8px 14px) 0 0/calc(100% + 14px) 14px no-repeat border-box;animation:tirets 1.2s linear var(--h,0ms) infinite}
 .cherche .crans button[aria-pressed=true]{box-shadow:none;border:2px dashed var(--bleu);border-top:4px solid transparent;padding:8px 0 6px}
-/* Avant les premiers montants fiables (3.51.0) : leur place seulement, en barres qui miroitent */
-.cherche .crans[data-etat=noms] :is(b,small){width:44px;background-image:linear-gradient(100deg,var(--pointille) 40%,var(--line) 50%,var(--pointille) 60%);-webkit-background-clip:border-box;background-clip:border-box;border-radius:var(--r-s);transform:scaleY(.55)}.cherche .crans[data-etat=noms] small{width:32px}
+/* Avant les premiers montants fiables (3.51.0, 3.52.0) : leur place seulement, en barres qui miroitent */
+.cherche :is(.synth,.crans) .vide{width:44px;background:linear-gradient(100deg,var(--pointille) 40%,var(--line) 50%,var(--pointille) 60%) 0 0/300% 100%;border-radius:var(--r-s);transform:scaleY(.55);animation:reflet 1.8s linear var(--h,0ms) infinite}
+.cherche .crans small.vide{width:32px}.cherche .synth .prix.vide{width:96px}.cherche .synth .duree.vide{width:64px}
+.cherche .synth .v-nom{width:128px;height:14px;margin:9px 0;transform:none}.cherche .synth .v-barre{width:100%;height:38px;opacity:.45;transform:none}
 .cherche .synth .maps{background:var(--bleu-pale);color:var(--bleu-txt)}.synth .maps{transition:background .4s,color .4s}
-.cherche .synth .pil-rec{background:var(--bleu-pale);color:var(--bleu-txt)}
 .n-onde{display:none;fill:none;stroke:var(--bleu-txt);stroke-width:2;transform-box:fill-box;transform-origin:center}
 .cherche .n-onde{display:block;animation:onde 1.6s ease-out var(--h,0ms) infinite}
 .lueur{display:none}.cherche .lueur{display:block;stroke-dasharray:26 234;animation:lueur 1.8s linear var(--h,0ms) infinite}
@@ -348,7 +353,7 @@ body:not(.cherche) .anneau .coche{animation:coche 350ms ease-out}
 @keyframes onde{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
 @keyframes tirets{from{background-position:0 0,-14px 0}to{background-position:0 0,0 0}}
 @keyframes lueur{to{stroke-dashoffset:-260}}
-@media(prefers-reduced-motion:reduce){.route-barre *,.cherche .anneau,.cherche .synth .prix,.cherche .synth .duree,.cherche .crans button,.cherche .crans b,.cherche .crans small,.cherche .lueur,.cherche .n-onde,body:not(.cherche) .anneau .coche{animation:none!important;transition:none}.cherche .synth .prix,.cherche .synth .duree,.cherche .crans b,.cherche .crans small{color:var(--mut);background:none}}
+@media(prefers-reduced-motion:reduce){.route-barre *,.cherche .anneau,.cherche .synth .prix,.cherche .synth .duree,.cherche .crans button,.cherche .crans b,.cherche .crans small,.cherche .vide,.cherche .lueur,.cherche .n-onde,body:not(.cherche) .anneau .coche{animation:none!important;transition:none}.cherche .synth .prix,.cherche .synth .duree,.cherche .crans b,.cherche .crans small{color:var(--mut);background:none}}
 
 /* L'escalier : une seule carte, une ligne par trajet (3.39.0). L'écart, à droite, se lit face à la ligne du dessus. */
 .tr-note{font-size:var(--t-xs);color:var(--mut);text-align:right;padding:4px 36px 0 0;margin-bottom:-4px}

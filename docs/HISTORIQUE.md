@@ -5,6 +5,43 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Contre-examen de la recherche, recollage, détour en quatre crans : **3.36.0 et 3.37.0 (22 décembre 2026)**
+Question de l'auteur : la 3.35.0 a-t-elle été réglée pour le seul trajet d'exemple, et passe-t-elle à côté de routes ailleurs ? Contrôle sur **dix grands trajets jamais utilisés**, face à trois juges : l'ancienne recherche (3.34.1), les itinéraires de TomTom, et une force brute (40 requêtes de plus par trajet).
+
+**Ce qui était vrai dans le soupçon**
+- « Le bon prix en 5 secondes » (3.35.0) ne valait que pour Toulouse → Lyon : sur les 20 trajets du banc, le bon choix n'est là dès la 3ᵉ requête que 6 fois.
+- La 3.35.0 regardait 3 à 5 fois plus de pistes que la 3.34.1, mais son prix conseillé ne changeait que sur 2 trajets neufs sur 10.
+- Les juges battaient l'appli : non faute d'avoir vu les bons morceaux de route, mais faute de les avoir assemblés.
+
+**Le remède, « recollage »** (`recoller.js`) : tous les trajets reçus forment un réseau, et l'appli y cherche elle-même les meilleurs mélanges (temps, prix). Couture seulement sur un tronçon commun, dans le même sens. Aucune requête, 0,2 à 3 s de calcul. Après lui, la force brute ne change le prix conseillé sur aucun des dix trajets ; TomTom ne gagne qu'une fois (Paris → Marseille par l'A77, la N7 et l'A72, 18 € de moins au banc à une heure de détour, à revérifier dans l'appli), et une fois en apparence (Paris → Toulouse, à cause du péage de l'A20, voir plus bas).
+
+**Dans l'appli complète** (110, sorties-reprises et péages exacts compris), sans puis avec le recollage, chaque fois par une vraie recherche :
+
+| Trajet | Équilibré, sans | avec | Radin, sans | avec |
+|---|---|---|---|---|
+| Rennes → Grenoble | 242 €, 8 h 25 | 184 €, 8 h 24 | 206 €, 9 h 31 | 157 €, 9 h 30 |
+| Lyon → Bordeaux | 165 €, 5 h 57 | 146 €, 6 h 09 | 123 €, 6 h 51 | 121 €, 6 h 51 |
+| Paris → Toulouse | 170 €, 7 h 08 | 168 €, 7 h 12 | 170 €, 7 h 08 | 147 €, 8 h 02 |
+| Paris → Bordeaux | 140 €, 6 h 36 | 130 €, 6 h 38 | 119 €, 7 h 20 | 111 €, 7 h 21 |
+| Le Havre → Clermont-Ferrand | 149 €, 6 h 30 | 130 €, 6 h 52 | 113 €, 7 h 40 | 114 €, 7 h 31 |
+| Nantes → Lyon | 163 €, 7 h 08 | 151 €, 7 h 11 | 117 €, 8 h 05 | 115 €, 7 h 38 |
+| Nice → Bordeaux | 245 €, 8 h 29 | 236 €, 8 h 27 | 245 €, 8 h 29 | 211 €, 9 h 16 |
+| Strasbourg → Montpellier | 202 €, 8 h 28 | 192 €, 8 h 28 | 174 €, 9 h 23 | 165 €, 9 h 23 |
+| Paris → Marseille | 209 €, 8 h 21 | 209 €, 8 h 21 | 209 €, 8 h 21 | 178 €, 9 h 24 |
+| Lille → Brest | 150 €, 8 h 05 | 149 €, 8 h 06 | 150 €, 8 h 05 | 149 €, 8 h 06 |
+
+En moyenne, avec le recollage : Pressé −13 € et +6 min (moins cher 10 fois, plus cher 0) ; Équilibré −14 € et +4 min (moins cher 9 fois, plus cher 0) ; Radin −16 € et +13 min (moins cher 9 fois, plus cher 1) ; Max 0 € et −19 min (moins cher 5 fois, plus cher 5). Plus cher au cran Max : l'appli y prend un trajet nettement plus court pour quelques euros de plus.
+
+**Contrôle des prix** : 71 trajets recollés relus tronçon par tronçon par le serveur (`trace_route`). Prix identique à 1 € près pour 65, temps à 3 min près pour tous. Plus gros écart : Paris → Toulouse, 17 € de trop, parce que le serveur dit payante toute l'A20 ; l'étape « Péages exacts » de l'appli le corrige.
+
+**Leçons** : un banc sans péages exacts exagère (Paris → Toulouse y gagnait bien plus que dans l'appli), le jugement final se fait dans l'appli ; et le premier essai dans le navigateur a trouvé un plantage au démarrage que 251 tests n'avaient pas vu.
+
+**Détour accepté** (3.37.0) : les avis entre collègues vont de « pas une minute » à « 2 h, c'est bon » sur 14 h de route. Au lieu de 20 % pour tous (jusqu'à 3 h), quatre crans, chacun le double du précédent : Pressé, Équilibré (par défaut), Radin, Max. Chaque pastille montre ce qu'elle rapporte sur la recherche en cours. Le seuil de radinerie reste réglable (30 s à 10 min), à la demande de l'auteur, le temps de le régler.
+
+**Recherche en cours** (3.37.0) : des utilisateurs croyaient que c'était fini dès la première seconde. Une seule barre pour toute la course (avant, elle repartait de zéro à chaque étape), une voiture et un drapeau ; prix, bouton, graphique et carte bougent, sans texte ; une coche à la fin.
+
+**Véhicules** (3.37.0) : la liste sépare « Mes véhicules » (créés ou réglés) et « Véhicules par défaut ».
+
 ### Recherche, interface et charte : critique et propositions : **appliquées en 3.35.0 (22 décembre 2026)**
 **Fait en 3.35.0**, sur accord de l'auteur (« applique toutes tes trouvailles », avec une condition : le trajet se voit toujours sur une carte). La critique d'origine est gardée dessous.
 

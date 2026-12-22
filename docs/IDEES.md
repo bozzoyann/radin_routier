@@ -16,7 +16,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Sujet | Ce qui est proposé | Pourquoi |
 |---|---|---|
 | S'annoncer au serveur d'itinéraires | Publier le message prêt dans les *GitHub Discussions* de Valhalla | [Demandé aux applis publiées](https://github.com/valhalla/valhalla/blob/master/README.md) ; accord de principe donné le 22 décembre |
-| Vue en escalier | Quatre pastilles sous le prix (ce que rapporte chaque détour accepté), la liste repliée à une ligne par trajet | Jusqu'à 17 marches sur un long trajet ; le graphique dit déjà la même chose. Maquettes faites le 22 décembre |
+| Vue en escalier | Quatre pastilles sous le prix (ce que rapporte chaque détour accepté), la liste repliée à deux lignes par trajet, villes comprises | Jusqu'à 17 marches sur un long trajet ; le graphique dit déjà la même chose. Maquettes faites le 22 décembre |
 | Prix d'un petit trajet | Au centime, aller et retour comptés | Les seuils de 1 et 2 € cachent presque tout sur un tout petit trajet |
 
 ## Pistes ouvertes
@@ -35,7 +35,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Questions prêtes pour son assistant** (conso, usure) : un texte à copier | Rien : petit chantier |
 | **Ce que vaut une minute au quotidien** : le sujet fait débat entre collègues | Recueillir leurs réponses (minutes acceptées, pour combien par mois, régularité ou durée) |
 | **Seuil de radinerie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
-| **Villes hors des routes trouvées** | Un cas connu : Paris → Marseille par l'A77, la N7 et l'A72, trouvé par TomTom, 18 € de moins à une heure de détour |
+| **Villes hors des routes trouvées** | Un cas connu : Paris → Marseille par l'A77, la N7 et l'A72, trouvé par TomTom, 18 € de moins au banc à une heure de détour, à revérifier dans l'appli |
 | **Étiquettes du graphique** : elles se touchent au-delà de dix marches | Rien : petit chantier |
 | Calage personnel des temps, marge d'erreur affichée | Pas urgent |
 | Stations-service près des sorties | Après la v4 |

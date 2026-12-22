@@ -23,6 +23,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 **Dans l'appli** (110 et sorties-rentrées compris, sans les péages exacts), Paris → Marseille en Équilibré : 212 €, 8 h 21 → 198 €, 8 h 25, par l'A77, Nevers, la N7, Roanne et l'A72. Le gain est plus petit qu'au banc : les ruses avaient déjà fait baisser l'autoroute.
 
+**Correction, même jour : avec les durées de TomTom, le gain n'est que de 3 €** (212 €, 8 h 31 → 209 €, 8 h 37, par Roanne puis Lyon). La N7 de bout en bout dépasse alors les 60 min du cran Équilibré.
+
 ### Six villes à l'écart des routes trouvées : **3.47.0 (22 décembre 2026)**
 Accord de l'auteur sur la mesure de la 3.46.1 (tableau plus bas). `villes.js` villesEcart, à la fin du plan d'exploration (`explore.js`) : villes de 15 000 habitants au moins, à 15 km de tout tracé, à plus de 25 km du départ et de l'arrivée, détour de 25 % au plus, 35 km entre elles ; les six plus directes, au péage modéré des deux côtés (deux requêtes par ville). Un trajet court n'en a aucune.
 

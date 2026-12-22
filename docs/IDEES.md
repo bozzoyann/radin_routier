@@ -9,6 +9,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Le graphique reste**, et l'appli exploite **un maximum de pistes** : ne jamais proposer d'en réduire le nombre pour aller plus vite.
 - Usage privé : l'auteur, quelques proches et collègues. Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
+- **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
@@ -16,7 +17,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Sujet | Ce qui est proposé | Pourquoi |
 |---|---|---|
 | S'annoncer au serveur d'itinéraires | Publier le message prêt dans les *GitHub Discussions* de Valhalla | [Demandé aux applis publiées](https://github.com/valhalla/valhalla/blob/master/README.md) ; accord de principe donné le 22 décembre |
-| Vue en escalier | Quatre pastilles sous le prix (ce que rapporte chaque détour accepté), la liste repliée à deux lignes par trajet, villes comprises | Jusqu'à 17 marches sur un long trajet ; le graphique dit déjà la même chose. Maquettes faites le 22 décembre |
+| Vue en escalier | Quatre pastilles sous le prix (ce que rapporte chaque détour accepté), puis la liste ouverte, deux lignes par trajet avec toutes les villes | Jusqu'à 17 marches sur un long trajet ; le graphique dit déjà la même chose. Maquettes faites le 22 décembre |
 | Prix d'un petit trajet | Au centime, aller et retour comptés | Les seuils de 1 et 2 € cachent presque tout sur un tout petit trajet |
 
 ## Pistes ouvertes
@@ -60,6 +61,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Barre des dépenses en violet, brique et jaune | Laid : rester dans la famille du bleu de la marque |
 | Détour par défaut à 20 % de la durée, jusqu'à 3 h | Trop pour les uns, pas assez pour les autres : quatre crans au choix (3.37.0) |
 | Détour par défaut de 10 min au quotidien | 5 min : au-delà, personne n'en veut chaque jour |
+| Liste des trajets repliée, étapes de la recherche réduites à celle en cours | Il faudrait cliquer pour voir par où on passe |
+| Fusionner les pastilles identiques (Radin et Max) | Toujours quatre, même quand elles disent la même chose |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 
 ## Mise à jour des chiffres

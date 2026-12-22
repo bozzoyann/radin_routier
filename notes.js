@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.34.1', '2026-12-22', 'Trajets combinés : pastilles de routes complètes ; au quotidien, feux et ronds-points comptés comme sur les autres trajets. Lien de la licence réparé, code allégé.'],
   ['3.34.0', '2026-12-16', 'Trajet quotidien : voies limitées à 70 comptées en route, feux et ronds-points dans le coût ; choix « Arriver à | Partir maintenant ».'],
   ['3.33.0', '2026-12-16', 'Trafic : les trajets plus lents sur le papier sont aussi recalculés ; une voie rapide bouchée ailleurs peut passer devant.'],
   ['3.32.0', '2026-12-16', 'Paramètres : jours de travail par mois (20 par défaut), pour les montants du trajet quotidien.'],

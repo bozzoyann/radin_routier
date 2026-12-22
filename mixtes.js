@@ -102,14 +102,16 @@ export function joindre(a, b, c) {
   const z = { s: 0, km: 0, eco: 0, p: [] }, a1 = a.a110 || z, b1 = b.a110 || z;   // jumeau « à 110 » (cost.js)
   // Morceaux repérés par indices dans le tracé : ceux de la seconde moitié sont décalés de la longueur de la première.
   const suite = k => [...(a[k] || []), ...(b[k] || []).map(x => ({ ...x, i0: x.i0 + a.pts.length, i1: x.i1 + a.pts.length }))];
+  const refsKm = { ...a.refsKm };   // km par numéro de route : sans eux, une pastille corrigée effaçait toutes les autres (3.34.1)
+  for (const [k, v] of Object.entries(b.refsKm || {})) refsKm[k] = (refsKm[k] || 0) + v;
   return {
     km: a.km + b.km, min: a.min + b.min,
     hwKm: a.hwKm + b.hwKm, routeKm: a.routeKm + b.routeKm, villeKm: a.villeKm + b.villeKm, tollKm: a.tollKm + b.tollKm,
-    refs: [...new Set([...a.refs, ...b.refs])].slice(0, 6),
+    refs: [...new Set([...a.refs, ...b.refs])].slice(0, 6), refsKm,
     pts: [...a.pts, ...b.pts],
     troncons: suite('troncons'), peages: suite('peages'),
     a110: { s: a1.s + b1.s, km: a1.km + b1.km, eco: a1.eco + b1.eco, p: [...a1.p, ...b1.p] },
-    hw: suite('hw'), air: suite('air'),
+    hw: suite('hw'), air: suite('air'), rv: suite('rv'),   // rv : trajet quotidien (cost.js villeLimites)
     relief: a.relief && b.relief ? { plus: a.relief.plus + b.relief.plus, moins: a.relief.moins + b.relief.moins } : null,
     mixte: {
       // ex. « Sans autoroute sur 156 km, puis A81 » ou « A10 sur 128 km, puis sans autoroute »

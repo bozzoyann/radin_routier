@@ -905,9 +905,9 @@ function choixSouple(items, limite, n, souplesse) {
 }
 
 /** À prix presque égal, l'autoroute (3.49.0, demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre) : un
- *  trajet plus rapide, avec au moins AUTOROUTE_KM km d'autoroute de plus, prend la place du recommandé s'il coûte au plus 1 % de
- *  plus, et 2 € au plus (seuils choisis par l'auteur). */
-export const PRES_PRIX = 0.01, PRES_MAX = 2, AUTOROUTE_KM = 20;
+ *  trajet plus rapide, avec au moins AUTOROUTE_KM km d'autoroute de plus, prend la place du recommandé s'il coûte au plus 3 % de
+ *  plus, et 5 € au plus (seuils choisis par l'auteur ; 1 % et 2 € en 3.49.0, elle ne jouait presque jamais). */
+export const PRES_PRIX = 0.03, PRES_MAX = 5, AUTOROUTE_KM = 20;
 
 // Le recommandé et ses marches, l'autoroute préférée à prix presque égal ; il reste une marche rentable après la précédente.
 // `items` : trajets non dominés, avec leurs km d'autoroute (`hw`) ; sans eux, rien ne change.

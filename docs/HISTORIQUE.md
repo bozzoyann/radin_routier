@@ -5,6 +5,19 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Noms seuls au début, autoroute jusqu'à 3 % : **3.51.0 (22 décembre 2026)**
+Deux choix de l'auteur, au vu des chiffres de la 3.49.0 et de la 3.50.0.
+
+- **Pastilles** : avant 20 % de la recherche, leurs noms seuls, des barres à la place des montants. Les premiers montants trompaient : sur un trajet, l'Équilibré annonçait −37 € à 10 %, −28 € à la fin.
+- **Autoroute à prix presque égal** : 3 % et 5 € au plus, au lieu de 1 % et 2 €. En Équilibré, elle change le conseil sur **6 trajets sur 41** (2 avant) :
+
+| Équilibré, sans clé | Prix | Durée | Autoroute | Ronds-points |
+|---|---|---|---|---|
+| Strasbourg → Montpellier | 202 → 205 € | −1 min | +49 km | 46 → 37 |
+| Lyon → Bordeaux | 147 → 150 € | −1 min | +23 km | 35 → 43 |
+| Strasbourg → Bordeaux | 206 → 208 € | −4 min | +22 km | 47 → 42 |
+| Lille → Brest | 160 → 161 € | −2 min | +21 km | 66 → 49 |
+
 ### Pastilles provisoires : **3.50.0 (22 décembre 2026)**
 **D'où ça part.** Dès les premiers résultats (11 %), les quatre détours donnaient souvent le même trajet, et leurs pastilles n'en faisaient plus qu'une, large comme l'écran : on la prenait pour le résultat. L'auteur demande les quatre pastilles tant que ça calcule, et un signe que rien n'est définitif.
 

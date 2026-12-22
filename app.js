@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.50.0';
+export const VERSION = '3.51.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -501,19 +501,24 @@ function majSeuil() {
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
 }
 
+// Où en sont les pastilles : leurs noms seuls avant MONTANTS_PC % (3.51.0), des montants provisoires, puis les définitifs.
+const MONTANTS_PC = 20;
+const etatPastilles = () => (!enCours() ? 'fini' : rech.etat === 'encours' && (course ? course.pc : 0) < MONTANTS_PC ? 'noms' : 'provisoire');
+
 /** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans les réglages), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
  *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
  *  tous : « Équilibré (idem Radin et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut.
- *  Tant que ça cherche, les quatre restent séparées : fusionnées, elles passaient pour un résultat définitif (3.50.0). */
+ *  Tant que ça cherche, les quatre restent séparées : fusionnées, elles passaient pour un résultat définitif (3.50.0). Au tout
+ *  début, leurs noms seuls : les premiers montants bougent trop (3.51.0). */
 const pastilles = (recos, rapide, vu) => {
-  const groupes = [], prov = enCours();
+  const groupes = [], etat = etatPastilles(), prov = etat !== 'fini';
   pastilles.vues = [recos, rapide, vu];
   recos.forEach((x, i) => { if (!prov && i && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
-  return `<div class="crans" id="crans" data-prov="${prov}" role="group" aria-label="${prov ? 'Provisoire. ' : ''}Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
+  return `<div class="crans" id="crans" data-etat="${etat}" role="group" aria-label="${prov ? 'Provisoire. ' : ''}Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
     const x = recos[g[0]], c = [cran, CRAN_DEF].find(i => g.includes(i)) ?? g[0], n = g.length;
     const trait = g.map((i, j) => `var(--cran-${i}) ${j / n * 100}% ${(j + 1) / n * 100}%`).join(',');
-    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`;
+    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span>${etat === 'noms' ? '<b>&nbsp;</b><small>&nbsp;</small>' : `<b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small>`}</button>`;
   }).join('')}</div>`;
 };
 
@@ -1039,7 +1044,7 @@ function majAvancement() {
   poserBarre($('avancement'), a);
   // Résultat provisoire : prix, bouton, graphique et carte bougent tant que ça cherche (styles.css, body.cherche).
   document.body.classList.toggle('cherche', enCours());
-  const p = $('crans'); if (p && p.dataset.prov !== String(enCours())) p.outerHTML = pastilles(...pastilles.vues);   // la recherche s'arrête : les pastilles pareilles se rejoignent
+  const p = $('crans'); if (p && p.dataset.etat !== etatPastilles()) p.outerHTML = pastilles(...pastilles.vues);   // les montants arrivent, puis les pastilles pareilles se rejoignent
   // La même, épinglée en haut de l'écran quand la plaque en est sortie, avec « Arrêter » tant que quelque chose tourne :
   // recherche, exploration ou trafic (3.3.1 ; avant, pendant l'exploration seulement).
   const arretable = enCours();

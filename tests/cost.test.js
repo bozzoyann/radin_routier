@@ -844,15 +844,15 @@ test('souplesse : la marche la plus lointaine qui la vaut, même si une autre, p
   assert.ok(k.escalier.includes(2)); assert.equal(new Set(k.escalier).size, k.escalier.length);
 });
 
-test("classer : à prix presque égal, l'autoroute est préférée (3.49.0)", () => {
+test("classer : à prix presque égal, l'autoroute est préférée (3.49.0, seuils de la 3.51.0)", () => {
   const t = (min, eur, hw) => ({ min, eur, hw }), choix = (l, ...x) => classer(l, ...x).choix;
-  const l = [t(300, 180, 400), t(330, 151.4, 250), t(335, 150, 200)];
-  assert.equal(choix(l, 60), 1, '1,40 € de plus, 5 min de moins, 50 km d\'autoroute de plus');
+  const l = [t(300, 180, 400), t(330, 154.4, 250), t(336, 150, 200)];
+  assert.equal(choix(l, 60), 1, '4,40 € de plus, 6 min de moins, 50 km d\'autoroute de plus');
   assert.deepEqual(classer(l, 60).escalier.slice(0, 2), [0, 1], 'le recommandé reste une marche');
   assert.equal(choix(l.map(({ min, eur }) => ({ min, eur })), 60), 2, 'sans les km d\'autoroute, le moins cher');
-  assert.equal(choix([l[0], t(330, 151.6, 250), l[2]], 60), 2, 'plus de 1 % : ce n\'est plus une égalité');
-  assert.equal(choix([t(300, 340, 400), t(330, 302.5, 250), t(335, 300, 200)], 60), 2, 'moins de 1 %, mais plus de 2 €');
-  assert.equal(choix([l[0], t(330, 151.4, 215), l[2]], 60), 2, '15 km de plus : pas assez pour changer');
+  assert.equal(choix([l[0], t(330, 154.6, 250), l[2]], 60), 2, 'plus de 3 % : ce n\'est plus une égalité');
+  assert.equal(choix([t(300, 340, 400), t(330, 305.5, 250), t(338, 300, 200)], 60), 2, 'moins de 3 %, mais plus de 5 €');
+  assert.equal(choix([l[0], t(330, 154.4, 215), l[2]], 60), 2, '15 km de plus : pas assez pour changer');
   assert.equal(choix([t(300, 151, 400), t(303, 150.3, 300), t(306, 149, 200)], 60), 2, 'la marche doit rester rentable : 0,70 € ne suffit pas');
   assert.equal(choix(l, 60, 4, 10, 0), 2, 'détour choisi à la main : rien ne bouge');
   assert.equal(choix(l, Infinity), 2, 'Max : le moins cher');

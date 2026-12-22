@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.40.2';
+export const VERSION = '3.41.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -511,17 +511,17 @@ const pastilles = (recos, rapide, vu) => {
 };
 
 /** Où part l'argent : une seule barre, le poste et son montant dans chaque bloc (3.40.0). Sa longueur entière est le prix du plus
- *  rapide, le vide ce qui est économisé. Un péage trop court pour son texte (quelques euros) l'écrit juste à côté, dans le vide. */
+ *  rapide, le vide ce qui est économisé. Chaque bloc garde la place de son texte (BLOC_MIN), même pour un péage de 4 € : écrit à
+ *  côté, dans le vide, on croyait que le vide était le péage (3.41.0). */
+const BLOC_MIN = 44;   // px, comme .depenses span dans styles.css
 function depenses(c, ref, remb) {
   const l = depenses.l = $('list').clientWidth, W = (l || 360) - (ecranLarge() ? 32 : 0);
   const p = parts(c), eco = Math.max(0, Math.round(ref) - p.tot), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
-  const tient = (texte, v) => largeurEtiquette(texte) - 14 <= px(v);
-  const texte = (mot, v) => `<i>${mot}</i><b>${v} €</b>`, place = (mot, v, l = v) => tient(mot, l) && tient(`${v} €`, l);
-  const dehors = p.peage >= 1 && !place('Péage', p.peage) && place('Péage', p.peage, eco);
-  const bloc = (k, mot, v, muet = false) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${muet ? '' : place(mot, v) ? texte(mot, v) : tient(`${v} €`, v) ? `<b>${v} €</b>` : ''}</span>`);
-  const vide = dehors ? texte('Péage', p.peage) : p.peage < 1 && !remb && tient('Sans péage', eco) ? 'Sans péage' : '';
+  const tient = (texte, place) => largeurEtiquette(texte) - 14 <= place;
+  const bloc = (k, mot, v) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${v} €</b></span>`);
+  const vide = p.peage < 1 && !remb && tient('Sans péage', px(eco)) ? 'Sans péage' : '';
   return `<div class="depenses" role="img" aria-label="Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'sans péage'}${eco >= 1 ? `, ${eco} € économisés sur le plus rapide` : ''}">`
-    + bloc('conso', 'Carburant', p.conso) + bloc('usure', 'Usure', p.usure) + bloc('peage', 'Péage', p.peage, dehors)
+    + bloc('conso', 'Carburant', p.conso) + bloc('usure', 'Usure', p.usure) + bloc('peage', 'Péage', p.peage)
     + (eco >= 1 ? `<span class="b-eco" style="flex:${eco}">${vide}</span>` : '') + '</div>';
 }
 
@@ -603,11 +603,14 @@ function nuage(rows, k, nom) {
   const large = ecranLarge(), v = $('vignette'), cible = large ? $('v-graph') : $('nuage'), autre = large ? $('nuage') : $('v-graph');
   if (autre) autre.innerHTML = '';   // un seul graphique à la fois (points touchables)
   v.hidden = !large;
-  v.classList.toggle('reduite', !vignetteOuverte);
+  v.classList.toggle('reduite', !vignetteOuverte); v.classList.toggle('grande', vignetteOuverte && vignetteGrande);
+  $('v-taille').setAttribute('aria-pressed', vignetteGrande);
+  $('v-taille').setAttribute('aria-label', vignetteGrande ? 'Réduire le graphique' : 'Agrandir le graphique');
   $('v-ouvrir').setAttribute('aria-expanded', vignetteOuverte);
   if (!cible || (large && !vignetteOuverte)) { if (cible) cible.innerHTML = ''; return; }
   const W = Math.max(260, Math.round(cible.clientWidth || 340));
-  const H = Math.round(large ? Math.min(Math.max(W * 0.56, 160), 210) : Math.max(150, Math.min(W * 0.52, innerHeight * 0.22, 260)));
+  // Agrandi, il prend toute la largeur à droite du panneau ; en hauteur, il laisse 230 px à la carte, recadrée au-dessus.
+  const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210) : Math.max(150, Math.min(W * 0.52, innerHeight * 0.22, 260)));
   cible.innerHTML = svgNuage(rows, k, nom, W, H)
     + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Autres</li>' : ''}<li>Toucher un point pour choisir</li></ul>`;
 }
@@ -629,6 +632,7 @@ function majMethode() {
   $('addition').innerHTML = [bloc('conso', 'Carburant', p.conso, 'litres × prix'), bloc('usure', 'Usure', p.usure, 'km × usure'), bloc('peage', 'Péage', p.peage, c.rembourse ? 'remboursé' : p.peage ? 'tickets réels' : 'sans péage')].join('<i>+</i>')
     + `<i>=</i>${bloc('total', nuageArgs ? 'Trajet choisi' : 'Exemple', p.tot, 'par trajet')}`;
 }
+let vignetteGrande = false;   // agrandie à droite du panneau (3.41.0) ; gardée d'une recherche à l'autre
 let vignetteOuverte = true;   // réductible en pilule ; dépliée à chaque recherche (décision du 8 décembre 2026)
 const ecranLarge = () => matchMedia('(min-width: 720px)').matches;
 const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode(); };
@@ -1659,6 +1663,7 @@ $('poignee').addEventListener('click', e => {
 });
 $('v-graph').addEventListener('click', choisirDansNuage);
 $('v-graph').addEventListener('keydown', choisirDansNuage);
+$('v-taille').addEventListener('click', () => { vignetteGrande = !vignetteGrande; redessinerNuage(); retrouverTrajet(); });
 $('v-ouvrir').addEventListener('click', () => { vignetteOuverte = !vignetteOuverte; redessinerNuage(); recadrerCarte(); });
 addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(() => { carteAccueil(); if (dernierClassement && $('list').clientWidth !== depenses.l) render(); else redessinerNuage(); }, 150); });
 // « Méthode de calcul » et notes de version : plein écran une fois ouvertes (styles.css) ; Échap les referme.

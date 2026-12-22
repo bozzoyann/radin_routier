@@ -5,9 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Graphique agrandi sur grand écran : **3.41.0 (22 décembre 2026)**
+Demande de l'auteur, sur le pliant ouvert : un bouton pour agrandir le graphique. En 1031 × 689, il passe de 351 × 263 à 535 × 412 px, et de 7 à 12 prix écrits. La carte garde une bande de 247 px au-dessus, recadrée sur le trajet : les deux restent visibles. Le choix est gardé d'une recherche à l'autre, jusqu'à la fermeture.
+Corrigé au passage, vu sur sa capture : un péage de 13 € s'écrivait à côté de son bloc, dans le gris, et le gris avait l'air d'être le péage. Chaque bloc garde maintenant au moins 44 px, la place de son texte ; la longueur d'un tout petit péage est donc un peu exagérée, son montant est écrit dessus.
+
 ### Barre des dépenses à montants dedans, pastilles fusionnées : **3.40.0 à 3.40.2 (22 décembre 2026)**
 Demandes de l'auteur : une visualisation des coûts dans la place libérée, et une seule pastille pour les détours qui donnent le même trajet, les autres noms entre parenthèses.
-- **Barre** : une seule ligne de 38 px au lieu d'une barre et d'une légende. Chaque bloc porte son poste et son montant ; la longueur entière est le prix du plus rapide, le gris ce qui est économisé. Sans péage, le gris le dit. Essais écartés : « Péage 29 € » sur une ligne (le mot disparaissait sur les petits écrans), puis écrit dans le gris (on croyait que le gris était le péage) ; il n'y va plus que pour un péage de quelques euros. Contraste des textes d'au moins 4,5 pour 1, vérifié par un test.
+- **Barre** : une seule ligne de 38 px au lieu d'une barre et d'une légende. Chaque bloc porte son poste et son montant ; la longueur entière est le prix du plus rapide, le gris ce qui est économisé. Sans péage, le gris le dit. Essais écartés : « Péage 29 € » sur une ligne (le mot disparaissait sur les petits écrans), puis écrit dans le gris (on croyait que le gris était le péage). Contraste des textes d'au moins 4,5 pour 1, vérifié par un test.
 - **Pastilles** : tous les crans voisins qui donnent le même trajet se réunissent, pas seulement Radin et Max : « Équilibré (idem Radin et Max) » (3.40.2 ; « Équilibré (Radin, Max) » ne disait pas que c'était le même trajet). Le trait du haut garde leurs couleurs.
 - **Place** (3.40.1, demande de l'auteur) : les pastilles sortent de la carte du trajet et passent au-dessus. On choisit, puis on lit le résultat.
 - **Max fondu dans une autre pastille** : le graphique reste resserré sur les marches ; toucher la pastille l'ouvre sur tous les trajets, la retoucher le resserre. Sinon, l'ouverture d'office écraserait les marches à gauche, même pour qui n'a jamais choisi Max.

@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.40.0';
+export const VERSION = '3.40.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -460,7 +460,6 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(base(best))}</button></div>
 <div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${best.r.trafic && best.r.trafic.arrivee == null ? `<span class="trafic-h">trafic ${heureTxt(best.r.trafic.heure)}</span>` : ''}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${depenses(best.c, rapide.c.eur, remb)}${ticket}
-${pastilles(recos, rapide, best)}
 <figure class="nuage" id="nuage"></figure>`;
   synth += `<div class="actions">${actions(best, best.id)}</div>`;
   // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton.
@@ -479,7 +478,8 @@ ${pastilles(recos, rapide, best)}
   const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span>${mois ? `Trajet quotidien · ${jours} jours aller-retour` : 'Trajet unique'}</span></div>`
     + `<div class="quot-seg" role="group" aria-label="Moment du trajet"><label class="qs${mois ? ' on' : ''}" data-q="mois">${gauche}</label>`
     + `<button type="button" class="qs${mois ? '' : ' on'}" data-q="maint" aria-pressed="${!mois}">Partir maintenant</button></div></li>`;
-  $('list').innerHTML = quot + `<li class="synth">${synth}</li>` + html + pli + `<li class="bilan-li">${blocBilan()}</li>`;
+  // Les pastilles, au-dessus et hors de la carte du trajet : on choisit, puis on lit le résultat (3.40.1, demande de l'auteur).
+  $('list').innerHTML = quot + `<li class="crans-li">${pastilles(recos, rapide, best)}</li><li class="synth">${synth}</li>` + html + pli + `<li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
   nuage(rows, k, nom); majMethode();
   recaler(lu);
@@ -496,7 +496,7 @@ function majSeuil() {
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
 }
 
-/** Le détour accepté : quatre pastilles sous le prix (3.38.0 ; avant, dans « Paramètres »), chacune avec ce qu'elle rapporte
+/** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans « Paramètres »), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
  *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
  *  tous : « Équilibré (Radin, Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut. */

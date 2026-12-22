@@ -5,8 +5,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
-### Graphique agrandi sur grand écran : **3.41.0 (22 décembre 2026)**
+### Graphique agrandi : **3.41.0 et 3.42.0 (22 décembre 2026)**
 Demande de l'auteur, sur le pliant ouvert : un bouton pour agrandir le graphique. En 1031 × 689, il passe de 351 × 263 à 535 × 412 px, et de 7 à 12 prix écrits. La carte garde une bande de 247 px au-dessus, recadrée sur le trajet : les deux restent visibles. Le choix est gardé d'une recherche à l'autre, jusqu'à la fermeture.
+Sur téléphone (3.42.0, « à tester si ça n'encombre pas trop ») : le bouton tient au bout de la légende, sans rien ajouter en hauteur. Agrandi, le graphique double (161 → 327 px de haut en 520 × 731, 198 → 418 en 412 × 960), se cale sous la poignée, et « Ouvrir dans Maps » arrive à l'écran. Toucher un point ne ramène plus en haut tant qu'il est agrandi. Il reprend sa taille à chaque recherche.
 Corrigé au passage, vu sur sa capture : un péage de 13 € s'écrivait à côté de son bloc, dans le gris, et le gris avait l'air d'être le péage. Chaque bloc garde maintenant au moins 44 px, la place de son texte ; la longueur d'un tout petit péage est donc un peu exagérée, son montant est écrit dessus.
 
 ### Barre des dépenses à montants dedans, pastilles fusionnées : **3.40.0 à 3.40.2 (22 décembre 2026)**

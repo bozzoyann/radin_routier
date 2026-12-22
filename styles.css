@@ -524,6 +524,7 @@ body.resultats .tete{display:none}
 .vignette.reduite .v-ouvrir{padding:0 16px}
 .vignette.reduite .v-graph,.vignette.reduite .v-taille{display:none}
 .v-taille{float:right;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--bleu-txt);border-radius:var(--r-m);cursor:pointer}
+.n-leg .n-taille{margin:-12px -12px -12px auto}   /* 44 px à toucher, sans rien ajouter à la hauteur de la légende */
 .v-taille svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .v-taille[aria-pressed=false] .v-moins,.v-taille[aria-pressed=true] .v-plus{display:none}
 .v-graph{padding-left:6px}

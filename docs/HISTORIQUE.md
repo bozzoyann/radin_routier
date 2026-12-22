@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Graphique toujours grand sur téléphone, « Limiteur » : **3.44.0 (22 décembre 2026)**
+Essai de l'auteur, pliant fermé : le bouton d'agrandissement n'apporte rien, le graphique est donc grand d'office (299 px de haut en 520 × 731, 418 en 412 × 960) et le bouton disparaît du téléphone. Il reste sur grand écran, où agrandir prend de la place à la carte.
+Toucher un point ne ramène plus en haut : le graphique garde sa place au pixel près, même quand une consigne apparaît au-dessus.
+La consigne « à 110 » (et celle du ticket coupé) passe entre Maps et le graphique, et dit « Limiteur » au lieu de « Régulateur ».
+
 ### Maps avant le graphique, économie en vert : **3.43.0 (22 décembre 2026)**
 Deux accords de l'auteur. Sur téléphone, « Ouvrir dans Maps » passe entre la barre des dépenses et le graphique : en 520 × 731, il se touche sans défiler (560 à 608 px, contre 755 à 803). Contrepartie : le graphique descend de 56 px, son bas et le bouton d'agrandissement demandent un petit défilement. Agrandi, il laisse Maps visible au-dessus de lui (299 px de haut sur cet écran, au lieu de 327).
 Dans la barre, l'argent économisé passe du gris au vert pâle (jeton `--eco`) : le vert est déjà la couleur des euros gagnés.

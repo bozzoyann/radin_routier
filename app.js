@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.43.0';
+export const VERSION = '3.44.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -275,7 +275,7 @@ function render() {
       const res = grilles();
       if (res) { r.tickets = ticketsTrajet(r, res, new Set(r.ouvrages.map(o => o.i))); delete r.coupes; delete r.j110; }
     }
-    // Jumeau « à 110 » (cost.js jumeau110) : même tracé, régulateur à 110 sur l'autoroute ; un trajet à part entière.
+    // Jumeau « à 110 » (cost.js jumeau110) : même tracé, limiteur à 110 sur l'autoroute ; un trajet à part entière.
     if (!('j110' in r)) { r.j110 = jumeau110(r); if (r.j110) r.j110.id = r.id + J110; r.coupesT = null; }
     // Tickets coupés (2.19.0, couperTickets) : une ou deux coupes, sur le trajet et sur son jumeau « à 110 ».
     if (!r.coupesT) r.coupesT = (r.coupes || []).flatMap(o => [r, r.j110].filter(Boolean).map(b => Object.assign(jumeauCoupe(b, o), { id: b.id + COUPE * o.n })));
@@ -460,12 +460,12 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(base(best))}</button></div>
 <div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${best.r.trafic && best.r.trafic.arrivee == null ? `<span class="trafic-h">trafic ${heureTxt(best.r.trafic.heure)}</span>` : ''}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${depenses(best.c, rapide.c.eur, remb)}${ticket}
-<div class="actions">${actions(best, best.id)}</div>
-<figure class="nuage" id="nuage"></figure>`;
-  // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton.
-  if (best.r.jumeau) synth += `<div class="note110">${PANNEAU(22)}<span>Régulateur à <b>110</b> sur l'autoroute : <b>${Math.round(best.r.a110.km)} km</b></span></div>`;
+<div class="actions">${actions(best, best.id)}</div>`;
+  // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton, avant le graphique (3.44.0).
+  if (best.r.jumeau) synth += `<div class="note110">${PANNEAU(22)}<span>Limiteur à <b>110</b> sur l'autoroute : <b>${Math.round(best.r.a110.km)} km</b></span></div>`;
   // Ticket coupé : où sortir (le lien Maps passe par le péage de la coupe).
   if (best.r.coupe) synth += `<div class="note110">${CISEAUX(22)}<span>Sortir à ${garesTxt(best.r.coupe.gares)}, payer, reprendre un ticket</span></div>`;
+  synth += '<figure class="nuage" id="nuage"></figure>';
   compte = rows.length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   // Le graphique : sous le prix sur téléphone (3.35.0 ; du 9 au 22 décembre 2026, après l'escalier), sur la carte en écran large.
@@ -608,12 +608,12 @@ function nuage(rows, k, nom) {
   $('v-taille').setAttribute('aria-label', vignetteGrande ? 'Réduire le graphique' : 'Agrandir le graphique');
   $('v-ouvrir').setAttribute('aria-expanded', vignetteOuverte);
   if (!cible || (large && !vignetteOuverte)) { if (cible) cible.innerHTML = ''; return; }
-  const W = Math.max(260, Math.round(cible.clientWidth || 340)), grand = !large && nuageGrand;
+  const W = Math.max(260, Math.round(cible.clientWidth || 340));
   // Agrandi, il prend toute la largeur à droite du panneau ; en hauteur, il laisse 230 px à la carte, recadrée au-dessus.
-  const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210) : grand ? Math.max(240, Math.min(W * 1.1, innerHeight * 0.6 - 140))   // téléphone : le panneau à mi-hauteur, sous la carte et le bouton Maps
-    : Math.max(150, Math.min(W * 0.52, innerHeight * 0.22, 260)));
+  const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210)
+    : Math.max(240, Math.min(W * 1.1, innerHeight * 0.6 - 140)));   // téléphone : toujours grand, il tient sous la carte (3.44.0)
   cible.innerHTML = svgNuage(rows, k, nom, W, H)
-    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Autres</li>' : ''}<li>Toucher un point pour choisir</li>${large ? '' : `<li class="n-taille"><button type="button" class="v-taille" aria-label="${grand ? 'Réduire' : 'Agrandir'} le graphique" aria-pressed="${grand}">${ICONE_TAILLE}</button></li>`}</ul>`;
+    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Autres</li>' : ''}<li>Toucher un point pour choisir</li></ul>`;
 }
 // « Méthode de calcul » : ses trois gestes et l'addition, sur la dernière recherche ; sans recherche, un exemple.
 const EXEMPLE = [[180, 74], [196, 61], [228, 44], [214, 58], [270, 41], [189, 73], [205, 66], [219, 63], [236, 52], [242, 47], [252, 55], [201, 70], [231, 60], [262, 49], [247, 64]];
@@ -633,8 +633,6 @@ function majMethode() {
   $('addition').innerHTML = [bloc('conso', 'Carburant', p.conso, 'litres × prix'), bloc('usure', 'Usure', p.usure, 'km × usure'), bloc('peage', 'Péage', p.peage, c.rembourse ? 'remboursé' : p.peage ? 'tickets réels' : 'sans péage')].join('<i>+</i>')
     + `<i>=</i>${bloc('total', nuageArgs ? 'Trajet choisi' : 'Exemple', p.tot, 'par trajet')}`;
 }
-const ICONE_TAILLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="v-plus" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="v-moins" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>';
-let nuageGrand = false;       // téléphone : graphique agrandi sous la carte (3.42.0) ; repart à sa taille à chaque recherche
 let vignetteGrande = false;   // agrandie à droite du panneau (3.41.0) ; gardée d'une recherche à l'autre
 let vignetteOuverte = true;   // réductible en pilule ; dépliée à chaque recherche (décision du 8 décembre 2026)
 const ecranLarge = () => matchMedia('(min-width: 720px)').matches;
@@ -894,13 +892,12 @@ function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
 }
 
 /** Choisit un trajet (graphique, carte, liste) : la synthèse, la carte et « Ouvrir dans Maps » suivent. Le recommandé, lui,
- *  rend la main à l'appli. `ouvrir` : sa carte dépliée dans la liste. */
-function choisir(id, ouvrir = false) {
+ *  rend la main à l'appli. `ouvrir` : sa carte dépliée dans la liste ; `surPlace` : sans remonter à la synthèse. */
+function choisir(id, ouvrir = false, surPlace = false) {
   limiteAuto = id === recoId; choixMain = limiteAuto ? -1 : id;
   hot = ouvrir ? id : -1;
   render(); if (cadrageLibre) retrouverTrajet();
-  if (!ouvrir && nuageGrand && !ecranLarge()) calerNuage('instant');   // graphique agrandi : il reste sous les yeux
-  else if (!ouvrir) defilerDoux(behavior => scrollTo({ top: 0, behavior }));   // la synthèse, qui vient de changer
+  if (!ouvrir && !surPlace) defilerDoux(behavior => scrollTo({ top: 0, behavior }));   // la synthèse, qui vient de changer
 }
 // Titre de la synthèse : le détail du trajet, déplié dans la liste.
 function detailler(id) {
@@ -1239,7 +1236,7 @@ async function run(e) {
     const nV = ++ventN, t0V = Date.now(); vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
     ventPrevu(a, b).then(json => { if (nV !== ventN || !json) return; vent = { json, t0: t0V }; if (routes.length) render(); });
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set();
-    const lieux = ends = { a, b }; hot = -1; grandAngle = nuageGrand = false; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
+    const lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
     rech = { etat: 'encours', fait: 0, total: 24,   // total affiné en route
@@ -1620,26 +1617,25 @@ for (const id of ['seuil', 'seuil2']) $(id).addEventListener('click', e => {
 });
 // Graphique : le point le plus proche du doigt (à 30 px au plus) choisit son trajet ; au clavier, le point visé.
 function choisirDansNuage(e) {
-  const svg = !e.target.closest('button') && e.target.closest('.nuage svg');
+  const svg = e.target.closest('.nuage svg');
   if (!svg) return;
   if (e.type === 'keydown') {
     const p = e.target.closest('[data-n]');
-    if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choisir(+p.dataset.n); }
+    if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choisirSurPlace(+p.dataset.n); }
     return;
   }
   const proches = [...svg.querySelectorAll('[data-n]')].map(p => { const b = p.querySelector('.n-cible').getBoundingClientRect(); return { id: +p.dataset.n, d: Math.hypot(b.left + b.width / 2 - e.clientX, b.top + b.height / 2 - e.clientY) }; });
   const p = proches.sort((a, b) => a.d - b.d)[0];
-  if (p && p.d <= 30) choisir(p.id);
+  if (p && p.d <= 30) choisirSurPlace(p.id);
+}
+// Téléphone : le graphique ne bouge pas sous le doigt, même si une consigne apparaît au-dessus (3.44.0).
+function choisirSurPlace(id) {
+  if (ecranLarge()) return choisir(id);
+  const haut = () => $('nuage').getBoundingClientRect().top, y = haut();
+  choisir(id, false, true);
+  scrollBy({ top: haut() - y, behavior: 'instant' });
 }
 $('list').addEventListener('click', choisirDansNuage);
-// Téléphone : agrandir le graphique amène Maps et lui sous la poignée, la carte reste au-dessus ; le réduire ramène en haut.
-function calerNuage(behavior) { scrollBy({ top: document.querySelector('.synth .actions').getBoundingClientRect().top - $('poignee').getBoundingClientRect().bottom, behavior }); }
-$('list').addEventListener('click', e => {
-  if (!e.target.closest('.n-taille button')) return;
-  nuageGrand = !nuageGrand; redessinerNuage();
-  $('nuage').querySelector('.n-taille button').focus({ preventScroll: true });
-  defilerDoux(behavior => (nuageGrand ? calerNuage(behavior) : scrollTo({ top: 0, behavior })));
-});
 $('list').addEventListener('keydown', choisirDansNuage);
 // Téléphone et pliant fermé : le panneau a trois hauteurs (3.39.0) : rangé (0 : la carte prend l'écran), à mi-hauteur (1),
 // monté sous la plaque (2 : la carte passe dessous, sans bouger). Glisser la poignée : une hauteur de plus ou de moins. La

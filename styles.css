@@ -406,7 +406,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .p110 circle{fill:var(--panneau-fond);stroke:var(--panneau);stroke-width:2.6}
 .p110 text{text-anchor:middle;font:800 8.6px var(--police);fill:var(--panneau-txt)}
 .sel .p110{margin:-3px 6px 0 0}
-.note110{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:var(--t-s);color:var(--mut);background:var(--champ);border-radius:var(--r-m);padding:8px 10px}
+.note110{display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--mut);background:var(--champ);border-radius:var(--r-m);padding:8px 10px}
 .note110 b{color:var(--ink);font-weight:600}
 .panneau110{background:none;border:0}.panneau110 svg{display:block;filter:drop-shadow(0 1px 2px rgb(0 0 0/.35))}
 /* Ticket coupé (2.19.0) : ciseaux devant les routes, dans la synthèse et sur la carte, à chaque coupe. */
@@ -524,7 +524,6 @@ body.resultats .tete{display:none}
 .vignette.reduite .v-ouvrir{padding:0 16px}
 .vignette.reduite .v-graph,.vignette.reduite .v-taille{display:none}
 .v-taille{float:right;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--bleu-txt);border-radius:var(--r-m);cursor:pointer}
-.n-leg .n-taille{margin:-12px -12px -12px auto}   /* 44 px à toucher, sans rien ajouter à la hauteur de la légende */
 .v-taille svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .v-taille[aria-pressed=false] .v-moins,.v-taille[aria-pressed=true] .v-plus{display:none}
 .v-graph{padding-left:6px}

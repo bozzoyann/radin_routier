@@ -18,10 +18,25 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Saisie** : véhicule et ruses en tuiles au-dessus de « Comparer » ; après la recherche, chaque ruse affiche ce qu'elle rapporte.
 - **Noms** : les villes traversées, dans l'ordre, au lieu d'une route.
 - **Méthode** : trois gestes sur le graphique de la recherche en cours, douze sujets repliés.
-- **Charte** : une couleur par rôle, six tailles, trois arrondis, gris secondaire assombri ; couleurs des dépenses vérifiées pour les daltoniens, en clair et en sombre.
+- **Charte** : une couleur par rôle, six tailles, trois arrondis, gris secondaire assombri. Barre des dépenses : un premier jeu violet, terre cuite et jaune, choisi pour passer tous les contrôles d'un outil de palettes, a été jugé laid par l'auteur ; remplacé par bleu de la marque, bleu ciel et or, mieux séparés pour un œil daltonien (écart 24 contre un minimum de 8). Leçon : l'harmonie d'abord, le contrôle ensuite.
 - **Documents** : `IDEES.md` (180 Ko) scindé en suivi court et historique ; brief et consignes récrits ; skills `nouvelle-version` et `banc-recherche`.
 
-<!--BANC-->
+**Banc de 20 trajets** (`outils/banc.mjs`, 1 157 requêtes ; prix comparables entre eux, pas à ceux de l'appli) : ce que l'exploration change au trajet recommandé.
+
+| Trajet | Avant exploration | Après | Temps en plus |
+|---|---|---|---|
+| Bordeaux → Clermont-Ferrand | 119 € | 96 € | +0 → +55 min |
+| Dijon → Nice | 209 € | 169 € | +0 → +81 min |
+| Brest → Bordeaux | 154 € | 152 € | +14 → +12 min |
+| Metz → Dijon | 78 € | 63 € | +0 → +24 min |
+| Limoges → Bourges | 43 € | 40 € | +0 → +6 min |
+| Besançon → Annecy | 45 € | 46 € | +27 → +23 min |
+| Avignon → Toulon | 44 € | 40 € | +26 → +24 min |
+
+- **7 trajets sur 20** changent de recommandé, 12 € de moins en moyenne sur ceux-là ; 41 € au plus à un détour donné. L'exploration reste, à chaque recherche. (La critique ci-dessous, sur trois trajets seulement, concluait à tort qu'elle ne rapportait rien.)
+- Bon choix déjà trouvé après 3 requêtes sur 6 trajets, après 10 sur 11, avant l'exploration sur 13.
+- Six gains sur sept tombent dans sa première moitié (entrées et sorties d'autoroute), le dernier (2 €) à la toute fin (villes étapes) : ordre gardé, et aucune étape à couper.
+- 38 pistes avant, 171 après, en moyenne ; 58 requêtes.
 
 **La critique d'origine (3.34.0)**
 
@@ -421,7 +436,7 @@ Trois recherches réelles chronométrées (3.34.0), requêtes comptées par éta
 
 ### Voir les grands changements d'itinéraire du trajet retenu : **faite (v1.42.0)**
 *Retour d'utilisateurs, 3 décembre 2026.* Une fois le trajet choisi, ils n'ont pas assez confiance pour « Ouvrir dans Maps », et le GPX ne leur parle pas. Sur un petit téléphone, la carte est peu visible.
-- **Retenu** : des repères **sur la carte seulement** (un point sur le tracé et son étiquette ; les numéros, jugés inutiles au premier essai sur téléphone pliant, ont été retirés, comme la bulle prix et durée, déjà dans le panneau), sur le trajet mis en avant (ils suivent la sélection), 5 au plus, pour rendre le résultat explicite, pas pour guider. Étiquettes courtes et toujours visibles, sans kilomètres : « A10 → Bordeaux » (direction des panneaux), « Sortie 24, D960 par Cholet » (numéro de sortie, ville repère traversée, sinon direction).
+- **Retenu** : des repères **sur la carte seulement** (un point sur le tracé et son étiquette ; les numéros, jugés inutiles au premier essai sur téléphone pliant, ont été retirés, comme la bulle prix et durée, déjà dans le panneau), sur le trajet mis en avant (ils suivent la sélection), 5 au plus, pour rendre le résultat explicite, pas pour guider. Étiquettes courtes et toujours visibles, sans kilomètres : « A10 → Bordeaux » (direction des panneaux), « Sortie 24, D13 par telle ville » (numéro de sortie, ville repère traversée, sinon direction).
 - `cost.js` `troncons()` découpe les manœuvres Valhalla par numéro de route (panneaux `exit_toward_elements`, `exit_number_elements`) ; `etapes.js` garde les grands tronçons (au moins 3 km et 6 % du trajet, les plus courts écartés d'abord) et écrit les étiquettes.
 - **Nationales déclassées** : l'ex-N89 renumérotée D389, D489, D1089, D2089 par chaque département prenait 4 repères sur 5 ; deux départementales voisines de même numéro d'origine forment un seul repère « ex-N89 ».
 - **Carte minuscule sur téléphone** (environ 390 × 180 px visibles) : chaque repère essaie 5 emplacements le long de sa route, étiquette à droite, à gauche, au-dessus puis au-dessous, sans recouvrir le prix, le départ, l'arrivée ni le panneau ; sinon le repère est caché. Sans les numéros ni la bulle, les étiquettes tiennent bien mieux, même sur un écran étroit.

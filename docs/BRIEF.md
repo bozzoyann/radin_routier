@@ -28,7 +28,7 @@ flowchart LR
 1. **Dix réglages** contrastés sur le trajet complet, chacun avec ses variantes. Dès la 3ᵉ requête, les péages exacts du trajet recommandé sont lus : le premier prix affiché est le bon.
 2. **Trajets mixtes** : sans autoroute là où elle fait un détour, autoroute là où elle est directe.
 3. **Villes étapes** : sur un morceau plus court, le serveur propose des variantes qu'il ignore sur le trajet complet.
-4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés. Elle change parfois le trajet recommandé : elle reste, et tourne à chaque recherche.
+4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés. Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche.
 5. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
 
 Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près).
@@ -99,7 +99,7 @@ Mobile d'abord ; écran de référence 1031 × 689 (panneau à gauche, carte à 
 - **Résultat** : prix du trajet recommandé, écart avec le plus rapide, barre des dépenses, « Ouvrir dans Maps » et GPX, puis le **graphique** (temps en plus, prix ; toucher un point choisit ce trajet), puis l'escalier et les autres trajets. Une option qui rapporte affiche son gain.
 - **Un trajet se nomme par ses villes** (« par Albi · Mende · Saint-Étienne »).
 - **Méthode de calcul** : trois gestes, sur le graphique de la recherche en cours, puis des sujets repliés.
-- **Charte** (`styles.css`, en tête) : bleu = la marque et le recommandé, vert = les euros gagnés, violet, terre cuite et jaune = conso, usure et péage ; six tailles de texte, trois arrondis. Jamais une couleur seule : le chiffre est écrit à côté.
+- **Charte** (`styles.css`, en tête) : bleu = la marque et le recommandé, vert = les euros gagnés ; la barre des dépenses reste dans la famille : bleu de la marque, bleu ciel et or (conso, usure, péage) ; six tailles de texte, trois arrondis. Jamais une couleur seule : le chiffre est écrit à côté.
 
 ## Architecture
 

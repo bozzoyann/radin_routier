@@ -375,7 +375,7 @@ function render() {
     return `<li class="${cls}" data-i="${id}" ${domMap.has(id) && !voirDomines ? ' hidden' : ''}>
 <div class="rail"><span class="point"></span></div>
 <div class="corps">
-${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="prix">${fmtE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km${mois ? ` · ${unTrajet(c)}` : ''}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="prix">${fmtE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
 ${jauge(c, rapide.c.eur)}
 <div class="refs${r.coupe ? ' coupe' : ''}" aria-label="${esc(nom(x))}">${PICTOS(r, 18)}${r.coupe ? `<span class="coupe-nom">${esc(r.coupe.gares.map(nomCoupe).join(', '))}</span>` : ''}${refs}${via}</div>
 <div class="act">${actions({ r, c }, id)}
@@ -445,7 +445,8 @@ ${jauge(c, rapide.c.eur)}
   derniersNeufs = k.marchesMax.filter(j => rows[j].r.explore).length;
   let synth = '';
   const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
-  const ecart = best !== rapide ? `<div class="ecart">${ecartTxt(eco, ecartT(t0, best.r.min))}</div>` : recoId === rapide.id ? '<div class="ecart">Aucun détour rentable</div>' : '';
+  const rien = best === rapide && recoId === rapide.id;   // le plus rapide est aussi le recommandé
+  const ecart = best !== rapide ? `<div class="ecart">${ecartTxt(eco, ecartT(t0, best.r.min))}</div>` : rien && !mois ? '<div class="ecart neutre">Aucun détour rentable</div>' : '';
   const mp = s.rembourse ? margePro(best.c, s.ik, refKm(rapide)) : null;   // déplacement pro : note de frais − coût réel
   // Mode pro : la note de frais comme un ticket (sur téléphone, en une seule ligne, intitulés courts : « IK », « Coût »). Le péage, remboursé, est hors du coût (pb.tot) : marge = IK − coût.
   // Son montant s'affiche en tampon sur le bord du ticket, à la place de « Péage remboursé » dans la légende (plus clair, et une ligne de moins).
@@ -455,7 +456,7 @@ ${jauge(c, rapide.c.eur)}
     + `<span class="m"><small>Marge</small><b>${mp.marge >= 0 ? '+' : '−'}${Math.abs(mp.marge)} €</b></span></div>` : '';
   // Prix, jauge, graphique (téléphone), Maps : l'essentiel dans le premier écran, sous la carte.
   synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(base(best))}</button></div>
-<div class="ligne"><span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)} · ${jours} jours aller-retour</div>` : ''}${best.r.trafic ? `<div class="trafic-h">${best.r.trafic.arrivee != null ? departTxt(best.r.trafic) : `Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}`}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
+<div class="ligne"><span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic ? `<div class="trafic-h">${best.r.trafic.arrivee != null ? departTxt(best.r.trafic) : `Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}`}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${jauge(best.c, rapide.c.eur)}
 <div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Carburant <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}
 <figure class="nuage" id="nuage"></figure>`;

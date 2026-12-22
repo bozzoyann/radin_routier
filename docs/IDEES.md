@@ -14,7 +14,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 | Sujet | Ce qui est proposé | Pourquoi |
 |---|---|---|
-| Seuil du trajet quotidien | 4 € par mois pour 3 min, détour par défaut 10 min | Banc de 5 trajets types : le seuil ne change le choix que 2 fois sur 20 ; le détour, lui, décide |
+| Seuil du trajet quotidien | 4 € par mois pour 3 min, détour par défaut 10 min | Banc de 5 trajets types : le seuil ne change le choix que 2 fois sur 20 ; le détour, lui, décide. Vu encore le 22 décembre : −16 € par mois pour +5 min, refusé de quelques secondes |
 | S'annoncer au serveur d'itinéraires | Un message aux responsables, et l'en-tête `X-Client-Id` | Le serveur public demande aux applis publiées de se faire connaître |
 | Prix d'un petit trajet | Au centime, aller et retour comptés | Les seuils de 1 et 2 € cachent presque tout sur un tout petit trajet |
 
@@ -51,6 +51,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Conso et « à 110 » calculés par TomTom | Moins justes que nos mesures |
 | Relance automatique d'une recherche | « Super pénible » |
 | Interdire un tronçon payant pour chercher ailleurs | 1 € de mieux au plus pour 9 requêtes |
+| Barre des dépenses en violet, brique et jaune | Laid : rester dans la famille du bleu de la marque |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 
 ## Mise à jour des chiffres

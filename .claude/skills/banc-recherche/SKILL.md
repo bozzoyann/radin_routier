@@ -5,7 +5,7 @@ description: Mesurer ce que rapporte la recherche de Routier radin sur 20 trajet
 
 # Banc de la recherche
 
-Un seul trajet ne prouve rien : sur trois trajets, l'exploration semblait inutile ; sur dix, elle changeait le choix trois fois (jusqu'à −40 €).
+Un seul trajet ne prouve rien : sur trois trajets, l'exploration semblait inutile ; sur vingt, elle change le choix sept fois (jusqu'à −40 €).
 
 ```sh
 NODE_USE_ENV_PROXY=1 node outils/banc.mjs --trajets 1-5 --json avant.json   # vraies requêtes, puis cache

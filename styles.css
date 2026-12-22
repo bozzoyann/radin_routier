@@ -4,8 +4,8 @@
    Pas d'émoji : des pictogrammes dessinés en SVG (classe .pic, .icone). */
 /* Charte (3.35.0). Couleurs : une par rôle, la même sur la carte, le graphique et la liste.
      bleu roi : le trajet choisi et les boutons · bleu clair : les autres marches · gris : les trajets écartés
-     vert : des euros gagnés, rien d'autre · violet, terre cuite, jaune : l'argent dépensé (carburant, usure, péage)
-   Palette des dépenses vérifiée (daltonisme, clair et sombre) ; les montants restent toujours écrits à côté.
+     vert : des euros gagnés, rien d'autre · barre des dépenses : bleu de la marque, bleu ciel, or (carburant, usure, péage)
+   Trois tons bien séparés en clarté : lisibles aussi pour un œil daltonien ; les montants restent écrits à côté.
    Tailles de texte : 12, 14, 16, 20, 24, 44. Arrondis : 8, 14, 22. */
 :root{color-scheme:light dark;
   --bg:light-dark(#eef1f4,#111318);--surf:light-dark(#ffffff,#1b1e24);--carte:light-dark(#f4f5f7,#242831);
@@ -14,7 +14,7 @@
   --bleu:light-dark(#1c3f94,#3a5fc0);--bleu-txt:light-dark(#1c3f94,#9db4f0);--bleu-pale:light-dark(#e6ebf6,#1f2a44);
   --marche:light-dark(#5b94e3,#6f9fe3);--trace-ecarte:light-dark(#4b5563,#b4bac4);--lisere:light-dark(#ffffff,#0e1014);
   --vert:light-dark(#116a32,#5ccf90);--vert-pale:light-dark(#e7f6ec,#163222);
-  --conso:light-dark(#7a4a9a,#8f62c4);--usure:light-dark(#d9745b,#cf4f55);--peage:light-dark(#f2a600,#d28e05);--eco:light-dark(#d5d9df,#3a3f48);
+  --conso:light-dark(#1c3f94,#4a78e0);--usure:light-dark(#8db1ee,#a9c4f5);--peage:light-dark(#f2b233,#f0b845);--eco:light-dark(#d5d9df,#3a3f48);
   --bad:light-dark(#b3261e,#ff8a80);--rouge:#d4202a;--jaune:#facc15;--asphalte:#374151;
   --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:20px;--t-xl:24px;--t-xxl:44px;
   --r-s:8px;--r-m:14px;--r-l:22px;
@@ -207,6 +207,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .synth .prix{font:700 var(--t-xxl)/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .synth .duree{font:600 var(--t-xl)/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
 .synth .ecart{align-self:center;margin-left:auto;font-size:var(--t-s);font-weight:600;color:var(--vert);background:var(--vert-pale);border-radius:var(--r-s);padding:4px 10px;font-variant-numeric:tabular-nums}
+.synth .ecart.neutre{color:var(--mut);background:var(--champ)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer;text-align:left;min-height:44px}
 .trafic-h{font-size:var(--t-s);color:var(--mut)}   /* « Durée selon le trafic de 17 h 03 », sous le prix du recommandé (2.8.0) */
 .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.synth .dist{gap:0 8px}

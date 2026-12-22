@@ -3,9 +3,9 @@
 //
 //   node outils/banc.mjs [--cache dossier] [--trajets 1-5,8] [--sans-reseau] [--json fichier]
 //
-// - Réponses gardées dans le dossier (outils/cache par défaut, jamais versionné) : le premier passage dure environ une
-//   minute et demie par trajet (un départ par seconde, une requête à la fois : règle du serveur public), les suivants
-//   quelques secondes. Ne pas lancer pendant une autre recherche réelle.
+// - Réponses gardées dans le dossier (outils/cache par défaut, jamais versionné) : le premier passage dure 3 à 5 minutes
+//   par trajet (un départ par seconde au plus, une requête à la fois : règle du serveur public), les suivants quelques
+//   secondes. Ne pas lancer pendant une autre recherche réelle.
 // - Prix : véhicule par défaut, tickets de gare à gare d'après les manœuvres (sans lecture des tracés), sans double à 110,
 //   ni sortie-rentrée, ni trafic, ni vent. Assez pour comparer des étapes entre elles, pas pour annoncer un prix.
 // - Derrière un proxy : NODE_USE_ENV_PROXY=1.

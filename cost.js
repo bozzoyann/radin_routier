@@ -897,8 +897,8 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
  *  - l'escalier : du plus rapide, marche par marche, chacune rapportant au moins 2 € et 1 € toutes les `n` min ;
  *    le choix en est une marche ;
  *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
- * `marchesMax` : l'escalier sans limite de temps (ne change pas avec la pilule).
- * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de pilule
+ * `marchesMax` : l'escalier sans limite de temps (ne change pas avec le détour choisi).
+ * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
  */
 export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {

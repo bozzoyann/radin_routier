@@ -1,5 +1,5 @@
 /* Radin routier : style « appli de navigation ».
-   Carte plein écran, barre de recherche flottante, pilules, panneau arrondi par-dessus la carte
+   Carte plein écran, barre de recherche flottante, panneau arrondi par-dessus la carte
    (sur le côté quand l'écran est large). Bleu roi profond, coins arrondis, ombres douces.
    Pas d'émoji : des pictogrammes dessinés en SVG (classe .pic, .icone). */
 /* Charte (3.35.0). Couleurs : une par rôle, la même sur la carte, le graphique et la liste.
@@ -39,7 +39,7 @@ button{font-family:inherit}
 .icone svg{width:20px;height:20px}
 .icone[aria-expanded=true]{background:var(--bleu-pale);color:var(--bleu-txt)}
 
-/* Haut de page : marque, version, recherche, pilules */
+/* Haut de page : marque, version, recherche */
 .haut{padding:12px 12px 16px;display:flex;flex-direction:column;gap:10px}
 .tete{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 4px}
 .marque{display:inline-flex;align-items:center;gap:8px;font:700 var(--t-l) var(--police);color:var(--bleu-txt)}

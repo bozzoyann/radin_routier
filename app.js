@@ -16,7 +16,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.34.1';
+export const VERSION = '3.35.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -319,7 +319,7 @@ function render() {
   const rapide = rows[k.rapide], best = rows[k.choix], t0 = rapide.r.min;
   choixId = best.id;
   prixDe = id => { const x = rows.find(x => x.id === id); return x ? fmtE(x.c.eur) : ''; };
-  const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec la pilule
+  const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec le détour choisi
   const avant = x => [...utiles].reverse().find(u => u.r.min <= x.r.min) || utiles[0];   // trajet de l'escalier juste avant
   // Les trajets montrés se nomment par leurs villes (« par Albi · Mende ») ; « Trajet N » sinon.
   // Un jumeau « à 110 » prend le nom de son tracé, suivi de « · à 110 » ; un ticket coupé, de « · ticket coupé à » et du nom
@@ -1641,7 +1641,7 @@ function autocompletion(id) {
 }
 autocompletion('from'); autocompletion('to');
 
-/** Le lieu choisi dans les suggestions, sinon une recherche Photon classique. */
+/** Le lieu choisi dans les suggestions, sinon une recherche d'adresse classique. */
 const lieuDe = id => (choix[id] && choix[id].name === $(id).value ? Promise.resolve(choix[id]) : geocode($(id).value));
 
 chargerReglages();

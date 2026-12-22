@@ -1,4 +1,4 @@
-// Exploration approfondie (bouton « Explorer encore ») : de nouvelles combinaisons de morceaux de trajet.
+// Exploration, à la fin de chaque recherche : de nouvelles combinaisons de morceaux de trajet.
 // Fonctions pures, sans réseau ni DOM, testées sous Node (tests/explore.test.js).
 import { dkm, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';

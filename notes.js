@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.40.2', '2026-12-22', 'Pastilles fusionnées plus claires : « Équilibré (idem Radin et Max) ».'],
   ['3.40.1', '2026-12-22', 'Les pastilles de détour passent en tête, au-dessus du trajet qu\'elles choisissent.'],
   ['3.40.0', '2026-12-22', 'Carburant, usure et péage d\'un coup d\'œil, dans une seule barre. Les pastilles qui donnent le même trajet fusionnent : « Équilibré (Radin, Max) ».'],
   ['3.39.1', '2026-12-22', 'Résultat plus court : prix, durée et heure du trafic sur une ligne. Carburant, usure et péage sont dans le détail de chaque trajet.'],

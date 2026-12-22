@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.40.1';
+export const VERSION = '3.40.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -499,14 +499,14 @@ function majSeuil() {
 /** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans « Paramètres »), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
  *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
- *  tous : « Équilibré (Radin, Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut. */
+ *  tous : « Équilibré (idem Radin et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut. */
 const pastilles = (recos, rapide, vu) => {
   const groupes = [];
   recos.forEach((x, i) => { if (i && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
   return `<div class="crans" id="crans" role="group" aria-label="Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
     const x = recos[g[0]], c = [cran, CRAN_DEF].find(i => g.includes(i)) ?? g[0], n = g.length;
     const trait = g.map((i, j) => `var(--cran-${i}) ${j / n * 100}% ${(j + 1) / n * 100}%`).join(',');
-    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(${g.slice(1).map(i => CRANS[i]).join(', ')})</i>` : ''}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`;
+    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`;
   }).join('')}</div>`;
 };
 

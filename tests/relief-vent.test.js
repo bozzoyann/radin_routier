@@ -1,7 +1,7 @@
 // Feuille (trajet le plus sobre), relief (dénivelé) et vent : cost.js et meteo.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { plusSobre, CO2_L, denivele, litresRelief, RELIEF, ventKm, cost, jumeau110, A_SUR_B, DEF, GABARITS, PEAGE_CLASSE2, gabaritDe } from '../cost.js';
+import { plusSobre, denivele, litresRelief, RELIEF, ventKm, cost, jumeau110, A_SUR_B, DEF, GABARITS, PEAGE_CLASSE2, gabaritDe } from '../cost.js';
 import { pointsVent, urlVent, lireVent } from '../meteo.js';
 import { joindre } from '../mixtes.js';
 import { routeUrl, PROFILES, VALHALLA } from '../routing.js';
@@ -12,7 +12,6 @@ test('plusSobre : le moins de litres, le premier à égalité, -1 si vide', () =
   assert.equal(plusSobre([20, 18.5, 19, 18.5]), 1);
   assert.equal(plusSobre([7]), 0);
   assert.equal(plusSobre([]), -1);
-  assert.equal(CO2_L['SP95-E10'], 2.3);
 });
 
 test('denivele : plat bruité ≈ 0, montée franche comptée, descente aussi', () => {
@@ -89,11 +88,12 @@ test('pointsVent : départ, milieu, arrivée ; une seule URL', () => {
 });
 
 test('lireVent : moyenne en vecteurs, réponse unique ou liste, réponse inutilisable', () => {
-  const c = lireVent([{ current: { wind_speed_10m: 10, wind_direction_10m: 90 } }, { current: { wind_speed_10m: 30, wind_direction_10m: 90 } }]);
+  const a = (v, dir) => ({ hourly: { time: [0], wind_speed_10m: [v], wind_direction_10m: [dir] } });
+  const c = lireVent([a(10, 90), a(30, 90)]);
   presque(c(0, 0).v, 20); presque(c(50, 3).dir, 90);
-  const oppose = lireVent([{ current: { wind_speed_10m: 10, wind_direction_10m: 270 } }, { current: { wind_speed_10m: 10, wind_direction_10m: 90 } }]);
+  const oppose = lireVent([a(10, 270), a(10, 90)]);
   presque(oppose.moyen.v, 0);   // ouest et est s'annulent
-  presque(lireVent({ current: { wind_speed_10m: 5, wind_direction_10m: 350 } }).moyen.dir, 350);
+  presque(lireVent(a(5, 350)).moyen.dir, 350);
   assert.equal(lireVent({ error: true }), null);
 });
 

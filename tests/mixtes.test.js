@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { analyse, refsExactes } from '../cost.js';
 import { dkm, dSegment, reechantillonne, estLibre, estAutoroute, bascules, candidats, reglagesMixte, joindre } from '../mixtes.js';
 
 // Tracés synthétiques à l'équateur (1° de longitude ≈ 111 km), un point tous les ~1 km.
@@ -99,4 +101,19 @@ test('joindre : manœuvres d\'autoroute (pour les limitations), indices décalé
   const j = joindre(m(5, [{ i0: 1, i1: 3, L: 2, tc: 60 }]), m(4, [{ i0: 0, i1: 2, L: 1, tc: 30 }]), { sens: 'etape', p: [0, 0] });
   assert.deepEqual(j.hw, [{ i0: 1, i1: 3, L: 2, tc: 60 }, { i0: 5, i1: 7, L: 1, tc: 30 }]);
   assert.deepEqual(joindre(m(2), m(2), { sens: 'etape', p: [0, 0] }).hw, []);
+});
+
+test('joindre : km par route additionnés, manœuvres hors autoroute gardées (3.34.1)', () => {
+  const m = (n, refsKm, rv) => ({ km: 1, min: 0, hwKm: 0, routeKm: 1, villeKm: 0, tollKm: 0, refs: [], pts: Array.from({ length: n }, () => [0, 0]), refsKm, rv });
+  const j = joindre(m(5, { N10: 20, D7: 8 }, [{ i0: 0, i1: 4, L: 28, c: 'route' }]), m(3, { N10: 5, A10: 90 }, [{ i0: 0, i1: 2, L: 2, c: 'ville' }]), {});
+  assert.deepEqual(j.refsKm, { N10: 25, D7: 8, A10: 90 });
+  assert.deepEqual(j.rv, [{ i0: 0, i1: 4, L: 28, c: 'route' }, { i0: 5, i1: 7, L: 2, c: 'ville' }]);
+});
+
+test('trajet assemblé : une référence corrigée garde les autres pastilles, comme sur un trajet direct (3.34.1)', () => {
+  const r = analyse(JSON.parse(readFileSync(new URL('./fixtures/valhalla-paris-rouen-peage.json', import.meta.url))).trip);
+  const t = r.troncons[0], lu = i => (i >= t.i0 + 5 && i < t.i0 + 400 ? { a: 'A999' } : undefined);   // un bout du premier tronçon, renommé
+  const direct = refsExactes(r, lu).refs, assemble = refsExactes(joindre(r, r, {}), lu).refs;
+  assert.ok(direct.length > 1 && direct.includes('A999'));
+  assert.deepEqual(direct.filter(x => !assemble.includes(x)), []);   // aucune perdue (avant : seule « A999 » restait)
 });

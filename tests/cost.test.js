@@ -384,11 +384,10 @@ test('cost : péage remboursé (déplacement pro), calculé mais hors du prix', 
 
 import { margePro } from '../cost.js';
 
-test('margePro : note de frais (IK sur la distance de référence + péage) moins le coût réel', () => {
+test('margePro : indemnités km (sur la distance de référence) moins le coût, péage remboursé à part', () => {
   const c = { fuel: 71.6, wear: 37.8, toll: 51.2 };   // conso + usure : 109 €
   const m = margePro(c, 0.636, 541);       // IK d'un 5 CV : 541 km × 0,636 = 344 €
-  assert.deepEqual(m, { ik: 344, peage: 51, note: 395, reel: 160, marge: 235 });
-  assert.equal(m.note - m.reel, m.marge);  // le péage, remboursé au réel, s'annule
+  assert.deepEqual(m, { ik: 344, marge: 235 });   // le péage, remboursé au réel, s'annule
   // Un trajet plus lent mais sans péage, à IK égales : la marge suit le coût réel.
   assert.equal(margePro({ fuel: 60, wear: 32, toll: 0 }, 0.636, 541).marge, 252);
 });
@@ -740,4 +739,53 @@ test('plusProche : le détour proposé le plus proche, le plus long à égalité
   assert.equal(plusProche(45, [30, 60, 90]), 60);
   assert.equal(plusProche(120, [10, 20, 30]), 30);
   assert.equal(plusProche(15, [20, 40, 60]), 20);
+});
+
+test('trajet quotidien : sous 30 min, montants au mois (40 trajets), détours 2 · 5 · 10', async () => {
+  const { estQuotidien, auMois, detoursPour, detourAuto, TRAJETS_MOIS } = await import('../cost.js');
+  assert.equal(TRAJETS_MOIS, 40);
+  assert.ok(estQuotidien(29.9)); assert.ok(!estQuotidien(30));
+  const c = { litres: 1, relief: 0.1, vent: 0, bouchon: 0, fuel: 0.6, wear: 0.35, toll: 0, eur: 0.95, tickets: 0 };
+  const m = auMois(c);
+  assert.equal(m.trajet, 0.95); assert.equal(m.mois, 40);
+  assert.ok(Math.abs(m.eur - 38) < 1e-9); assert.ok(Math.abs(m.fuel - 24) < 1e-9); assert.ok(Math.abs(m.litres - 40) < 1e-9);
+  assert.equal(c.eur, 0.95, 'le coût d\'un trajet ne change pas');
+  assert.deepEqual(detoursPour(20, true), [2, 5, 10]);
+  assert.equal(detourAuto(20, true), 5); assert.equal(detourAuto(9, true), 2);
+});
+
+test('trajet quotidien : le classement compare des euros par mois à des minutes par trajet', async () => {
+  const { classer, auMois, SEUIL_QUOTIDIEN } = await import('../cost.js');
+  // Plus rapide 0,95 € en 14 min ; un autre 0,88 € en 17 min (−7 centimes par trajet, −2,80 € par mois pour +3 min).
+  const un = [{ min: 14, eur: 0.95 }, { min: 17, eur: 0.88 }];
+  assert.equal(classer(un, 5).choix, 0, 'au trajet, 7 centimes ne font pas une marche');
+  const mois = un.map(x => ({ min: x.min, eur: auMois({ eur: x.eur }).eur }));
+  assert.equal(classer(mois, 5, SEUIL_QUOTIDIEN).choix, 1, 'au mois : 2,80 € pour 3 min, recommandé');
+  // −1,60 € par mois (4 centimes par trajet) : moins de 2 € par mois, pas une marche.
+  const peu = [{ min: 14, eur: 38 }, { min: 16, eur: 36.4 }];
+  assert.equal(classer(peu, 5, SEUIL_QUOTIDIEN).choix, 0);
+  // 2,40 € par mois pour +5 min : en dessous de 1 €/mois toutes les 1,5 min.
+  const lent = [{ min: 14, eur: 38 }, { min: 19, eur: 35.6 }];
+  assert.equal(classer(lent, 10, SEUIL_QUOTIDIEN).choix, 0);
+});
+
+import { villeLimites, litresArrets, ARRET_L, ARRETS_KM } from '../cost.js';
+test('villeLimites : limitation ≥ 70 en route, ville sinon, inconnue selon la manœuvre ; feux voisins comptés une fois', () => {
+  // 5 segments de 1 km environ (0,009° de latitude ≈ 1 km) dans une seule manœuvre classée ville.
+  const pts = [0, 1, 2, 3, 4, 5].map(k => [k * 0.009, 0]);
+  const r = { pts, villeKm: 5, routeKm: 0, rv: [{ i0: 0, i1: 5, L: 5, c: 'ville' }] };
+  const segs = [{ v: 50, f: true }, { v: 70 }, { v: 90, g: true }, { v: 0, g: true }, { v: 30, f: true }];
+  const v = villeLimites(r, i => segs[i]);
+  assert.ok(Math.abs(v.routeKm - 2) < 1e-6); assert.ok(Math.abs(v.villeKm - 3) < 1e-6);
+  assert.equal(v.feux, 2); assert.equal(v.ronds, 1, 'un anneau parcouru sur deux segments : un rond-point');
+  // Deux feux à moins de 80 m : un seul carrefour.
+  const p2 = [[0, 0], [0.0003, 0], [0.0006, 0]];
+  assert.equal(villeLimites({ pts: p2, villeKm: 0.07, routeKm: 0, rv: [{ i0: 0, i1: 2, L: 0.07, c: 'ville' }] }, () => ({ v: 50, f: true })).feux, 1);
+});
+
+test('litresArrets : seul l\'écart à la densité moyenne de la ville compte', () => {
+  assert.equal(litresArrets({ villeKm: 5 }), 0, 'arrêts inconnus : rien');
+  assert.equal(litresArrets({ villeKm: 5, arrets: { feux: 5 * ARRETS_KM, ronds: 0 } }), 0);
+  assert.ok(Math.abs(litresArrets({ villeKm: 1, arrets: { feux: ARRETS_KM + 4, ronds: 0 } }) - 4 * ARRET_L['SP95-E10']) < 1e-9);
+  assert.ok(litresArrets({ villeKm: 4, arrets: { feux: 1, ronds: 0 } }) < 0, 'moins d\'arrêts que la moyenne : un gain');
 });

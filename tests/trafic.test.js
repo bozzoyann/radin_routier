@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distance, appuis, morceaux, requete, lireReponse, sommer, suivi, refus, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, ECART_KM } from '../trafic.js';
+import { dkm } from '../mixtes.js';
+import { appuis, morceaux, requete, lireReponse, sommer, suivi, refus, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, ECART_KM } from '../trafic.js';
 import { dedupe } from '../cost.js';
 
 // Ligne droite vers le nord : un point tous les 100 m (0,0009° de latitude ≈ 100 m)
 const ligne = (n, pas = 0.0009) => Array.from({ length: n }, (_, i) => [45 + i * pas, 2]);
 
-test('distance : 1° de latitude ≈ 111 km', () => {
-  assert.ok(Math.abs(distance([45, 2], [46, 2]) - 111195) < 50);
+test('dkm : 1° de latitude ≈ 111 km', () => {
+  assert.ok(Math.abs(dkm([45, 2], [46, 2]) - 111.2) < 0.05);
 });
 
 test('appuis : un point tous les 300 m, premier et dernier gardés', () => {
@@ -15,7 +16,7 @@ test('appuis : un point tous les 300 m, premier et dernier gardés', () => {
   assert.deepEqual(ap[0], pts[0]);
   assert.deepEqual(ap.at(-1), pts.at(-1));
   assert.ok(ap.length >= 10 && ap.length <= 12, `${ap.length} appuis`);
-  for (let i = 1; i < ap.length - 1; i++) assert.ok(distance(ap[i - 1], ap[i]) >= 299);
+  for (let i = 1; i < ap.length - 1; i++) assert.ok(dkm(ap[i - 1], ap[i]) >= 0.299);
   assert.deepEqual(appuis([[45, 2]]), [[45, 2]]);
 });
 
@@ -41,10 +42,10 @@ test('requête : départ et arrivée dans l\'adresse, points d\'appui dans le co
 test('lecture de la réponse, somme des morceaux, contrôle de la longueur', () => {
   const j = { routes: [{ summary: { lengthInMeters: 137000, travelTimeInSeconds: 7080, trafficDelayInSeconds: 240, noTrafficTravelTimeInSeconds: 6060 } }] };
   const t = lireReponse(j);
-  assert.deepEqual(t, { min: 118, retard: 4, sansTrafic: 101, km: 137 });
+  assert.deepEqual(t, { min: 118, sansTrafic: 101, km: 137 });
   assert.equal(lireReponse({}), null);
   assert.equal(lireReponse({ routes: [{ summary: { lengthInMeters: 0, travelTimeInSeconds: 10 } }] }), null);
-  assert.deepEqual(sommer([t, t]), { min: 236, retard: 8, sansTrafic: 202, km: 274 });
+  assert.deepEqual(sommer([t, t]), { min: 236, sansTrafic: 202, km: 274 });
   assert.ok(suivi(t, 137 * (1 + ECART_KM * 0.9)));
   assert.ok(!suivi(t, 137 * 1.1));   // reparti sur un autre chemin
   assert.ok(!suivi(null, 137));
@@ -81,6 +82,10 @@ test('même tracé, même clé ; à recalculer : escalier, variantes, puis 10 é
   const k = { escalier: [0, 16, 3], variantes: [5], masques: [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14] };
   const out = aRecalculer(rows, k, x => x === R[3]);
   assert.deepEqual(out.map(x => R.indexOf(x)), [0, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12]);   // 16 = jumeau de 0 ; 3 déjà fait
+  // Retirés (3.33.0) : à la fin, seulement si demandés.
+  const kr = { escalier: [0], variantes: [], masques: [], retires: [13, 14, 15] };
+  assert.deepEqual(aRecalculer(rows, kr, () => false).map(x => R.indexOf(x)), [0]);
+  assert.deepEqual(aRecalculer(rows, kr, () => false, 10, 2).map(x => R.indexOf(x)), [0, 13, 14]);
 });
 
 test('dedupe : un trajet recalculé avec le trafic reste le doublon de son jumeau de calcul', () => {
@@ -120,4 +125,26 @@ test('ratiosTT : mémoire (temps sans trafic) avant le premier recalcul, puis le
   assert.equal(r.source, 'trafic');
   assert.ok(r.ratios[0] < 0.95 && r.memo[0] < r.ratios[0], `${r.ratios[0]} ${r.memo[0]}`);   // sans trafic : plus rapide
   assert.ok(Math.abs(avecMemo.memo[0] - (1 + r.memo[0]) / 2) < 1e-9);   // moyenne avec l'ancienne mémoire
+});
+
+test('trajet quotidien : prochain jour ouvré à l\'heure d\'arrivée, date ISO locale', async () => {
+  const { prochainOuvre, isoLocal, lireHeure, arriveeISO } = await import('../trafic.js');
+  const mer = new Date(2026, 11, 16, 7, 30);   // mercredi 7 h 30
+  assert.equal(prochainOuvre(8, 0, mer).getDate(), 16);
+  assert.equal(prochainOuvre(8, 0, new Date(2026, 11, 16, 9)).getDate(), 17);   // 9 h passé : demain
+  assert.equal(prochainOuvre(8, 0, new Date(2026, 11, 18, 19)).getDate(), 21);   // vendredi soir : lundi
+  assert.equal(prochainOuvre(8, 0, new Date(2026, 11, 19, 10)).getDay(), 1);   // samedi : lundi
+  assert.match(isoLocal(new Date(2026, 11, 17, 8)), /^2026-12-17T08:00:00[+-]\d\d:\d\d$/);
+  assert.equal(lireHeure('08:30'), 510); assert.equal(lireHeure(''), null); assert.equal(lireHeure('25:00'), null);
+  assert.match(arriveeISO(510, 0, mer), /^2026-12-16T08:30:00/);
+  assert.match(arriveeISO(510, 20, mer), /^2026-12-16T08:10:00/);
+});
+
+test('trajet quotidien : requête avec heure d\'arrivée, heure de départ lue', async () => {
+  const { requete, lireReponse } = await import('../trafic.js');
+  const pts = [[43.6, 1.3], [43.61, 1.44]];
+  assert.match(requete(pts, '2026-12-17T08:30:00+01:00').url, /arriveAt=2026-12-17T08%3A30%3A00%2B01%3A00/);
+  assert.doesNotMatch(requete(pts).url, /arriveAt/);
+  const t = lireReponse({ routes: [{ summary: { travelTimeInSeconds: 1866, noTrafficTravelTimeInSeconds: 1164, lengthInMeters: 11700, departureTime: '2026-12-17T07:58:53+01:00' } }] });
+  assert.equal(t.depart, '2026-12-17T07:58:53+01:00'); assert.equal(Math.round(t.min), 31);
 });

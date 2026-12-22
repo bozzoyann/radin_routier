@@ -6,6 +6,9 @@
 // tombe juste à la minute par portion. Demandé d'un seul tenant, un long trajet est une fois reparti sur 10 % de
 // km en plus : longueur contrôlée (ECART_KM), découpe en morceaux sinon.
 
+import { dkm } from './mixtes.js';
+import { decoupe } from './cost.js';
+
 export const TOMTOM = 'https://api.tomtom.com/maps/orbis/routing/calculateRoute';
 export const PAS_APPUI = 300;      // m entre deux points d'appui
 export const ECART_KM = 0.03;      // longueur rendue à ±3 % de la nôtre, sinon le tracé n'a pas été suivi
@@ -14,65 +17,56 @@ export const BUDGET = 40;          // requêtes au plus par recherche (20 000 pa
 export const MAX_ECARTES = 10;     // trajets écartés recalculés en plus de l'escalier et des variantes
 export const PAUSE_MS = 300;       // entre deux requêtes
 
-const R = 6371000, RAD = Math.PI / 180;
-/** Distance en mètres entre deux points [lat, lon]. */
-export function distance(a, b) {
-  const x = (b[1] - a[1]) * RAD * Math.cos((a[0] + b[0]) / 2 * RAD), y = (b[0] - a[0]) * RAD;
-  return R * Math.hypot(x, y);
-}
-
 /** Points d'appui : le premier, puis un point tous les `pas` mètres au moins, et le dernier. */
 export function appuis(pts, pas = PAS_APPUI) {
   if (pts.length < 2) return pts.slice();
   const out = [pts[0]];
   let d = 0;
   for (let i = 1; i < pts.length - 1; i++) {
-    d += distance(pts[i - 1], pts[i]);
+    d += dkm(pts[i - 1], pts[i]) * 1000;
     if (d >= pas) { out.push(pts[i]); d = 0; }
   }
   out.push(pts.at(-1));
   return out;
 }
 
-/** Morceaux du tracé d'environ `km` kilomètres (bornes partagées : chaque morceau repart du dernier point du précédent). */
+/** Morceaux du tracé d'au plus `km` kilomètres (cost.js decoupe ; bornes partagées : chaque morceau repart du dernier point du précédent). */
 export function morceaux(pts, km = MORCEAU_KM) {
-  const out = [];
-  let debut = 0, d = 0;
-  for (let i = 1; i < pts.length; i++) {
-    d += distance(pts[i - 1], pts[i]);
-    if (d >= km * 1000 && i < pts.length - 1) { out.push(pts.slice(debut, i + 1)); debut = i; d = 0; }
-  }
-  out.push(pts.slice(debut));
-  return out;
+  return decoupe(pts, km).map(([a, b]) => pts.slice(a, b + 1));
 }
 
 const fixe = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
-/** Requête pour un tracé : adresse et corps (POST). Départ maintenant ; tracé rendu compressé (le plus léger). */
-export function requete(pts) {
+/** Requête pour un tracé : adresse et corps (POST). Départ maintenant, ou arrivée à `arrivee` (texte ISO, trafic
+ *  habituel à cette heure : trajet quotidien, 3.30.0) ; tracé rendu compressé (le plus léger). */
+export function requete(pts, arrivee = null) {
   const ap = appuis(pts);
+  const quand = arrivee ? `&arriveAt=${encodeURIComponent(arrivee)}` : '';
   return {
-    url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live&routeRepresentation=encodedPolyline`,
+    url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live${quand}&routeRepresentation=encodedPolyline`,
     corps: JSON.stringify({ supportingPoints: ap.map(p => ({ latitude: +p[0].toFixed(5), longitude: +p[1].toFixed(5) })) })
   };
 }
 
-/** Lit la réponse : minutes avec trafic, retard dû au trafic, minutes sans trafic, km ; null si illisible. */
+/** Lit la réponse : minutes avec trafic, minutes sans trafic, km ; null si illisible. (Le retard annoncé par TomTom
+ *  n'est pas lu : les bouchons se comptent en durée moins durée sans trafic.) */
 export function lireReponse(j) {
   const s = j && j.routes && j.routes[0] && j.routes[0].summary;
   if (!s || !(s.travelTimeInSeconds > 0) || !(s.lengthInMeters > 0)) return null;
   return {
     min: s.travelTimeInSeconds / 60,
-    retard: (s.trafficDelayInSeconds || 0) / 60,
     sansTrafic: (s.noTrafficTravelTimeInSeconds || s.travelTimeInSeconds) / 60,
-    km: s.lengthInMeters / 1000
+    km: s.lengthInMeters / 1000,
+    ...(s.departureTime ? { depart: s.departureTime } : {})   // heure de départ (ISO) : avec une heure d'arrivée, celle qu'il faut tenir
   };
 }
 
 /** Somme des morceaux d'un trajet découpé. */
-export const sommer = liste => liste.reduce((a, b) => ({ min: a.min + b.min, retard: a.retard + b.retard, sansTrafic: a.sansTrafic + b.sansTrafic, km: a.km + b.km }));
+export const sommer = liste => liste.reduce((a, b) => ({ min: a.min + b.min, sansTrafic: a.sansTrafic + b.sansTrafic, km: a.km + b.km }));
 
 /** Vrai si TomTom a suivi notre tracé : même longueur à ECART_KM près. */
-export const suivi = (t, km) => !!t && km > 0 && Math.abs(t.km - km) / km <= ECART_KM;
+export const suivi = (t, km) => !!t && km > 0 && Math.abs(t.km - km) <= Math.max(ECART_KM * km, ECART_MIN_KM);
+/** Écart toléré au moins (km) : en ville, 3 % d'un trajet de 12 km font 350 m, moins qu'un pâté de maisons (3.29.0). */
+export const ECART_MIN_KM = 0.5;
 
 /** Nature d'un refus : 'quota' (quota du mois atteint, trop de requêtes), 'cle' (clé refusée), 'autre'. */
 export function refus(status, j) {
@@ -98,14 +92,20 @@ export const lienCle = (adresse, cle) => `${adresse.split(/[?#]/)[0]}#cle=${enco
 /** Même tracé (deux trajets trouvés par deux chemins de calcul) : une seule requête. */
 export const cleTrace = r => `${r.pts.length}|${Math.round(r.km * 10)}|${r.pts[Math.floor(r.pts.length / 2)]}`;
 
+/** Trajets retirés (plus lents et pas moins chers sur le papier) aussi recalculés par TomTom (3.33.0) : avec les
+ *  bouchons, l'un d'eux peut devenir le plus rapide. Essai sur un trajet quotidien en ville : la voie rapide de
+ *  contournement, estimée à 24 min sans trafic, en met 15 à l'heure de pointe, moins que la traversée du centre ;
+ *  retirée, elle n'était jamais recalculée. */
+export const MAX_RETIRES = 5;
+
 /**
  * Trajets à recalculer, dans l'ordre : escalier (le plus rapide d'abord), variantes, puis les `max` premiers écartés
- * (par durée). Un jumeau « à 110 » renvoie à son tracé (`src`). `fait(r)` : déjà recalculé ou en échec.
+ * (par durée), puis les `retires` premiers retirés (par durée). Un jumeau « à 110 » renvoie à son tracé (`src`). `fait(r)` : déjà recalculé ou en échec.
  * `rows` : [{ r }] ; `k` : résultat de cost.js classer.
  */
-export function aRecalculer(rows, k, fait, max = MAX_ECARTES) {
+export function aRecalculer(rows, k, fait, max = MAX_ECARTES, retires = 0) {
   const out = [];
-  for (const j of [...k.escalier, ...k.variantes, ...k.masques.slice(0, max)]) {
+  for (const j of [...k.escalier, ...k.variantes, ...k.masques.slice(0, max), ...(k.retires || []).slice(0, retires)]) {
     const r = rows[j].r.src || rows[j].r;
     if (!out.includes(r) && !fait(r)) out.push(r);
   }
@@ -173,3 +173,35 @@ export function ratiosTT(fait, memo) {
   const libre = modeleTT(fait.map(x => ({ m: x.m, t: x.trafic.sansTrafic })));
   return { ratios: vif, source: 'trafic', memo: memo ? memo.map((x, i) => (x + libre[i]) / 2) : libre };
 }
+
+/* ---------- Trajet quotidien : heure d'arrivée (3.30.0 ; 3.29.0 : départs fixes à 8 h et 18 h) ---------- */
+// Essai du 16 décembre 2026 : avec une heure future, TomTom rend le temps du trafic habituel à cette heure (court
+// trajet urbain : 19 min la nuit, 31 min à 8 h) ; son « retard » reste à 0 (incidents du moment seulement) : le
+// ralentissement se lit comme ailleurs, durée moins durée sans trafic. Avec `arriveAt`, il rend aussi l'heure de
+// départ (pour arriver à 8 h 30 : partir à 7 h 59). Le retour n'est pas calculé (décision de l'auteur : ce n'est
+// pas forcément le même trajet) ; le mois compte 40 trajets au prix de l'aller.
+/** Prochain jour ouvré (lundi à vendredi) à `h` h `m`, heure locale, après `maintenant`. */
+export function prochainOuvre(h, m = 0, maintenant = new Date()) {
+  const d = new Date(maintenant);
+  d.setHours(h, m, 0, 0);
+  if (d <= maintenant) d.setDate(d.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return d;
+}
+/** Date au format ISO avec le décalage horaire local : « 2026-12-17T08:00:00+01:00 ». */
+export function isoLocal(d) {
+  const p = n => String(Math.abs(n)).padStart(2, '0'), o = -d.getTimezoneOffset();
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${o >= 0 ? '+' : '-'}${p(Math.trunc(o / 60))}:${p(o % 60)}`;
+}
+/** Heure « 08:30 » (champ du navigateur) → minutes depuis minuit ; null si vide ou illisible. */
+export function lireHeure(t) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+  return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
+}
+/** Arrivée demandée à TomTom : le prochain jour ouvré à `minutes` (depuis minuit), moins `avance` minutes. */
+export const arriveeISO = (minutes, avance = 0, maintenant = new Date()) => {
+  const t = minutes - avance;
+  return isoLocal(prochainOuvre(Math.floor(t / 60), t % 60, maintenant));
+};
+/** Arriver plus tôt : 10 et 20 min (demande de l'auteur), proposés pour le trajet recommandé. */
+export const PLUS_TOT = [10, 20];

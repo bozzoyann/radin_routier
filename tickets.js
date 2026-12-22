@@ -2,7 +2,7 @@
 // outils/gares.mjs : APRR, AREA, ASF, Escota, Cofiroute ; Sanef et SAPN depuis la 3.6.0 ; A65, ATMB, A28 et A88 d'après
 // l'arrêté tarifaire du Journal officiel, 3.8.0, 3.10.0 et 3.11.0). Le tarif médian au km
 // (peages-data.js) reste pour le reste (gare introuvable). Fonctions pures, testées sous Node (tests/tickets.test.js).
-import { dkm, dSegment } from './mixtes.js';
+import { dkm, dSegment, capDeg } from './mixtes.js';
 import { decode, MIN_PAR_EURO } from './cost.js';
 
 export const RAYON_PASSE = 0.25;   // km : gare traversée par le tracé (à cette distance au plus)
@@ -371,13 +371,6 @@ export const GAIN_MIN = 1;         // € : une coupe qui fait gagner moins n'es
 export const DETOUR_MAX = 20;      // min : au-delà, la boucle fait un grand tour (demi-échangeur) : refusée
 export const MARGE_BOUT = 1;       // km : pas de coupe à moins de 1 km de l'entrée ou de la sortie
 export const APPUI_KM = 5;         // km : points d'appui de la boucle, avant et après l'échangeur, sur le tracé
-
-/** Cap du tracé au segment i, en degrés (0 : nord, 90 : est). */
-export function capDeg(pts, i) {
-  const [a, b] = [pts[i], pts[Math.min(i + 1, pts.length - 1)]];
-  const k = Math.cos(a[0] * Math.PI / 180);
-  return (Math.atan2((b[1] - a[1]) * k, b[0] - a[0]) * 180 / Math.PI + 360) % 360;
-}
 
 /**
  * Coupes possibles d'une suite de tronçons payants (de i0 à i1) : les échangeurs à moins de RAYON_COUPE km du tracé,

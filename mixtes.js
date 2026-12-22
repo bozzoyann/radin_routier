@@ -5,6 +5,20 @@
 /** Distance approchée en km entre deux points [lat, lon] (suffisant à l'échelle d'une région). */
 export const dkm = (p, q) => 111.2 * Math.hypot(p[0] - q[0], (p[1] - q[1]) * Math.cos(p[0] * Math.PI / 180));
 
+/** Km cumulés depuis le départ, à chaque point du tracé ([0, …, longueur]). */
+export function cumul(pts) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dkm(pts[i - 1], pts[i]));
+  return cum;
+}
+
+/** Cap du tracé au segment i, en degrés (0 : nord, 90 : est). */
+export function capDeg(pts, i) {
+  const [a, b] = [pts[i], pts[Math.min(i + 1, pts.length - 1)]];
+  const k = Math.cos(a[0] * Math.PI / 180);
+  return (Math.atan2((b[1] - a[1]) * k, b[0] - a[0]) * 180 / Math.PI + 360) % 360;
+}
+
 /** Garde un point environ tous les `pas` km, en conservant le premier et le dernier. */
 export function reechantillonne(pts, pas = 1) {
   if (pts.length < 2) return pts.slice();
@@ -88,17 +102,18 @@ export function joindre(a, b, c) {
   const z = { s: 0, km: 0, eco: 0, p: [] }, a1 = a.a110 || z, b1 = b.a110 || z;   // jumeau « à 110 » (cost.js)
   // Morceaux repérés par indices dans le tracé : ceux de la seconde moitié sont décalés de la longueur de la première.
   const suite = k => [...(a[k] || []), ...(b[k] || []).map(x => ({ ...x, i0: x.i0 + a.pts.length, i1: x.i1 + a.pts.length }))];
+  const refsKm = { ...a.refsKm };   // km par numéro de route : sans eux, une pastille corrigée effaçait toutes les autres (3.34.1)
+  for (const [k, v] of Object.entries(b.refsKm || {})) refsKm[k] = (refsKm[k] || 0) + v;
   return {
     km: a.km + b.km, min: a.min + b.min,
     hwKm: a.hwKm + b.hwKm, routeKm: a.routeKm + b.routeKm, villeKm: a.villeKm + b.villeKm, tollKm: a.tollKm + b.tollKm,
-    refs: [...new Set([...a.refs, ...b.refs])].slice(0, 6),
+    refs: [...new Set([...a.refs, ...b.refs])].slice(0, 6), refsKm,
     pts: [...a.pts, ...b.pts],
     troncons: suite('troncons'), peages: suite('peages'),
     a110: { s: a1.s + b1.s, km: a1.km + b1.km, eco: a1.eco + b1.eco, p: [...a1.p, ...b1.p] },
-    hw: suite('hw'), air: suite('air'),
+    hw: suite('hw'), air: suite('air'), rv: suite('rv'),   // rv : trajet quotidien (cost.js villeLimites)
     relief: a.relief && b.relief ? { plus: a.relief.plus + b.relief.plus, moins: a.relief.moins + b.relief.moins } : null,
     mixte: {
-      sens: c.sens, via: c.p, kmVia: a.km,
       // ex. « Sans autoroute sur 156 km, puis A81 » ou « A10 sur 128 km, puis sans autoroute »
       texte: c.texte ? c.texte : c.sens === 'rejoint'
         ? `Sans autoroute sur ${Math.round(a.km)} km, puis ${route(b) || 'autoroute'}`

@@ -11,6 +11,15 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.34.1', '2026-12-22', 'Trajets combinés : pastilles de routes complètes ; au quotidien, feux et ronds-points comptés comme sur les autres trajets. Lien de la licence réparé, code allégé.'],
+  ['3.34.0', '2026-12-16', 'Trajet quotidien : voies limitées à 70 comptées en route, feux et ronds-points dans le coût ; choix « Arriver à | Partir maintenant ».'],
+  ['3.33.0', '2026-12-16', 'Trafic : les trajets plus lents sur le papier sont aussi recalculés ; une voie rapide bouchée ailleurs peut passer devant.'],
+  ['3.32.0', '2026-12-16', 'Paramètres : jours de travail par mois (20 par défaut), pour les montants du trajet quotidien.'],
+  ['3.31.0', '2026-12-16', 'Réglages réorganisés : options d\'itinéraire en tête, « Gérer mon profil de véhicule », « Paramètres » (clé TomTom, seuil de radinerie).'],
+  ['3.30.0', '2026-12-16', 'Trajet quotidien : heure d\'arrivée (trafic habituel, heure de départ, arriver 10 ou 20 min plus tôt) et bouton « Partir maintenant ».'],
+  ['3.29.1', '2026-12-16', 'Trajet quotidien : ni trajet « à 110 » ni ticket coupé, même cochés (calcul plus court).'],
+  ['3.29.0', '2026-12-16', 'Trajet quotidien : avec une clé TomTom, durées selon le trafic habituel, aller à 8 h et retour à 18 h.'],
+  ['3.28.0', '2026-12-16', 'Trajet quotidien (bêta) : sous 30 min, prix par mois (20 jours aller-retour), prix d\'un trajet au centime, détours de 2, 5 ou 10 min.'],
   ['3.27.0', '2026-12-15', 'Détour acceptable plus progressif : 7 tranches de durée au lieu de 4 (par exemple 30, 40 min ou 1 h pour un trajet de 1 h 30 à 2 h 30).'],
   ['3.26.0', '2026-12-15', 'La recherche ne part que sur « Comparer » : plus au rechargement de la page, ni par la touche Entrée.'],
   ['3.25.0', '2026-12-15', 'Détour acceptable à l\'échelle du trajet : 10, 20 ou 30 min sous 30 min de trajet, jusqu\'à 1 h, 2 h ou 3 h au-delà de 5 h.'],

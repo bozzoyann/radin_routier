@@ -16,7 +16,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.38.0';
+export const VERSION = '3.38.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -302,7 +302,7 @@ function render() {
   // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
   const detour = detourAuto(minRapide, cran);
   seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 4 €/mois pour 3 min de plus par trajet
-  const ranges = (l, d = detour) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), d, seuilVu);
+  const ranges = (l, d = detour) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), d, seuilVu, mois ? seuilVu : undefined);   // au quotidien, Max garde le seuil du mois
   const k = ranges(rows);
   recoId = rows[k.choix].id;
   const recos = CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]);
@@ -342,8 +342,8 @@ function render() {
   // Feuille : le trajet montré qui brûle le moins de carburant.
   const sobreId = montres[plusSobre(montres.map(x => x.c.litres))]?.id;
   // Le plus sobre reste affiché, même parmi les trajets repliés (liste et carte) : décision du 11 décembre 2026.
-  // Le moins cher aussi (3.38.0) : c'est lui que choisit la pastille Max, même s'il ne fait pas une marche.
-  const moinsId = rows[k.moinsCher].id, garde = v => v.id === sobreId || v.id === moinsId;
+  // Celui de la pastille Max aussi (3.38.0), même s'il ne fait pas une marche.
+  const maxId = rows[k.max].id, garde = v => v.id === sobreId || v.id === maxId;
   domMap = new Set(autres.filter(x => !garde(x) && x !== best).map(x => x.id));
   const FEUILLE = `<svg class="sobre" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-14 15-14 0 9-5 14-13 14zM5 19l7-7"/></svg>`;
   const base = x => nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`;   // sans l'allure ni la coupe : leurs pictogrammes les disent
@@ -356,7 +356,7 @@ function render() {
   // Distinctions d'un trajet, en pastilles : le recommandé, puis sa place (la dernière marche : une variante dépliée peut
   // coûter moins, sans valoir le temps perdu), et la feuille du plus sobre.
   const roles = ({ id, c }) => (id === recoId ? '<span class="pil pil-rec">Recommandé</span>' : '')
-    + (id === rapide.id ? '<span class="pil">Le plus rapide</span>' : id === moinsId && id !== recoId ? '<span class="pil">Le plus économique</span>' : '')
+    + (id === rapide.id ? '<span class="pil">Le plus rapide</span>' : id === maxId && id !== recoId ? '<span class="pil">Le plus économique</span>' : '')
     + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique${litresTxt(c)}</span>` : '');
 
   // Un trajet : une carte avec sa pastille de couleur, prix puis durée, routes et villes, actions au toucher.
@@ -435,7 +435,7 @@ ${jauge(c, rapide.c.eur)}
     const suite = [...utiles, ...autres].sort((a, b) => a.r.min - b.r.min);
     suite.forEach((x, j) => { if (j) html += pas(suite[j - 1], x); html += carte(x); });
   } else utiles.forEach((x, j) => {
-    // Le plus écologique et le moins cher, seuls trajets repliés affichés, suivent le trajet de l'escalier juste avant eux,
+    // Le plus écologique et celui de Max, seuls trajets repliés affichés, suivent le trajet de l'escalier juste avant eux,
     // avec leur bulle « −1 € pour +16 min » comparée au précédent (demande de l'auteur).
     const seuls = autres.filter(v => garde(v) && avant(v) === x).sort((a, b) => a.r.min - b.r.min);
     if (j) {

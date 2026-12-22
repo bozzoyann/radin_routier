@@ -782,14 +782,19 @@ test('vehiculePerso : créé, renommé ou réglé ; un profil type intact reste 
   assert.equal(vehiculePerso({ ...t, carbu: 'E85' }), true);
 });
 
-test('Max (sans limite de temps) : le trajet le moins cher, sans seuil ; les autres crans gardent le seuil', () => {
-  // +2 h pour 9 € : 1 € toutes les 13 min, hors seuil ; les marches ne bougent pas.
-  const t = [{ min: 300, eur: 100 }, { min: 330, eur: 80 }, { min: 450, eur: 71 }];
+test('Max (sans limite de temps) : plus loin que le seuil réglé, jusqu\'à 1 € toutes les 10 min', () => {
+  // +1 h pour 9 € (1 € toutes les 6,7 min), puis +1 h 43 pour 3 € : hors seuil, même pour Max.
+  const t = [{ min: 300, eur: 100 }, { min: 330, eur: 80 }, { min: 390, eur: 71 }, { min: 493, eur: 68 }];
   const k = classer(t, Infinity, 4);
-  assert.equal(k.choix, 2); assert.equal(k.moinsCher, 2); assert.deepEqual(k.escalier, [0, 1]); assert.deepEqual(k.variantes, [2]);
-  assert.equal(classer(t, 600, 4).choix, 1, 'même très large, une limite de temps garde le seuil');
-  assert.equal(classer(t, 0, 4).moinsCher, 2, 'ne dépend pas du détour');
-  assert.equal(classer([{ min: 300, eur: 100 }, { min: 330, eur: 80.4 }, { min: 500, eur: 79.8 }], Infinity).choix, 1, 'pas 3 h de plus pour 60 centimes');
+  assert.equal(k.choix, 2); assert.equal(k.max, 2); assert.deepEqual(k.escalier, [0, 1], 'les marches gardent le seuil réglé');
+  assert.deepEqual(k.variantes, [2, 3]);
+  assert.equal(classer(t, 600, 4).choix, 1, 'même très large, une limite de temps garde le seuil réglé');
+  assert.equal(classer(t, 0, 4).max, 2, 'ne dépend pas du détour');
+  assert.equal(classer(t, Infinity, 10).choix, 2, 'seuil réglé à 10 min : la dernière marche');
+  assert.equal(classer(t, Infinity, 4, 4).choix, 1, 'au quotidien : le seuil du mois, sans plus');
   assert.equal(classer([{ min: 300, eur: 100 }, { min: 330, eur: 101 }], Infinity).choix, 0, 'le plus rapide est le moins cher');
-  assert.deepEqual(k.front, [0, 1, 2]);
+  // Le trajet de Max reste montré, même à moins de 1 € d'une variante plus rapide.
+  const j = classer([{ min: 300, eur: 100 }, { min: 330, eur: 80 }, { min: 345, eur: 78.5 }, { min: 350, eur: 77.8 }], Infinity, 4);
+  assert.equal(j.choix, 3); assert.ok(j.variantes.includes(3));
+  assert.deepEqual(k.front, [0, 1, 2, 3]);
 });

@@ -5,10 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
-### Pastilles sous le prix, Max sans seuil, villes qui distinguent : **3.38.0 (22 décembre 2026)**
+### Pastilles sous le prix, Max plus souple, villes qui distinguent : **3.38.0 et 3.38.1 (22 décembre 2026)**
 Décisions de l'auteur sur maquettes : les quatre pastilles et le graphique en haut, **l'escalier reste dessous** ; rien à toucher pour voir par où passe un trajet.
-- **Max** : ni limite de temps ni seuil, le trajet le moins cher (à prix affiché égal, le plus rapide). Avant, le seuil l'arrêtait et il donnait presque toujours le même trajet que Radin. Sur 30 trajets, il en diffère maintenant 21 fois (7 avant) ; sur les 20 qu'il change, 6 € de mieux en moyenne pour 53 min de plus. Les extrêmes : Nice → Bordeaux, −32 € pour +4 h 10 ; Paris → Bordeaux, −2 € pour +2 min. C'est le trajet du radin absolu, à prendre pour ce qu'il est.
-- Le moins cher est donc toujours affiché dans l'escalier, même s'il n'est pas une marche (comme le plus écologique).
+- **Max** : sans limite de temps, et 1 € toutes les 10 min au lieu du seuil réglé. Avant, il donnait le même trajet que Radin 23 fois sur 30. Premier essai sans aucun seuil (3.38.0) : l'absurde, 1 h 43 de plus pour 3 € sur Lyon → Bordeaux, 4 h 10 pour 32 € sur Nice → Bordeaux. Avec ce seuil (3.38.1, décision de l'auteur), Max diffère de Radin 15 fois sur 30, pour **11 € de mieux et 47 min de plus en moyenne**. Les plus gros : Lille → Marseille, −35 € pour +2 h ; Nice → Bordeaux, −28 € pour +2 h 44.
+- Le trajet de Max est toujours affiché dans l'escalier, même s'il n'est pas une marche (comme le plus écologique). Au quotidien, Max garde le seuil du mois, déjà plus souple.
 - **Villes** : sur Lyon → Bordeaux, des trajets de suite s'écrivaient tous « Clermont-Ferrand · Brive-la-Gaillarde · Libourne ». Chaque trajet montre d'abord les villes que les autres n'ont pas (Tulle, Bellac, Confolens). Une ville longée à moins de 3 km près ne distingue pas.
 - **Routes** : souvent, les villes sont vraiment les mêmes (six trajets de suite, ici), seule la sortie change. Les panneaux montrent alors les routes qui font la différence (D2089, D1089, D6089), quatre au plus. Restent quelques jumeaux qui ne diffèrent que par les km faits sur chaque route : 146, 145 et 142 € sur ce trajet.
 - Le choix se fait face à tous les trajets non dominés : les noms ne changent ni avec la pastille, ni avec le seuil.

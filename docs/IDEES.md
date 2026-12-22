@@ -540,6 +540,7 @@ Trois recherches réelles chronométrées (3.34.0), requêtes comptées par éta
 ### Départ à froid
 *Mesure du 4 décembre 2026.* En ville, moteur froid : 6,9 L/100 ; moteur et pneus chauds : 6,0 L/100, soit environ +15 % à froid.
 - Négligeable sur un long trajet (0,1 à 0,2 L), sensible sur un trajet court. Il ne départage pas deux itinéraires (même surcoût des deux côtés) : utile seulement pour un coût annuel (voir ci-dessous).
+- **Mesure du 13 décembre 2026** : tout petits trajets en ville (moins de 1 km chacun), moteur froid : **14 L/100 affichés** (≈ 15 réels), plus du double de la ville moteur chaud (6,0). Cohérent avec un surcoût **fixe** par départ à froid : 8 L/100 de trop sur environ 1 km ≈ 0,08 L. Piste : compter un coût fixe par départ (≈ 0,1 L) plutôt qu'un pourcentage ; à reprendre avec « Petit trajet en ville » (aller et retour : deux départs, le second moteur tiède).
 
 ### Mode radin, trajet du boulot
 *Idée du 4 décembre 2026.* Pour un trajet court et répété, ramener le résultat à l'année : « Trajet du boulot : 1 150 € par an ; par la rocade : −260 € par an pour +4 min par jour ». Une économie de 0,60 € par jour ne parle à personne ; 260 € par an, si.
@@ -590,6 +591,13 @@ Trois recherches réelles chronométrées (3.34.0), requêtes comptées par éta
 - Rien à calculer de nouveau : les litres sont déjà dans le détail de chaque trajet.
 - **Fait (v2.1.0, 11 décembre 2026)** : feuille verte (SVG `.sobre`, jeton `--vert`, blanche sur la carte bleue du recommandé) devant le rôle du trajet montré (escalier ou « Voir N trajets de plus ») qui brûle le moins ; dans son détail : « Le plus sobre : 23,4 L, environ 54 kg de CO₂ » (2,3 kg/L d'essence, 2,6 de gazole ; rien pour l'électrique). Elle tient compte du relief et du vent. `cost.js` plusSobre, testé.
 - **Fait (v2.2.0, décision du 11 décembre 2026)** : le plus sobre **reste affiché** même s'il fait partie des trajets repliés (liste et carte) ; « Voir N trajets de plus » ne le compte plus.
+
+### Petit trajet en ville : aller-retour d'office, au centime près
+*Idée du 13 décembre 2026.* Pour un tout petit trajet (dans la même ville, ou la ville voisine), on ne prépare pas un voyage : on va quelque part et on revient. Sous un seuil de distance, l'appli compterait d'office l'aller et le retour, et montrerait les écarts au centime près.
+- **Critère de distance à choisir.** Pistes : distance à vol d'oiseau (par exemple moins de 15 km, connue avant tout calcul), durée du plus rapide (par exemple moins de 20 min), ou départ et arrivée dans la même commune (Photon donne la ville).
+- **Au centime : les seuils actuels l'empêchent.** Un trajet qui ne gagne pas 1 € sur le plus rapide est retiré (`MEME_PRIX`), une marche de l'escalier doit rapporter au moins 2 € : sur un petit trajet, presque tout tient sous ces seuils. Il faudrait des seuils à l'échelle du trajet (par exemple proportionnels au prix du plus rapide), sinon l'affichage au centime ne montre rien de plus. Voir la question en attente sur le seuil de 1 € et le trajet quotidien.
+- **Le retour.** Il n'est pas toujours le symétrique de l'aller (sens uniques, bretelles) : soit on double l'aller (simple, aucune requête de plus), soit on calcule le retour (deux fois plus de requêtes au serveur d'itinéraires).
+- **Liens.** « Favoris et aller-retour » écarté en novembre 2026 (un bouton à toucher ; ici, rien à toucher) ; « Mode radin, trajet du boulot » (ramener à l'année) ; « Départ à froid » (+15 % en ville moteur froid ; 14 L/100 affichés sur moins de 1 km).
 
 ### Calage personnel des temps
 Saisir la durée réelle d'un trajet fait ; l'appli ajuste les coefficients de l'utilisateur, gardés dans son navigateur.

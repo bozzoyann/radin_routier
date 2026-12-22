@@ -11,12 +11,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Usage privé : l'auteur, quelques proches et collègues. Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
-- **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre (22 décembre 2026).
+- **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.49.0.
+Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.53.0.
 
 ## Pistes ouvertes
 
@@ -67,6 +67,7 @@ Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en e
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
 | Écart avec le plus rapide à côté du prix | En double avec la pastille ; il ne revient que pour un trajet choisi à la main |
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |
+| Autoroute payée au kilomètre (un bonus par km) | À 10 € d'écart sur un long trajet, le moins cher l'emporte, même avec 224 km d'autoroute de moins et 14 min de plus : la règle des 3 % suffit (22 décembre 2026) |
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 

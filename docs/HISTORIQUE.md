@@ -5,6 +5,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Contour des champs : **3.38.3 (22 décembre 2026)**
+Remarque de l'auteur, capture à l'appui : dans les réglages, on ne voyait pas les champs. Mesuré : 1,02 pour 1 entre un champ et son panneau en paysage, 1,2 au mieux ailleurs, en clair comme en sombre (repère : 3 pour 1). Tout ce qui se remplit ou se coche a maintenant un contour (jeton `--bord`, au moins 3 pour 1, vérifié par `tests/contraste.test.js`) et le fond `--surf` ; les exemples grisés prennent `--mut`. `--champ` reste pour les fonds sans saisie.
+
 ### Prix du graphique lisibles : **3.38.2 (22 décembre 2026)**
 Au-delà de dix marches, les prix se touchaient et couvraient les points. Chaque prix essaie maintenant quatorze places autour de son point (`etiquettes.js`) : il ne touche ni un autre prix, ni un point, ni la courbe, et évite les pointillés du seuil. Il reste aussi plus près de son point que de tout autre : sans cette règle, « 149 € » s'écrivait sous le point du 146 €. Sans place libre, il est omis ; toucher le point le donne toujours. Ordre : le trajet choisi (toujours écrit), le recommandé, les deux bouts, les quatre détours, puis les autres marches.
 Mesuré sur 60 graphiques (30 trajets, crans Équilibré et Max), textes affichés :

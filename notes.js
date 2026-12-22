@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.38.3', '2026-12-22', 'Réglages lisibles : chaque champ a un contour net, en clair comme en sombre.'],
   ['3.38.2', '2026-12-22', 'Graphique : les prix ne se touchent plus et ne cachent plus les points.'],
   ['3.38.1', '2026-12-22', '« Max » : sans limite de temps, tant que le trajet rapporte au moins 1 € toutes les 10 min.'],
   ['3.38.0', '2026-12-22', 'Les quatre détours, avec leur gain, sous le prix. « Max » : le trajet le moins cher, sans seuil. Chaque trajet montre en entier les villes et les routes qui le distinguent des autres.'],

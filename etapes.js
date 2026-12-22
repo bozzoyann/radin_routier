@@ -1,4 +1,4 @@
-// Grands changements d'itinéraire du trajet sélectionné, en repères numérotés sur la carte :
+// Grands changements d'itinéraire du trajet sélectionné, en repères sur la carte :
 // « A10 → Bordeaux », « Sortie 24, D960 par Cholet ». Fonctions pures, testées sous Node (tests/etapes.test.js).
 import { villesTraversees } from './villes.js';
 import { dkm } from './mixtes.js';
@@ -75,7 +75,7 @@ export function pointApres(pts, i0, i1, d) {
 }
 
 /**
- * Repères du trajet `r` (résultat de cost.js analyse ou de mixtes.js joindre) : [{n, p: [lat, lon], ps, texte}] ;
+ * Repères du trajet `r` (résultat de cost.js analyse ou de mixtes.js joindre) : [{p: [lat, lon], ps, texte}] ;
  * `ps` : emplacements possibles le long de la route nommée, du meilleur au moins bon (`p` = le premier).
  * Au plus `max`. Aucun repère si le trajet n'a qu'un tronçon de rues sans numéro.
  */
@@ -98,7 +98,7 @@ export function etapes(r, { max = 5, villes } = {}) {
     const ville = t.km >= 15 && seg.length > 1 ? villesTraversees(seg, { rayon: t.auto || t.ref[0] === 'N' ? 6 : 3, marge: 5, max: 50, ecart: 0, detail: true, ...(villes ? { villes } : {}) })
       .filter(loinDesBouts).sort((a, b) => b.pop - a.pop)[0]?.nom ?? null : null;
     const ps = [0.4, 0.25, 0.6, 0.15, 0.8].map(f => pointApres(r.pts, t.i0, t.i1, f * t.km));
-    return { n: j + 1, p: ps[0], ps, texte: libelle({ ...t, sortieAvant }, ville) };
+    return { p: ps[0], ps, texte: libelle({ ...t, sortieAvant }, ville) };
   });
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLatLon, routeUrl, route, geocode, PROFILES, VALHALLA, lienTrajet, lireTrajet, lieuPourLien } from '../routing.js';
+import { parseLatLon, routeUrl, route, geocode, PROFILES, VALHALLA, lireTrajet } from '../routing.js';
 
 test('parseLatLon : coordonnées saisies à la main', () => {
   assert.deepEqual(parseLatLon(' 43.6, 1.44 '), { lat: 43.6, lon: 1.44, name: '43.6, 1.44' });
@@ -75,18 +75,13 @@ test('lieu : département retrouvé sans code postal (ville entière)', () => {
   assert.equal(lieu(f({ name: 'Genève', postcode: '1201', country: 'Suisse' })).name, 'Genève'); // pas de faux département
 });
 
-test('liens de partage : fabriquer, relire, nettoyer les lieux', () => {
-  const lien = lienTrajet('https://exemple.fr/radin/', { nom: 'Place du Capitole, Toulouse', pos: '43.6045,1.4442' }, { nom: 'Lyon' }, 60);
-  assert.equal(lien, 'https://exemple.fr/radin/?de=Place+du+Capitole%2C+Toulouse&dep=43.6045%2C1.4442&a=Lyon&temps=60');
-  assert.deepEqual(lireTrajet(new URL(lien).search), { de: { nom: 'Place du Capitole, Toulouse', lat: 43.6045, lon: 1.4442 }, a: { nom: 'Lyon' }, limite: 60 });
+test('liens de partage déjà envoyés : relus', () => {
+  assert.deepEqual(lireTrajet('?de=Place+du+Capitole%2C+Toulouse&dep=43.6045%2C1.4442&a=Lyon&temps=60'), { de: { nom: 'Place du Capitole, Toulouse', lat: 43.6045, lon: 1.4442 }, a: { nom: 'Lyon' }, limite: 60 });
   assert.deepEqual(lireTrajet('?de=Rouen&a=Paris&temps=inf'), { de: { nom: 'Rouen' }, a: { nom: 'Paris' }, limite: Infinity });
   assert.deepEqual(lireTrajet('?de=Rouen&a=Paris&dep=n%27importe+quoi'), { de: { nom: 'Rouen' }, a: { nom: 'Paris' }, limite: null });
   assert.deepEqual(lireTrajet('?de=Rouen&a=Paris&temps=abc').limite, null);
   assert.equal(lireTrajet('?de=Rouen'), null);
   assert.equal(lireTrajet(''), null);
-  assert.deepEqual(lieuPourLien(null, 'Lyon (69)'), { nom: 'Lyon' });
-  assert.deepEqual(lieuPourLien({ name: 'Ajaccio (2A)', lat: 41.919, lon: 8.7386 }, 'Ajaccio (2A)'), { nom: 'Ajaccio', pos: '41.9190,8.7386' });
-  assert.deepEqual(lieuPourLien({ name: 'Ma position', lat: 45.123456, lon: 4.987654 }, 'Ma position'), { nom: 'Position partagée', pos: '45.123,4.988' });
 });
 
 test('lienMaps : départ, 3 points de passage au plus, péages évités si le trajet n\'en a pas', async () => {

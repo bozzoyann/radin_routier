@@ -102,7 +102,6 @@ test('etapes : repères numérotés, avec la ville traversée', () => {
   const loin = Array.from({ length: 22 }, (_, j) => [0, j * 0.1]);   // un point tous les 11 km
   const villes = [['Bourg', 0.01, 1.65, 30000]];   // sur la D960 (indices 14 à 20)
   const e = etapes({ pts: loin, troncons: troncons(man) }, { villes });
-  assert.deepEqual(e.map(x => x.n), [1, 2]);
   assert.deepEqual(e.map(x => x.texte), ['A10 → Bordeaux', 'Sortie 24, D960 par Bourg']);
   assert.equal(e[0].p.length, 2);
 });

@@ -575,13 +575,12 @@ async function main() {
   // Un couple vu avec deux prix (deux points de péage confondus : une gare et sa barrière, « SILLE LE GUILLAUME /
   // SABLE » et « / MAMERS ») est retiré : douteux, le tarif au km reste pour lui.
   const tarifs = new Map(), douteux = new Set();
-  let ecarts = 0;
   for (const c of couples) {
     const i = index.get(c.e), j = index.get(c.s);
     if (i === undefined || j === undefined || i === j || !(c.p1 > 0)) continue;
     const k = `${i}>${j}`;
     if (!tarifs.has(k)) tarifs.set(k, [i, j, Math.round(c.p1 * 10), Math.round(c.p2 * 10), c.src]);
-    else if (tarifs.get(k)[2] !== Math.round(c.p1 * 10)) { ecarts++; douteux.add(k); if (process.env.ECARTS) console.error(`écart ${c.e} → ${c.s} : ${tarifs.get(k)[2] / 10} (${tarifs.get(k)[4]}) / ${c.p1} (${c.src})`); }
+    else if (tarifs.get(k)[2] !== Math.round(c.p1 * 10)) { douteux.add(k); if (process.env.ECARTS) console.error(`écart ${c.e} → ${c.s} : ${tarifs.get(k)[2] / 10} (${tarifs.get(k)[4]}) / ${c.p1} (${c.src})`); }
   }
   for (const k of douteux) tarifs.delete(k);
   console.error(`Couples vus avec deux prix différents : ${douteux.size}, retirés`);

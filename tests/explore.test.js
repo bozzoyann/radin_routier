@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planExploration, coutPlan, produit, assembler, cleMorceau, LIBRE, RAPIDE, MODERE, RAPIDE_VARIANTES } from '../explore.js';
+import { planExploration, coutPlan, produit, assembler, cleMorceau } from '../explore.js';
+import { LIBRE, RAPIDE, MODERE, RAPIDE_VARIANTES } from '../routing.js';
 
 const a = { lat: 0, lon: 0 }, b = { lat: 0, lon: 3 };   // ~333 km à l'équateur
 // Un trajet par autoroute : entrée à lon 0,5, sortie à lon 2,5 ; plus une entrée trop près du départ.
@@ -38,10 +39,9 @@ test('produit : toutes les combinaisons de variantes', () => {
 
 test('assembler : sommes et description', () => {
   const p = (km, min, refs) => ({ km, min, hwKm: 0, routeKm: km, villeKm: 0, tollKm: 0, refs, pts: [[0, 0], [0, 1]] });
-  const t = assembler([p(50, 60, ['D955']), p(200, 120, ['A11']), p(80, 70, ['N24'])], { gen: 'double', points: [[0, 0.5], [0, 2.5]] });
+  const t = assembler([p(50, 60, ['D955']), p(200, 120, ['A11']), p(80, 70, ['N24'])], { gen: 'double' });
   assert.equal(t.km, 330); assert.equal(t.min, 250);
   assert.equal(t.mixte.texte, 'Sans autoroute, puis A11 sur 200 km, puis sans autoroute');
-  assert.deepEqual(t.mixte.via, [0, 0.5]);
   assert.ok(t.explore);
 });
 

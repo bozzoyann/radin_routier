@@ -41,10 +41,10 @@ test('requête : départ et arrivée dans l\'adresse, points d\'appui dans le co
 test('lecture de la réponse, somme des morceaux, contrôle de la longueur', () => {
   const j = { routes: [{ summary: { lengthInMeters: 137000, travelTimeInSeconds: 7080, trafficDelayInSeconds: 240, noTrafficTravelTimeInSeconds: 6060 } }] };
   const t = lireReponse(j);
-  assert.deepEqual(t, { min: 118, retard: 4, sansTrafic: 101, km: 137 });
+  assert.deepEqual(t, { min: 118, sansTrafic: 101, km: 137 });
   assert.equal(lireReponse({}), null);
   assert.equal(lireReponse({ routes: [{ summary: { lengthInMeters: 0, travelTimeInSeconds: 10 } }] }), null);
-  assert.deepEqual(sommer([t, t]), { min: 236, retard: 8, sansTrafic: 202, km: 274 });
+  assert.deepEqual(sommer([t, t]), { min: 236, sansTrafic: 202, km: 274 });
   assert.ok(suivi(t, 137 * (1 + ECART_KM * 0.9)));
   assert.ok(!suivi(t, 137 * 1.1));   // reparti sur un autre chemin
   assert.ok(!suivi(null, 137));
@@ -142,9 +142,8 @@ test('trajet quotidien : prochain jour ouvré à l\'heure d\'arrivée, date ISO 
 test('trajet quotidien : requête avec heure d\'arrivée, heure de départ lue', async () => {
   const { requete, lireReponse } = await import('../trafic.js');
   const pts = [[43.6, 1.3], [43.61, 1.44]];
-  assert.match(requete(pts, null, '2026-12-17T08:30:00+01:00').url, /arriveAt=2026-12-17T08%3A30%3A00%2B01%3A00/);
-  assert.match(requete(pts, '2026-12-17T08:00:00+01:00').url, /departAt=/);
-  assert.doesNotMatch(requete(pts).url, /departAt|arriveAt/);
+  assert.match(requete(pts, '2026-12-17T08:30:00+01:00').url, /arriveAt=2026-12-17T08%3A30%3A00%2B01%3A00/);
+  assert.doesNotMatch(requete(pts).url, /arriveAt/);
   const t = lireReponse({ routes: [{ summary: { travelTimeInSeconds: 1866, noTrafficTravelTimeInSeconds: 1164, lengthInMeters: 11700, departureTime: '2026-12-17T07:58:53+01:00' } }] });
   assert.equal(t.depart, '2026-12-17T07:58:53+01:00'); assert.equal(Math.round(t.min), 31);
 });

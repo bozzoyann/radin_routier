@@ -47,24 +47,24 @@ export function morceaux(pts, km = MORCEAU_KM) {
 }
 
 const fixe = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
-/** Requête pour un tracé : adresse et corps (POST). Départ maintenant, ou à `depart` (texte ISO, trafic habituel à
- *  cette heure : trajet quotidien, 3.29.0) ; tracé rendu compressé (le plus léger). */
-export function requete(pts, depart = null, arrivee = null) {
+/** Requête pour un tracé : adresse et corps (POST). Départ maintenant, ou arrivée à `arrivee` (texte ISO, trafic
+ *  habituel à cette heure : trajet quotidien, 3.30.0) ; tracé rendu compressé (le plus léger). */
+export function requete(pts, arrivee = null) {
   const ap = appuis(pts);
-  const quand = arrivee ? `&arriveAt=${encodeURIComponent(arrivee)}` : depart ? `&departAt=${encodeURIComponent(depart)}` : '';
+  const quand = arrivee ? `&arriveAt=${encodeURIComponent(arrivee)}` : '';
   return {
     url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live${quand}&routeRepresentation=encodedPolyline`,
     corps: JSON.stringify({ supportingPoints: ap.map(p => ({ latitude: +p[0].toFixed(5), longitude: +p[1].toFixed(5) })) })
   };
 }
 
-/** Lit la réponse : minutes avec trafic, retard dû au trafic, minutes sans trafic, km ; null si illisible. */
+/** Lit la réponse : minutes avec trafic, minutes sans trafic, km ; null si illisible. (Le retard annoncé par TomTom
+ *  n'est pas lu : les bouchons se comptent en durée moins durée sans trafic.) */
 export function lireReponse(j) {
   const s = j && j.routes && j.routes[0] && j.routes[0].summary;
   if (!s || !(s.travelTimeInSeconds > 0) || !(s.lengthInMeters > 0)) return null;
   return {
     min: s.travelTimeInSeconds / 60,
-    retard: (s.trafficDelayInSeconds || 0) / 60,
     sansTrafic: (s.noTrafficTravelTimeInSeconds || s.travelTimeInSeconds) / 60,
     km: s.lengthInMeters / 1000,
     ...(s.departureTime ? { depart: s.departureTime } : {})   // heure de départ (ISO) : avec une heure d'arrivée, celle qu'il faut tenir
@@ -72,7 +72,7 @@ export function lireReponse(j) {
 }
 
 /** Somme des morceaux d'un trajet découpé. */
-export const sommer = liste => liste.reduce((a, b) => ({ min: a.min + b.min, retard: a.retard + b.retard, sansTrafic: a.sansTrafic + b.sansTrafic, km: a.km + b.km }));
+export const sommer = liste => liste.reduce((a, b) => ({ min: a.min + b.min, sansTrafic: a.sansTrafic + b.sansTrafic, km: a.km + b.km }));
 
 /** Vrai si TomTom a suivi notre tracé : même longueur à ECART_KM près. */
 export const suivi = (t, km) => !!t && km > 0 && Math.abs(t.km - km) <= Math.max(ECART_KM * km, ECART_MIN_KM);

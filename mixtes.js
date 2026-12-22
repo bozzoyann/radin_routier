@@ -98,7 +98,6 @@ export function joindre(a, b, c) {
     hw: suite('hw'), air: suite('air'),
     relief: a.relief && b.relief ? { plus: a.relief.plus + b.relief.plus, moins: a.relief.moins + b.relief.moins } : null,
     mixte: {
-      sens: c.sens, via: c.p, kmVia: a.km,
       // ex. « Sans autoroute sur 156 km, puis A81 » ou « A10 sur 128 km, puis sans autoroute »
       texte: c.texte ? c.texte : c.sens === 'rejoint'
         ? `Sans autoroute sur ${Math.round(a.km)} km, puis ${route(b) || 'autoroute'}`

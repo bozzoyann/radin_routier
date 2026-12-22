@@ -19,8 +19,7 @@ export function pointsVent(a, b) {
 export const urlVent = pts => `${OPEN_METEO}?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}`
   + '&hourly=wind_speed_10m,wind_direction_10m&past_hours=1&forecast_hours=24&timeformat=unixtime&wind_speed_unit=kmh';
 
-/** Le vent d'un point à l'instant t (secondes) : l'heure prévue la plus proche ({v, dir, t}), sinon le vent du moment
- *  (réponse `current`), sinon null. */
+/** Le vent d'un point à l'instant t (secondes) : l'heure prévue la plus proche ({v, dir, t}), sinon null. */
 function ventA(d, t) {
   const h = d?.hourly, ok = (v, dir) => Number.isFinite(v) && Number.isFinite(dir);
   let mieux = null;
@@ -30,7 +29,6 @@ function ventA(d, t) {
       if (ok(v, dir) && (!mieux || Math.abs(ti - t) < Math.abs(mieux.t - t))) mieux = { v, dir, t: ti };
     });
   }
-  if (!mieux && ok(d?.current?.wind_speed_10m, d?.current?.wind_direction_10m)) mieux = { v: d.current.wind_speed_10m, dir: d.current.wind_direction_10m, t: 0 };
   return mieux;
 }
 

@@ -2,9 +2,7 @@
 // Fonctions pures, sans réseau ni DOM, testées sous Node (tests/explore.test.js).
 import { dkm, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';
-
 import { RAPIDE, LIBRE, MODERE, RAPIDE_VARIANTES } from './routing.js';
-export { RAPIDE, LIBRE, MODERE, RAPIDE_VARIANTES };
 
 /** Clé d'un morceau de trajet : chaque morceau n'est calculé qu'une fois, puis réutilisé (recherche par étapes
  *  comprise). Même requête, même clé : `alt` absent ou à 0 revient au même (routing.js routeUrl). */
@@ -29,18 +27,18 @@ export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch =
   }
   const entrees = ech.filter(e => e.type === 'entree').slice(0, maxEch);
   const sorties = ech.filter(e => e.type === 'sortie').slice(0, maxEch);
-  for (const e of entrees) plan.push({ gen: 'entree', morceaux: [[a, pt(e.p), LIBRE], [pt(e.p), b, RAPIDE]], points: [e.p] });
-  for (const s of sorties) plan.push({ gen: 'sortie', morceaux: [[a, pt(s.p), RAPIDE], [pt(s.p), b, LIBRE]], points: [s.p] });
+  for (const e of entrees) plan.push({ gen: 'entree', morceaux: [[a, pt(e.p), LIBRE], [pt(e.p), b, RAPIDE]] });
+  for (const s of sorties) plan.push({ gen: 'sortie', morceaux: [[a, pt(s.p), RAPIDE], [pt(s.p), b, LIBRE]] });
   let paires = 0;
   for (const e of entrees) for (const s of sorties) {
     if (paires >= maxPaires || dkm(e.p, s.p) < 30 || dkm(A, e.p) >= dkm(A, s.p)) continue;
     paires++;
-    plan.push({ gen: 'double', morceaux: [[a, pt(e.p), LIBRE], [pt(e.p), pt(s.p), RAPIDE], [pt(s.p), b, LIBRE]], points: [e.p, s.p] });
+    plan.push({ gen: 'double', morceaux: [[a, pt(e.p), LIBRE], [pt(e.p), pt(s.p), RAPIDE], [pt(s.p), b, LIBRE]] });
   }
   for (const v of villesEtapes(routes, { n: 5, popMin: 30000, ...(villes ? { villes } : {}) })) {
     const V = { lat: v.lat, lon: v.lon };
     for (const p1 of [RAPIDE_VARIANTES, MODERE, LIBRE]) for (const p2 of [RAPIDE, MODERE, LIBRE]) {
-      plan.push({ gen: 'ville', ville: v.nom, morceaux: [[a, V, p1], [V, b, p2]], points: [[v.lat, v.lon]] });
+      plan.push({ gen: 'ville', ville: v.nom, morceaux: [[a, V, p1], [V, b, p2]] });
     }
   }
   return plan;
@@ -55,16 +53,12 @@ export const produit = listes => listes.reduce((acc, l) => acc.flatMap(x => l.ma
 /** Assemble une suite de morceaux analysés en un trajet, décrit selon le générateur. */
 export function assembler(parts, comb) {
   const ref = r => r.refs.find(x => x[0] === 'A') || r.refs[0] || 'autoroute';
-  let t = parts[0];
-  for (let k = 1; k < parts.length; k++) t = joindre(t, parts[k], { sens: 'etape', p: comb.points[Math.min(k - 1, comb.points.length - 1)] });
   const texte = {
     entree: `Sans autoroute sur ${Math.round(parts[0].km)} km, puis ${ref(parts[1])}`,
     sortie: `${ref(parts[0])} sur ${Math.round(parts[0].km)} km, puis sans autoroute`,
     double: `Sans autoroute, puis ${ref(parts[1])} sur ${Math.round(parts[1].km)} km, puis sans autoroute`,
     ville: `Par ${comb.ville}, variantes des deux côtés`
   }[comb.gen];
-  t.mixte = { ...t.mixte, texte, via: comb.points[0], kmVia: parts[0].km };
-  t.explore = true;
-  return t;
+  return { ...parts.reduce((x, y) => joindre(x, y, { texte })), explore: true };
 }
 

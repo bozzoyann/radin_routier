@@ -441,9 +441,6 @@ export function cost(r, s, tarifs = TARIFS_KM) {
 
 /* ---------- Feuille : le trajet le plus sobre ---------- */
 
-/** CO₂ par litre brûlé (kg, combustion seule) : essence ≈ 2,3, gazole ≈ 2,6. Électrique : non compté. */
-export const CO2_L = { 'SP95-E10': 2.3, 'Gazole': 2.6 };
-
 /** Indice du trajet qui brûle le moins (litres ou kWh) ; à égalité, le premier ; -1 si la liste est vide. */
 export function plusSobre(litres) {
   let k = -1;
@@ -956,9 +953,9 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {
  * Déplacement pro : ce que rapporte un trajet une fois remboursé. Les IK (`ik` €/km) se comptent sur une
  * distance de référence fixe `refKm` (celle du trajet le plus rapide, que l'employeur peut vérifier) ;
  * le péage est remboursé au réel, il s'annule. Montants arrondis pour que les additions tombent juste.
- * Renvoie {ik, peage, note (note de frais), reel (coût réel), marge}.
+ * Renvoie {ik, marge}.
  */
 export function margePro(c, ik, refKm) {
-  const ikTot = Math.round(ik * refKm), peage = Math.round(c.toll), roule = Math.round(c.fuel + c.wear);
-  return { ik: ikTot, peage, note: ikTot + peage, reel: roule + peage, marge: ikTot - roule };
+  const ikTot = Math.round(ik * refKm);
+  return { ik: ikTot, marge: ikTot - Math.round(c.fuel + c.wear) };
 }

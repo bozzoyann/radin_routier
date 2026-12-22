@@ -4,7 +4,7 @@ import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMap
 import { pointsDePassage } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
 import { placerPrix } from './etiquettes.js';
-import { etapes, villesDePassage, pointsAPart, reseauTraces } from './etapes.js';
+import { etapes, villesDePassage } from './etapes.js';
 import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses } from './ouvrages.js';
@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.56.0';
+export const VERSION = '3.57.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -310,7 +310,7 @@ function render() {
   recoId = rows[k.choix].id;
   const parCran = CRANS.map((_, i) => (i === cran ? k : ranges(rows, detourAuto(minRapide, i), undefined, seuilDe(i)))), recos = parCran.map(x => rows[x.choix]);
   if (cran === 0) for (const c of ['numeros', 'marchesMax', 'max']) k[c] = parCran[CRAN_DEF][c];   // le seuil de Pressé ne renumérote rien
-  phares = new Set([rows[k.rapide].id, ...recos.map(x => x.id)]);
+  proposes = recos.map(x => x.id);
   k.crans = recos.map(x => rows.indexOf(x));   // leurs prix, écrits en priorité sur le graphique
   // Max ouvre le graphique sur tous les trajets, au lieu de le resserrer sur les marches (3.39.0, retour de l'auteur) ; l'étendue
   // suit la pastille, pas le trajet touché. Fondu dans une autre pastille, il l'ouvre quand on la touche, et la retoucher resserre.
@@ -332,10 +332,8 @@ function render() {
   const utiles = k.escalier.map(j => rows[j]), autres = k.variantes.map(j => rows[j]);
   for (const x of autres) x.dom = true;
   masques = new Set(k.masques.map(j => rows[j].id));
-  retires = new Set(k.retires.map(j => rows[j].id));
   const rapide = rows[k.rapide], best = rows[k.choix], t0 = rapide.r.min;
   choixId = best.id;
-  prixDe = id => { const x = rows.find(x => x.id === id); return x ? fmtE(x.c.eur) : ''; };
   const numero = new Map([...k.numeros].map(([j, n]) => [rows[j].id, n]));   // ne change pas avec le détour choisi
   // Les trajets montrés se nomment par leurs villes (« par Albi · Mende ») ; « Trajet N » sinon.
   // Un jumeau « à 110 » prend le nom de son tracé, suivi de « · à 110 » ; un ticket coupé, de « · ticket coupé à » et du nom
@@ -447,7 +445,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   let html = suite.length > 1 ? '<li class="tr-note">Écart avec la marche du dessus</li>' : '';
   suite.forEach((x, j) => { html += carte(x, suite[j - 1]); });
   // Les marches trop serrées et les variantes (trajets montrables mais pas dans l'escalier) : repliées. Les trajets écartés, eux,
-  // ne sont que comptés dans le bilan et dessinés en pointillés sur la carte.
+  // ne sont que comptés dans le bilan et dessinés en gris sur le graphique.
   const replies = montres.length - lignesVues.size;
   const pli = replies ? `<li class="plus"><button type="button" id="vdom" aria-expanded="${voirDomines}"><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${voirDomines ? (replies > 1 ? 'Masquer ces trajets' : 'Masquer ce trajet') : replies > 1 ? `Voir ${replies} trajets de plus` : 'Voir 1 trajet de plus'}</button></li>` : '';
 
@@ -475,7 +473,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
 <div class="ligne">${ANNEAU}<span class="prix vide">&nbsp;</span><span class="duree vide">&nbsp;</span></div><div class="vide v-barre"></div>
 <div class="actions"><button type="button" class="maps" disabled>Ouvrir dans Maps</button><button type="button" class="gpx" disabled>GPX</button></div>`;
   else synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${best.r.coupe ? CISEAUX(22) : ''}${esc(base(best))}</button></div>
-<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${best.r.trafic && best.r.trafic.arrivee == null ? `<span class="trafic-h">trafic ${heureTxt(best.r.trafic.heure)}</span>` : ''}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
+<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${bouchonsTxt(best.r)}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${depenses(best.c, rapide.c.eur, remb)}${ticket}
 <div class="actions">${actions(best, best.id)}</div>`;
   // Ticket coupé : où sortir (le lien Maps passe par le péage de la coupe).
@@ -669,13 +667,11 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode()
 
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
 let domMap = new Set();     // identifiants des variantes intermédiaires
-let masques = new Set();   // identifiants des trajets sans intérêt : hors de la liste, en pointillés sur la carte
-let retires = new Set();   // identifiants des trajets sans 1 € de gain sur le plus rapide : nulle part (v1.59.0)
-let phares = new Set();    // identifiants des trajets qui portent leur prix sur la carte : ceux des pastilles et le plus rapide (3.56.0)
+let masques = new Set();   // identifiants des trajets sans intérêt : hors de la liste, en gris sur le graphique
+let proposes = [];         // identifiant du trajet proposé par chaque pastille : les seuls dessinés sur la carte (3.57.0)
 let choixId = -1;          // identifiant du trajet choisi (le recommandé, sauf choix à la main)
-let prixDe = () => '';     // prix d'un trajet du dernier affichage, écrit sur la carte
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
-let carte = null, calque = null, toile = null, cadrage = '';   // toile : le canevas des trajets écartés
+let carte = null, calque = null, cadrage = '';
 // Carte bougée à la main et trajet hors de vue : elle le retrouve quand le panneau bouge, au pliage, ou quand on choisit un
 // trajet (3.39.0). Une carte zoomée sur un bout du trajet reste où elle est.
 function retrouverTrajet() {
@@ -722,9 +718,6 @@ function creerCarte() {
   L.control.zoom({ position: 'topright' }).addTo(carte);
   fondDeCarte().addTo(carte);
   calque = L.layerGroup().addTo(carte);
-  carte.createPane('reseau').style.zIndex = 350;   // sous les tracés bleus ; il ne reçoit aucun geste
-  carte.getPane('reseau').style.pointerEvents = 'none';
-  toile = L.canvas({ pane: 'reseau', padding: 0.3 });
   // Pliage, dépliage ou rotation : la carte change de largeur, on recadre sur les trajets ; si la carte a été déplacée
   // ou zoomée à la main, on garde le zoom et l'endroit regardé (le point au centre de la partie visible revient au
   // centre de la nouvelle partie visible ; décision du 8 décembre 2026). La hauteur seule ne compte pas : elle bouge
@@ -788,54 +781,31 @@ function draw() {
   if (!routes.length || typeof L === 'undefined') return;
   if (!carte) creerCarte();
   calque.clearLayers();
-  // Un tracé par trajet calculé ; son jumeau « à 110 », sur le même tracé, se dessine avec lui. Un tracé est
-  // visible si l'un des deux l'est (ni écarté, ni variante repliée).
-  const montre = x => !masques.has(x.id) && !retires.has(x.id) && (voirDomines || !domMap.has(x.id));
-  const parTrace = new Map(routes.map(r => [r, []]));
-  for (const x of affiches) if (montre(x)) parTrace.get(x.src || x)?.push(x.id);
-  // Trajets écartés : pointillés gris ronds, dessous, pour montrer tout ce qui a été exploré.
-  // Toujours dessinés, même repli fermé : on voit tout ce qui a été calculé et écarté. Sauf les trajets retirés
-  // (moins de 1 € de gain sur le plus rapide, cost.js classer, v1.59.0) : un tracé dont aucun trajet n'est écarté, ni
-  // lui ni son jumeau à 110, n'est pas dessiné.
-  const pointilles = new Set();
-  for (const x of affiches) if (masques.has(x.id)) pointilles.add(x.src || x);
-  // Une couleur par rôle, la même que sur le graphique et dans la liste (3.35.0 ; avant, une par tracé) ; le prix écrit sur
-  // le tracé dit lequel est lequel. Selon le thème, clair ou sombre.
-  const [fond, lisere, encre, bleu, clair] = ['--trace-ecarte', '--lisere', '--ink', '--bleu-txt', '--marche'].map(couleurCSS);
-  // Un seul dessin pour tous, chaque route une fois, sur un canevas à part : des centaines de tracés faisaient ramer la carte (3.56.0).
-  const gris = routes.filter(r => !parTrace.get(r).length && pointilles.has(r));
-  L.polyline(reseauTraces(gris.map(r => r.pts), routes.filter(r => parTrace.get(r).length).map(r => r.pts)),
-    { color: fond, weight: 2.5, dashArray: '1 6', lineCap: 'round', opacity: 0.55, interactive: false, renderer: toile }).addTo(calque);
-  // Le trajet mis en avant : le choix. Dessiné en dernier, par-dessus les autres.
-  const focus = choixId;
-  prixCarte = [];
-  const visibles = routes.filter(r => parTrace.get(r).length).sort((a, b) => parTrace.get(a).includes(focus) - parTrace.get(b).includes(focus));
-  for (const r of visibles) {
-    const ids = parTrace.get(r), enAvant = ids.includes(focus), phare = ids.find(i => phares.has(i));
-    const pts = allege(r.pts);
-    if (enAvant) L.polyline(pts, { color: lisere, weight: 10, opacity: 0.9, interactive: false }).addTo(calque);   // liseré blanc
-    L.polyline(pts, { color: enAvant ? bleu : clair, weight: enAvant ? 6 : phare !== undefined ? 4 : 2.5, interactive: false, lineJoin: 'round' }).addTo(calque);
+  // Quatre trajets au plus, ceux des pastilles, chacun dans la couleur de la sienne, sans prix (3.57.0, demande de l'auteur : dix prix
+  // et des centaines de pointillés, « c'est le bazar »). Les autres pistes sont sur le graphique. Un trajet choisi à la main hors
+  // des quatre s'ajoute, en gris : aucune pastille n'a sa couleur.
+  const [lisere, encre, neutre, ...teintes] = ['--lisere', '--ink', '--mut', ...CRANS.map((_, c) => `--cran-${c}`)].map(couleurCSS);
+  const focus = choixId, trace = id => (x => x && (x.src || x))(affiches.find(x => x.id === id));
+  const visibles = new Map();   // tracé → cran ; de Max à Pressé, puis le choix, par-dessus
+  for (let c = CRANS.length - 1; c >= 0; c--) { const r = trace(proposes[c]); if (r) { visibles.delete(r); visibles.set(r, c); } }
+  const choisi = trace(focus);
+  if (choisi) { const c = proposes[cran] === focus ? cran : visibles.get(choisi) ?? -1; visibles.delete(choisi); visibles.set(choisi, c); }
+  for (const [r, c] of visibles) {
+    const pts = allege(r.pts), enAvant = r === choisi;
+    // Un liseré à l'encre du thème : le bleu pâle de Pressé et le bleu roi de Radin restent lisibles sur le fond, clair ou sombre.
+    L.polyline(pts, { color: encre, weight: enAvant ? 10 : 6, interactive: false, lineJoin: 'round' }).addTo(calque);
+    L.polyline(pts, { color: c < 0 ? neutre : teintes[c], weight: enAvant ? 7 : 4, interactive: false, lineJoin: 'round' }).addTo(calque);
     if (enAvant) L.polyline(pts, { color: lisere, weight: 3, interactive: false, className: 'lueur' }).addTo(calque);   // reflet qui parcourt le tracé tant que ça cherche
     // Jumeau « à 110 » mis en avant : des panneaux 110 jalonnent son autoroute ; ticket coupé : des ciseaux à chaque coupe.
     const j = enAvant ? affiches.find(x => x.id === focus) : null;
     if (j && j.jumeau) for (const p of j.a110.p) L.marker(p, { icon: L.divIcon({ className: 'panneau110', html: PANNEAU(26), iconSize: [26, 26] }), interactive: false, keyboard: false }).addTo(calque);
     if (j && j.coupe) for (const g of j.coupe.gares) L.marker(g.p, { icon: L.divIcon({ className: 'coupe-carte', html: CISEAUX(18), iconSize: [30, 30] }), interactive: false, keyboard: false }).addTo(calque);
-    // Un trait large et invisible par-dessus, pour toucher facilement le tracé au doigt (le trajet mis en avant
-    // reste choisi ; sinon le trajet, ou son jumeau s'il est seul montré).
-    const cible = enAvant ? focus : phare ?? ids[0];
-    L.polyline(pts, { color: '#000', weight: 22, opacity: 0, className: 'touche' })
-      .on('click', () => choisir(cible)).addTo(calque);
-    // Son prix, posé là où il s'écarte le plus des autres (etapes.js pointsAPart), touchable aussi. Seulement ceux des pastilles et
-    // du plus rapide : dix prix cachaient la carte (3.56.0) ; les autres marches restent en trait fin, touchables, prix sur le graphique.
-    if (!enAvant && phare !== undefined) {
-      const ps = pointsAPart(pts, visibles.filter(v => v !== r).map(v => allege(v.pts)), 12);
-      const m = L.marker(ps[0], { keyboard: false, icon: L.divIcon({ className: 'prix-carte', iconSize: null, html: `<span>${prixDe(cible)}</span>` }) }).on('click', () => choisir(cible)).addTo(calque);
-      prixCarte.push({ ps, m });
-    }
+    // Un trait large et invisible par-dessus : toucher un tracé, c'est toucher sa pastille.
+    if (!enAvant) L.polyline(pts, { color: '#000', weight: 22, opacity: 0, className: 'touche' }).on('click', () => prendreCran(c)).addTo(calque);
   }
   // Grands changements d'itinéraire du trajet mis en avant : étiquettes accrochées au tracé par un point (« A10 → Bordeaux », « Sortie 24, D960 »).
   // Un jumeau (à 110, ticket coupé) suit le même tracé que son trajet : mêmes repères.
-  const suivi = (x => x && (x.src || x))(affiches.find(x => x.id === focus));
+  const suivi = choisi;
   if (suivi) {
     suivi.etapes ??= etapes(suivi);
     for (const e of suivi.etapes) {
@@ -864,9 +834,8 @@ function draw() {
   const [ouest, est] = A[1] <= B[1] ? [ends.a.name, ends.b.name] : [ends.b.name, ends.a.name];
   const etiq = { gauche: largeurEtiquette(ouest) / 2 + 6, droite: largeurEtiquette(est) / 2 + 6, haut: 42 };
   // On recadre quand de nouveaux trajets élargissent la zone, pas à chaque sélection (pour garder ton zoom).
-  // Cadrage sur les trajets dessinés : ceux qu'on cache ne doivent pas faire dézoomer.
-  const dessines = voirDomines ? routes.filter(r => parTrace.get(r).length || pointilles.has(r)) : visibles;
-  const tous = L.latLngBounds(dessines.flatMap(r => [r.pts[0], r.pts.at(-1), ...allege(r.pts).filter((_, j) => j % 20 === 0)]));
+  // Cadrage sur les trajets dessinés.
+  const tous = L.latLngBounds([...visibles.keys()].flatMap(r => [r.pts[0], r.pts.at(-1), ...allege(r.pts).filter((_, j) => j % 20 === 0)]));
   const cle = tous.toBBoxString();
   dernierCadrage = { zone: tous, etiq };
   if (cle !== cadrage) { cadrage = cle; cadrageLibre = false; carte.fitBounds(tous, marges(etiq)); }
@@ -878,7 +847,6 @@ function draw() {
 // après, là où il reste de la place. Refait à chaque zoom et déplacement.
 let reperes = [];   // repères du trajet mis en avant : {ps, m (marqueur Leaflet)}
 let villesCarte = [];   // grandes villes de passage du trajet mis en avant : {nom, p, m}
-let prixCarte = [];     // prix des autres trajets : {ps (points à essayer), m}
 const VILLES_CARTE = 4, POP_VILLE_CARTE = 0;   // essai : les 4 plus grandes ; piste suivante : 50 000 habitants et plus
 function placerEtapes() {
   if (!carte) return;
@@ -909,14 +877,6 @@ function placerEtapes() {
     if (!ok) { e.m.setLatLng(repli || e.ps[0]); el.classList.remove('gauche', 'haut', 'bas'); el.classList.add('muet'); }
     pris.push(boite(n));
     if (ok) pris.push(boite(t));
-  }
-  // Puis le prix des autres trajets, au premier de ses points resté libre.
-  for (const { ps, m } of prixCarte) {
-    const el = m.getElement();
-    if (!el) continue;
-    const ok = ps.some(p => { m.setLatLng(p); return lisible(boite(el.firstElementChild)); });
-    el.classList.toggle('muet', !ok);
-    if (ok) pris.push(boite(el.firstElementChild));
   }
   // Puis les villes, centrées sur leur position : cachées si elles gênent une étiquette de route ou une autre ville.
   for (const v of villesCarte) {
@@ -953,7 +913,12 @@ function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
   return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.6)], paddingBottomRight: [16 + d, 40] };
 }
 
-/** Choisit un trajet (graphique, carte, liste) : la synthèse, la carte et « Ouvrir dans Maps » suivent. Le recommandé, lui,
+/** Le recommandé d'un cran, même après un choix à la main : pastille, ou son tracé sur la carte. */
+function prendreCran(c) {
+  cran = c; limiteAuto = true; choixMain = -1; render();
+  if (cadrageLibre) retrouverTrajet();
+}
+/** Choisit un trajet (graphique, liste) : la synthèse, la carte et « Ouvrir dans Maps » suivent. Le recommandé, lui,
  *  rend la main à l'appli. `ouvrir` : sa carte dépliée dans la liste ; `surPlace` : sans remonter à la synthèse. */
 function choisir(id, ouvrir = false, surPlace = false) {
   limiteAuto = id === recoId; choixMain = limiteAuto ? -1 : id;
@@ -1035,15 +1000,15 @@ function blocAvancement(nouveaux = derniersNeufs) {
     : `<span class="ph${k in cpt ? ' en' : ''}">${PHASES[k]}${cpt[k] ? ` ${cpt[k].trim()}` : ''}</span>`).join('');
   return { pc: course.pc, txt };
 }
-// Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 en pointillés »,
-// la preuve de tout ce qui a été cherché et la légende des pointillés de la carte (les écartés). « · exploration arrêtée »
+// Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 écartés »,
+// la preuve de tout ce qui a été cherché ; les écartés sont en gris sur le graphique. « · exploration arrêtée »
 // et « · 2 échecs » seulement s'il y a lieu. Plus de durée ni de sort de l'exploration : ses trouvailles sont annoncées
 // dans l'avancement (« · 2 nouveaux »). Le bouton « Explorer encore » est retiré en v1.59.2 (l'exploration démarre seule).
 function blocBilan() {
   let h = '';
   if (rech.etat === 'fini' && expl.etat !== 'encours') {
     const bouts = [`${compte} trajets comparés`];
-    if (masques.size) bouts.push(`${masques.size} en pointillés`);
+    if (masques.size) bouts.push(`${masques.size} écartés`);
     const nTT = routes.filter(r => r.trafic).length;
     if (nTT) bouts.push("trafic pris en compte");   // « N avec trafic » se lisait « N embouteillés » (2.0.1) ; une ligne dès 412 px
     if (tt.arret && !(tt.arret === 'stop' && (rech.arretee || !cleTT))) bouts.push({ quota: 'quota TomTom atteint', cle: 'clé TomTom refusée', reseau: 'trafic indisponible', stop: 'trafic arrêté' }[tt.arret]);
@@ -1384,8 +1349,12 @@ let dernierClassement = null;   // { rows, k } du dernier affichage : les trajet
 const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec (null)
 // Dans le détail : « Trafic : +4 min de ralentissement (TomTom) » ; la durée du trajet l'inclut déjà (2.11.0). Même mesure
 // que les bouchons (durée avec trafic moins sans trafic), pas le retard annoncé par TomTom, souvent plus faible.
+// À côté de la durée : les bouchons, s'ils comptent (5 min ou plus). « trafic 23 h 44 » se lisait comme une durée ou une arrivée
+// (3.57.0, retour de l'auteur) ; l'heure du relevé est dans le détail du trajet.
+const BOUCHONS_MIN = 5;
+const bouchonsTxt = r => { const m = r.trafic && r.trafic.arrivee == null ? Math.round(minutesBouchon(r)) : 0; return m >= BOUCHONS_MIN ? `<span class="bouchons">dont ${fmtT(m)}<br>de bouchons</span>` : ''; };
 const traficTxt = r => (r.trafic.arrivee != null ? `Trafic habituel : ${departTxt(r.trafic)} <small>(TomTom, ${fmtT(r.trafic.sansTrafic)} sans trafic)</small>`
-  : (m => `Trafic : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r)));
+  : (m => `Trafic relevé à ${heureTxt(r.trafic.heure)} : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r)));
 // Trajet quotidien (3.30.0) : « Partir à 7 h 59 · arrivée 8 h 30 » ; « Arriver à 8 h 20 : 30 min · 8 h 10 : 29 min ».
 const hTxt = m => `${Math.floor(m / 60) % 24} h ${String(m % 60).padStart(2, '0')}`;
 const hISO = iso => { const m = /T(\d\d):(\d\d):(\d\d)/.exec(iso || ''); return m ? hTxt(+m[1] * 60 + +m[2] + (+m[3] >= 30)) : ''; };
@@ -1680,8 +1649,7 @@ $('list').addEventListener('change', e => {
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button[data-c]'); if (!b) return;
   grandAngle = 'max' in b.dataset && !(grandAngle && b.getAttribute('aria-pressed') === 'true');
-  cran = +b.dataset.c; limiteAuto = true; choixMain = -1; render();   // le recommandé de ce cran, même après un choix à la main
-  if (cadrageLibre) retrouverTrajet();
+  prendreCran(+b.dataset.c);
   $('crans').querySelector(`[data-c="${cran}"]`).focus();
 });
 for (const id of ['seuil', 'seuil2']) $(id).addEventListener('click', e => {

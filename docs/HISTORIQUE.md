@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Quatre trajets sur la carte, aux couleurs des pastilles : **3.57.0 (22 décembre 2026)**
+**Demande de l'auteur**, après la 3.56.0 : « enlève les prix sur la carte et trace seulement les quatre trajets des quatre propositions en respectant le code couleur des pastilles ».
+
+- **Dessinés** : le trajet de chaque pastille, dans sa couleur, le choisi en trait épais avec ses étapes. Un liseré à l'encre du thème garde le bleu pâle de Pressé et le bleu roi de Radin lisibles, en clair comme en sombre. Toucher un tracé choisit sa pastille. Un trajet choisi à la main hors des quatre s'ajoute, en gris.
+- **Retirés de la carte** : les prix, les autres marches, le plus rapide s'il n'est proposé par aucune pastille, les trajets écartés (réseau de pointillés de la 3.56.0). Tous restent sur le graphique ; le bilan dit « N écartés » au lieu de « N en pointillés ».
+- **« trafic 23 h 44 »** se lisait comme une durée ou une heure d'arrivée. À la place : « dont 12 min de bouchons », à partir de 5 min, rien sinon. L'heure du relevé passe dans le détail du trajet.
+
 ### Carte plus fluide et plus lisible : **3.56.0 (22 décembre 2026)**
 **D'où ça part.** Un très long trajet essayé par l'auteur sur téléphone pliant, dans Firefox : « c'est un peu le bazar », et la carte « rame de fou ». Dix prix, cinq étapes, 337 tracés écartés.
 

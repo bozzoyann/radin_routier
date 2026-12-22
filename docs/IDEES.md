@@ -5,9 +5,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Principes tenus (décisions de l'auteur)
 
-- **Le trajet se voit toujours sur une carte**, avec son prix ; seul un geste sur la poignée fait passer le panneau par-dessus (22 décembre 2026).
+- **Le trajet se voit toujours sur une carte** ; seul un geste sur la poignée fait passer le panneau par-dessus (22 décembre 2026).
 - **Un écart dans la liste se lit face à la marche du dessus**, jamais face au plus rapide ; celui de la synthèse et des pastilles, face au plus rapide (22 décembre 2026).
-- **La carte reste lisible et fluide** : toutes les pistes dessinées, chaque route une seule fois ; les prix des pastilles et du plus rapide seulement (22 décembre 2026).
+- **La carte ne montre que les trajets des quatre pastilles**, chacun dans sa couleur, sans prix, et le trajet choisi ; toutes les pistes sont sur le graphique (22 décembre 2026).
 - **Le graphique reste**, et l'appli exploite **un maximum de pistes** : ne jamais proposer d'en réduire le nombre pour aller plus vite.
 - Usage privé : l'auteur, quelques proches et collègues. Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).

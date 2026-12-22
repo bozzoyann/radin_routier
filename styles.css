@@ -3,7 +3,7 @@
    (sur le côté quand l'écran est large). Bleu roi profond, coins arrondis, ombres douces.
    Pas d'émoji : des pictogrammes dessinés en SVG (classe .pic, .icone). */
 /* Charte (3.35.0). Couleurs : une par rôle, la même sur la carte, le graphique et la liste.
-     bleu roi : le trajet choisi et les boutons · bleu clair : les autres marches · gris : les trajets écartés
+     bleu roi : le trajet choisi et les boutons · bleu clair : les autres marches · gris : les trajets écartés · carte : la couleur de chaque pastille
      vert : des euros gagnés, rien d'autre · barre des dépenses : bleu de la marque, bleu ciel, or (carburant, usure, péage)
    Trois tons bien séparés en clarté : lisibles aussi pour un œil daltonien ; les montants restent écrits à côté.
    Tailles de texte : 12, 14, 16, 20, 24, 44. Arrondis : 8, 14, 22. */
@@ -13,7 +13,7 @@
   --line:light-dark(#e5e7eb,#2f333b);--pointille:light-dark(#b6bdc9,#59606d);
   --bord:light-dark(#828b9a,#7d8697);   /* contour de ce qui se remplit ou se coche : 3 pour 1 au moins sur --surf et --carte (3.38.3) */
   --bleu:light-dark(#1c3f94,#3a5fc0);--bleu-txt:light-dark(#1c3f94,#9db4f0);--bleu-pale:light-dark(#e6ebf6,#1f2a44);
-  --marche:light-dark(#5b94e3,#6f9fe3);--trace-ecarte:light-dark(#4b5563,#b4bac4);--lisere:light-dark(#ffffff,#0e1014);
+  --marche:light-dark(#5b94e3,#6f9fe3);--lisere:light-dark(#ffffff,#0e1014);
   --vert:light-dark(#116a32,#5ccf90);--vert-pale:light-dark(#e7f6ec,#163222);
   --conso:light-dark(#1c3f94,#4a78e0);--usure:light-dark(#8db1ee,#a9c4f5);--peage:light-dark(#f2b233,#f0b845);--eco:light-dark(#c8ead4,#1f4a33);
   --sur-conso:light-dark(#ffffff,#06080d);--sur-clair:light-dark(#111827,#06080d);   /* textes posés sur ces couleurs */
@@ -237,11 +237,12 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .cadre.lie{border-color:var(--bleu)}.cherche .cadre.lie{border-style:dashed}
 .synth .ligne{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .synth .prix{font:700 var(--t-xxl)/1 var(--chiffres);font-variant-numeric:tabular-nums}
+.bouchons{font:600 var(--t-xs)/1.2 var(--police);color:var(--mut)}
 .synth .duree{font:600 var(--t-xl)/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
 .synth .ecart{align-self:center;margin-left:auto;font-size:var(--t-s);font-weight:600;color:var(--vert);background:var(--vert-pale);border-radius:var(--r-s);padding:4px 10px;font-variant-numeric:tabular-nums}
 .synth .ecart.neutre{color:var(--mut);background:var(--champ)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer;text-align:left;min-height:44px}
-.trafic-h{font-size:var(--t-s);color:var(--mut)}   /* « trafic 17 h 03 », à côté de la durée ; au quotidien, l'heure de départ, dessous */
+.trafic-h{font-size:var(--t-s);color:var(--mut)}   /* au quotidien, l'heure de départ, sous la durée */
 .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.synth .dist{gap:6px 8px}
 /* Seuil de radinerie : une barre segmentée ; le titre passe au-dessus si la place manque */
 .temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
@@ -563,9 +564,6 @@ body.resultats .tete{display:none}
 .etape-p{display:block;width:10px;height:10px;border-radius:50%;background:var(--bleu);border:2px solid var(--lisere);box-sizing:border-box;box-shadow:var(--ombre-pt)}
 .etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);font:600 var(--t-xs) var(--police);padding:3px 9px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
 /* Prix des autres trajets, sur leur tracé */
-.prix-carte.muet{visibility:hidden}
-.prix-carte span{position:absolute;transform:translate(-50%,-50%);padding:4px 10px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);font:700 var(--t-s) var(--police);font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 0 0 2px var(--marche),0 2px 8px rgb(0 0 0/.25)}
-.prix-carte span::after{content:"";position:absolute;inset:-9px}   /* 44 px à toucher */
 .etiquette{font:600 var(--t-s) var(--police);padding:3px 8px;border-radius:var(--r-s);border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}
 .leaflet-bar{border:0!important;border-radius:var(--r-m)!important;overflow:hidden;box-shadow:var(--ombre-pt)!important}
 .leaflet-bar a{width:40px;height:40px;line-height:40px}

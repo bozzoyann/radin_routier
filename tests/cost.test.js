@@ -707,42 +707,23 @@ test('classer : les trajets sans 1 € de gain sur le plus rapide sont retirés,
   assert.deepEqual(tous, items.map((_, i) => i));
 });
 
-test('detoursPour : trois pilules rondes selon la durée du plus rapide', async () => {
-  const { detoursPour } = await import('../cost.js');
-  for (const [min, d] of [[12, [10, 20, 30]], [29, [10, 20, 30]], [30, [20, 30, 40]], [59, [20, 30, 40]], [60, [20, 40, 60]],
-    [89, [20, 40, 60]], [90, [30, 40, 60]], [149, [30, 40, 60]], [150, [30, 60, 90]], [299, [30, 60, 90]],
-    [300, [60, 90, 120]], [479, [60, 90, 120]], [480, [60, 120, 180]], [900, [60, 120, 180]]]) assert.deepEqual(detoursPour(min), d, `${min} min`);
-});
-
-test('TRANCHES : en chiffres ronds, et aucune pilule ne recule d\'une tranche à la suivante', async () => {
-  const { TRANCHES } = await import('../cost.js');
-  const ronds = [10, 20, 30, 40, 60, 90, 120, 180];
-  for (let t = 0; t < TRANCHES.length; t++) {
-    const p = TRANCHES[t][1];
-    assert.ok(p.every(v => ronds.includes(v)) && p[0] < p[1] && p[1] < p[2], `tranche ${t}`);
-    if (t) for (let k = 0; k < 3; k++) {
-      assert.ok(p[k] >= TRANCHES[t - 1][1][k], `tranche ${t}, pilule ${k + 1}`);
-    }
+test('détour accepté : quatre crans, chacun au moins le double du précédent, sans limite au dernier', async () => {
+  const { detourAuto, CRANS, CRAN_DEF, TRANCHES } = await import('../cost.js');
+  assert.deepEqual(CRANS, ['Pressé', 'Équilibré', 'Radin', 'Max']); assert.equal(CRANS[CRAN_DEF], 'Équilibré');
+  for (const [min, d] of [[12, [2, 5, 10]], [29, [2, 5, 10]], [30, [5, 10, 20]], [59, [5, 10, 20]], [60, [10, 20, 40]], [119, [10, 20, 40]],
+    [120, [15, 30, 60]], [239, [15, 30, 60]], [240, [30, 60, 120]], [840, [30, 60, 120]]]) {
+    assert.deepEqual([0, 1, 2, 3].map(c => detourAuto(min, c)), [...d, Infinity], `${min} min`);
+    assert.equal(detourAuto(min), d[1], 'Équilibré par défaut');
   }
+  assert.deepEqual([0, 1, 2, 3].map(c => detourAuto(Infinity, c)), [30, 60, 120, Infinity], 'sans recherche : le plus long');
+  TRANCHES.forEach(([, p], t) => p.forEach((v, k) => {
+    if (k) assert.ok(v >= 2 * p[k - 1], `tranche ${t}, cran ${k}`);
+    if (t) assert.ok(v > TRANCHES[t - 1][1][k], 'plus le trajet est long, plus le détour accepté est long');
+  }));
 });
 
-test('detourAuto : 20 % de la durée du plus rapide, arrondi au détour le plus proche de sa tranche', async () => {
-  const { detourAuto, detoursPour } = await import('../cost.js');
-  for (const [min, d] of [[20, 10], [45, 20], [80, 20], [112, 30], [180, 30], [225, 60], [305, 60], [374, 60], [376, 90], [480, 120], [1200, 180]])
-    assert.equal(detourAuto(min), d, `${min} min`);
-  for (let m = 5; m < 1500; m++) assert.ok(detoursPour(m).includes(detourAuto(m)), `${m} min`);
-});
-
-test('plusProche : le détour proposé le plus proche, le plus long à égalité', async () => {
-  const { plusProche } = await import('../cost.js');
-  assert.equal(plusProche(40, [30, 60, 90]), 30);
-  assert.equal(plusProche(45, [30, 60, 90]), 60);
-  assert.equal(plusProche(120, [10, 20, 30]), 30);
-  assert.equal(plusProche(15, [20, 40, 60]), 20);
-});
-
-test('trajet quotidien : sous 30 min, montants au mois (40 trajets), détours 2 · 5 · 10', async () => {
-  const { estQuotidien, auMois, detoursPour, detourAuto, TRAJETS_MOIS } = await import('../cost.js');
+test('trajet quotidien : sous 30 min, montants au mois (40 trajets), détour de 5 min', async () => {
+  const { estQuotidien, auMois, detourAuto, TRAJETS_MOIS } = await import('../cost.js');
   assert.equal(TRAJETS_MOIS, 40);
   assert.ok(estQuotidien(29.9)); assert.ok(!estQuotidien(30));
   const c = { litres: 1, relief: 0.1, vent: 0, bouchon: 0, fuel: 0.6, wear: 0.35, toll: 0, eur: 0.95, tickets: 0 };
@@ -750,8 +731,7 @@ test('trajet quotidien : sous 30 min, montants au mois (40 trajets), détours 2 
   assert.equal(m.trajet, 0.95); assert.equal(m.mois, 40);
   assert.ok(Math.abs(m.eur - 38) < 1e-9); assert.ok(Math.abs(m.fuel - 24) < 1e-9); assert.ok(Math.abs(m.litres - 40) < 1e-9);
   assert.equal(c.eur, 0.95, 'le coût d\'un trajet ne change pas');
-  assert.deepEqual(detoursPour(20, true), [2, 5, 10]);
-  assert.equal(detourAuto(20, true), 5); assert.equal(detourAuto(9, true), 2);
+  assert.equal(detourAuto(20), 5); assert.equal(detourAuto(9), 5);
 });
 
 test('trajet quotidien : le classement compare des euros par mois à des minutes par trajet', async () => {

@@ -52,3 +52,17 @@ test('exploration : le plan est fixé à son début, chaque morceau n\'est deman
   assert.equal(new Set(cles).size, cles.length);
   assert.ok(m.trouves.every(r => r.km > 0 && r.pts.length > 1));
 });
+
+test('avancement : une seule barre pour toute la course, qui ne recule jamais', async () => {
+  const { avancement } = await import('../recherche.js');
+  const temps = ['rech', 'expl', 'tt'];
+  assert.equal(avancement(temps, 'rech', 0), 0);
+  assert.equal(avancement(temps, 'rech', 1), 33);
+  assert.equal(avancement(temps, 'expl', 0, 33), 33, "l'exploration part d'où la recherche s'est arrêtée");
+  assert.equal(avancement(temps, 'expl', 0.5), 58);
+  assert.equal(avancement(temps, 'tt', 1), 100);
+  assert.equal(avancement(['tt'], 'tt', 0.5), 50, 'trafic seul');
+  assert.equal(avancement(temps, 'expl', 0.1, 60), 60, 'total revu à la hausse : la voiture attend');
+  assert.equal(avancement(['rech', 'expl'], 'tt', 0.5, 90), 90, 'temps imprévu : la voiture attend');
+  assert.equal(avancement(['rech'], 'rech', 7), 100);
+});

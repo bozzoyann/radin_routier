@@ -785,32 +785,17 @@ export const MEME_PRIX = 1;
 export const LIMITE_DEF = 30;
 
 /**
- * Détours proposés (minutes), en plus de « Max », selon la durée du plus rapide : trois pilules en chiffres ronds
- * (dizaines de minutes sous 1 h, puis heures et demi-heures). Grille de l'auteur (3.25.0 : base, double, triple ;
- * 10·20·30, 20·40·60, 30·60·90, 60·120·180), interpolée en 3.27.0 : trois lignes intercalées, où chaque pilule
- * n'avance que d'un cran (rien ne recule, rien ne saute deux crans). Sans la ligne 30·40·60, un trajet de 1 h 52
- * (20 % : 22 min) tombait sur 20 min et perdait un détour rentable à +30 min.
- * Avant la 3.25.0 : 30 min, 1 h et 2 h pour tous les trajets (absurde sur un trajet de 20 min).
+ * Détour accepté : quatre crans au choix (3.37.0, décision de l'auteur), chacun le double du précédent, puis sans limite.
+ * Les avis se partagent : sur 14 h de route, l'un refuse d'en ajouter une minute, l'autre n'est plus à 2 h près. Bornes de
+ * l'auteur sur un long trajet : 30 min au moins, 2 h au plus ; presque rien sur un trajet court. Avant : 20 % de la
+ * durée pour tous, jusqu'à 3 h.
  */
-export const TRANCHES = [[30, [10, 20, 30]], [60, [20, 30, 40]], [90, [20, 40, 60]], [150, [30, 40, 60]],
-  [300, [30, 60, 90]], [480, [60, 90, 120]], [Infinity, [60, 120, 180]]];
-export function detoursPour(minRapide, quotidien = false) {
-  return quotidien ? DETOURS_QUOTIDIEN : TRANCHES.find(([borne]) => minRapide < borne)[1];
-}
-/** Le détour proposé le plus proche de `l` (à égalité, le plus long) : pilule à jour quand la tranche change. */
-export function plusProche(l, detours) {
-  return detours.reduce((m, v) => (Math.abs(v - l) <= Math.abs(m - l) ? v : m));
-}
-/** Part de la durée du plus rapide acceptée en détour, par défaut (2.9.0 : 20 % ; 10 % en 2.8.0, peu visible). */
-export const PART_DETOUR = 0.2;
-/**
- * Détour acceptable par défaut : 20 % de la durée du trajet le plus rapide, arrondi au détour proposé le plus proche
- * de sa tranche (à égalité, le plus long). Durée de l'appli, sans trafic : le choix ne bouge pas quand les temps
- * TomTom arrivent.
- */
-export function detourAuto(minRapide, quotidien = false) {
-  return plusProche(minRapide * PART_DETOUR, detoursPour(minRapide, quotidien));
-}
+export const CRANS = ['Pressé', 'Équilibré', 'Radin', 'Max'], CRAN_DEF = 1;
+/** Minutes acceptées selon la durée du plus rapide (borne haute, en minutes) : Pressé, Équilibré, Radin. */
+export const TRANCHES = [[30, [2, 5, 10]], [60, [5, 10, 20]], [120, [10, 20, 40]], [240, [15, 30, 60]], [Infinity, [30, 60, 120]]];
+/** Détour accepté (minutes) pour un trajet dont le plus rapide prend `minRapide` ; Infinity au dernier cran. Durée de
+ *  l'appli, sans trafic : le choix ne bouge pas quand les temps TomTom arrivent. */
+export const detourAuto = (minRapide, cran = CRAN_DEF) => (TRANCHES.find(([borne]) => minRapide < borne) || TRANCHES.at(-1))[1][cran] ?? Infinity;
 
 // ---------- Trajet quotidien (bêta, 3.28.0, décision de l'auteur du 16 décembre 2026) ----------
 // Sous 30 min (plus rapide, durée de l'appli sans trafic), le trajet est pris pour un trajet répété : domicile-travail.
@@ -823,8 +808,6 @@ export const QUOTIDIEN_MAX = 30;
 /** Jours ouvrés d'un mois, et trajets par jour (aller et retour). */
 export const JOURS_MOIS = 20, TRAJETS_JOUR = 2;
 export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
-/** Détours proposés en mode quotidien (min par trajet) : 10 min de plus chaque jour, c'est déjà beaucoup. */
-export const DETOURS_QUOTIDIEN = [2, 5, 10];
 /** Seuil de radinerie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
  *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
 export const SEUIL_QUOTIDIEN = 0.75;
@@ -840,9 +823,9 @@ export function auMois(c, n = TRAJETS_MOIS) {
  *  de la partie des trajets qui diffère, pas du prix total)… */
 export const PAS_EUR = 2;
 /** …et au moins 1 € toutes les N minutes perdues : le « seuil de radinerie », réglable (4 par défaut, soit 15 € de
- *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés dans « Méthode de calcul » : SEUILS. */
+ *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés (min par euro) : SEUILS, de 30 s à 10 min (3.37.0). */
 export const MIN_PAR_EURO = 4;
-export const SEUILS = [2, 3, 4, 6, 10];
+export const SEUILS = [0.5, 1, 2, 4, 10];
 
 /** Vrai si passer du trajet `a` au trajet `b`, plus lent, rapporte assez : au moins 2 €, et 1 € toutes les `n` min. */
 export function rentable(a, b, n = MIN_PAR_EURO) {

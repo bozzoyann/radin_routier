@@ -16,6 +16,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Sujet | Ce qui est proposé | Pourquoi |
 |---|---|---|
 | S'annoncer au serveur d'itinéraires | Publier le message prêt dans les *GitHub Discussions* de Valhalla | [Demandé aux applis publiées](https://github.com/valhalla/valhalla/blob/master/README.md) ; accord de principe donné le 22 décembre |
+| Vue en escalier | Quatre pastilles sous le prix (ce que rapporte chaque détour accepté), la liste repliée à une ligne par trajet | Jusqu'à 17 marches sur un long trajet ; le graphique dit déjà la même chose. Maquettes faites le 22 décembre |
 | Prix d'un petit trajet | Au centime, aller et retour comptés | Les seuils de 1 et 2 € cachent presque tout sur un tout petit trajet |
 
 ## Pistes ouvertes
@@ -32,6 +33,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Traversées de villages** : temps parfois trop longs | D'autres comparaisons sur départementales lentes |
 | **Questions prêtes pour son assistant** (conso, usure) : un texte à copier | Rien : petit chantier |
 | **Ce que vaut une minute au quotidien** : le sujet fait débat entre collègues | Recueillir leurs réponses (minutes acceptées, pour combien par mois, régularité ou durée) |
+| **Seuil de radinerie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
+| **Villes hors des routes trouvées** | Un cas connu : Paris → Marseille par l'A77, la N7 et l'A72, trouvé par TomTom, 18 € de moins à une heure de détour |
+| **Étiquettes du graphique** : elles se touchent au-delà de dix marches | Rien : petit chantier |
 | Calage personnel des temps, marge d'erreur affichée | Pas urgent |
 | Stations-service près des sorties | Après la v4 |
 | Étapes intermédiaires, historique des trajets, coût par personne | Pas demandé pour l'instant |
@@ -53,6 +57,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Relance automatique d'une recherche | « Super pénible » |
 | Interdire un tronçon payant pour chercher ailleurs | 1 € de mieux au plus pour 9 requêtes |
 | Barre des dépenses en violet, brique et jaune | Laid : rester dans la famille du bleu de la marque |
+| Détour par défaut à 20 % de la durée, jusqu'à 3 h | Trop pour les uns, pas assez pour les autres : quatre crans au choix (3.37.0) |
 | Détour par défaut de 10 min au quotidien | 5 min : au-delà, personne n'en veut chaque jour |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 

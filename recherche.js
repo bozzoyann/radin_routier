@@ -94,3 +94,14 @@ export function recherche(a, b, demander, { reglages, pause } = {}) {
   }));
   return m;
 }
+
+/** Part de chaque temps dans la barre d'avancement, selon le nombre de requêtes : recherche, exploration, trafic. */
+export const POIDS = { rech: 4, expl: 6, tt: 2 };
+/** Avancement d'ensemble, de 0 à 100 (3.37.0) : une seule barre pour toute la course. Avant, elle repartait de zéro à
+ *  chaque temps, et la fin du premier passait pour la fin. `temps` : ceux de la course, dans l'ordre ; `fait` : part (0 à 1)
+ *  de celui en cours ; `avant` : le dernier avancement montré, jamais dépassé en arrière. */
+export function avancement(temps, encours, fait, avant = 0) {
+  const somme = l => l.reduce((s, k) => s + POIDS[k], 0), i = temps.indexOf(encours);
+  if (i < 0) return avant;
+  return Math.max(avant, Math.round(100 * (somme(temps.slice(0, i)) + POIDS[encours] * Math.min(1, Math.max(0, fait))) / somme(temps)));
+}

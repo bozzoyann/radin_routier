@@ -15,6 +15,7 @@
   --marche:light-dark(#5b94e3,#6f9fe3);--trace-ecarte:light-dark(#4b5563,#b4bac4);--lisere:light-dark(#ffffff,#0e1014);
   --vert:light-dark(#116a32,#5ccf90);--vert-pale:light-dark(#e7f6ec,#163222);
   --conso:light-dark(#1c3f94,#4a78e0);--usure:light-dark(#8db1ee,#a9c4f5);--peage:light-dark(#f2b233,#f0b845);--eco:light-dark(#d5d9df,#3a3f48);
+  --cran-0:light-dark(#b9cdf3,#c9d9f8);--cran-1:light-dark(#5b94e3,#7fadf0);--cran-2:light-dark(#1c3f94,#3a5fc0);--cran-3:light-dark(#111827,#eef0f3);   /* détour accepté, de Pressé à Max */
   --bad:light-dark(#b3261e,#ff8a80);--rouge:#d4202a;--jaune:#facc15;--asphalte:#374151;
   --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:20px;--t-xl:24px;--t-xxl:44px;
   --r-s:8px;--r-m:14px;--r-l:22px;
@@ -114,7 +115,13 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .options{gap:0}
 .options legend{margin-bottom:4px}
 .chk.ligne{flex-direction:row-reverse;justify-content:space-between}
-.options>.chk,.options>.tt,.options>.seuil-regl,.options>.ligne-champ{border-top:1px solid var(--line)}
+.options>.chk,.options>.tt,.options>.crans-regl,.options>.seuil-regl,.options>.ligne-champ{border-top:1px solid var(--line)}
+/* Détour accepté (3.37.0) : quatre pastilles, chacune avec ce qu'elle rapporte */
+.crans-regl{padding:12px 0;font-size:var(--t-m);color:var(--ink)}.crans-regl .hint{margin:6px 0 0}
+.crans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.crans button{min-height:76px;padding:8px 2px;border:0;border-top:4px solid var(--cran);border-radius:var(--r-m);background:var(--champ);color:var(--ink);font:500 var(--t-xs)/1.3 var(--police);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;white-space:nowrap}
+.crans b{font:600 var(--t-l)/1.1 var(--chiffres);font-variant-numeric:tabular-nums}.crans small{font-size:var(--t-xs);color:var(--mut)}
+.crans button[aria-pressed=true]{background:var(--bleu-pale);box-shadow:inset 0 0 0 2px var(--bleu)}
 /* Jours de travail par mois (3.32.0) : libellé à gauche, champ court à droite */
 .ligne-champ{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:var(--t-m);color:var(--ink)}
 .ligne-champ .u{flex:0 0 110px}
@@ -281,10 +288,39 @@ body.resultats.plaque-cachee .epingle:not(:empty){display:flex;align-items:cente
 body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée par app.js (recaler) */
 .avance-txt{display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--mut);flex-wrap:wrap}
 .avance-txt .pc{margin-left:auto;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-.route-barre{height:10px;border-radius:5px;background:var(--asphalte);position:relative;overflow:hidden}
-.route-barre .trace{position:absolute;left:0;top:4px;height:2px;background-image:repeating-linear-gradient(to right,#fff 0 10px,transparent 10px 17px);transition:width .3s}
-.route-barre .voiture{position:absolute;top:2px;width:6px;height:6px;margin-left:-5px;background:var(--jaune);border-radius:2px;transition:left .3s}
-@media(prefers-reduced-motion:reduce){.route-barre .trace,.route-barre .voiture{transition:none}}
+.route-barre{--p:0;height:28px;position:relative;overflow:hidden;border-radius:var(--r-s)}
+.route-barre>*{position:absolute}
+.route-barre .route,.route-barre .fait{left:0;bottom:0;height:10px;border-radius:5px}
+.route-barre .route{right:0;background:repeating-linear-gradient(to right,#fff 0 12px,transparent 12px 24px) 0 50%/24px 2px repeat-x var(--asphalte);animation:route 700ms linear infinite}
+.route-barre .fait{width:calc((100% - 58px)*var(--p) + 12px);background:var(--bleu);transition:width .9s ease-out}
+.route-barre .voiture{bottom:3px;left:calc((100% - 58px)*var(--p));width:40px;height:20px;overflow:visible;transition:left .9s ease-out;animation:cahot 380ms ease-in-out infinite alternate}
+.voiture .caisse{fill:var(--jaune)}.voiture .vitre{fill:var(--asphalte)}.voiture .roue{fill:#111827;stroke:#fff;stroke-width:1.4}.voiture .phare{fill:var(--jaune);opacity:.35}
+.route-barre .arrivee{right:0;bottom:6px;width:16px;height:20px}
+.arrivee .mat{stroke:var(--ink);stroke-width:2;stroke-linecap:round}.arrivee .toile{fill:var(--surf);stroke:var(--ink);stroke-width:1}.arrivee .damier{fill:var(--ink)}
+.route-barre.arrive .route,.route-barre.arrive .voiture{animation:none}.arrive .phare{display:none}.arrive .arrivee{transform-origin:2px 100%;animation:drapeau 400ms ease-in-out 3 alternate}
+@keyframes route{to{background-position:-24px 50%}}
+@keyframes cahot{to{transform:translateY(-1.5px)}}
+@keyframes drapeau{to{transform:rotate(14deg)}}
+
+/* Résultat provisoire (3.37.0) : sans un mot, il bouge tant que ça cherche, et se pose à la fin */
+.anneau{width:28px;height:28px;flex:none;align-self:center;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.anneau .piste{stroke:var(--bleu-pale)}.anneau .arc,.anneau .coche{stroke:var(--bleu-txt)}
+.anneau .coche{stroke-dasharray:100}
+.cherche .anneau{animation:tour 1s linear var(--h,0ms) infinite}.cherche .anneau .arc{stroke-dasharray:28 72}.cherche .anneau .coche{display:none}
+body:not(.cherche) .anneau .coche{animation:coche 350ms ease-out}
+.cherche .synth .prix,.cherche .synth .duree{color:transparent;background:linear-gradient(100deg,var(--mut) 40%,var(--line) 50%,var(--mut) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;animation:reflet 1.8s linear var(--h,0ms) infinite}
+.cherche .synth .jauge{opacity:.55}
+.cherche .synth .maps{background:var(--bleu-pale);color:var(--bleu-txt)}.synth .maps{transition:background .4s,color .4s}
+.cherche .synth .pil-rec{background:var(--bleu-pale);color:var(--bleu-txt)}
+.n-onde{display:none;fill:none;stroke:var(--bleu-txt);stroke-width:2;transform-box:fill-box;transform-origin:center}
+.cherche .n-onde{display:block;animation:onde 1.6s ease-out var(--h,0ms) infinite}
+.lueur{display:none}.cherche .lueur{display:block;stroke-dasharray:26 234;animation:lueur 1.8s linear var(--h,0ms) infinite}
+@keyframes tour{to{transform:rotate(1turn)}}
+@keyframes coche{from{stroke-dashoffset:100}}
+@keyframes reflet{from{background-position:150% 0}to{background-position:0 0}}
+@keyframes onde{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
+@keyframes lueur{to{stroke-dashoffset:-260}}
+@media(prefers-reduced-motion:reduce){.route-barre *,.cherche .anneau,.cherche .synth .prix,.cherche .synth .duree,.cherche .lueur,.cherche .n-onde,body:not(.cherche) .anneau .coche{animation:none!important;transition:none}.cherche .synth .prix,.cherche .synth .duree{color:var(--mut);background:none}}
 
 /* L'escalier : des cartes arrondies, les marches en pastilles */
 .tr{display:block;position:relative}

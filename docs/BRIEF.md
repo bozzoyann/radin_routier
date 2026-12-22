@@ -29,7 +29,8 @@ flowchart LR
 2. **Trajets mixtes** : sans autoroute là où elle fait un détour, autoroute là où elle est directe.
 3. **Villes étapes** : sur un morceau plus court, le serveur propose des variantes qu'il ignore sur le trajet complet.
 4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés. Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche.
-5. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
+5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; une fois avant l'exploration, une fois après.
+6. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
 
 Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près).
 
@@ -37,9 +38,9 @@ Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payan
 
 Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 
-- une **marche** est le premier trajet qui fait gagner au moins **2 €** et **1 € toutes les N min** (N : seuil de radinerie, 4 min par défaut, réglable de 2 à 10) ;
+- une **marche** est le premier trajet qui fait gagner au moins **2 €** et **1 € toutes les N min** (N : seuil de radinerie, 4 min par défaut, réglable de 30 s à 10 min) ;
 - à 2 min ou 2 € près, on prend le moins cher s'il le vaut ;
-- **recommandé** : la dernière marche dans le détour accepté (20 % de la durée du plus rapide par défaut) ; toucher un point du graphique change ce détour ;
+- **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h, 2 h ou sans limite au-delà de 4 h de trajet, moins sur un trajet plus court) ; toucher un point du graphique change ce détour ;
 - **retirés** : moins de 1 € de gain sur le plus rapide ; **écartés** (en gris) : un autre trajet est plus rapide et moins cher, ou presque pareil.
 
 **Trajet quotidien** (moins de 30 min, bêta) : la même règle avec des euros **par mois** (20 jours, 40 trajets) contre des minutes par trajet ; feux et ronds-points comptés ; avec une clé TomTom, trafic à l'heure d'arrivée voulue.
@@ -97,6 +98,7 @@ Mobile d'abord ; écran de référence 1031 × 689 (panneau à gauche, carte à 
 - **La carte est toujours là** : en haut de l'écran sur téléphone, la liste défile dessous ; à droite en écran large, dès l'accueil. Chaque trajet utile y porte son prix.
 - **Saisie** : départ, arrivée (suggestions pendant la frappe), véhicule et ruses en tuiles, « Comparer ». Le reste est replié dans « Réglages ».
 - **Résultat** : prix du trajet recommandé, écart avec le plus rapide, barre des dépenses, « Ouvrir dans Maps » et GPX, puis le **graphique** (temps en plus, prix ; toucher un point choisit ce trajet), puis l'escalier et les autres trajets. Une option qui rapporte affiche son gain.
+- **Recherche en cours** : une voiture roule vers un drapeau, une seule barre pour toutes les étapes ; prix, bouton, graphique et carte bougent, sans un mot. À la fin, une coche et le bouton plein.
 - **Un trajet se nomme par ses villes** (« par Albi · Mende · Saint-Étienne »).
 - **Méthode de calcul** : trois gestes, sur le graphique de la recherche en cours, puis des sujets repliés.
 - **Charte** (`styles.css`, en tête) : bleu = la marque et le recommandé, vert = les euros gagnés ; la barre des dépenses reste dans la famille : bleu de la marque, bleu ciel et or (conso, usure, péage) ; six tailles de texte, trois arrondis. Jamais une couleur seule : le chiffre est écrit à côté.
@@ -108,7 +110,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | Fichier | Rôle |
 |---|---|
 | `index.html`, `styles.css`, `app.js` | La page, la charte, l'interface |
-| `recherche.js`, `mixtes.js`, `explore.js` | Le moteur de recherche, sans DOM ni réseau |
+| `recherche.js`, `mixtes.js`, `explore.js`, `recoller.js` | Le moteur de recherche, sans DOM ni réseau |
 | `cost.js` | Le coût, les temps, le classement, les profils |
 | `routing.js`, `garde.js` | Adresses et itinéraires ; réponses gardées le temps de l'onglet |
 | `tickets.js`, `ouvrages.js`, `gares-data.js`, `peages-data.js` | Les péages |

@@ -1,11 +1,11 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, ecartT, LIMITE_DEF, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, cost, along, classer, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, MIN_PAR_EURO, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { pointsDePassage } from './mixtes.js';
 import { villesTraversees, nomsTrajets } from './villes.js';
 import { etapes, villesDePassage, pointsAPart } from './etapes.js';
 import { cleMorceau } from './explore.js';
-import { recherche } from './recherche.js';
+import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses } from './ouvrages.js';
 import { reseau, ticketsTrajet, coupesTrajet, choisirCoupes, appuis, lireBoucle, jumeauCoupe } from './tickets.js';
 import { TARIFS_KM } from './peages-data.js';
@@ -16,7 +16,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.36.0';
+export const VERSION = '3.37.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -57,6 +57,7 @@ let vent = null, ventN = 0;      // vent prévu (meteo.js) : prévision de la re
 let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, au dernier affichage
 let defileAppli = 0;              // fin d'un défilement lancé par l'appli (defilerDoux) : la liste n'est pas recalée pendant
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
+let cran = CRAN_DEF;       // détour accepté : Pressé, Équilibré, Radin, Max (cost.js CRANS)
 let limiteAuto = true;     // détour choisi par l'appli (detourAuto) tant qu'aucun trajet n'est choisi à la main
 let choixMain = -1, recoId = -1;   // trajet choisi à la main (graphique, carte ou liste ; -1 : aucun) ; trajet recommandé
 let limiteLien = false;    // détour reçu par un lien de partage : il vaut pour la recherche suivante
@@ -80,6 +81,8 @@ const PANNEAU = (t = 20) => `<svg class="p110" viewBox="0 0 24 24" width="${t}" 
 // Ciseaux du ticket coupé.
 const CISEAUX = (t = 20) => `<svg class="ciseaux" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg>`;
 // Allure et ticket du trajet, devant ses routes : panneau 110, ciseaux.
+// État du résultat : l'anneau tourne tant que ça cherche, puis se ferme sur une coche.
+const ANNEAU = '<svg class="anneau" viewBox="0 0 24 24" aria-hidden="true"><circle class="piste" cx="12" cy="12" r="9"/><circle class="arc" cx="12" cy="12" r="9" pathLength="100"/><path class="coche" pathLength="100" d="M8 12.5l2.8 2.8L16 9.5"/></svg>';
 const PICTOS = (r, t) => `${r.jumeau ? PANNEAU(t) : ''}${r.coupe ? CISEAUX(t) : ''}`;
 // Nom d'une gare de la grille (« VIERZON-NORD ») pour l'écran : « Vierzon-Nord ». Sans l'autoroute de la grille : un nom couvre
 // parfois deux échangeurs voisins, sur deux autoroutes (le lien Maps, lui, passe par le bon).
@@ -164,7 +167,7 @@ function save() {
   store.set(PKEY, profils);
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
-  store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, arrivee, jours, prices, prixAuto, a110: $('a110').checked, coupe: $('coupe').checked });
+  store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, cran, arrivee, jours, prices, prixAuto, a110: $('a110').checked, coupe: $('coupe').checked });
   for (const k of ['cville', 'croute', 'cauto']) $(`k-${k}`).textContent = fmtEur(s[k] * s.prix + s.usure * 100);
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${p.nom} · ${fr(s.prix)} €/${unite(p.carbu)} · ${fr(versChamp('usure', s.usure))} €/100 km${s.rembourse ? ' · péage remboursé' : ''}`;
@@ -256,8 +259,9 @@ function grilles() {
 }
 function render() {
   save();
+  document.body.style.setProperty('--h', `${-Math.round(performance.now())}ms`);   // les animations reprennent où elles en étaient, malgré la liste refaite
   majSeuil();
-  if (!routes.length) { nuageArgs = null; $('vignette').hidden = true; majRuses(); return; }
+  if (!routes.length) { nuageArgs = null; $('vignette').hidden = true; majRuses(); majCrans(); return; }
   const s = settings();
   const auj = new Date();
   for (const r of routes) {
@@ -294,13 +298,13 @@ function render() {
   const lignes = new Map(tous.map(r => [r, { r, id: r.id, c: cout(r) }]));
   const rows = affiches.map(r => lignes.get(r));
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
-  // Détour par défaut, à chaque recherche : 20 % de la durée du plus rapide (2.9.0). L'escalier est toujours celui de ce
-  // détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
-  const detour = detourAuto(minRapide, mois);
+  // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
+  const detour = detourAuto(minRapide, cran);
   seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 4 €/mois pour 3 min de plus par trajet
-  const ranges = l => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), detour, seuilVu);
+  const ranges = (l, d = detour) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), d, seuilVu);
   const k = ranges(rows);
   recoId = rows[k.choix].id;
+  majCrans(CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]), rows[k.rapide]);
   if (limiteAuto) limite = detour;
   else {
     const plus = j => rows[j].r.min - rows[k.rapide].r.min, main = [...k.escalier, ...k.variantes].find(j => rows[j].id === choixMain);
@@ -456,7 +460,7 @@ ${jauge(c, rapide.c.eur)}
     + `<span class="m"><small>Marge</small><b>${mp.marge >= 0 ? '+' : '−'}${Math.abs(mp.marge)} €</b></span></div>` : '';
   // Prix, jauge, graphique (téléphone), Maps : l'essentiel dans le premier écran, sous la carte.
   synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(base(best))}</button></div>
-<div class="ligne"><span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic ? `<div class="trafic-h">${best.r.trafic.arrivee != null ? departTxt(best.r.trafic) : `Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}`}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
+<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic ? `<div class="trafic-h">${best.r.trafic.arrivee != null ? departTxt(best.r.trafic) : `Durée selon le trafic de ${heureTxt(best.r.trafic.heure)}`}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${jauge(best.c, rapide.c.eur)}
 <div class="repart" aria-hidden="true"><span><i class="pt pt-conso"></i>Carburant <b>${pb.conso} €</b></span><span><i class="pt pt-usure"></i>Usure <b>${pb.usure} €</b></span>${pb.peage >= 1 ? `<span><i class="pt pt-peage"></i>Péage <b>${pb.peage} €</b></span>` : remb ? '' : '<span>Sans péage</span>'}</div>${ticket}
 <figure class="nuage" id="nuage"></figure>`;
@@ -488,9 +492,22 @@ ${jauge(best.c, rapide.c.eur)}
 
 // « Méthode de calcul » : le seuil de radinerie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
 function majSeuil() {
-  const segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${v} min</button>`).join('');
+  const txt = v => (v < 1 ? `${v * 60} s` : `${v} min`);
+  const segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
   for (const e of document.querySelectorAll('.seuil-seg')) e.innerHTML = segs;   // « Méthode de calcul » et « Paramètres » (3.31.0)
-  for (const e of document.querySelectorAll('.seuil-n')) e.textContent = seuil;
+  for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
+}
+
+/** Le détour accepté (« Paramètres ») : une pastille par cran, avec ce qu'il rapporte sur la recherche en cours. `recos` :
+ *  le recommandé de chaque cran ; `rapide` : le plus rapide. Sans recherche : le détour au plus sur un long trajet. */
+function majCrans(recos, rapide) {
+  $('crans').innerHTML = CRANS.map((nom, i) => {
+    const max = detourAuto(Infinity, i), x = recos && recos[i];
+    const [gros, petit] = x ? [`${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €`, `+${fmtT(ecartT(rapide.r.min, x.r.min))}`]
+      : [max === Infinity ? '∞' : fmtT(max), max === Infinity ? 'sans limite' : 'au plus'];
+    return `<button type="button" data-c="${i}" style="--cran:var(--cran-${i})" aria-pressed="${i === cran}"><span>${nom}</span><b>${gros}</b><small>${petit}</small></button>`;
+  }).join('');
+  $('crans-txt').textContent = !recos ? 'Trajet de plus de 4 h ; moins sur un trajet plus court.' : `Gain ${mois ? 'par mois ' : ''}sur ce trajet, face au plus rapide.`;
 }
 
 // Le graphique, toujours visible : sur téléphone sous le prix, en écran large en vignette sur la carte, réductible en
@@ -539,6 +556,7 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
       : `<g class="n-pt" data-n="${x.id}" role="button" tabindex="0" aria-pressed="${x === choix}" aria-label="${esc(`${nom(x)} · ${fmtE(x.c.eur)} · ${fmtT(x.r.min)}`)}">${titre}<circle class="n-cible" cx="${cx}" cy="${cy}" r="12"/><circle class="${cls}${neuf}" cx="${cx}" cy="${cy}" r="${r}"/></g>`;
   };
   const tout = etape === 1, choisi = j => j === k.choix && etape !== 2;
+  if (!etape) svg += `<circle class="n-onde" cx="${X(rows[k.choix].r.min - t0).toFixed(1)}" cy="${Y(rows[k.choix].c.eur).toFixed(1)}" r="8"/>`;   // tant que ça cherche
   svg += k.masques.map(j => point(j, 'n-ecarte', 2.5)).join('');
   svg += k.variantes.filter(j => !choisi(j)).map(j => point(j, tout ? 'n-ecarte' : 'n-var', tout ? 2.5 : 4.5)).join('');
   svg += k.escalier.filter(j => !choisi(j)).map(j => point(j, tout ? 'n-ecarte' : 'n-marche', tout ? 2.5 : 5.5)).join('');
@@ -705,6 +723,7 @@ function draw() {
     const pts = allege(r.pts);
     if (enAvant) L.polyline(pts, { color: lisere, weight: 10, opacity: 0.9, interactive: false }).addTo(calque);   // liseré blanc
     L.polyline(pts, { color: enAvant ? bleu : clair, weight: enAvant ? 6 : 4, interactive: false, lineJoin: 'round' }).addTo(calque);
+    if (enAvant) L.polyline(pts, { color: lisere, weight: 3, interactive: false, className: 'lueur' }).addTo(calque);   // reflet qui parcourt le tracé tant que ça cherche
     // Jumeau « à 110 » mis en avant : des panneaux 110 jalonnent son autoroute ; ticket coupé : des ciseaux à chaque coupe.
     const j = enAvant ? affiches.find(x => x.id === focus) : null;
     if (j && j.jumeau) for (const p of j.a110.p) L.marker(p, { icon: L.divIcon({ className: 'panneau110', html: PANNEAU(26), iconSize: [26, 26] }), interactive: false, keyboard: false }).addTo(calque);
@@ -859,8 +878,17 @@ function detailler(id) {
 // Avancement de la recherche puis de l'exploration : texte et barre dans la plaque du trajet, en haut ; pendant
 // l'exploration, « Arrêter » est l'icône ■ de la plaque. Le panneau des résultats ne bouge donc pas : « Ouvrir dans
 // Maps » reste à l'écran sur un petit téléphone, et ne se dérobe pas sous le doigt quand l'avancement disparaît.
-const barre = (pc, txt) => `<div class="avance-txt"><span class="phases">${txt}</span><span class="pc">${pc} %</span></div>
-<div class="route-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span class="trace" style="width:${pc}%"></span><span class="voiture" style="left:${pc}%"></span></div>`;
+// Une route, une voiture, un drapeau (3.37.0, retour d'utilisateurs : dès la première seconde, on croyait que c'était fini).
+const VOITURE = '<svg class="voiture" viewBox="0 0 40 20" aria-hidden="true"><path class="phare" d="M38 11l22-5v11l-22-3z"/><path class="caisse" d="M2 15v-4c0-1.4 1-2.4 2.4-2.6l4.8-.7 4.2-4.4c.6-.6 1.4-.9 2.2-.9h8.6c.9 0 1.7.4 2.3 1l4.2 4.4 5 .9c1.4.3 2.3 1.3 2.3 2.7V15z"/><path class="vitre" d="M12 8l3.3-3.4h3.9V8zM21 4.6h3.3L27.5 8H21z"/><circle class="roue" cx="10" cy="15.5" r="3.5"/><circle class="roue" cx="30" cy="15.5" r="3.5"/></svg>';
+const DRAPEAU = '<svg class="arrivee" viewBox="0 0 16 20" aria-hidden="true"><path class="mat" d="M2 1v18"/><path class="toile" d="M2 2h12v9H2z"/><path class="damier" d="M2 2h3v3H2zM8 2h3v3H8zM5 5h3v3H5zM11 5h3v3h-3zM2 8h3v3H2zM8 8h3v3H8z"/></svg>';
+/** Pose l'avancement dans `el` sans recréer la barre : la voiture glisse d'un point à l'autre, la route défile sans à-coup. */
+function poserBarre(el, a) {
+  if (!a) { el.innerHTML = ''; return; }
+  if (!el.querySelector('.route-barre')) el.innerHTML = `<div class="avance-txt"><span class="phases"></span><span class="pc"></span></div><div class="route-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span class="route"></span><span class="fait"></span>${DRAPEAU}${VOITURE}</div>`;
+  const b = el.querySelector('.route-barre');
+  el.querySelector('.phases').innerHTML = a.txt; el.querySelector('.pc').textContent = `${a.pc} %`;
+  b.setAttribute('aria-valuenow', a.pc); b.style.setProperty('--p', a.pc / 100); b.classList.toggle('arrive', !!a.fin);
+}
 let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancement
 // Étapes de la recherche, toutes montrées dès le clic sur « Comparer » ; chacune s'efface une fois faite (3.0.0, demande
 // de l'auteur : voir d'emblée tout ce qui reste à faire). L'étape en cours porte son compte (« Itinéraires 2/6 ») ; la
@@ -868,14 +896,16 @@ let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancem
 const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', colle: 'Recollage', peage: 'Péages exacts', coupe: 'Sorties-rentrées', expl: 'Exploration', trafic: 'Trafic' };
 const FONDU_MS = 600;   // une étape faite s'efface en fondu
 let phasesVues = [], fondus = new Map();   // étapes du dernier affichage ; étapes faites → heure de fin
+let course = null;      // du premier au dernier temps d'une recherche : { temps, pc, fin }
+const ARRIVEE_MS = 1600;   // la voiture au drapeau, avant que la barre s'efface
 function blocAvancement(nouveaux = derniersNeufs) {
   const cpt = {};
   let pc = null;
   if (rech.etat === 'encours') {
-    pc = Math.min(99, Math.round(100 * rech.fait / Math.max(1, rech.total)));
+    pc = ['rech', rech.fait / Math.max(1, rech.total)];
     cpt[rech.cle] = rech.compte || '';
   } else if (expl.etat === 'encours') {
-    pc = Math.round(100 * expl.fait / Math.max(1, expl.total));
+    pc = ['expl', expl.fait / Math.max(1, expl.total)];
     // Court : « Exploration · 12 testés · 2 nouveaux ». Pas de « 0 testé » : le compteur ne compte que les trajets
     // terminés (il peut rester à zéro un moment) ; le pourcentage montre déjà que ça avance.
     const n = expl.testes;
@@ -883,7 +913,7 @@ function blocAvancement(nouveaux = derniersNeufs) {
   }
   if (tt.encours && tt.total) {
     cpt.trafic = `${Math.min(tt.fait + 1, tt.total)}/${tt.total}`;
-    pc ??= Math.min(99, Math.round(100 * tt.fait / tt.total));
+    pc ??= ['tt', tt.fait / tt.total];
   }
   // « pret » : la recherche vient de finir, l'exploration part dans la foulée (sans elle, l'étape passe à « fini »).
   const occupee = rech.etat === 'encours' || expl.etat === 'encours' || expl.etat === 'pret';
@@ -897,11 +927,19 @@ function blocAvancement(nouveaux = derniersNeufs) {
   for (const k of phasesVues) if (!liste.includes(k)) { fondus.set(k, t); setTimeout(majAvancement, FONDU_MS + 50); }
   for (const [k, t0] of fondus) if (t - t0 > FONDU_MS || liste.includes(k)) fondus.delete(k);
   phasesVues = liste;
-  if (pc === null) return '';
+  if (pc === null && !enCours()) {
+    // Fini : la voiture arrive au drapeau, puis la barre s'efface. Arrêtée à la main, elle s'efface tout de suite.
+    if (!course || rech.etat === 'aucune' || rech.arretee || expl.stop || tt.arret === 'stop') { course = null; return null; }
+    if (!course.fin) { course.fin = t; setTimeout(majAvancement, ARRIVEE_MS + 50); }
+    if (t - course.fin > ARRIVEE_MS) { course = null; return null; }
+    return { pc: 100, txt: '', fin: true };
+  }
+  if (!course || course.fin) course = { pc: 0, temps: [...(rech.etat === 'encours' ? ['rech'] : []), ...(occupee ? ['expl'] : []), ...(cleTT && !tt.arret || tt.encours ? ['tt'] : [])] };
+  if (pc) course.pc = Math.min(99, avancement(course.temps, ...pc, course.pc));
   const txt = Object.keys(PHASES).filter(k => liste.includes(k) || fondus.has(k)).map(k => fondus.has(k)
     ? `<span class="ph fait" style="animation-delay:${Math.round(fondus.get(k) - t)}ms">${PHASES[k]}</span>`
     : `<span class="ph${k in cpt ? ' en' : ''}">${PHASES[k]}${cpt[k] ? ` ${cpt[k].trim()}` : ''}</span>`).join('');
-  return barre(pc, txt);
+  return { pc: course.pc, txt };
 }
 // Bilan, en bas de la liste : une ligne courte (décision du 9 décembre 2026), « 58 trajets comparés · 32 en pointillés »,
 // la preuve de tout ce qui a été cherché et la légende des pointillés de la carte (les écartés). « · exploration arrêtée »
@@ -956,12 +994,16 @@ function arreter() {
   majAvancement();
 }
 function majAvancement() {
-  const lu = reperesLecture(), h = blocAvancement();
-  $('avancement').innerHTML = h;
+  const lu = reperesLecture(), a = blocAvancement();
+  poserBarre($('avancement'), a);
+  // Résultat provisoire : prix, bouton, graphique et carte bougent tant que ça cherche (styles.css, body.cherche).
+  document.body.classList.toggle('cherche', enCours());
   // La même, épinglée en haut de l'écran quand la plaque en est sortie, avec « Arrêter » tant que quelque chose tourne :
   // recherche, exploration ou trafic (3.3.1 ; avant, pendant l'exploration seulement).
   const arretable = enCours();
-  $('epingle').innerHTML = h && `<div class="ep-barre" aria-hidden="true">${h}</div>${arretable ? `<button type="button" class="icone" data-stop aria-label="Arrêter">${$('stopx').innerHTML}</button>` : ''}`;
+  if (!a) $('epingle').innerHTML = '';
+  else if (!$('epingle').firstChild) $('epingle').innerHTML = `<div class="ep-barre" aria-hidden="true"></div><button type="button" class="icone" data-stop aria-label="Arrêter">${$('stopx').innerHTML}</button>`;
+  if (a) { poserBarre($('epingle').firstChild, a); $('epingle').lastChild.hidden = !arretable; }
   $('stopx').hidden = !arretable;
   const el = $('bilan'); if (el) el.outerHTML = blocBilan();
   recaler(lu);
@@ -1392,6 +1434,7 @@ function chargerReglages() {
   prices = c.prices || {};
   for (const k of CRIT_KEYS) $(k).value = versChamp(k, c[k] != null ? c[k] : DEF[k]);
   seuil = SEUILS.includes(c.seuil) ? c.seuil : MIN_PAR_EURO;
+  cran = CRANS[c.cran] ? c.cran : CRAN_DEF;
   arrivee = Number.isInteger(c.arrivee) ? c.arrivee : null;
   jours = c.jours != null ? lireJours(c.jours) : JOURS_MOIS; $('jours').value = jours;
   majSeuil();
@@ -1520,6 +1563,11 @@ $('list').addEventListener('click', e => {
 $('list').addEventListener('change', e => {
   if (e.target.id !== 'arrivee') return;
   arrivee = lireHeure(e.target.value); oublierTT(); routes = ranger(trouves()); render();
+});
+$('crans').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  cran = +b.dataset.c; limiteAuto = true; choixMain = -1; render();   // le recommandé de ce cran, même après un choix à la main
+  $('crans').querySelector(`[data-c="${cran}"]`).focus();
 });
 for (const id of ['seuil', 'seuil2']) $(id).addEventListener('click', e => {
   const b = e.target.closest('button[data-s]'); if (!b) return;

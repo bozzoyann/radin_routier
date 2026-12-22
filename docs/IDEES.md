@@ -59,6 +59,8 @@ Rien pour l'instant.
 | Détour par défaut à 20 % de la durée, jusqu'à 3 h | Trop pour les uns, pas assez pour les autres : quatre crans au choix (3.37.0) |
 | Détour par défaut de 10 min au quotidien | 5 min : au-delà, personne n'en veut chaque jour |
 | Liste des trajets repliée, étapes de la recherche réduites à celle en cours | Il faudrait cliquer pour voir par où on passe |
+| Graphique grand d'office sur écran large, sans bouton | Agrandir y prend de la place à la carte : le bouton reste (22 décembre 2026) ; sur téléphone, il est toujours grand |
+| Tous les trajets d'office dès que Max partage une pastille | Toucher la pastille ouvre le graphique, la retoucher le resserre : gardé (22 décembre 2026) |
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
 | Écart avec le plus rapide à côté du prix | En double avec la pastille ; il ne revient que pour un trajet choisi à la main |
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |

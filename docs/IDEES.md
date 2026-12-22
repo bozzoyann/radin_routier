@@ -17,7 +17,6 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Sujet | Ce qui est proposé | Pourquoi |
 |---|---|---|
 | S'annoncer au serveur d'itinéraires | Publier le message prêt dans les *GitHub Discussions* de Valhalla | [Demandé aux applis publiées](https://github.com/valhalla/valhalla/blob/master/README.md) ; accord de principe donné le 22 décembre |
-| Prix d'un petit trajet | Au centime, aller et retour comptés | Les seuils de 1 et 2 € cachent presque tout sur un tout petit trajet |
 
 ## Pistes ouvertes
 
@@ -61,6 +60,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Détour par défaut de 10 min au quotidien | 5 min : au-delà, personne n'en veut chaque jour |
 | Liste des trajets repliée, étapes de la recherche réduites à celle en cours | Il faudrait cliquer pour voir par où on passe |
 | Fusionner les pastilles identiques (Radin et Max) | Toujours quatre, même quand elles disent la même chose |
+| Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
 | Remplacer l'escalier par une liste plus serrée | L'escalier reste, sous les pastilles et le graphique |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |

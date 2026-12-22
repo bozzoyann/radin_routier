@@ -21,6 +21,8 @@
   /* Panneau 110 (jumeau « à 110 ») : rond rouge sur fond blanc, comme le vrai, en clair comme en sombre */
   --panneau:#d4202a;--panneau-fond:#ffffff;--panneau-txt:#111827}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--police);overflow-x:clip}
 a{color:var(--bleu-txt)}
 main{max-width:520px;margin:0 auto;padding:0 0 24px;position:relative;z-index:1}
@@ -43,14 +45,12 @@ button{font-family:inherit}
 .nom{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .ver{white-space:nowrap}
 .installer{margin-left:auto;min-height:44px;border:0;border-radius:18px;background:var(--bleu);color:#fff;font:600 14px var(--police);padding:0 14px;cursor:pointer}
-.installer[hidden]{display:none}
 
 /* Formulaire : des cartes arrondies */
 form{display:flex;flex-direction:column;gap:10px}
 .plaque,.od,.regl{background:var(--surf);border-radius:16px;box-shadow:var(--ombre)}
 .plaque{display:none;padding:6px 6px 6px 16px;align-items:center;flex-wrap:wrap;gap:0 8px;min-height:56px}
 .plaque-noms{display:flex;flex-direction:column;flex:1 1 0;min-width:0;line-height:1.25}
-#stopx[hidden]{display:none}
 .plaque-noms span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plaque-noms span:first-child{font-size:13px;color:var(--mut)}
 .plaque-noms span:last-child{font-size:16px;font-weight:600}
@@ -69,24 +69,20 @@ input:focus,select:focus{border-color:var(--bleu-txt);outline:0}
 
 /* Suggestions d'adresses */
 .sugg{position:absolute;z-index:500;top:100%;left:0;right:0;margin:6px 0 0;padding:6px;list-style:none;background:var(--surf);border-radius:14px;box-shadow:0 10px 30px rgb(17 24 39/.22)}
-.sugg[hidden]{display:none}
 .sugg li{min-height:44px;padding:8px 10px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;line-height:1.25;color:var(--ink)}
 .sugg li small{color:var(--mut)}
 .sugg li[aria-selected=true],.sugg li:hover{background:var(--champ)}
 
 /* Réglages */
-.regl>summary{min-height:52px;padding:0 16px;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
-.regl>summary::-webkit-details-marker{display:none}
+.regl>summary{min-height:52px;padding:0 16px;display:flex;align-items:center;gap:10px}
 .regl-titre{font-weight:600;font-size:15px;flex:none}
 .sum{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .regl[open]>summary .sum{display:none}   /* ouvert, le véhicule est juste dessous */
 .chevron{margin-left:auto;transition:transform .15s}
 details[open]>summary .chevron{transform:rotate(180deg)}
-.regl-corps{padding:4px 16px 16px;display:flex;flex-direction:column;gap:20px}
 /* Mode simple : le véhicule seul ; « Plus de réglages » replié en dessous */
-.regl-corps{gap:6px}
-.plus-regl>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;color:var(--bleu-txt);font-weight:600;font-size:14px}
-.plus-regl>summary::-webkit-details-marker{display:none}
+.regl-corps{padding:4px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.plus-regl>summary,.calcul summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--bleu-txt);font-weight:600;font-size:14px}
 .plus-corps{display:flex;flex-direction:column;gap:20px;padding:6px 0 4px}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:10px}
@@ -107,10 +103,8 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 .ligne-champ{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:15px;color:var(--ink)}
 .ligne-champ .u{flex:0 0 110px}
 .seuil-regl{padding:8px 0;margin-top:0;flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}.seuil-regl .temps-tit{font-size:15px;color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
-.plus-corps .prof{grid-template-columns:minmax(0,1fr) 44px 44px}
 .regl-corps>.prof{grid-template-columns:minmax(0,1fr)}
-.tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:15px;color:var(--ink)}
-.tt>summary::-webkit-details-marker{display:none}
+.tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
 .tt-etat{margin-left:auto;color:var(--mut);font-size:14px}
 .tt>summary .chevron{margin-left:0}
 .tt-corps{display:flex;flex-direction:column;gap:8px;padding:2px 0 10px}
@@ -129,8 +123,7 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 
 /* Assistant usure */
 .wiz{border-top:1px solid var(--line);padding-top:6px}
-.wiz>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:15px;list-style:none}
-.wiz>summary::-webkit-details-marker{display:none}
+.wiz>summary{min-height:44px;display:flex;align-items:center;font-weight:600;font-size:15px}
 .wiz:not([open]){display:none}   /* fermé, il ne s'ouvre que par « Estimer » : pas de titre orphelin */
 .wt{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;margin-top:6px}
 .wt th{text-align:left;font-weight:500;color:var(--mut);padding:2px 4px}
@@ -142,7 +135,7 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 .dec{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .dec legend{grid-column:1/-1;margin:0;font-size:14px}
 .wline{grid-column:1/-1;margin:0;font-size:14px}
-.revp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.revp[hidden]{display:none}
+.revp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .wtot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
 .wtot b{font:700 22px var(--chiffres)}
 @media(max-width:420px){.dec{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -154,7 +147,6 @@ legend{font-weight:600;font-size:15px;color:var(--ink);padding:0;margin-bottom:1
 /* Le panneau des résultats */
 .feuille{padding:0 16px}
 #list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
-.fig[hidden]{display:none}
 .fig{position:fixed;top:0;left:0;right:0;height:calc(var(--haut-carte) + 24px);z-index:0;background:var(--line)}
 .fig>#carte{position:absolute;inset:0}
 
@@ -193,7 +185,7 @@ body.resultats .leaflet-bottom{bottom:24px}
 
 /* Synthèse : en tête du panneau */
 .synth{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:2px solid var(--bleu-pale);border-radius:18px;background:var(--surf);box-shadow:0 4px 16px rgb(17 24 39/.08);margin-bottom:10px}
-.synth .tag{font-size:13px;font-weight:600;color:var(--bleu-txt);background:var(--bleu-pale);border-radius:8px;padding:3px 8px}
+.synth .tag{white-space:nowrap;font-size:13px;font-weight:600;color:var(--bleu-txt);background:var(--bleu-pale);border-radius:8px;padding:3px 8px}
 .synth .ligne{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .synth .droite{margin-left:auto}
 .synth .prix{font:700 44px/1 var(--chiffres);font-variant-numeric:tabular-nums}
@@ -266,12 +258,12 @@ body.resultats .leaflet-bottom{bottom:24px}
 .note-frais b{font:700 20px/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .note-frais .m b{color:var(--vert)}
 .note-frais i{font-style:normal;font-weight:600;color:var(--mut)}
-.pro[hidden]{display:none}.pro{display:flex;flex-direction:column;gap:6px}
-.actions .maps{flex-grow:1;min-height:48px;border-radius:14px;background:var(--bleu);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;text-decoration:none}
+.pro{display:flex;flex-direction:column;gap:6px}
+.maps{flex-grow:1;display:flex;align-items:center;justify-content:center;background:var(--bleu);color:#fff;font-weight:600;text-decoration:none}
+.actions .maps{min-height:48px;border-radius:14px}
 
 /* Avancement : une petite route qui se trace */
 .bilan-li{padding:4px 4px 8px}.bilan-li:has(#bilan:empty){display:none}
-.synth .tag{white-space:nowrap}
 /* Avancement dans la plaque du trajet, sous les noms et les boutons, sur toute la largeur */
 #avancement{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:2px 10px 2px 0}#avancement:empty{display:none}
 :is(#avancement,.epingle) .avance-txt{font-size:12px;flex-wrap:nowrap;align-items:flex-start}:is(#avancement,.epingle) .pc{flex:none;white-space:nowrap;line-height:20px}
@@ -339,7 +331,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .c.cD{background:var(--jaune);color:#111827}
 .tr .act{display:none;gap:8px;flex-wrap:wrap;align-items:center}
 .tr.on .act{display:flex}
-.tr .act .maps{min-height:44px;padding:0 16px;flex-grow:1;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--bleu);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.tr .act .maps{min-height:44px;padding:0 16px;border-radius:12px;font-size:15px}
 .tr .dt{flex-basis:100%}
 /* Détail du prix : ouvert dès que le trajet est choisi, sans titre ni chevron (3.1.0) */
 .tr .dt p{margin:4px 0;font-size:14px;color:var(--mut)}.tr .dt p b{color:var(--ink)}
@@ -362,7 +354,6 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 /* Variante intermédiaire : en retrait, cadre en pointillés */
 .tr.variante{margin-left:16px}
 .tr.variante .corps{background:transparent;border:1.5px dashed var(--pointille)}
-.tr[hidden]{display:none}
 /* Marche entre deux trajets : une pastille */
 /* Jumeau « à 110 » : panneau devant les numéros de route et dans le nom, consigne sous « Ouvrir dans Maps », jalons sur la carte */
 .p110{flex:none;display:inline-block;vertical-align:middle}
@@ -389,8 +380,6 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 
 /* Comment c'est calculé : sur la page, dépliable */
 .calcul{margin:20px 0 0;border-top:1px solid var(--line);padding-top:4px}
-.calcul summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;color:var(--bleu-txt);font-weight:600;font-size:14px}
-.calcul summary::-webkit-details-marker{display:none}
 .calcul dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;margin:4px 0 10px;font-size:14px;line-height:1.45}
 .calcul dt{font-weight:600;font-size:13px}
 .calcul dd{margin:0;color:var(--mut)}
@@ -495,7 +484,7 @@ body.resultats .tete{display:none}
 .vignette{display:none}
 @media(min-width:720px){
   .nuage-li{display:none}
-  .vignette:not([hidden]){display:block;position:absolute;right:12px;bottom:30px;z-index:1000;width:clamp(280px,34vw,400px);background:var(--surf);border-radius:18px;box-shadow:var(--ombre);padding:0 10px 10px 4px}
+  .vignette{display:block;position:absolute;right:12px;bottom:30px;z-index:1000;width:clamp(280px,34vw,400px);background:var(--surf);border-radius:18px;box-shadow:var(--ombre);padding:0 10px 10px 4px}
   .vignette.reduite{width:auto;padding:0;border-radius:22px}
 }
 .v-ouvrir{min-height:44px;display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:600 14px var(--police);padding:0 10px;border-radius:12px;cursor:pointer}

@@ -69,7 +69,7 @@ let arrivee = null, maintenant = false;
 // Jours de travail par mois (3.32.0, réglable dans « Paramètres ») : 20 par défaut ; trajets du mois = jours × 2.
 let jours = JOURS_MOIS;
 const trajetsMois = () => jours * TRAJETS_JOUR;
-const lireJours = v => { const n = Math.round(Number(String(v).replace(',', '.'))); return n >= 1 && n <= 31 ? n : JOURS_MOIS; };
+const lireJours = v => { const n = Math.round(nombre(v)); return n >= 1 && n <= 31 ? n : JOURS_MOIS; };
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
 const J110 = 100000;       // identifiant d'un jumeau « à 110 » : celui de son trajet + J110
 const COUPE = 200000;      // ticket coupé (2.19.0) : celui du trajet (ou de son jumeau « à 110 ») + COUPE × nombre de coupes
@@ -97,7 +97,8 @@ const store = {
     try { localStorage.setItem(k, t); this.ecrit.set(k, t); } catch (e) { /* stockage indisponible */ }
   }
 };
-const num = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) && v >= 0 ? depuisChamp(id, v) : DEF[id]; };   // usure et péage : champ en €/100 km, valeur en €/km
+const nombre = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; };   // saisie : virgule ou point ; NaN si illisible
+const num = id => { const v = nombre($(id).value); return v >= 0 ? depuisChamp(id, v) : DEF[id]; };   // usure et péage : champ en €/100 km, valeur en €/km
 const heureTxt = (ms = Date.now()) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };   // « 17 h 03 »
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pluriel = (n, s = 's') => (n > 1 ? s : '');
@@ -293,17 +294,17 @@ function render() {
   }
   // Trajet quotidien (sous 30 min) : ni « à 110 » ni ticket coupé, même cochés (3.29.1, décision de l'auteur : sans
   // intérêt sur un court trajet, et du calcul en moins).
-  court = estQuotidien(Math.min(...routes.map(r => r.min0 ?? r.min)));
+  const minRapide = Math.min(...routes.map(r => r.min0 ?? r.min));   // durée de l'appli, sans trafic
+  court = estQuotidien(minRapide);
   const a110 = $('a110').checked && !court, coupe = $('coupe').checked && !court;   // options des réglages (3.0.0 : ticket coupé)
   affiches = routes.flatMap(r => [r, ...(a110 && r.j110 ? [r.j110] : []), ...(coupe ? r.coupesT.filter(t => a110 || !t.jumeau) : [])]);
   if (hot !== -1 && !affiches.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
   // Vent prévu : effet sur la conso, calculé une fois par trajet et par champ de vent (le jumeau, à 110 sur l'autoroute).
   // À l'heure de passage (2.13.0) : départ au moment de la recherche, milieu et arrivée selon la durée du plus rapide
   // (durée de l'appli, sans trafic) ; le même vent pour tous les trajets, comparés ainsi à armes égales.
-  const champ = vent ? lireVent(vent.json, Math.min(...affiches.map(r => r.min0 ?? r.min)), vent.t0) : null;
+  const champ = vent ? lireVent(vent.json, minRapide, vent.t0) : null;
   const cleVent = champ ? `${ventN} ${champ.cle} ${s.gabarit}` : 0;   // le gabarit change la part de l'air
   for (const r of affiches) if (r.ventVu !== cleVent) { r.vent = champ ? ventKm(r, champ, r.jumeau ? V_110 : Infinity, (GABARITS[s.gabarit] || GABARITS.compacte).aSurB) : null; r.ventVu = cleVent; }
-  const minRapide = Math.min(...affiches.map(r => r.min0 ?? r.min));
   // Trajet quotidien (bêta) : sous 30 min, chaque coût passe au mois (cost.js auMois, 40 trajets).
   mois = court && !maintenant;
   const cout = r => (mois ? auMois(cost(r, s), trajetsMois()) : cost(r, s));
@@ -684,7 +685,7 @@ function draw() {
     // reste choisi ; sinon le trajet, ou son jumeau s'il est seul montré).
     const cible = enAvant ? focus : ids[0];
     L.polyline(pts, { color: '#000', weight: 22, opacity: 0, className: 'touche' })
-      .on('click', ev => { L.DomEvent.stopPropagation(ev); choisirSurCarte(cible); }).addTo(calque);
+      .on('click', ev => { L.DomEvent.stopPropagation(ev); choisirTrajet(cible); }).addTo(calque);
   }
   // Grands changements d'itinéraire du trajet mis en avant : étiquettes accrochées au tracé par un point (« A10 → Bordeaux », « Sortie 24, D960 »).
   // Un jumeau (à 110, ticket coupé) suit le même tracé que son trajet : mêmes repères.
@@ -787,7 +788,7 @@ function centreVisible() {
   return L.point((g + t.x - d) / 2, (h + t.y - b) / 2);
 }
 function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
-  const large = matchMedia('(min-width: 720px)').matches, max = large ? 140 : 80;
+  const large = ecranLarge(), max = large ? 140 : 80;
   const g = Math.min(gauche, max), d = Math.min(droite, max);
   // Écran large : la vignette du graphique occupe le coin en bas à droite ; les trajets passent au-dessus.
   const vig = $('vignette').hidden ? 0 : $('vignette').getBoundingClientRect().height + 12;
@@ -796,7 +797,8 @@ function marges({ gauche = 0, droite = 0, haut = 0 } = {}) {
   return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.6)], paddingBottomRight: [16 + d, 40] };
 }
 
-function choisirSurCarte(id) {
+// Trajet choisi sur la carte, dans la synthèse ou sur le graphique : sa carte vient à l'écran.
+function choisirTrajet(id) {
   hot = id; render();
   const li = document.querySelector(`#list .tr[data-i="${hot}"]`);
   if (li) defilerDoux(behavior => li.scrollIntoView({ behavior, block: 'nearest' }));
@@ -990,13 +992,13 @@ async function explorer() {
     routes = ranger(trouves);
     renderBientot();
   }
-  // Limitations de vitesse et péages des nouveaux trajets (le plus souvent déjà connus : mêmes autoroutes).
+  // Limitations de vitesse et péages des nouveaux trajets (le plus souvent déjà connus : mêmes autoroutes), puis leurs
+  // tickets coupés.
   const enCours = () => expl === moi && !moi.stop;
-  const t0 = moi.total, f0 = moi.fait;
-  if (enCours()) await lireTraces(enCours, (lus, n, part) => { moi.total = t0 + n; moi.fait = f0 + lus + part; majAvancement(); });
-  // Puis leurs tickets coupés.
-  const t1 = moi.total, f1 = moi.fait;
-  if (enCours()) await couperTickets(enCours, (lus, n, part) => { moi.total = t1 + n; moi.fait = f1 + lus + part; majAvancement(); });
+  for (const finition of FINITIONS) {
+    const t0 = moi.total, f0 = moi.fait;
+    if (enCours()) await finition(enCours, (lus, n, part) => { moi.total = t0 + n; moi.fait = f0 + lus + part; majAvancement(); });
+  }
   if (expl === moi) { moi.etat = 'fini'; render(); }
 }
 
@@ -1098,6 +1100,9 @@ async function couperTickets(actif, avance = () => {}) {
   }
 }
 
+// Dernières étapes, communes à la recherche et à l'exploration : péages exacts, puis tickets coupés (qui en dépendent).
+const FINITIONS = [lireTraces, couperTickets];
+
 const HORS_LIGNE = 'hors ligne', ARRET = 'arrêt';
 
 async function run(e) {
@@ -1157,7 +1162,7 @@ async function run(e) {
     const pts = candidats(dedupe(found));
     rech.cle = 'comb'; rech.compte = ''; rech.total = rech.fait + 2 * pts.length + 6;
     for (let k = 0; k < pts.length && !rech.stop; k++) {
-      rech.cle = 'comb'; rech.compte = `${k + 1}/${pts.length}`; majAvancement();
+      rech.compte = `${k + 1}/${pts.length}`; majAvancement();
       const c = pts[k], P = { lat: c.p[0], lon: c.p[1] }, [r1, r2] = reglagesMixte(c.sens, RAPIDE, LIBRE);
       try {
         const m1 = analyse((await calcul(a, P, r1))[0], { fin: false });
@@ -1174,7 +1179,7 @@ async function run(e) {
     rech.cle = 'etap'; rech.compte = ''; rech.total = rech.fait + 3 * etapes.length;
     for (let k = 0; k < etapes.length && !rech.stop; k++) {
       const v = etapes[k], V = { lat: v.lat, lon: v.lon };
-      rech.cle = 'etap'; rech.compte = `${k + 1}/${etapes.length}`; majAvancement();
+      rech.compte = `${k + 1}/${etapes.length}`; majAvancement();
       try {
         const debuts = [];
         for (const p of [RAPIDE_VARIANTES, MODERE]) {   // rapide avec variantes, puis péage modéré (repris par l'exploration)
@@ -1186,21 +1191,15 @@ async function run(e) {
         render();
       } catch (err) { /* une étape ratée n'empêche pas les autres */ }
     }
-    // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants).
-    const base = rech.fait;
-    rech.cle = 'peage'; rech.compte = ''; majAvancement();
-    // Même après « Arrêter » : sans eux, les prix restent au tarif moyen au km (choix de l'auteur, 3.3.2).
-    await lireTraces(() => ends === lieux, (lus, n, part) => {
-      rech.total = base + n; rech.fait = base + lus + part;
-      rech.cle = 'peage'; rech.compte = `${lus + 1}/${n}`; majAvancement();
-    });
-    // Phase 5 : tickets coupés (2.19.0), sur les péages exacts.
-    const base5 = rech.fait;
-    rech.cle = 'coupe'; rech.compte = ''; majAvancement();
-    await couperTickets(() => ends === lieux && !rech.stop, (lus, n, part) => {
-      rech.total = base5 + n; rech.fait = base5 + lus + part;
-      rech.cle = 'coupe'; rech.compte = `${lus + 1}/${n}`; majAvancement();
-    });
+    // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants), même après « Arrêter » :
+    // sans eux, les prix restent au tarif moyen au km (choix de l'auteur, 3.3.2). Phase 5 : tickets coupés (2.19.0).
+    for (const [k, cle] of ['peage', 'coupe'].entries()) {
+      const base = rech.fait;
+      rech.cle = cle; rech.compte = ''; majAvancement();
+      await FINITIONS[k](() => ends === lieux && (cle === 'peage' || !rech.stop), (lus, n, part) => {
+        rech.total = base + n; rech.fait = base + lus + part; rech.compte = `${lus + 1}/${n}`; majAvancement();
+      });
+    }
     if (ends !== lieux) return;   // une autre recherche a pris la main
     const arretee = !!rech.stop;
     rech = { etat: 'fini', echecs: fails, arretee };
@@ -1580,10 +1579,10 @@ function calculerAssistant() {
   $('wtot').textContent = cent(u.total);
   return u.total;
 }
-const val = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? v : 0; };
+const val = id => nombre($(id).value) || 0;
 $('wiz').addEventListener('input', e => {
   const w = actif().wiz, t = e.target;
-  if (t.dataset.w != null) { const v = parseFloat(t.value); w.postes[+t.dataset.w][t.dataset.f] = isFinite(v) ? v : 0; }
+  if (t.dataset.w != null) w.postes[+t.dataset.w][t.dataset.f] = nombre(t.value) || 0;
   w.decote = { actuelle: val('dva'), future: val('dvf'), km: val('dkm') };
   w.revision = { actif: $('rev').checked, prix: val('rvp'), km: val('rvk') };
   calculerAssistant(); store.set(PKEY, profils);
@@ -1677,12 +1676,7 @@ $('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]'
 $('list').addEventListener('click', e => {
   if (e.target.closest('#vdom')) { voirDomines = !voirDomines; render(); return; }
   const sel = e.target.closest('[data-sel]');
-  if (sel) {
-    hot = +sel.dataset.sel; render();
-    const li = document.querySelector(`#list .tr[data-i="${hot}"]`);
-    if (li) defilerDoux(behavior => li.scrollIntoView({ behavior, block: 'nearest' }));
-    return;
-  }
+  if (sel) { choisirTrajet(+sel.dataset.sel); return; }
   const g = e.target.closest('[data-gpx]'); if (g) { gpx(affiches.find(r => r.id === +g.dataset.gpx), g.dataset.n); return; }
   if (e.target.closest('a, details')) return;
   const li = e.target.closest('.tr'); if (!li) return;

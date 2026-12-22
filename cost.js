@@ -1,6 +1,6 @@
 // Modèle de coût : fonctions pures, sans DOM, testées sous Node (tests/cost.test.js).
 import { TARIFS_KM } from './peages-data.js';
-import { dkm } from './mixtes.js';
+import { dkm, cumul, capDeg } from './mixtes.js';
 
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
 export const DEF = {prix: 1.95, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
@@ -89,8 +89,7 @@ export function segmentsTrace(rep, pts) {
     // Tracé suivi arête par arête (le cas normal : c'est un tracé du serveur) : la réponse ne rattache pas les points.
     // Les arêtes se suivent dans l'ordre du tracé : chaque segment prend l'arête où tombe son milieu, les longueurs
     // des arêtes (edge.length) étant recalées sur celle du tracé.
-    const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dkm(pts[i - 1], pts[i]));
+    const cum = cumul(pts);
     const L = e.reduce((t, x) => t + (x.length || 0), 0), f = L > 0 ? cum.at(-1) / L : 0;
     let k = 0, fin = (e[0].length || 0) * f;
     arete = i => {
@@ -113,6 +112,13 @@ export function segmentsTrace(rep, pts) {
   });
 }
 
+/** Longueurs (km) des segments d'un morceau du tracé (indices i0 à i1) et leur somme. */
+function longueurs(pts, { i0, i1 }) {
+  const d = [];
+  for (let i = i0; i < i1; i++) d.push(dkm(pts[i], pts[i + 1]));
+  return { d, D: d.reduce((x, y) => x + y, 0) };
+}
+
 /**
  * Trajet quotidien (4.0 bêta) : ville ou route d'après les limitations réelles, et arrêts (feux, ronds-points).
  * Valhalla compte en ville toute portion lente selon lui, même une voie rapide limitée à 70 (20 km/h supposés sur
@@ -126,9 +132,7 @@ export const V_ROUTE_MIN = 70, ECART_FEUX = 0.08;
 export function villeLimites(r, seg) {
   let ville = 0, route = 0, feux = 0, ronds = 0, dFeu = Infinity, anneau = false;
   for (const m of r.rv || []) {
-    const d = [];
-    for (let i = m.i0; i < m.i1; i++) d.push(dkm(r.pts[i], r.pts[i + 1]));
-    const D = d.reduce((x, y) => x + y, 0);
+    const { d, D } = longueurs(r.pts, m);
     if (!(D > 0)) { if (m.c === 'ville') ville += m.L; else route += m.L; continue; }
     d.forEach((x, k) => {
       const s = seg(m.i0 + k), L = x * m.L / D, v = s ? s.v : 0;
@@ -173,9 +177,7 @@ export function peagesExacts(r, seg) {
   const peages = [];
   let cur = null;
   for (const p of r.peages || []) {
-    const d = [];
-    for (let i = p.i0; i < p.i1; i++) d.push(dkm(r.pts[i], r.pts[i + 1]));
-    const D = d.reduce((x, y) => x + y, 0);
+    const { d, D } = longueurs(r.pts, p);
     if (!(D > 0)) { peages.push(cur = { ...p }); continue; }
     d.forEach((x, k) => {
       const i = p.i0 + k, s = seg(i);
@@ -200,9 +202,7 @@ export function a110Limites(r, limite) {
   const a = { s: 0, km: 0, eco: 0, p: [] };
   let prochain = PAS_PANNEAU / 2;
   for (const h of r.hw || []) {
-    const d = [];
-    for (let i = h.i0; i < h.i1; i++) d.push(dkm(r.pts[i], r.pts[i + 1]));
-    const D = d.reduce((x, y) => x + y, 0), estime = h.tc > 0 ? part130(h.L / h.tc * 3600) : 0;
+    const { d, D } = longueurs(r.pts, h), estime = h.tc > 0 ? part130(h.L / h.tc * 3600) : 0;
     if (!(D > 0)) {   // manœuvre sans segment de tracé : estimation sur la manœuvre entière, sans panneau
       if (estime > 0) { a.s += h.tc * (V_130 / V_110 - 1) * estime; a.km += h.L; a.eco += h.L * (1 - CONSO_110) * estime; }
       continue;
@@ -549,13 +549,6 @@ export function gabaritDe(p) {
  *  face w (à hauteur de voiture : vent à 10 m × 0,7) change cette part de (v + w)² / v². Vent de travers : ignoré. */
 export const A_SUR_B = 6900, VENT_HAUTEUR = 0.7, V_MIN_VENT = 20;
 const RAD = Math.PI / 180;
-/** Cap (degrés, 0 = nord, sens horaire) et longueur (km) d'un pas de tracé. */
-function pasTrace(a, b) {
-  const la1 = a[0] * RAD, la2 = b[0] * RAD, dl = (b[1] - a[1]) * RAD;
-  const y = Math.sin(dl) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dl);
-  const dy = (b[0] - a[0]) * 111.2, dx = (b[1] - a[1]) * 111.2 * Math.cos((la1 + la2) / 2);
-  return { cap: Math.atan2(y, x) / RAD, km: Math.hypot(dx, dy) };
-}
 
 /** Effet du vent sur un trajet analysé : {auto, route}, en « km de conso » (litres = (auto × cauto + route × croute) / 100).
  *  `champ(lat, lon)` donne le vent à 10 m : {v: km/h, dir: degrés d'où il vient}. `vAuto` : vitesse plafond sur
@@ -570,10 +563,10 @@ export function ventKm(r, champ, vAuto = Infinity, aSurB = A_SUR_B) {
     if (v < V_MIN_VENT) continue;
     let somme = 0, long = 0;
     for (let i = p.i0; i < p.i1 && i + 1 < r.pts.length; i++) {
-      const { cap, km } = pasTrace(r.pts[i], r.pts[i + 1]);
+      const km = dkm(r.pts[i], r.pts[i + 1]);
       if (!km) continue;
       const w = champ(r.pts[i][0], r.pts[i][1]);
-      const face = w ? VENT_HAUTEUR * w.v * Math.cos((w.dir - cap) * RAD) : 0;
+      const face = w ? VENT_HAUTEUR * w.v * Math.cos((w.dir - capDeg(r.pts, i)) * RAD) : 0;
       somme += km * ((v + face) ** 2 - v * v); long += km;
     }
     if (long > 0) out[p.auto ? 'auto' : 'route'] += somme * (p.L / long) / (v0 * v0 + aSurB);
@@ -583,9 +576,7 @@ export function ventKm(r, champ, vAuto = Infinity, aSurB = A_SUR_B) {
 
 /** Points situés à des fractions données de la longueur du tracé (pour les points de passage). */
 export function along(pts, fracs) {
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dkm(pts[i - 1], pts[i]));
-  const tot = cum[cum.length - 1];
+  const cum = cumul(pts), tot = cum.at(-1);
   return fracs.map(f => { const i = cum.findIndex(c => c >= f * tot); return pts[i < 0 ? pts.length - 1 : i]; });
 }
 

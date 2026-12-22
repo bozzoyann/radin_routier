@@ -5,6 +5,20 @@
 /** Distance approchée en km entre deux points [lat, lon] (suffisant à l'échelle d'une région). */
 export const dkm = (p, q) => 111.2 * Math.hypot(p[0] - q[0], (p[1] - q[1]) * Math.cos(p[0] * Math.PI / 180));
 
+/** Km cumulés depuis le départ, à chaque point du tracé ([0, …, longueur]). */
+export function cumul(pts) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dkm(pts[i - 1], pts[i]));
+  return cum;
+}
+
+/** Cap du tracé au segment i, en degrés (0 : nord, 90 : est). */
+export function capDeg(pts, i) {
+  const [a, b] = [pts[i], pts[Math.min(i + 1, pts.length - 1)]];
+  const k = Math.cos(a[0] * Math.PI / 180);
+  return (Math.atan2((b[1] - a[1]) * k, b[0] - a[0]) * 180 / Math.PI + 360) % 360;
+}
+
 /** Garde un point environ tous les `pas` km, en conservant le premier et le dernier. */
 export function reechantillonne(pts, pas = 1) {
   if (pts.length < 2) return pts.slice();

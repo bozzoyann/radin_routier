@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reseau, suites, ticketSuite, ticketsTrajet, transitsTrajet, coupesSuite, coupesTrajet, choisirCoupes, jumeauCoupe, lireBoucle, appuis, capDeg, FORFAIT_COUPE, DETOUR_MAX } from '../tickets.js';
+import { reseau, suites, ticketSuite, ticketsTrajet, transitsTrajet, coupesSuite, coupesTrajet, choisirCoupes, jumeauCoupe, lireBoucle, appuis, FORFAIT_COUPE, DETOUR_MAX } from '../tickets.js';
+import { capDeg } from '../mixtes.js';
 import { cost, DEF, encode } from '../cost.js';
 import { GARES, TICKETS, GARES_ANNEE } from '../gares-data.js';
 import { norm, nomGare, repare, wgs84 } from '../outils/gares.mjs';

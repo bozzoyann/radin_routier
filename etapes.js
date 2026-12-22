@@ -1,7 +1,7 @@
 // Grands changements d'itinéraire du trajet sélectionné, en repères sur la carte :
 // « A10 → Bordeaux », « Sortie 24, D960 par Cholet ». Fonctions pures, testées sous Node (tests/etapes.test.js).
 import { villesTraversees } from './villes.js';
-import { dkm } from './mixtes.js';
+import { dkm, cumul } from './mixtes.js';
 
 /** Fusionne les tronçons voisins de même numéro et rattache au précédent les tronçons sans numéro. */
 function fusionne(liste) {
@@ -79,7 +79,7 @@ export function pointApres(pts, i0, i1, d) {
  * `ps` : emplacements possibles le long de la route nommée, du meilleur au moins bon (`p` = le premier).
  * Au plus `max`. Aucun repère si le trajet n'a qu'un tronçon de rues sans numéro.
  */
-const longueur = pts => pts.reduce((x, p, j) => (j ? x + dkm(pts[j - 1], p) : 0), 0);
+const longueur = pts => cumul(pts).at(-1);
 /** Distance aux bouts sous laquelle une ville ne compte pas comme ville de passage : 8 % du trajet, au moins 15 km
  *  (sinon, sur un départ de Paris, les villes de passage seraient Massy, Palaiseau et Versailles). */
 const margeBouts = pts => Math.max(15, 0.08 * longueur(pts));

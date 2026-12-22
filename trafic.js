@@ -6,6 +6,9 @@
 // tombe juste à la minute par portion. Demandé d'un seul tenant, un long trajet est une fois reparti sur 10 % de
 // km en plus : longueur contrôlée (ECART_KM), découpe en morceaux sinon.
 
+import { dkm } from './mixtes.js';
+import { decoupe } from './cost.js';
+
 export const TOMTOM = 'https://api.tomtom.com/maps/orbis/routing/calculateRoute';
 export const PAS_APPUI = 300;      // m entre deux points d'appui
 export const ECART_KM = 0.03;      // longueur rendue à ±3 % de la nôtre, sinon le tracé n'a pas été suivi
@@ -14,36 +17,22 @@ export const BUDGET = 40;          // requêtes au plus par recherche (20 000 pa
 export const MAX_ECARTES = 10;     // trajets écartés recalculés en plus de l'escalier et des variantes
 export const PAUSE_MS = 300;       // entre deux requêtes
 
-const R = 6371000, RAD = Math.PI / 180;
-/** Distance en mètres entre deux points [lat, lon]. */
-export function distance(a, b) {
-  const x = (b[1] - a[1]) * RAD * Math.cos((a[0] + b[0]) / 2 * RAD), y = (b[0] - a[0]) * RAD;
-  return R * Math.hypot(x, y);
-}
-
 /** Points d'appui : le premier, puis un point tous les `pas` mètres au moins, et le dernier. */
 export function appuis(pts, pas = PAS_APPUI) {
   if (pts.length < 2) return pts.slice();
   const out = [pts[0]];
   let d = 0;
   for (let i = 1; i < pts.length - 1; i++) {
-    d += distance(pts[i - 1], pts[i]);
+    d += dkm(pts[i - 1], pts[i]) * 1000;
     if (d >= pas) { out.push(pts[i]); d = 0; }
   }
   out.push(pts.at(-1));
   return out;
 }
 
-/** Morceaux du tracé d'environ `km` kilomètres (bornes partagées : chaque morceau repart du dernier point du précédent). */
+/** Morceaux du tracé d'au plus `km` kilomètres (cost.js decoupe ; bornes partagées : chaque morceau repart du dernier point du précédent). */
 export function morceaux(pts, km = MORCEAU_KM) {
-  const out = [];
-  let debut = 0, d = 0;
-  for (let i = 1; i < pts.length; i++) {
-    d += distance(pts[i - 1], pts[i]);
-    if (d >= km * 1000 && i < pts.length - 1) { out.push(pts.slice(debut, i + 1)); debut = i; d = 0; }
-  }
-  out.push(pts.slice(debut));
-  return out;
+  return decoupe(pts, km).map(([a, b]) => pts.slice(a, b + 1));
 }
 
 const fixe = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;

@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distance, appuis, morceaux, requete, lireReponse, sommer, suivi, refus, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, ECART_KM } from '../trafic.js';
+import { dkm } from '../mixtes.js';
+import { appuis, morceaux, requete, lireReponse, sommer, suivi, refus, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, ECART_KM } from '../trafic.js';
 import { dedupe } from '../cost.js';
 
 // Ligne droite vers le nord : un point tous les 100 m (0,0009° de latitude ≈ 100 m)
 const ligne = (n, pas = 0.0009) => Array.from({ length: n }, (_, i) => [45 + i * pas, 2]);
 
-test('distance : 1° de latitude ≈ 111 km', () => {
-  assert.ok(Math.abs(distance([45, 2], [46, 2]) - 111195) < 50);
+test('dkm : 1° de latitude ≈ 111 km', () => {
+  assert.ok(Math.abs(dkm([45, 2], [46, 2]) - 111.2) < 0.05);
 });
 
 test('appuis : un point tous les 300 m, premier et dernier gardés', () => {
@@ -15,7 +16,7 @@ test('appuis : un point tous les 300 m, premier et dernier gardés', () => {
   assert.deepEqual(ap[0], pts[0]);
   assert.deepEqual(ap.at(-1), pts.at(-1));
   assert.ok(ap.length >= 10 && ap.length <= 12, `${ap.length} appuis`);
-  for (let i = 1; i < ap.length - 1; i++) assert.ok(distance(ap[i - 1], ap[i]) >= 299);
+  for (let i = 1; i < ap.length - 1; i++) assert.ok(dkm(ap[i - 1], ap[i]) >= 0.299);
   assert.deepEqual(appuis([[45, 2]]), [[45, 2]]);
 });
 

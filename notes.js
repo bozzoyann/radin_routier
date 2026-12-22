@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.43.0', '2026-12-22', 'Sur téléphone, « Ouvrir dans Maps » passe avant le graphique. Dans la barre des dépenses, l\'argent économisé est en vert pâle.'],
   ['3.42.0', '2026-12-22', 'Sur téléphone aussi, un bouton sous le graphique l\'agrandit, avec la carte au-dessus.'],
   ['3.41.0', '2026-12-22', 'Sur grand écran, un bouton agrandit le graphique ; la carte reste au-dessus. Un petit péage s\'écrit dans son bloc doré.'],
   ['3.40.2', '2026-12-22', 'Pastilles fusionnées plus claires : « Équilibré (idem Radin et Max) ».'],

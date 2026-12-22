@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Maps avant le graphique, économie en vert : **3.43.0 (22 décembre 2026)**
+Deux accords de l'auteur. Sur téléphone, « Ouvrir dans Maps » passe entre la barre des dépenses et le graphique : en 520 × 731, il se touche sans défiler (560 à 608 px, contre 755 à 803). Contrepartie : le graphique descend de 56 px, son bas et le bouton d'agrandissement demandent un petit défilement. Agrandi, il laisse Maps visible au-dessus de lui (299 px de haut sur cet écran, au lieu de 327).
+Dans la barre, l'argent économisé passe du gris au vert pâle (jeton `--eco`) : le vert est déjà la couleur des euros gagnés.
+
 ### Graphique agrandi : **3.41.0 et 3.42.0 (22 décembre 2026)**
 Demande de l'auteur, sur le pliant ouvert : un bouton pour agrandir le graphique. En 1031 × 689, il passe de 351 × 263 à 535 × 412 px, et de 7 à 12 prix écrits. La carte garde une bande de 247 px au-dessus, recadrée sur le trajet : les deux restent visibles. Le choix est gardé d'une recherche à l'autre, jusqu'à la fermeture.
 Sur téléphone (3.42.0, « à tester si ça n'encombre pas trop ») : le bouton tient au bout de la légende, sans rien ajouter en hauteur. Agrandi, le graphique double (161 → 327 px de haut en 520 × 731, 198 → 418 en 412 × 960), se cale sous la poignée, et « Ouvrir dans Maps » arrive à l'écran. Toucher un point ne ramène plus en haut tant qu'il est agrandi. Il reprend sa taille à chaque recherche.

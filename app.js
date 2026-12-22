@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.42.0';
+export const VERSION = '3.43.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -456,12 +456,12 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   const ticket = mp ? `<div class="note-frais" role="group" aria-label="Note de frais">${remb ? `<span class="tampon">Péage <b>${fmtE(best.c.toll)}</b> remboursé, hors coût</span>` : ''}<span><small><span class="long">Indemnités km</span><span class="court">IK</span></small><b>${mp.ik} €</b></span><i aria-hidden="true">−</i>`
     + `<span><small><span class="long">Coût du trajet</span><span class="court">Coût</span></small><b>${pb.tot} €</b></span><i aria-hidden="true">=</i>`
     + `<span class="m"><small>Marge</small><b>${mp.marge >= 0 ? '+' : '−'}${Math.abs(mp.marge)} €</b></span></div>` : '';
-  // Prix, jauge, graphique (téléphone), Maps : l'essentiel dans le premier écran, sous la carte.
+  // Prix, barre, Maps, puis le graphique sur téléphone (3.43.0) : partir ne demande pas de défiler, même pliant fermé.
   synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${PICTOS(best.r, 22)}${esc(base(best))}</button></div>
 <div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${best.r.trafic && best.r.trafic.arrivee == null ? `<span class="trafic-h">trafic ${heureTxt(best.r.trafic.heure)}</span>` : ''}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${depenses(best.c, rapide.c.eur, remb)}${ticket}
+<div class="actions">${actions(best, best.id)}</div>
 <figure class="nuage" id="nuage"></figure>`;
-  synth += `<div class="actions">${actions(best, best.id)}</div>`;
   // Maps ne sait pas imposer une vitesse : la consigne du jumeau « à 110 », sous le bouton.
   if (best.r.jumeau) synth += `<div class="note110">${PANNEAU(22)}<span>Régulateur à <b>110</b> sur l'autoroute : <b>${Math.round(best.r.a110.km)} km</b></span></div>`;
   // Ticket coupé : où sortir (le lien Maps passe par le péage de la coupe).
@@ -610,7 +610,7 @@ function nuage(rows, k, nom) {
   if (!cible || (large && !vignetteOuverte)) { if (cible) cible.innerHTML = ''; return; }
   const W = Math.max(260, Math.round(cible.clientWidth || 340)), grand = !large && nuageGrand;
   // Agrandi, il prend toute la largeur à droite du panneau ; en hauteur, il laisse 230 px à la carte, recadrée au-dessus.
-  const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210) : grand ? Math.max(240, Math.min(W * 1.1, innerHeight * 0.6 - 112))   // téléphone : tout le panneau à mi-hauteur, sous la carte
+  const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210) : grand ? Math.max(240, Math.min(W * 1.1, innerHeight * 0.6 - 140))   // téléphone : le panneau à mi-hauteur, sous la carte et le bouton Maps
     : Math.max(150, Math.min(W * 0.52, innerHeight * 0.22, 260)));
   cible.innerHTML = svgNuage(rows, k, nom, W, H)
     + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Autres</li>' : ''}<li>Toucher un point pour choisir</li>${large ? '' : `<li class="n-taille"><button type="button" class="v-taille" aria-label="${grand ? 'Réduire' : 'Agrandir'} le graphique" aria-pressed="${grand}">${ICONE_TAILLE}</button></li>`}</ul>`;
@@ -1632,8 +1632,8 @@ function choisirDansNuage(e) {
   if (p && p.d <= 30) choisir(p.id);
 }
 $('list').addEventListener('click', choisirDansNuage);
-// Téléphone : agrandir le graphique l'amène sous la poignée, la carte reste au-dessus ; le réduire ramène en haut.
-function calerNuage(behavior) { scrollBy({ top: $('nuage').getBoundingClientRect().top - $('poignee').getBoundingClientRect().bottom, behavior }); }
+// Téléphone : agrandir le graphique amène Maps et lui sous la poignée, la carte reste au-dessus ; le réduire ramène en haut.
+function calerNuage(behavior) { scrollBy({ top: document.querySelector('.synth .actions').getBoundingClientRect().top - $('poignee').getBoundingClientRect().bottom, behavior }); }
 $('list').addEventListener('click', e => {
   if (!e.target.closest('.n-taille button')) return;
   nuageGrand = !nuageGrand; redessinerNuage();

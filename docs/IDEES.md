@@ -36,7 +36,6 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Ce que vaut une minute au quotidien** : le sujet fait débat entre collègues | Recueillir leurs réponses (minutes acceptées, pour combien par mois, régularité ou durée) |
 | **Seuil de radinerie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
 | **Villes hors des routes trouvées** | Un cas connu : Paris → Marseille par l'A77, la N7 et l'A72, trouvé par TomTom, 18 € de moins au banc à une heure de détour, à revérifier dans l'appli |
-| **Étiquettes du graphique** : elles se touchent au-delà de dix marches | Rien : petit chantier |
 | Calage personnel des temps, marge d'erreur affichée | Pas urgent |
 | Stations-service près des sorties | Après la v4 |
 | Étapes intermédiaires, historique des trajets, coût par personne | Pas demandé pour l'instant |

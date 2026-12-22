@@ -116,6 +116,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | `tickets.js`, `ouvrages.js`, `gares-data.js`, `peages-data.js` | Les péages |
 | `trafic.js`, `meteo.js`, `carburant.js` | Trafic, vent, prix du jour |
 | `villes.js`, `etapes.js`, `villes-data.js` | Noms des trajets et repères sur la carte |
+| `etiquettes.js` | Place des prix sur le graphique |
 | `notes.js`, `sw.js` | Notes de version ; installation sur l'écran d'accueil (sans cache) |
 | `outils/` | Tarifs annuels et banc d'essai (`banc.mjs`) |
 

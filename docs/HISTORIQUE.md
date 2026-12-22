@@ -5,6 +5,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Prix du graphique lisibles : **3.38.2 (22 décembre 2026)**
+Au-delà de dix marches, les prix se touchaient et couvraient les points. Chaque prix essaie maintenant quatorze places autour de son point (`etiquettes.js`) : il ne touche ni un autre prix, ni un point, ni la courbe, et évite les pointillés du seuil. Il reste aussi plus près de son point que de tout autre : sans cette règle, « 149 € » s'écrivait sous le point du 146 €. Sans place libre, il est omis ; toucher le point le donne toujours. Ordre : le trajet choisi (toujours écrit), le recommandé, les deux bouts, les quatre détours, puis les autres marches.
+Mesuré sur 60 graphiques (30 trajets, crans Équilibré et Max), textes affichés :
+
+| Largeur | Prix qui se touchent | Points cachés | Prix écrits |
+|---|---|---|---|
+| Téléphone 412 px | 4 → 0 | 49 → 2 | 331 → 317 |
+| Téléphone 360 px | 4 → 0 | 67 → 6 | 300 → 280 |
+
 ### Pastilles sous le prix, Max plus souple, villes qui distinguent : **3.38.0 et 3.38.1 (22 décembre 2026)**
 Décisions de l'auteur sur maquettes : les quatre pastilles et le graphique en haut, **l'escalier reste dessous** ; rien à toucher pour voir par où passe un trajet.
 - **Max** : sans limite de temps, et 1 € toutes les 10 min au lieu du seuil réglé. Avant, il donnait le même trajet que Radin 23 fois sur 30. Premier essai sans aucun seuil (3.38.0) : l'absurde, 1 h 43 de plus pour 3 € sur Lyon → Bordeaux, 4 h 10 pour 32 € sur Nice → Bordeaux. Avec ce seuil (3.38.1, décision de l'auteur), Max diffère de Radin 15 fois sur 30, pour **11 € de mieux et 47 min de plus en moyenne**. Les plus gros : Lille → Marseille, −35 € pour +2 h ; Nice → Bordeaux, −28 € pour +2 h 44.

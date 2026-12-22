@@ -3,6 +3,7 @@ import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, pr
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet } from './routing.js';
 import { pointsDePassage } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
+import { placerPrix } from './etiquettes.js';
 import { etapes, villesDePassage, pointsAPart } from './etapes.js';
 import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
@@ -16,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.38.1';
+export const VERSION = '3.38.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -306,6 +307,7 @@ function render() {
   const k = ranges(rows);
   recoId = rows[k.choix].id;
   const recos = CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]);
+  k.crans = recos.map(x => rows.indexOf(x));   // leurs prix, écrits en priorité sur le graphique
   if (limiteAuto) limite = detour;
   else {
     const plus = j => rows[j].r.min - rows[k.rapide].r.min, main = [...k.escalier, ...k.variantes].find(j => rows[j].id === choixMain);
@@ -539,11 +541,12 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   for (let v = Math.ceil(ymin / py) * py; v <= ymax; v += py) svg += `<line class="n-grille" x1="${G}" x2="${W - D}" y1="${Y(v)}" y2="${Y(v)}"/><text class="n-axe" x="${G - 5}" y="${Y(v) + 4}" text-anchor="end">${v} €</text>`;
   // Ligne du seuil depuis chaque marche : 1 € de moins toutes les `n` min. La marche suivante passe dessous (elle
   // rapporte assez ; un trait fin montre l'écart) ; la ligne de la dernière marche va jusqu'au bord.
-  const marches = k.escalier.map(j => rows[j]);
+  const marches = k.escalier.map(j => rows[j]), fins = [];
   if (etape !== 1) {
     marches.forEach((a, i) => {
       const m0 = a.r.min - t0, b = marches[i + 1];
       const m1 = b ? b.r.min - t0 : Math.min(xmax, m0 + (a.c.eur - ymin) * n), e1 = a.c.eur - (m1 - m0) / n;
+      fins.push([X(m0), Y(a.c.eur), X(m1), Y(e1)]); if (b) fins.push([X(m1), Y(e1), X(m1), Y(b.c.eur)]);
       if (m1 > m0) svg += `<line class="n-seuil" x1="${X(m0)}" y1="${Y(a.c.eur)}" x2="${X(m1)}" y2="${Y(e1)}"/>`;
       if (b && Y(b.c.eur) - Y(e1) > 2) svg += `<line class="n-ecart" x1="${X(m1)}" y1="${Y(e1)}" x2="${X(m1)}" y2="${Y(b.c.eur)}"/>`;
     });
@@ -565,21 +568,20 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   svg += k.escalier.filter(j => !choisi(j)).map(j => point(j, tout ? 'n-ecarte' : 'n-marche', tout ? 2.5 : 5.5)).join('');
   if (tout) return cadre();
   if (etape !== 2) svg += point(k.choix, 'n-choix', 8);
-  // Prix écrits en bas à gauche de chaque marche, coin toujours vide (un trajet placé là serait plus rapide et moins
-  // cher : ce serait lui, la marche) ; sinon à gauche, à la même hauteur ; sinon au-dessus à droite. « Recommandé » sous
-  // le sien. Le choix d'abord, puis le recommandé et les deux bouts : une étiquette qui en touche une autre est omise.
-  const poses = [], ordre = [k.choix, k.escalier.find(j => rows[j].id === reco), k.escalier[0], k.escalier.at(-1), ...k.escalier];
-  for (const j of new Set(ordre.filter(j => j !== undefined))) {
-    const x = rows[j], cx = X(x.r.min - t0), cy = Y(x.c.eur), gros = choisi(j), l1 = fmtE(x.c.eur), l2 = x.id === reco && etape !== 2 ? 'Recommandé' : '';
-    const w = Math.max(l1.length * (gros ? 9 : 7.4), l2.length * 7), h = l2 ? 30 : 15, r = gros ? 10 : 8;
-    const places = [[cx - r - w, cy + 3, 'end'], [cx - r - 4 - w, cy - h / 2, 'end'], [cx + r, cy - r - h + 6, 'start'], [cx + r, cy - h / 2, 'start']];
-    const libre = ([x0, y0]) => x0 >= G && x0 + w <= W && y0 >= 0 && y0 + h <= H - B && !poses.some(([a, b, c, d]) => x0 < a + c && a < x0 + w && y0 < b + d && b < y0 + h);
-    const p = places.find(libre) || (gros ? places[2] : null);
-    if (!p) continue;
-    poses.push([p[0], p[1], w, h]);
-    const tx = p[2] === 'end' ? p[0] + w : p[0];
-    svg += `<text class="n-prix${gros ? ' n-gros' : ''}" x="${tx.toFixed(1)}" y="${(p[1] + 13).toFixed(1)}" text-anchor="${p[2]}">${l1}${l2 ? `<tspan class="n-reco" x="${tx.toFixed(1)}" dy="15">${l2}</tspan>` : ''}</text>`;
-  }
+  // Les prix, du plus important au moins important : le choix, le recommandé, les deux bouts, les quatre détours, puis les
+  // autres marches. Celui qui toucherait un autre prix, un point ou la courbe est omis (3.38.2, voir placerPrix).
+  const ici = j => ({ x: X(rows[j].r.min - t0), y: Y(rows[j].c.eur), r: choisi(j) ? 8 : 5.5 });
+  const prix = [...new Set([k.choix, k.escalier.find(j => rows[j].id === reco), k.escalier[0], k.escalier.at(-1), ...(k.crans || []), ...k.escalier])]
+    .filter(j => j !== undefined).map(j => {
+      const gros = choisi(j), l1 = fmtE(rows[j].c.eur), l2 = rows[j].id === reco && etape !== 2 ? 'Recommandé' : '';
+      return { ...ici(j), gros, l1, l2, w: Math.max(l1.length * (gros ? 9.4 : 8), l2.length * 8), h: l2 ? 30 : 15, force: gros };
+    });
+  const marchesXY = k.escalier.map(ici);
+  placerPrix(prix, { points: montres.map(ici), traits: marchesXY.slice(1).map((b, i) => [marchesXY[i].x, marchesXY[i].y, b.x, b.y]), fins, cadre: [G, 0, W, H - B] }).forEach((p, i) => {
+    if (!p) return;
+    const { gros, l1, l2, w } = prix[i], tx = (p.x + { start: 0, middle: w / 2, end: w }[p.ancre]).toFixed(1);
+    svg += `<text class="n-prix${gros ? ' n-gros' : ''}" x="${tx}" y="${(p.y + 13).toFixed(1)}" text-anchor="${p.ancre}">${l1}${l2 ? `<tspan class="n-reco" x="${tx}" dy="15">${l2}</tspan>` : ''}</text>`;
+  });
   return cadre();
   function cadre() {
     const q = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;

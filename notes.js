@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.36.0', '2026-12-22', 'Recollage : les morceaux de tous les trajets reçus sont réassemblés, sans attente de plus. Sur 20 trajets, 4 € de mieux en moyenne, jusqu\'à 44 €. Quotidien : 4 €/mois pour 3 min.'],
   ['3.35.0', '2026-12-22', 'Carte toujours à l\'écran, avec le prix de chaque trajet ; toucher un point du graphique choisit le trajet ; quatre fois plus de pistes ; méthode de calcul en trois gestes.'],
   ['3.34.1', '2026-12-22', 'Trajets combinés : pastilles de routes complètes ; au quotidien, feux et ronds-points comptés comme sur les autres trajets. Lien de la licence réparé, code allégé.'],
   ['3.34.0', '2026-12-16', 'Trajet quotidien : voies limitées à 70 comptées en route, feux et ronds-points dans le coût ; choix « Arriver à | Partir maintenant ».'],

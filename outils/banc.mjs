@@ -67,24 +67,24 @@ for (const n of numeros) {
   const [de, a] = TRAJETS[n - 1], etats = {};
   let requetes = 0;
   const m = recherche(lieu(de), lieu(a), (...x) => { requetes++; return route(...x, demander); });
-  for (const cle of ['itineraires', 'combinaisons', 'etapes', 'exploration']) {
-    for await (const x of m[cle]()) if (cle === 'itineraires' && x.n === 4 && !x.fini && m.trouves.length) etats.debut = { ...photo(m.trouves), requetes };
+  for (const cle of ['itineraires', 'combinaisons', 'etapes', 'recollage', 'exploration', 'final']) {
+    for await (const x of m[cle === 'final' ? 'recollage' : cle]()) if (cle === 'itineraires' && x.n === 4 && !x.fini && m.trouves.length) etats.debut = { ...photo(m.trouves), requetes };
     if (!m.trouves.length) break;
     etats[cle] = { ...photo(m.trouves), requetes };
   }
-  if (!etats.exploration) { console.log(`${n}. ${de} → ${a} : aucun trajet`); continue; }
-  const e = etats, gain = DETOURS.map((_, i) => e.etapes.prix[i] - e.exploration.prix[i]), max = Math.max(...gain);
+  if (!etats.final) { console.log(`${n}. ${de} → ${a} : aucun trajet`); continue; }
+  // `serveur` : ce que le serveur a donné tel quel ; `final` : avec les morceaux recollés (recoller.js).
+  const e = etats, gain = DETOURS.map((_, i) => e.exploration.prix[i] - e.final.prix[i]), max = Math.max(...gain);
   bilans.push({ n, de, a, etats, gain: max, echecs: m.echecs });
   const c = x => `${x.choix.eur.toFixed(0)} € (+${x.choix.plus.toFixed(0)} min)`;
-  console.log(`${n}. ${de} → ${a} : recommandé ${c(e.debut)} après 3 requêtes · ${c(e.itineraires)} après ${e.itineraires.requetes} · ${c(e.etapes)} après ${e.etapes.requetes} · ${c(e.exploration)} après ${e.exploration.requetes}`
-    + ` | exploration : ${e.etapes.pistes} → ${e.exploration.pistes} pistes, gain ${max >= 0.5 ? `jusqu'à ${max.toFixed(0)} € (détour ${DETOURS[gain.indexOf(max)]} min)` : 'nul'}${m.echecs ? ` | ${m.echecs} échecs` : ''}`);
+  console.log(`${n}. ${de} → ${a} : ${c(e.debut)} après 3 requêtes · ${c(e.etapes)} après ${e.etapes.requetes} · recollé ${c(e.recollage)} · exploré ${c(e.exploration)} après ${e.exploration.requetes} · recollé ${c(e.final)}`
+    + ` | ${e.etapes.pistes} → ${e.recollage.pistes} → ${e.final.pistes} pistes | dernier recollage : ${max >= 0.5 ? `jusqu'à −${max.toFixed(0)} € (détour ${DETOURS[gain.indexOf(max)]} min)` : 'rien de mieux'}${m.echecs ? ` | ${m.echecs} échecs` : ''}`);
 }
 const N = bilans.length, nb = f => bilans.filter(f).length, moy = f => bilans.reduce((t, b) => t + f(b), 0) / N;
 if (N) {
-  const memeChoix = (x, y) => Math.abs(x.choix.eur - y.choix.eur) < 1;
-  console.log(`\nBilan sur ${N} trajets (${vraies} vraies requêtes)`);
-  console.log(`Recommandé final déjà trouvé : après 3 requêtes ${nb(b => memeChoix(b.etats.debut, b.etats.exploration))}/${N}, après 10 ${nb(b => memeChoix(b.etats.itineraires, b.etats.exploration))}/${N}, avant l'exploration ${nb(b => memeChoix(b.etats.etapes, b.etats.exploration))}/${N}`);
-  console.log(`Exploration : gain d'au moins 1 € à un détour ou un autre sur ${nb(b => b.gain >= 1)}/${N} trajets, ${moy(b => b.gain).toFixed(1)} € en moyenne, ${Math.max(...bilans.map(b => b.gain)).toFixed(0)} € au plus`);
-  console.log(`Pistes : ${moy(b => b.etats.etapes.pistes).toFixed(0)} avant, ${moy(b => b.etats.exploration.pistes).toFixed(0)} après ; requêtes : ${moy(b => b.etats.exploration.requetes).toFixed(0)} en moyenne`);
+  // Le recommandé final est-il déjà là (à 1 € près) ? Prix du recommandé, en moyenne, à chaque étape.
+  const ETAPES = [['debut', 'après 3 requêtes'], ['itineraires', 'après les dix réglages'], ['etapes', 'après les villes étapes'], ['recollage', 'premier recollage'], ['exploration', 'après l\'exploration'], ['final', 'dernier recollage']];
+  console.log(`\nBilan sur ${N} trajets (${vraies} vraies requêtes, ${moy(b => b.etats.exploration.requetes).toFixed(0)} par trajet en moyenne)`);
+  for (const [k, nom] of ETAPES) console.log(`  ${nom.padEnd(26)} ${moy(b => b.etats[k].choix.eur).toFixed(1)} € recommandés, ${moy(b => b.etats[k].pistes).toFixed(0)} pistes, choix final déjà là ${nb(b => Math.abs(b.etats[k].choix.eur - b.etats.final.choix.eur) < 1)}/${N}`);
 }
 if (opt('--json')) await writeFile(opt('--json'), JSON.stringify(bilans, null, 1));

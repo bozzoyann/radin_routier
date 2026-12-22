@@ -336,7 +336,7 @@ export function troncons(man) {
  *  Réglages passés dans un objet : `liste.map(analyse)` passe l'indice en 2e argument, qui doit être sans effet. */
 export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, kVillage = K_VILLAGE, vMax = V_MAX_ROUTE,
   boutKm = BOUT_KM, debut = true, fin = true } = {}) {
-  const leg = trip.legs[0], man = leg.maneuvers || [], pts = decode(leg.shape);
+  const leg = trip.legs[0], man = leg.maneuvers || [], pts = leg.pts || decode(leg.shape);   // pts : trajet recollé (recoller.js)
   const long = man.reduce((s, m) => s + (m.length || 0), 0);
   const km = { autoroute: 0, ville: 0, route: 0 };
   let tollKm = 0, sum = 0, avant = null;
@@ -825,10 +825,9 @@ export const JOURS_MOIS = 20, TRAJETS_JOUR = 2;
 export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
 /** Détours proposés en mode quotidien (min par trajet) : 10 min de plus chaque jour, c'est déjà beaucoup. */
 export const DETOURS_QUOTIDIEN = [2, 5, 10];
-/** Seuil de radinerie du mode quotidien : 1 € par mois toutes les 1,5 min de plus par trajet (exemple de l'auteur :
- *  « au moins 2 € par mois pour 3 min de plus »). À l'essai : c'est 1 € de l'heure réellement perdue (3 min × 40
- *  trajets = 2 h pour 2 €), loin des 15 €/h du mode normal (qui vaudrait 10 € par mois par minute). */
-export const SEUIL_QUOTIDIEN = 1.5;
+/** Seuil de radinerie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
+ *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
+export const SEUIL_QUOTIDIEN = 0.75;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
 /** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables dans « Paramètres », 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
 export function auMois(c, n = TRAJETS_MOIS) {

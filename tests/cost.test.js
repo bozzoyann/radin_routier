@@ -756,15 +756,17 @@ test('trajet quotidien : sous 30 min, montants au mois (40 trajets), détours 2 
 
 test('trajet quotidien : le classement compare des euros par mois à des minutes par trajet', async () => {
   const { classer, auMois, SEUIL_QUOTIDIEN } = await import('../cost.js');
-  // Plus rapide 0,95 € en 14 min ; un autre 0,88 € en 17 min (−7 centimes par trajet, −2,80 € par mois pour +3 min).
-  const un = [{ min: 14, eur: 0.95 }, { min: 17, eur: 0.88 }];
-  assert.equal(classer(un, 5).choix, 0, 'au trajet, 7 centimes ne font pas une marche');
+  // Plus rapide 0,95 € en 14 min ; un autre 0,83 € en 17 min (−12 centimes par trajet, −4,80 € par mois pour +3 min).
+  const un = [{ min: 14, eur: 0.95 }, { min: 17, eur: 0.83 }];
+  assert.equal(classer(un, 5).choix, 0, 'au trajet, 12 centimes ne font pas une marche');
   const mois = un.map(x => ({ min: x.min, eur: auMois({ eur: x.eur }).eur }));
-  assert.equal(classer(mois, 5, SEUIL_QUOTIDIEN).choix, 1, 'au mois : 2,80 € pour 3 min, recommandé');
+  assert.equal(classer(mois, 5, SEUIL_QUOTIDIEN).choix, 1, 'au mois : 4,80 € pour 3 min, recommandé');
+  // 2,80 € par mois pour +3 min : sous le seuil de 4 € (recommandé jusqu'à la 3.35.0).
+  assert.equal(classer([{ min: 14, eur: 38 }, { min: 17, eur: 35.2 }], 5, SEUIL_QUOTIDIEN).choix, 0);
   // −1,60 € par mois (4 centimes par trajet) : moins de 2 € par mois, pas une marche.
   const peu = [{ min: 14, eur: 38 }, { min: 16, eur: 36.4 }];
   assert.equal(classer(peu, 5, SEUIL_QUOTIDIEN).choix, 0);
-  // 2,40 € par mois pour +5 min : en dessous de 1 €/mois toutes les 1,5 min.
+  // 2,40 € par mois pour +5 min : en dessous de 4 €/mois pour 3 min.
   const lent = [{ min: 14, eur: 38 }, { min: 19, eur: 35.6 }];
   assert.equal(classer(lent, 10, SEUIL_QUOTIDIEN).choix, 0);
 });

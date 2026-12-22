@@ -1,11 +1,12 @@
 // Moteur de recherche : dans quel ordre demander les morceaux de trajet au serveur, et comment les assembler. Sans DOM ni
 // réseau (`demander` est fourni) : l'appli (app.js) et le banc d'essai (outils/banc.mjs) font exactement la même recherche.
 // Testé sous Node (tests/recherche.test.js).
-import { analyse, dedupe, memeTrajet } from './cost.js';
+import { analyse, decode, dedupe, memeTrajet } from './cost.js';
 import { candidats, reglagesMixte, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';
 import { PROFILES, RAPIDE, LIBRE, MODERE } from './routing.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau } from './explore.js';
+import { recoller } from './recoller.js';
 
 /** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
 const memePoint = (p, q) => p.lat === q.lat && p.lon === q.lon;
@@ -15,16 +16,21 @@ const lieu = p => ({ lat: p[0], lon: p[1] });
  * Une recherche de `a` à `b` ({lat, lon}). `demander(de, vers, réglage)` renvoie les trajets du serveur (le principal et
  * ses variantes) ou échoue. Les trajets analysés s'ajoutent à `trouves` ; chaque étape est un générateur, qui rend la
  * main avant chaque pas ({n, sur} : numéro du pas, nombre de pas) et une dernière fois à la fin ({fini: true}) : c'est
- * là que l'appelant affiche, lit les péages du trajet recommandé, ou s'arrête.
+ * là que l'appelant affiche, lit les péages du trajet recommandé, ou s'arrête. `reglages()` : la voiture (cost.js DEF),
+ * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul.
  */
-export function recherche(a, b, demander) {
-  const trouves = [], analyses = new Map();
+export function recherche(a, b, demander, { reglages, pause } = {}) {
+  const trouves = [], analyses = new Map(), recus = [];   // recus : réponses du serveur, tracé décodé (recoller.js)
   const m = { trouves, testes: 0, echecs: 0 };
 
   /** Trajets analysés d'un morceau (analysés une seule fois par recherche). */
   async function etudier(de, vers, prof) {
     const k = cleMorceau(de, vers, prof);
-    if (!analyses.has(k)) analyses.set(k, (await demander(de, vers, prof)).map(t => analyse(t, { debut: memePoint(de, a), fin: memePoint(vers, b) })));
+    if (!analyses.has(k)) analyses.set(k, (await demander(de, vers, prof)).map(t => {
+      const r = analyse(t, { debut: memePoint(de, a), fin: memePoint(vers, b) });
+      recus.push({ de, vers, trip: t, pts: r.pts });
+      return r;
+    }));
     return analyses.get(k);
   }
   /** Ajoute les enchaînements des variantes de chaque morceau. Un doublon est reconnu sur les sommes, avant l'assemblage
@@ -68,9 +74,15 @@ export function recherche(a, b, demander) {
     ajouter([debuts, await etudier(V, b, RAPIDE)], ([x, y]) => joindre(x, y, { texte: `Variante jusqu'à ${v.nom}, puis le plus rapide` }));
   }));
 
-  /** Plan de l'exploration, calculé une fois, à partir des trajets trouvés jusque-là. */
+  /** Recollage (3.36.0), avant puis après l'exploration : les meilleurs enchaînements de tous les morceaux reçus, sans
+   *  une requête de plus (recoller.js). */
+  m.recollage = () => derouler([async () => {
+    for (const r of await recoller(recus, a, b, { couts: reglages && reglages(), pause })) ajouter([[r]], ([x]) => x);
+  }]);
+
+  /** Plan de l'exploration, calculé une fois, à partir des trajets du serveur trouvés jusque-là. */
   let plan = null;
-  m.plan = () => (plan ??= planExploration(trouves, a, b));
+  m.plan = () => (plan ??= planExploration(trouves.filter(r => !r.coutures), a, b));
   /** Requêtes que l'exploration fera encore (`connus` : morceaux déjà demandés). */
   m.cout = connus => coutPlan(m.plan(), connus);
 

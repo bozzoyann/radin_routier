@@ -16,7 +16,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.35.0';
+export const VERSION = '3.36.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -297,7 +297,7 @@ function render() {
   // Détour par défaut, à chaque recherche : 20 % de la durée du plus rapide (2.9.0). L'escalier est toujours celui de ce
   // détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
   const detour = detourAuto(minRapide, mois);
-  seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 1 €/mois toutes les 1,5 min de plus par trajet
+  seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 4 €/mois pour 3 min de plus par trajet
   const ranges = l => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), detour, seuilVu);
   const k = ranges(rows);
   recoId = rows[k.choix].id;
@@ -865,7 +865,7 @@ let compte = 0;   // nombre de trajets comparés, repris dans la ligne d'avancem
 // Étapes de la recherche, toutes montrées dès le clic sur « Comparer » ; chacune s'efface une fois faite (3.0.0, demande
 // de l'auteur : voir d'emblée tout ce qui reste à faire). L'étape en cours porte son compte (« Itinéraires 2/6 ») ; la
 // barre, elle, suit l'étape en cours (recherche, puis exploration, puis trafic).
-const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', peage: 'Péages exacts', coupe: 'Sorties-rentrées', expl: 'Exploration', trafic: 'Trafic' };
+const PHASES = { iti: 'Itinéraires', comb: 'Combinaisons', etap: 'Étapes', colle: 'Recollage', peage: 'Péages exacts', coupe: 'Sorties-rentrées', expl: 'Exploration', trafic: 'Trafic' };
 const FONDU_MS = 600;   // une étape faite s'efface en fondu
 let phasesVues = [], fondus = new Map();   // étapes du dernier affichage ; étapes faites → heure de fin
 function blocAvancement(nouveaux = derniersNeufs) {
@@ -1022,6 +1022,8 @@ async function explorer() {
     if (m.trouves.length > vus) { vus = m.trouves.length; routes = ranger(m.trouves); renderBientot(); }
     if (x.fini) break;
   }
+  // Les morceaux de l'exploration, recollés à leur tour (recoller.js) : aucune requête.
+  if (enCours()) { for await (const x of m.recollage()) if (x.fini) break; routes = ranger(m.trouves); render(); }
   // Limitations de vitesse et péages des nouveaux trajets (le plus souvent déjà connus : mêmes autoroutes), puis leurs
   // tickets coupés.
   for (const finition of FINITIONS) {
@@ -1164,7 +1166,7 @@ async function run(e) {
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
     rech = { etat: 'encours', fait: 0, total: 24,   // total affiné en route
-      phases: ['iti', 'comb', 'etap', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '' };
+      phases: ['iti', 'comb', 'etap', 'colle', 'peage', ...($('coupe').checked ? ['coupe'] : [])], cle: 'iti', compte: '' };
     // Un morceau de trajet : compté dans la barre s'il part vraiment au serveur ; plus rien ne part après « Arrêter ».
     const demander = async (...args) => {
       if (morceaux.has(cleMorceau(...args))) return morceau(...args);
@@ -1172,7 +1174,7 @@ async function run(e) {
       const jauge = rech.etat === 'encours' ? rech : expl;
       try { return await morceau(...args); } finally { jauge.fait++; majAvancement(); }
     };
-    const m = moteur = recherche(a, b, demander), actif = () => ends === lieux && !rech.stop;
+    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0) }), actif = () => ends === lieux && !rech.stop;
     let vus = 0;
     const montrer = () => {   // affichage au fil de l'eau : la liste se remplit dès la première réponse
       vus = m.trouves.length; routes = ranger(m.trouves);
@@ -1187,15 +1189,15 @@ async function run(e) {
       render();
       if (premiers) { defile = true; defilerDoux(behavior => scrollTo({ top: 0, behavior })); }
     };
-    // Trois étapes (recherche.js) : [clé, étape, requêtes par pas, requêtes prévues ensuite].
-    for (const [cle, etape, parPas, suite] of [['iti', m.itineraires, 1, 14], ['comb', m.combinaisons, 2, 6], ['etap', m.etapes, 3, 0]]) {
+    // Quatre étapes (recherche.js) : [clé, étape, requêtes par pas, requêtes prévues ensuite].
+    for (const [cle, etape, parPas, suite] of [['iti', m.itineraires, 1, 14], ['comb', m.combinaisons, 2, 6], ['etap', m.etapes, 3, 0], ['colle', m.recollage, 0, 0]]) {
       rech.cle = cle; rech.compte = '';
       for await (const { n, sur, fini } of etape()) {
         if (ends !== lieux) return;   // une autre recherche a pris la main
         if (m.trouves.length > vus) montrer();
         if (fini || rech.stop) break;
         if (vus && (cle !== 'iti' || n > 3)) await prixSur(actif);
-        rech.compte = `${n}/${sur}`; rech.total = rech.fait + (sur - n + 1) * parPas + suite; majAvancement();
+        rech.compte = cle === 'colle' ? '' : `${n}/${sur}`; rech.total = rech.fait + (sur - n + 1) * parPas + suite; majAvancement();
         if (!vus && !st.classList.contains('err')) st.textContent = `Calcul des itinéraires ${rech.compte}…`;   // la synthèse n'est pas encore là
       }
       if (cle === 'iti') rech.echecs = m.echecs;

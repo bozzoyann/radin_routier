@@ -14,9 +14,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-| Sujet | Ce qui est proposé | Pourquoi |
-|---|---|---|
-| S'annoncer au serveur d'itinéraires | Publier le message prêt dans les *GitHub Discussions* de Valhalla | [Demandé aux applis publiées](https://github.com/valhalla/valhalla/blob/master/README.md) ; accord de principe donné le 22 décembre |
+Rien pour l'instant.
 
 ## Pistes ouvertes
 
@@ -36,6 +34,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Seuil de radinerie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
 | **Villes hors des routes trouvées** | Un cas connu : Paris → Marseille par l'A77, la N7 et l'A72, trouvé par TomTom, 18 € de moins au banc à une heure de détour, à revérifier dans l'appli |
 | Calage personnel des temps, marge d'erreur affichée | Pas urgent |
+| **Réponse de Valhalla** à l'annonce de l'appli ([discussion 6639](https://github.com/valhalla/valhalla/discussions/6639), postée le 22 décembre 2026) | La charge leur convient-elle ? L'en-tête `Origin` suffit-il pour reconnaître l'appli ? Suivre la limite qu'ils donneraient |
 | Stations-service près des sorties | Après la v4 |
 | Étapes intermédiaires, historique des trajets, coût par personne | Pas demandé pour l'instant |
 

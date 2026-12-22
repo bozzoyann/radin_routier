@@ -41,6 +41,7 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 - une **marche** est le premier trajet qui fait gagner au moins **2 €** et **1 € toutes les N min** (N : seuil de radinerie, 4 min par défaut, réglable de 30 s à 10 min) ;
 - à 2 min ou 2 € près, on prend le moins cher s'il le vaut ;
 - **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h ou 2 h au-delà de 4 h de trajet, moins sur un trajet plus court, en pente entre 3 h et 4 h ; dépassé de 10 % au plus si ça rapporte le double du seuil ; Max : sans limite, tant que ça rapporte 1 € toutes les 10 min) ; toucher un point du graphique change ce détour ;
+- à prix presque égal (1 %, 2 € au plus), **l'autoroute** : un trajet plus rapide avec 20 km d'autoroute de plus devient le recommandé, sauf en Max (3.49.0) ;
 - **retirés** : moins de 1 € de gain sur le plus rapide ; **écartés** (en gris) : un autre trajet est plus rapide et moins cher, ou presque pareil.
 
 **Trajet quotidien** (moins de 30 min, bêta) : la même règle avec des euros **par mois** (20 jours, 40 trajets) contre des minutes par trajet ; feux et ronds-points comptés ; avec une clé TomTom, trafic à l'heure d'arrivée voulue.
@@ -56,7 +57,7 @@ C = \\frac{L_v c_v + L_r c_r + L_a c_a}{100} \\, p + L \\, u + \\text{péage}
 | Terme | D'où il vient |
 |---|---|
 | **Type de route** | Autoroute : champ `highway` ou nom en A ; ville : moins de 50 km/h de moyenne ; route : le reste |
-| **Temps** | Valhalla corrigé : autoroute × 0,90, route × 0,74 (110 km/h au plus), ville × 1,20 dans les 10 premiers et derniers km, villages × 0,60 |
+| **Temps** | Valhalla corrigé : autoroute × 0,90, route × 0,82 (110 km/h au plus ; × 0,74 avant la 3.49.0), ville × 1,20 dans les 10 premiers et derniers km, villages × 0,60 |
 | **Péage** | Ticket officiel de gare à gare (`tickets.js`), sinon tarif au km de l'autoroute, sinon 9 €/100 km ; ponts et tunnels à leur prix (`ouvrages.js`) |
 | **Carburant** | Prix moyen du jour à moins de 30 km du départ |
 | **Relief** | ≈ 0,17 L d'essence par 100 m de montée, la moitié rendue en descente |

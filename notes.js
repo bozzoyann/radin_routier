@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.49.0', '2026-12-22', 'Sans clé TomTom, détours annoncés deux fois plus justes. À prix presque égal, l\'autoroute est recommandée. Avec clé : le trafic ne se bloque plus sur certains centres-villes, comme Bordeaux.'],
   ['3.48.0', '2026-12-22', 'Recherche plus fine : trois villes de plus sont essayées, là où ne passaient que des routes lentes. Paris → Marseille baisse de 3 à 14 €, pour 6 s de recherche en plus au maximum.'],
   ['3.47.0', '2026-12-22', 'Recherche plus large : six villes à l\'écart des routes trouvées sont essayées aussi. Quatre longs trajets d\'essai sur trente baissent de 2 à 4 €, pour 12 s de recherche en plus au maximum.'],
   ['3.46.1', '2026-12-22', '« Limiteur à 110 » s\'écrit en haut, avec son panneau. Neuf défauts corrigés : croix de « Modifier » couverte pendant la recherche, sorties-rentrées oubliées en Max, adresse mal devinée.'],

@@ -57,7 +57,7 @@ const prix = r => {
 };
 /** État après une étape : pistes, trajet recommandé au détour par défaut, meilleur prix à chaque détour. */
 function photo(trouves) {
-  const l = dedupe(trouves), items = l.map(r => ({ min: r.min, eur: prix(r) })), t0 = Math.min(...items.map(x => x.min));
+  const l = dedupe(trouves), items = l.map(r => ({ min: r.min, eur: prix(r), hw: r.hwKm })), t0 = Math.min(...items.map(x => x.min));
   const k = classer(items, detourAuto(t0)), c = items[k.choix];
   return { pistes: l.length, choix: { eur: c.eur, plus: c.min - t0 }, prix: DETOURS.map(d => Math.min(...items.filter(x => x.min - t0 <= d).map(x => x.eur))) };
 }

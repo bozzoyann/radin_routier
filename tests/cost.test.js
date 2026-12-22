@@ -397,12 +397,12 @@ import { K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from '
 test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes aux bouts plus lentes)', () => {
   const t = trip([
     { length: 100, time: 3600, highway: true },   // autoroute : 60 min × 0,90 = 54 min
-    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,74 = 44,4 min
+    { length: 50, time: 3600 },                   // route (50 km/h pile) : 60 min × 0,82 = 49,2 min
     { length: 30, time: 2400 }                    // ville (45 km/h) à l'arrivée : 40 min × 1,20 = 48 min
   ], { length: 180, time: 9600 });
-  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM], [0.90, 0.74, 1.20, 0.60, 110, 10]);
+  assert.deepEqual([K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM], [0.90, 0.82, 1.20, 0.60, 110, 10]);
   const r = analyse(t);
-  near(r.min, 54 + 44.4 + 48);                  // 146,4 min au lieu de 160
+  near(r.min, 54 + 49.2 + 48);                  // 151,2 min au lieu de 160
   near(r.villeKm, 30); near(r.routeKm, 50);     // le classement (et donc la conso) reste celui de Valhalla
   near(analyse(t, { kAuto: 1, kRoute: 1, kVille: 1, kVillage: 1 }).min, 160);
 });
@@ -410,22 +410,22 @@ test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes
 test('analyse : passages lents aux bouts (× 1,20) ou en cours de route (villages, × 0,60)', () => {
   const t = trip([
     { length: 4, time: 480 },                     // sortie de ville (30 km/h) : 8 min × 1,20
-    { length: 60, time: 3600 },                   // route (60 km/h) : 60 min × 0,74
+    { length: 60, time: 3600 },                   // route (60 km/h) : 60 min × 0,82
     { length: 2, time: 240 },                     // village au km 64 (30 km/h) : 4 min × 0,60
     { length: 60, time: 3600 },                   // route
     { length: 3, time: 360 }                      // arrivée en ville (30 km/h) : 6 min × 1,20
   ], { length: 129, time: 8280 });
-  near(analyse(t).min, 8 * 1.2 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 1.2);
+  near(analyse(t).min, 8 * 1.2 + 60 * 0.82 + 4 * 0.6 + 60 * 0.82 + 6 * 1.2);
   // Morceau assemblé par l'exploration : ni vrai départ ni vraie arrivée, ses bouts lents comptent comme des villages.
-  near(analyse(t, { debut: false, fin: false }).min, 8 * 0.6 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 0.6);
-  near(analyse(t, { fin: false }).min, 8 * 1.2 + 60 * 0.74 + 4 * 0.6 + 60 * 0.74 + 6 * 0.6);
+  near(analyse(t, { debut: false, fin: false }).min, 8 * 0.6 + 60 * 0.82 + 4 * 0.6 + 60 * 0.82 + 6 * 0.6);
+  near(analyse(t, { fin: false }).min, 8 * 1.2 + 60 * 0.82 + 4 * 0.6 + 60 * 0.82 + 6 * 0.6);
 });
 
 test('analyse : sur la route, jamais plus de 110 km/h de moyenne (voies express 2×2 qui passaient devant l\'autoroute)', () => {
-  // 100 km en 1 h brute (100 km/h) : × 0,74 donnerait 44,4 min (135 km/h) ; plafonné à 110 km/h : 54,5 min.
+  // 100 km en 1 h brute (100 km/h) : × 0,82 donnerait 49,2 min (122 km/h) ; plafonné à 110 km/h : 54,5 min.
   near(analyse(trip([{ length: 100, time: 3600 }], { length: 100, time: 3600 })).min, 100 / 110 * 60);
-  // Une départementale à 60 km/h brut garde la correction entière (× 0,74 : 81 km/h).
-  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.74);
+  // Une départementale à 60 km/h brut garde la correction entière (× 0,82 : 73 km/h).
+  near(analyse(trip([{ length: 60, time: 3600 }], { length: 60, time: 3600 })).min, 60 * 0.82);
 });
 
 test('analyse : appelée par liste.map(analyse), l\'indice ne change rien (bug de la v1.24.0 : « 0 min »)', () => {
@@ -842,4 +842,18 @@ test('souplesse : la marche la plus lointaine qui la vaut, même si une autre, p
   const k = classer(l, 120, 4);
   assert.equal(k.choix, 2, 'une piste de plus ne fait pas perdre 3 €');
   assert.ok(k.escalier.includes(2)); assert.equal(new Set(k.escalier).size, k.escalier.length);
+});
+
+test("classer : à prix presque égal, l'autoroute est préférée (3.49.0)", () => {
+  const t = (min, eur, hw) => ({ min, eur, hw }), choix = (l, ...x) => classer(l, ...x).choix;
+  const l = [t(300, 180, 400), t(330, 151.4, 250), t(335, 150, 200)];
+  assert.equal(choix(l, 60), 1, '1,40 € de plus, 5 min de moins, 50 km d\'autoroute de plus');
+  assert.deepEqual(classer(l, 60).escalier.slice(0, 2), [0, 1], 'le recommandé reste une marche');
+  assert.equal(choix(l.map(({ min, eur }) => ({ min, eur })), 60), 2, 'sans les km d\'autoroute, le moins cher');
+  assert.equal(choix([l[0], t(330, 151.6, 250), l[2]], 60), 2, 'plus de 1 % : ce n\'est plus une égalité');
+  assert.equal(choix([t(300, 340, 400), t(330, 302.5, 250), t(335, 300, 200)], 60), 2, 'moins de 1 %, mais plus de 2 €');
+  assert.equal(choix([l[0], t(330, 151.4, 215), l[2]], 60), 2, '15 km de plus : pas assez pour changer');
+  assert.equal(choix([t(300, 151, 400), t(303, 150.3, 300), t(306, 149, 200)], 60), 2, 'la marche doit rester rentable : 0,70 € ne suffit pas');
+  assert.equal(choix(l, 60, 4, 10, 0), 2, 'détour choisi à la main : rien ne bouge');
+  assert.equal(choix(l, Infinity), 2, 'Max : le moins cher');
 });

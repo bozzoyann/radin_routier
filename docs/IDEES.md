@@ -11,18 +11,20 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Usage privé : l'auteur, quelques proches et collègues. Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
+- **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre (22 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.48.0.
+Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.49.0.
 
 ## Pistes ouvertes
 
 | Piste | Ce qui manque |
 |---|---|
 | **Le plus régulier** (quotidien) : même arrivée du lundi au vendredi, écart des temps | Rien : peut démarrer (clé TomTom) |
-| **Le plus confortable** : le moins de feux et de ronds-points | Vérifier que les comptes reflètent le ressenti |
+| **Le plus confortable** : le moins de feux et de ronds-points. Les ronds-points sont déjà dans chaque réponse du serveur (30 trajets : 8 en moyenne au plus rapide, 35 en Équilibré, 71 en Max) | Vérifier que les comptes reflètent le ressenti |
+| **Rennes → Paris** : par Laval et la N12, 79 € à +46 min, trouvé par TomTom seulement (l'appli a 70 € à +58 min) | Un second cas du même genre, avant d'ajouter des requêtes |
 | **Voiture louée (LOA, LLD)** : l'usure n'y pèse pas pareil. Sous le forfait de km, elle est déjà payée par le loyer, au plus près de 0 ; au-delà, chaque km est facturé, [5 à 10 centimes](https://www.maif.fr/vehicule-mobilite/guide-achat-voiture/depassement-kilometrage-loa) ou plus selon le contrat, l'ordre de grandeur de l'usure actuelle | Chantier à prévoir (demande de l'auteur, 22 décembre 2026) : voir un ou deux vrais contrats (forfait, prix du km en trop, pneus et entretien compris ou non). En attendant, le champ « Usure » se règle à la main |
 | **Abonnement trajets fréquents** (badge, ≈ −30 %) | Relever les vraies offres |
 | **Départ à froid** : ≈ 0,1 L par départ, coût fixe | Quelques petits trajets mesurés de plus |

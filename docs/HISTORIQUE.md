@@ -5,6 +5,26 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Durées sans clé, autoroute à prix égal, TomTom qui cale : **3.49.0 (22 décembre 2026)**
+**D'où ça part.** L'auteur demande de chasser d'autres trous. Sur 41 trajets, TomTom ne propose que rarement mieux (un seul écart net, Rennes → Paris, noté dans `IDEES.md`). Mais ses durées, sur nos tracés exacts, montrent autre chose : **sans clé, les détours annoncés étaient trop courts**. La route était comptée trop rapide, et le classement choisit justement les trajets où l'on se trompe dans ce sens.
+
+**Le recalage.** Un seul chiffre change : route × 0,74 → **× 0,82**. Réglé sur 33 trajets (183 tracés). Baisser aussi la ville collait mieux à TomTom, mais éloignait de Waze et Google Maps (6 → 14 % d'écart sur 15 relevés) : refusé. Baisser l'autoroute (× 0,88) ne gagnait qu'une minute et touchait le double à 110 : refusé.
+
+| Détour annoncé moins détour de TomTom (sans trafic), 37 trajets | 3.48.0 | 3.49.0 |
+|---|---|---|
+| Équilibré : erreur moyenne (biais) | 14,3 min (−12,9) | **7,4 min (−3,0)** |
+| Radin | 20,9 min (−19,2) | **9,6 min (−1,6)** |
+| Max | 25,2 min (−24,4) | **12,4 min (−0,8)** |
+| 6 longs trajets jamais vus par le réglage, Équilibré | 13,2 min (−12,3) | **9,1 min (+1,4)** |
+
+- **Où ça perd** : en Équilibré, le prix conseillé monte de 6,70 € en moyenne (119,80 → 126,46 €), pour 12 vraies minutes de moins. Les trajets d'avant dépassaient en vrai le détour accepté. Requêtes (79,8) et pistes (264 → 266) inchangées.
+- Sur les 15 relevés de Waze et Google Maps, l'écart moyen sur la durée totale passe de 5,9 à 6,9 %.
+- L'écart avec TomTom, mémorisé d'une recherche à l'autre, change de nom dans le navigateur (`rr-ratios-tt-2`) : l'ancien aurait corrigé deux fois.
+
+**L'autoroute à prix presque égal.** Demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre. Un trajet plus rapide, avec 20 km d'autoroute de plus, devient le recommandé s'il coûte au plus **1 %** de plus, et **2 €** au plus (sauf en Max). Elle joue sur 2 trajets sur 41 en Équilibré (Lille → Brest : +1 €, 17 ronds-points de moins). À 3 % et 5 €, c'était 6 sur 36 ; l'auteur a choisi le plus strict.
+
+**TomTom qui cale.** Certains tracés vers le centre de Bordeaux le laissaient sans réponse : après trois échecs, l'appli abandonnait le trafic pour toute la recherche. Au premier silence, elle lui laisse désormais les 2 km de chaque bout, et s'en souvient jusqu'à la recherche suivante.
+
 ### Paris → Marseille : le trajet manquant, trouvé : **3.48.0 (22 décembre 2026)**
 **La cause.** Une seule ville suffit : en passant par Roanne, le serveur rend 218 € à +50 min (contre 236 € à +4 min). Mais une route lente et chère, déjà trouvée, traverse Roanne : la 3.47.0, qui cherche loin de *toutes* les routes, la croyait vue. (La première explication, « ses villes ne sont pas parmi les six plus directes », était fausse.)
 

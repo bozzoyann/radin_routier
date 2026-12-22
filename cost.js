@@ -50,7 +50,7 @@ const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?
  * Correction des temps de Valhalla (serveur FOSSGIS), recalée le 4 décembre 2026 sur 24 comparaisons avec Waze et
  * Google Maps en circulation normale, mêmes départs et arrivées (plaine, voies express, départementales, villages,
  * Massif central, Alpes, long trajet par l'A10) : Valhalla est trop lent sur autoroute (× 0,90) et sur la route ouverte
- * (× 0,74), mais sans dépasser 110 km/h de moyenne sur la route : sinon les voies express 2×2 (N10, N141…) devenaient
+ * (× 0,82), mais sans dépasser 110 km/h de moyenne sur la route : sinon les voies express 2×2 (N10, N141…) devenaient
  * plus rapides que l'autoroute, et le trajet le plus rapide n'était plus celui de Google.
  * Les passages lents (moins de 50 km/h bruts) se traitent selon leur place dans le trajet :
  *  - dans les 10 premiers et les 10 derniers km (sortie et arrivée en ville : feux, carrefours), Valhalla est un peu
@@ -59,8 +59,10 @@ const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?
  * Une trace GPS rejouée (décembre 2026) a montré que hors ville l'appli tombait juste, et que l'erreur venait des deux
  * bouts : d'où cette séparation. Écart moyen sur un trajet laissé hors du calage : 6,8 %, contre 8,7 % avec le réglage
  * précédent (une seule correction des villes, × 1,18) et 12,8 % sans correction ; pire écart : 19 % au lieu de 35 %.
+ * La route est passée de × 0,74 à × 0,82 en 3.49.0, d'après les durées de TomTom sur nos propres tracés (33 trajets) : la
+ * route était comptée trop rapide, et les détours annoncés sans clé étaient trop courts de 13 min en moyenne en Équilibré.
  */
-export const K_AUTOROUTE = 0.90, K_ROUTE = 0.74, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
+export const K_AUTOROUTE = 0.90, K_ROUTE = 0.82, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
 
 /**
  * Jumeau « à 110 » : le même trajet, régulateur à 110 km/h sur l'autoroute au lieu de 130. Mesures de décembre 2026
@@ -902,8 +904,25 @@ function choixSouple(items, limite, n, souplesse) {
   return choix === undefined ? strict : { choix, marches: [...loin.slice(0, loin.indexOf(choix) + 1), ...chemin(items, choix, Infinity, n)] };
 }
 
+/** À prix presque égal, l'autoroute (3.49.0, demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre) : un
+ *  trajet plus rapide, avec au moins AUTOROUTE_KM km d'autoroute de plus, prend la place du recommandé s'il coûte au plus 1 % de
+ *  plus, et 2 € au plus (seuils choisis par l'auteur). */
+export const PRES_PRIX = 0.01, PRES_MAX = 2, AUTOROUTE_KM = 20;
+
+// Le recommandé et ses marches, l'autoroute préférée à prix presque égal ; il reste une marche rentable après la précédente.
+// `items` : trajets non dominés, avec leurs km d'autoroute (`hw`) ; sans eux, rien ne change.
+function versAutoroute(items, cl, n) {
+  const c = items[cl.choix], prix = c ? c.eur + Math.min(PRES_MAX, PRES_PRIX * c.eur) : 0;
+  const avant = i => cl.marches.filter(j => j < i);
+  const ok = items.map((_, i) => i).filter(i => i > 0 && i < cl.choix && items[i].hw >= c.hw + AUTOROUTE_KM && items[i].eur <= prix
+    && rentable(items[avant(i).at(-1)], items[i], n));
+  if (!ok.length) return cl;
+  const choix = ok.reduce((a, b) => (items[b].hw > items[a].hw ? b : a));
+  return { choix, marches: [...avant(choix), choix, ...chemin(items, choix, Infinity, n)] };
+}
+
 /**
- * Range les trajets pour l'affichage. `items` : [{min, eur}] ; `limite` : minutes en plus acceptées ;
+ * Range les trajets pour l'affichage. `items` : [{min, eur, hw}] (`hw`, facultatif : km d'autoroute, voir PRES_PRIX) ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
@@ -927,7 +946,7 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   const dom = domines(items);
   const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
   const pts = front.map(i => items[i]);
-  const cl = choixSouple(pts, limite, n, souplesse);
+  const souple = choixSouple(pts, limite, n, souplesse), cl = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
   const esc = cl.marches.map(j => front[j]);
   const sansLimite = choixLimite(pts, Infinity, n).marches, marchesMax = sansLimite.map(j => front[j]);
   const max = front[chemin(pts, sansLimite.at(-1), Infinity, nMax).at(-1) ?? sansLimite.at(-1)];

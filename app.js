@@ -14,10 +14,10 @@ import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
-import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.48.0';
+export const VERSION = '3.49.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -114,7 +114,7 @@ const ranger = liste => { estimerTT(liste); return dedupe(liste).sort((x, y) => 
 /** Trafic (avec une clé) : les trajets pas (encore) recalculés par TomTom prennent un temps estimé d'après ceux qui
  *  le sont (trafic.js ratiosTT : un rapport par type de route), pour que tous se comparent sur la même base pendant et
  *  après le recalcul ; avant le premier recalcul, d'après l'écart mémorisé des recherches précédentes. */
-const MEMO_TT = 'rr-ratios-tt';
+const MEMO_TT = 'rr-ratios-tt-2';   // nouveau nom à chaque recalage des durées (cost.js K_ROUTE) : l'ancien écart corrigerait deux fois
 function estimerTT(liste) {
   if (!cleTT) return;
   const fait = liste.filter(r => r.trafic).map(r => ({ m: compo(r, r.min0), trafic: r.trafic }));
@@ -304,7 +304,7 @@ function render() {
   // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
   const detour = detourAuto(minRapide, cran);
   seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 4 €/mois pour 3 min de plus par trajet
-  const ranges = (l, d = detour, souplesse) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), d, seuilVu, mois ? seuilVu : undefined, souplesse);   // au quotidien, Max garde le seuil du mois
+  const ranges = (l, d = detour, souplesse) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur, hw: mois ? 0 : x.r.hwKm })), d, seuilVu, mois ? seuilVu : undefined, souplesse);   // au quotidien, Max garde le seuil du mois
   const k = ranges(rows);
   recoId = rows[k.choix].id;
   const recos = CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]);
@@ -1342,8 +1342,8 @@ const plusTotTxt = r => {
 
 // Réponses gardées le temps de l'onglet (garde.js), PAUSE_MS entre deux vraies requêtes ; la clé, en en-tête, n'est pas gardée.
 const fetchTT = garde(fetchDelai(), { delai: PAUSE_MS });
-async function appelTT(pts, moi, arr = null) {
-  const { url, corps } = requete(pts, arr);
+async function appelTT(pts, moi, arr = null, libre = 0) {
+  const { url, corps } = requete(pts, arr, libre);
   moi.requetes++;
   const rep = await fetchTT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
   const txt = await rep.text().catch(() => ''); let j = null;
@@ -1361,10 +1361,16 @@ async function tempsTT(r, moi) {
     if (t) t.arrivee = moi.arrivee;
     return suivi(t, r.km) ? t : null;
   }
-  const t = await appelTT(r.pts, moi);
+  let t;
+  try { t = await appelTT(r.pts, moi, null, moi.libre || 0); }
+  catch (e) {   // sans réponse : une rue des bouts le fait caler (trafic.js BOUT_LIBRE) ; retenu pour toute la recherche
+    if (e.refus || moi.libre || r.km < 10 * BOUT_LIBRE) throw e;
+    t = await appelTT(r.pts, moi, null, BOUT_LIBRE);
+    moi.libre = BOUT_LIBRE;
+  }
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
   const parts = [];
-  for (const m of morceauxTT(r.pts)) parts.push(await appelTT(m, moi));
+  for (const m of morceauxTT(r.pts)) parts.push(await appelTT(m, moi, null, moi.libre || 0));
   const somme = parts.every(Boolean) ? sommer(parts) : null;
   if (somme && parts[0].heure) somme.heure = parts[0].heure;
   return suivi(somme, r.km) ? somme : null;

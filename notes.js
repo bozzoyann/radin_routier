@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.54.1', '2026-12-22', 'Légende du graphique : « Petits gains » remplace « Autres » pour les ronds creux.'],
   ['3.54.0', '2026-12-22', 'Graphique : la ligne passe par tous les trajets que rien ne bat, pas seulement les marches. Plus aucun point ne peut se trouver dessous.'],
   ['3.53.0', '2026-12-22', 'La pastille choisie s\'ouvre sur le résultat, comme un onglet : un seul contour pour les deux, à la place du titre « Recommandé ».'],
   ['3.52.0', '2026-12-22', 'Le résultat principal attend aussi 20 % de la recherche avant d\'afficher son prix. « Recommandé » devient le titre de son cadre, en tirets tant que ça cherche.'],

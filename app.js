@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.54.0';
+export const VERSION = '3.54.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -637,7 +637,7 @@ function nuage(rows, k, nom) {
   const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210)
     : Math.max(240, Math.min(W * 1.1, innerHeight * 0.6 - 140)));   // téléphone : toujours grand, il tient sous la carte (3.44.0)
   cible.innerHTML = svgNuage(rows, k, nom, W, H)
-    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Autres</li>' : ''}<li>Toucher un point pour choisir</li></ul>`;
+    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Petits gains</li>' : ''}<li>Toucher pour choisir</li></ul>`;
 }
 // « Méthode de calcul » : ses trois gestes et l'addition, sur la dernière recherche ; sans recherche, un exemple.
 const EXEMPLE = [[180, 74], [196, 61], [228, 44], [214, 58], [270, 41], [189, 73], [205, 66], [219, 63], [236, 52], [242, 47], [252, 55], [201, 70], [231, 60], [262, 49], [247, 64]];

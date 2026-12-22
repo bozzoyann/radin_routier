@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.44.0';
+export const VERSION = '3.45.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -304,7 +304,7 @@ function render() {
   // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
   const detour = detourAuto(minRapide, cran);
   seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 4 €/mois pour 3 min de plus par trajet
-  const ranges = (l, d = detour) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), d, seuilVu, mois ? seuilVu : undefined);   // au quotidien, Max garde le seuil du mois
+  const ranges = (l, d = detour, souplesse) => classer(l.map(x => ({ min: x.r.min, eur: x.c.eur })), d, seuilVu, mois ? seuilVu : undefined, souplesse);   // au quotidien, Max garde le seuil du mois
   const k = ranges(rows);
   recoId = rows[k.choix].id;
   const recos = CRANS.map((_, i) => rows[(i === cran ? k : ranges(rows, detourAuto(minRapide, i))).choix]);
@@ -313,11 +313,12 @@ function render() {
   // suit la pastille, pas le trajet touché. Fondu dans une autre pastille, il l'ouvre quand on la touche, et la retoucher resserre.
   k.tout = cran === 3 || (grandAngle && recos[cran] === recos[3]);
   k.detour = k.tout ? detourAuto(minRapide, 2) : detour;
-  if (limiteAuto) limite = k.tout ? Infinity : detour;
+  const plus = j => rows[j].r.min - rows[k.rapide].r.min;
+  if (limiteAuto) limite = k.tout ? Infinity : Math.max(detour, plus(k.choix));   // la zone bleue va jusqu'au recommandé, même un peu au-delà (SOUPLESSE)
   else {
-    const plus = j => rows[j].r.min - rows[k.rapide].r.min, main = [...k.escalier, ...k.variantes].find(j => rows[j].id === choixMain);
+    const main = [...k.escalier, ...k.variantes].find(j => rows[j].id === choixMain);
     // Trajet choisi disparu (temps recalculés, doublon) ou détour reçu par un lien : la dernière marche dans ce détour.
-    k.choix = main ?? ranges(rows, limite + 0.5).choix;
+    k.choix = main ?? ranges(rows, limite + 0.5, 0).choix;
     if (main !== undefined) limite = plus(main);
   }
   majRuses(trajets, l => { const x = l.map(r => lignes.get(r)); return x[ranges(x).choix]; });
@@ -1219,7 +1220,7 @@ const HORS_LIGNE = 'hors ligne', ARRET = 'arrêt';
 
 async function run(e) {
   e.preventDefault();
-  const st = $('st'), go = $('go'); st.className = ''; go.disabled = true;
+  const st = $('st'), go = $('go'); st.className = ''; go.disabled = true; $('fermer').hidden = true;
   majEveil();   // tout de suite, dans le geste du clic
   clearTimeout(suggTimer.from); clearTimeout(suggTimer.to);
   for (const u of document.querySelectorAll('.sugg')) u.hidden = true;
@@ -1248,10 +1249,10 @@ async function run(e) {
       const jauge = rech.etat === 'encours' ? rech : expl;
       try { return await morceau(...args); } finally { jauge.fait++; majAvancement(); }
     };
-    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0) }), actif = () => ends === lieux && !rech.stop;
+    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0), garder: r => r.exact || r.lu || (choixMain >= 0 && choixMain % J110 === r.id) }), actif = () => ends === lieux && !rech.stop;
     let vus = 0;
     const montrer = () => {   // affichage au fil de l'eau : la liste se remplit dès la première réponse
-      vus = m.trouves.length; routes = ranger(m.trouves);
+      vus = m.maj; routes = ranger(m.trouves);
       if (!st.classList.contains('err')) st.textContent = '';   // l'avancement passe dans la synthèse
       $('res').hidden = false; $('fond').hidden = false;
       document.body.classList.add('resultats');
@@ -1263,18 +1264,21 @@ async function run(e) {
       render();
       if (premiers) { defile = true; defilerDoux(behavior => scrollTo({ top: 0, behavior })); }
     };
-    // Quatre étapes (recherche.js) : [clé, étape, requêtes par pas, requêtes prévues ensuite].
-    for (const [cle, etape, parPas, suite] of [['iti', m.itineraires, 1, 14], ['comb', m.combinaisons, 2, 6], ['etap', m.etapes, 3, 0], ['colle', m.recollage, 0, 0]]) {
+    // Quatre étapes (recherche.js) : [clé, étape, requêtes par pas, requêtes prévues ensuite]. On recolle après chacune, sans
+    // une requête de plus : le bon prix arrive souvent dès les dix réglages (3.45.0).
+    const tot = () => m.recollage(true);
+    for (const [cle, etape, parPas, suite] of [['iti', m.itineraires, 1, 14], ['iti', tot, 0, 14], ['comb', m.combinaisons, 2, 6], ['comb', tot, 0, 6],
+      ['etap', m.etapes, 3, 0], ['colle', m.recollage, 0, 0]]) {
       rech.cle = cle; rech.compte = '';
       for await (const { n, sur, fini } of etape()) {
         if (ends !== lieux) return;   // une autre recherche a pris la main
-        if (m.trouves.length > vus) montrer();
+        if (m.maj > vus) montrer();
         if (fini || rech.stop) break;
         if (vus && (cle !== 'iti' || n > 3)) await prixSur(actif);
-        rech.compte = cle === 'colle' ? '' : `${n}/${sur}`; rech.total = rech.fait + (sur - n + 1) * parPas + suite; majAvancement();
+        rech.compte = parPas ? `${n}/${sur}` : ''; rech.total = rech.fait + (sur - n + 1) * parPas + suite; majAvancement();
         if (!vus && !st.classList.contains('err')) st.textContent = `Calcul des itinéraires ${rech.compte}…`;   // la synthèse n'est pas encore là
       }
-      if (cle === 'iti') rech.echecs = m.echecs;
+      if (etape === m.itineraires) rech.echecs = m.echecs;
       if (!vus) throw new Error(rech.stop ? ARRET : 'aucune réponse du serveur d\'itinéraires (connexion coupée ou serveur saturé). Réessayer dans une minute');
     }
     // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants), même après « Arrêter » :
@@ -1295,6 +1299,7 @@ async function run(e) {
     if (m.cout(morceaux) > 0) explorer(); else { expl = { etat: 'fini' }; majAvancement(); }
   } catch (err) {
     rech = { etat: 'aucune' }; majAvancement();
+    $('fermer').hidden = !routes.length;   // adresse introuvable : les résultats d'avant sont toujours là
     if (err && err.message === ARRET) { st.className = ''; st.textContent = 'Recherche arrêtée.'; return; }
     st.className = 'err';
     st.textContent = !navigator.onLine || (err && err.message === HORS_LIGNE)
@@ -1675,7 +1680,12 @@ $('v-taille').addEventListener('click', () => { vignetteGrande = !vignetteGrande
 $('v-ouvrir').addEventListener('click', () => { vignetteOuverte = !vignetteOuverte; redessinerNuage(); recadrerCarte(); });
 addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(() => { carteAccueil(); if (dernierClassement && $('list').clientWidth !== depenses.l) render(); else redessinerNuage(); }, 150); });
 // « Méthode de calcul » et notes de version : plein écran une fois ouvertes (styles.css) ; Échap les referme.
-addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of [$('calcul'), $('notes')]) if (d.open) d.open = false; });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const ouverts = [$('calcul'), $('notes')].filter(d => d.open);
+  for (const d of ouverts) d.open = false;
+  if (!ouverts.length) fermerModif();
+});
 $('calcul').addEventListener('toggle', majMethode);
 
 // ---------- Assistant usure ----------
@@ -1740,7 +1750,7 @@ function autocompletion(id) {
     if (e.key === 'ArrowDown') { e.preventDefault(); surligner((sel + 1) % items.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); surligner((sel - 1 + items.length) % items.length); }
     else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); choisir(sel); }
-    else if (e.key === 'Escape') fermer();
+    else if (e.key === 'Escape') { e.stopPropagation(); fermer(); }   // la liste d'abord, « Modifier » au second Échap
   });
   // pointerdown plutôt que click : il passe avant la perte du focus du champ.
   ul.addEventListener('pointerdown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); choisir(+li.dataset.i); } });
@@ -1829,7 +1839,20 @@ $('ici').addEventListener('click', () => {
   }, () => { st.className = 'err'; st.textContent = 'Position refusée ou indisponible. Saisir le départ.'; },
   { timeout: 10000, maximumAge: 300000 });
 });
-$('edit').addEventListener('click', () => { $('f').classList.remove('replie'); $('regl').open = false; $('from').focus(); });
+// « Modifier le trajet » : le formulaire revient, plein écran sur téléphone. La croix (ou Échap) ramène aux résultats, avec le
+// départ et l'arrivée de la recherche affichée (3.45.0) ; elle disparaît quand une nouvelle recherche part.
+let avantModif = null;
+$('edit').addEventListener('click', () => {
+  avantModif = { from: $('from').value, to: $('to').value, choix: { ...choix } };
+  $('fermer').hidden = false; $('f').classList.remove('replie'); $('regl').open = false; $('from').focus();
+});
+function fermerModif() {
+  if ($('fermer').hidden || $('f').classList.contains('replie')) return;
+  $('from').value = avantModif.from; $('to').value = avantModif.to; choix = avantModif.choix;
+  if ($('st').classList.contains('err')) { $('st').className = ''; $('st').textContent = ''; }   // l'erreur parlait de la saisie abandonnée
+  $('f').classList.add('replie'); $('regl').open = false; $('edit').focus();
+}
+$('fermer').addEventListener('click', fermerModif);
 $('reglbtn').addEventListener('click', () => { $('regl').open = !$('regl').open; });
 $('regl').addEventListener('toggle', () => { $('reglbtn').setAttribute('aria-expanded', String($('regl').open)); requestAnimationFrame(placerEtapes); });   // les étiquettes de la carte contournent ce qui la recouvre
 $('wizbtn').addEventListener('click', () => { $('wiz').open = true; $('wiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); });

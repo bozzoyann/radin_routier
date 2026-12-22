@@ -17,11 +17,15 @@ const lieu = p => ({ lat: p[0], lon: p[1] });
  * ses variantes) ou échoue. Les trajets analysés s'ajoutent à `trouves` ; chaque étape est un générateur, qui rend la
  * main avant chaque pas ({n, sur} : numéro du pas, nombre de pas) et une dernière fois à la fin ({fini: true}) : c'est
  * là que l'appelant affiche, lit les péages du trajet recommandé, ou s'arrête. `reglages()` : la voiture (cost.js DEF),
- * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul.
+ * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul ; `garder(trajet)` : vrai pour un trajet
+ * recollé que l'appelant tient déjà (péages lus, choisi à la main), jamais remplacé.
  */
-export function recherche(a, b, demander, { reglages, pause } = {}) {
+export function recherche(a, b, demander, { reglages, pause, garder = () => false } = {}) {
   const trouves = [], analyses = new Map(), recus = [];   // recus : réponses du serveur, tracé décodé (recoller.js)
-  const m = { trouves, testes: 0, echecs: 0 };
+  // Les trajets du serveur seuls, sans les recollés : la suite de la recherche se décide sur eux. Recoller tôt ne change
+  // donc aucune des pistes demandées ensuite (3.45.0).
+  const serveur = [];
+  const m = { trouves, testes: 0, echecs: 0, maj: 0 };   // maj : compte les changements de `trouves`
 
   /** Trajets analysés d'un morceau (analysés une seule fois par recherche). */
   async function etudier(de, vers, prof) {
@@ -34,13 +38,17 @@ export function recherche(a, b, demander, { reglages, pause } = {}) {
     return analyses.get(k);
   }
   /** Ajoute les enchaînements des variantes de chaque morceau. Un doublon est reconnu sur les sommes, avant l'assemblage
-   *  (copier des milliers de points pour rien prenait l'essentiel du temps). */
-  function ajouter(listes, assemble) {
+   *  (copier des milliers de points pour rien prenait l'essentiel du temps). `colle` : trajet recollé, pas du serveur. */
+  function ajouter(listes, assemble, colle = false) {
     for (const parts of produit(listes)) {
       m.testes++;
       const somme = k => parts.reduce((t, r) => t + r[k], 0);
       const s = { km: somme('km'), min: somme('min'), tollKm: somme('tollKm') };
-      if (!trouves.some(o => memeTrajet(o, s))) trouves.push(assemble(parts));
+      const ou = [trouves, ...(colle ? [] : [serveur])].filter(l => !l.some(o => memeTrajet(o, s)));
+      if (!ou.length) continue;
+      const r = assemble(parts);
+      for (const l of ou) l.push(r);
+      if (ou.includes(trouves)) m.maj++;
     }
   }
   /** Déroule des pas l'un après l'autre ; un pas raté n'empêche pas les autres. */
@@ -61,28 +69,47 @@ export function recherche(a, b, demander, { reglages, pause } = {}) {
   };
 
   /** 2. Trajets mixtes, là où un trajet sans autoroute rejoint (ou quitte) un trajet par autoroute. */
-  m.combinaisons = () => derouler(candidats(dedupe(trouves)).map(c => async () => {
+  m.combinaisons = () => derouler(candidats(dedupe(serveur)).map(c => async () => {
     const P = lieu(c.p), [r1, r2] = reglagesMixte(c.sens, RAPIDE, LIBRE);
     ajouter([await etudier(a, P, r1), await etudier(P, b, r2)], ([x, y]) => joindre(x, y, c));
   }));
 
   /** 3. Trajet coupé à une grande ville traversée : sur un morceau plus court, le serveur propose des variantes qu'il
    *  ignore sur le trajet complet. */
-  m.etapes = () => derouler(villesEtapes(dedupe(trouves)).map(v => async () => {
+  m.etapes = () => derouler(villesEtapes(dedupe(serveur)).map(v => async () => {
     const V = { lat: v.lat, lon: v.lon };
     const debuts = [...await etudier(a, V, RAPIDE), ...await etudier(a, V, MODERE)];
     ajouter([debuts, await etudier(V, b, RAPIDE)], ([x, y]) => joindre(x, y, { texte: `Variante jusqu'à ${v.nom}, puis le plus rapide` }));
   }));
 
-  /** Recollage (3.36.0), avant puis après l'exploration : les meilleurs enchaînements de tous les morceaux reçus, sans
-   *  une requête de plus (recoller.js). */
-  m.recollage = () => derouler([async () => {
-    for (const r of await recoller(recus, a, b, { couts: reglages && reglages(), pause })) ajouter([[r]], ([x]) => x);
+  /** Recollage (3.36.0) : les meilleurs enchaînements de tous les morceaux reçus, sans une requête de plus (recoller.js).
+   *  Après chaque étape (3.45.0 ; avant, seulement autour de l'exploration) : le bon prix arrive dès les dix réglages.
+   *  `provisoire` : un premier jet, avec peu de morceaux. Le recollage suivant le refait en entier : sinon un trajet du
+   *  premier jet bloquerait sa version améliorée, à 1 % près (memeTrajet ; jusqu'à 2 € perdus au banc). */
+  let colles = 0;
+  m.recollage = (provisoire = false) => derouler([async () => {
+    if (recus.length === colles) {   // rien de neuf : le dernier jet reste, et devient définitif s'il le faut
+      if (!provisoire) for (const r of trouves) if (r.provisoire) r.provisoire = false;
+      return;
+    }
+    const neufs = await recoller(recus, a, b, { couts: reglages && reglages(), pause });
+    colles = recus.length;
+    const partis = trouves.filter(r => r.provisoire && !garder(r));
+    if (partis.length) {
+      m.maj++;
+      trouves.splice(0, trouves.length, ...trouves.filter(r => !partis.includes(r)));
+      for (const r of serveur) if (!trouves.some(o => memeTrajet(o, r))) trouves.push(r);   // celui qu'un premier jet cachait
+    }
+    for (const r of neufs) {
+      const x = partis.find(o => memeTrajet(o, r, 1e-9)) || r;   // retrouvé tel quel : le même objet, son numéro ne bouge pas
+      x.provisoire = provisoire;
+      ajouter([[x]], ([y]) => y, true);
+    }
   }]);
 
   /** Plan de l'exploration, calculé une fois, à partir des trajets du serveur trouvés jusque-là. */
   let plan = null;
-  m.plan = () => (plan ??= planExploration(trouves.filter(r => !r.coutures), a, b));
+  m.plan = () => (plan ??= planExploration(serveur, a, b));
   /** Requêtes que l'exploration fera encore (`connus` : morceaux déjà demandés). */
   m.cout = connus => coutPlan(m.plan(), connus);
 

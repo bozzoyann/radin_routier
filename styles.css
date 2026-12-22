@@ -63,6 +63,9 @@ form{display:flex;flex-direction:column;gap:10px}
 .plaque-noms span:first-child{font-size:var(--t-s);color:var(--mut)}
 .plaque-noms span:last-child{font-size:var(--t-m);font-weight:600}
 form.replie .plaque{display:flex}
+/* « Modifier le trajet » : titre et croix, comme la méthode de calcul ; seulement quand il y a des résultats où revenir */
+.modif{display:none;align-items:center;justify-content:space-between;min-height:44px;padding-left:4px}
+body.resultats form:not(.replie) .modif{display:flex}
 form.replie .regl>summary{display:none}   /* le bouton de la plaque ouvre et referme déjà */
 form.replie .od,form.replie .go,form.replie .regl:not([open]),form.replie:not(:has(.regl[open])) .vite{display:none}
 .od{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px 10px;align-items:end}
@@ -190,6 +193,10 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
   body.resultats .haut{position:fixed;top:0;left:0;right:0;z-index:4;max-height:100dvh;padding-bottom:12px;pointer-events:none}
   body.resultats .haut:has(.regl[open]){overflow-y:auto}
   body.resultats .haut>*{pointer-events:auto}
+  /* Modifier : plein écran, fond plein (3.45.0 ; avant, les résultats dépassaient entre les blocs) */
+  body.resultats:has(#f:not(.replie)){overflow:hidden}
+  body.resultats .haut:has(#f:not(.replie)){min-height:100dvh;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto}
+  .modif .icone{background:var(--surf)}
   body.resultats .feuille{margin-top:var(--haut-carte);min-height:calc(100dvh - var(--haut-carte));padding:0 16px 24px;background:var(--surf);transition:margin-top .25s ease}
   body.resultats .poignee{position:sticky;top:var(--haut-carte);z-index:2;display:flex;justify-content:center;align-items:center;width:calc(100% + 32px);height:44px;margin:0 -16px;padding:0;border:0;border-radius:var(--r-l) var(--r-l) 0 0;background:var(--surf);box-shadow:0 -8px 20px rgb(17 24 39/.14);clip-path:inset(-30px 0 0);cursor:pointer;touch-action:none;transition:top .25s ease}
   body.resultats .poignee::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--pointille)}

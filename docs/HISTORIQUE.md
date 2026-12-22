@@ -5,6 +5,21 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Détour souple, recollage tôt, retour depuis « Modifier » : **3.45.0 (22 décembre 2026)**
+Suite de la relecture d'ensemble (interface et recherche) ; quatre points sur sept acceptés par l'auteur, les autres dans [`IDEES.md`](IDEES.md). Mesures : 30 trajets entre villes, cache rejoué, avant et après.
+- **Souplesse** (`cost.js` SOUPLESSE) : le recommandé peut dépasser le détour de 10 % si ce dépassement rapporte le double du seuil. Dijon → Nice, dans l'appli : 191 € à +52 min (468 km à 110 et une sortie-rentrée) → 174 € à +63 min, sans ruse. Sur le graphique, la zone bleue va jusqu'au recommandé. Un détour choisi à la main ou reçu par un lien reste strict.
+- **Pente** (PENTE) : de 3 h à 4 h de trajet, le détour monte peu à peu au lieu de doubler d'un coup. Pau → Perpignan : 116 → 80 €. Essayée à toutes les durées, elle renchérissait deux trajets de 1 à 2 h (5 et 9 €) : écartée.
+
+| Cran | Avant | Après | Changent | Plus chers |
+|---|---|---|---|---|
+| Pressé | 129,0 € +13 min | 128,0 € +14 min | 6 | 0 |
+| Équilibré | 120,8 € +28 min | 115,7 € +33 min | 8 | 0 |
+| Radin | 103,5 € +60 min | 102,8 € +61 min | 3 | 0 |
+| Max | 97,5 € +85 min | 97,5 € +85 min | 0 | 0 |
+
+- **Recollage après chaque étape** (`recherche.js`) : le recommandé final (Équilibré, 1 € près) est là dès 10 requêtes sur 20 trajets sur 30, au lieu de 9. Mêmes requêtes et mêmes pistes sur les 30 trajets, environ 0,7 s de calcul en plus par recherche. Deux pièges : la suite de la recherche se décide sur les seuls trajets du serveur, sinon un recollé en cacherait un et changerait le plan ; un premier jet est provisoire et refait au recollage suivant, sinon il bloquait sa version améliorée, à 1 % près (jusqu'à 2 € de plus en Radin sur 3 trajets). Un trajet dont les péages sont lus, ou choisi à la main, n'est jamais remplacé.
+- **« Modifier »** : une croix (ou Échap) ramène aux résultats, avec le départ et l'arrivée d'origine ; avant, il fallait relancer la recherche. Sur téléphone, plein écran sur fond plein : les résultats ne dépassent plus entre les blocs. Une adresse introuvable laisse la croix.
+
 ### Graphique toujours grand sur téléphone, « Limiteur » : **3.44.0 (22 décembre 2026)**
 Essai de l'auteur, pliant fermé : le bouton d'agrandissement n'apporte rien, le graphique est donc grand d'office (299 px de haut en 520 × 731, 418 en 412 × 960) et le bouton disparaît du téléphone. Il reste sur grand écran, où agrandir prend de la place à la carte.
 Toucher un point ne ramène plus en haut : le graphique garde sa place au pixel près, même quand une consigne apparaît au-dessus.

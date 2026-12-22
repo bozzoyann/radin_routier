@@ -707,11 +707,34 @@ test('classer : les trajets sans 1 € de gain sur le plus rapide sont retirés,
   assert.deepEqual(tous, items.map((_, i) => i));
 });
 
+test('souplesse : 10 % de détour en plus, seulement si ça rapporte le double du seuil', async () => {
+  const { classer } = await import('../cost.js');
+  const t = (min, eur) => ({ min, eur }), choix = (l, ...x) => classer(l, ...x).choix;
+  // 6 h 24 de trajet, détour d'une heure : 174 € à +63 min plutôt que 191 € à +52 min (17 € pour 11 min).
+  assert.equal(choix([t(385, 208), t(437, 191), t(448, 174)], 60), 2);
+  assert.equal(choix([t(385, 208), t(437, 191), t(452, 174)], 60), 1, '+67 min : au-delà des 10 %');
+  assert.equal(choix([t(385, 208), t(437, 191), t(448, 186)], 60), 1, '5 € pour 11 min : rentable, mais pas deux fois');
+  assert.equal(choix([t(385, 208), t(437, 191), t(448, 185.5)], 60), 2, '5,50 € pour 11 min : tout juste');
+  assert.equal(choix([t(385, 250), t(437, 191), t(448, 185.5)], 60, 2), 1, 'seuil plus exigeant, souplesse aussi');
+  assert.equal(choix([t(385, 208), t(437, 191), t(448, 174)], 60, 4, 10, 0), 1, 'détour choisi à la main : limite stricte');
+  // L'escalier reste d'un seul tenant : le choix en est une marche.
+  const k = classer([t(385, 208), t(437, 191), t(448, 174), t(500, 150)], 60);
+  assert.ok(k.escalier.includes(k.choix)); assert.equal(k.escalier.at(-1), 3);
+});
+
+test('détour accepté : en pente de 3 h à 4 h de trajet, sans jamais redescendre', async () => {
+  const { detourAuto } = await import('../cost.js');
+  assert.deepEqual([180, 210, 225, 240].map(m => detourAuto(m)), [30, 45, 53, 60]);
+  assert.deepEqual([0, 1, 2, 3].map(c => detourAuto(210, c)), [23, 45, 90, Infinity]);
+  for (const c of [0, 1, 2]) for (let m = 1; m < 400; m++) assert.ok(detourAuto(m, c) >= detourAuto(m - 1, c), `cran ${c}, ${m} min`);
+  for (let m = 181; m < 240; m++) assert.ok(detourAuto(m) - detourAuto(m - 1) <= 1, `${m} min : pas de saut`);
+});
+
 test('détour accepté : quatre crans, chacun au moins le double du précédent, sans limite au dernier', async () => {
   const { detourAuto, CRANS, CRAN_DEF, TRANCHES } = await import('../cost.js');
   assert.deepEqual(CRANS, ['Pressé', 'Équilibré', 'Radin', 'Max']); assert.equal(CRANS[CRAN_DEF], 'Équilibré');
   for (const [min, d] of [[12, [2, 5, 10]], [29, [2, 5, 10]], [30, [5, 10, 20]], [59, [5, 10, 20]], [60, [10, 20, 40]], [119, [10, 20, 40]],
-    [120, [15, 30, 60]], [239, [15, 30, 60]], [240, [30, 60, 120]], [840, [30, 60, 120]]]) {
+    [120, [15, 30, 60]], [180, [15, 30, 60]], [240, [30, 60, 120]], [840, [30, 60, 120]]]) {
     assert.deepEqual([0, 1, 2, 3].map(c => detourAuto(min, c)), [...d, Infinity], `${min} min`);
     assert.equal(detourAuto(min), d[1], 'Équilibré par défaut');
   }

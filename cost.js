@@ -803,9 +803,17 @@ export const LIMITE_DEF = 30;
 export const CRANS = ['Pressé', 'Équilibré', 'Radin', 'Max'], CRAN_DEF = 1;
 /** Minutes acceptées selon la durée du plus rapide (borne haute, en minutes) : Pressé, Équilibré, Radin. */
 export const TRANCHES = [[30, [2, 5, 10]], [60, [5, 10, 20]], [120, [10, 20, 40]], [240, [15, 30, 60]], [Infinity, [30, 60, 120]]];
+/** De 3 h à 4 h de trajet, le détour monte peu à peu d'une tranche à la suivante (3.45.0) : il doublait d'un coup, et un trajet
+ *  de 3 h 40 se voyait refuser 36 € pour 30 min de plus. Pas de pente ailleurs : elle renchérit des trajets de 1 à 2 h. */
+export const PENTE = [180, 240];
+const palier = (min, cran) => (TRANCHES.find(([borne]) => min < borne) || TRANCHES.at(-1))[1][cran] ?? Infinity;
 /** Détour accepté (minutes) pour un trajet dont le plus rapide prend `minRapide` ; Infinity au dernier cran. Durée de
  *  l'appli, sans trafic : le choix ne bouge pas quand les temps TomTom arrivent. */
-export const detourAuto = (minRapide, cran = CRAN_DEF) => (TRANCHES.find(([borne]) => minRapide < borne) || TRANCHES.at(-1))[1][cran] ?? Infinity;
+export function detourAuto(minRapide, cran = CRAN_DEF) {
+  const d = palier(minRapide, cran), [de, a] = PENTE;
+  if (d === Infinity || minRapide <= de || minRapide >= a) return d;
+  return Math.round(d + (palier(a, cran) - d) * (minRapide - de) / (a - de));
+}
 
 // ---------- Trajet quotidien (bêta, 3.28.0, décision de l'auteur du 16 décembre 2026) ----------
 // Sous 30 min (plus rapide, durée de l'appli sans trafic), le trajet est pris pour un trajet répété : domicile-travail.
@@ -839,6 +847,9 @@ export const SEUILS = [0.5, 1, 2, 4, 10];
 /** Seuil du cran Max : 1 € toutes les 10 min, même si le seuil réglé est plus exigeant (3.38.1, décision de l'auteur : sans
  *  seuil du tout, il conseillait 1 h 43 de plus pour 3 €). */
 export const SEUIL_MAX = 10;
+/** Souplesse du détour accepté (3.45.0, accord de l'auteur) : jusqu'à 10 % de plus, si ce dépassement rapporte le double du
+ *  seuil (1 € toutes les 2 min, au seuil de 4 min). Sans elle, 17 € étaient refusés pour 3 min de trop sur un trajet de 6 h. */
+export const SOUPLESSE = 0.1;
 
 /** Vrai si passer du trajet `a` au trajet `b`, plus lent, rapporte assez : au moins 2 €, et 1 € toutes les `n` min. */
 export function rentable(a, b, n = MIN_PAR_EURO) {
@@ -880,6 +891,14 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
   return { choix, marches: [0, ...dedans, ...chemin(items, choix, Infinity, n)] };
 }
 
+/** Le même, avec la souplesse du détour (voir SOUPLESSE) : la marche d'un détour un peu plus long, si elle le vaut bien. */
+function choixSouple(items, limite, n, souplesse) {
+  const strict = choixLimite(items, limite, n);
+  if (!souplesse || !items.length || limite === Infinity) return strict;
+  const large = choixLimite(items, limite * (1 + souplesse), n);
+  return large.choix !== strict.choix && rentable(items[strict.choix], items[large.choix], n / 2) ? large : strict;
+}
+
 /**
  * Range les trajets pour l'affichage. `items` : [{min, eur}] ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
@@ -894,17 +913,18 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
  *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
  * Sans limite de temps (`limite` : Infinity, le cran Max), le choix est `max` : depuis la dernière marche, on continue tant
  * qu'un trajet rapporte au moins 2 € et 1 € toutes les `nMax` min (SEUIL_MAX). C'est une marche, ou la variante montrée après.
+ * `souplesse` : dépassement toléré du détour (SOUPLESSE ; 0 : la limite est stricte, pour un détour choisi à la main).
  * `front` : les trajets non dominés, qui ne dépendent ni du détour ni du seuil.
  * `marchesMax` : l'escalier sans limite de temps (ne change pas avec le détour choisi).
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
  */
-export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX)) {
+export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE) {
   const parTemps = (a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur;
   const dom = domines(items);
   const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
   const pts = front.map(i => items[i]);
-  const cl = choixLimite(pts, limite, n);
+  const cl = choixSouple(pts, limite, n, souplesse);
   const esc = cl.marches.map(j => front[j]);
   const sansLimite = choixLimite(pts, Infinity, n).marches, marchesMax = sansLimite.map(j => front[j]);
   const max = front[chemin(pts, sansLimite.at(-1), Infinity, nMax).at(-1) ?? sansLimite.at(-1)];

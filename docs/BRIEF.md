@@ -29,7 +29,7 @@ flowchart LR
 2. **Trajets mixtes** : sans autoroute là où elle fait un détour, autoroute là où elle est directe.
 3. **Villes étapes** : sur un morceau plus court, le serveur propose des variantes qu'il ignore sur le trajet complet.
 4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés. Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche.
-5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; une fois avant l'exploration, une fois après.
+5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; après chaque étape (3.45.0), pour que le bon prix arrive tôt. L'exploration, elle, se décide sur les seuls trajets du serveur.
 6. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
 
 Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près).
@@ -40,7 +40,7 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 
 - une **marche** est le premier trajet qui fait gagner au moins **2 €** et **1 € toutes les N min** (N : seuil de radinerie, 4 min par défaut, réglable de 30 s à 10 min) ;
 - à 2 min ou 2 € près, on prend le moins cher s'il le vaut ;
-- **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h ou 2 h au-delà de 4 h de trajet, moins sur un trajet plus court ; Max : sans limite, tant que ça rapporte 1 € toutes les 10 min) ; toucher un point du graphique change ce détour ;
+- **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h ou 2 h au-delà de 4 h de trajet, moins sur un trajet plus court, en pente entre 3 h et 4 h ; dépassé de 10 % au plus si ça rapporte le double du seuil ; Max : sans limite, tant que ça rapporte 1 € toutes les 10 min) ; toucher un point du graphique change ce détour ;
 - **retirés** : moins de 1 € de gain sur le plus rapide ; **écartés** (en gris) : un autre trajet est plus rapide et moins cher, ou presque pareil.
 
 **Trajet quotidien** (moins de 30 min, bêta) : la même règle avec des euros **par mois** (20 jours, 40 trajets) contre des minutes par trajet ; feux et ronds-points comptés ; avec une clé TomTom, trafic à l'heure d'arrivée voulue.

@@ -87,3 +87,48 @@ test('la recherche recolle ses propres morceaux, sans requête ; le plan d\'expl
   assert.ok(m.trouves.some(r => r.tollKm === 0));
   assert.ok(m.plan().every(c => c.morceaux.length));
 });
+
+test('recoller tôt ne change ni les requêtes suivantes ni le plan d\'exploration', async () => {
+  const jouer = async tot => {
+    const demandes = [];
+    let n = 0;
+    const m = recherche(a, b, async (...x) => { demandes.push(JSON.stringify(x)); return [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])]; }, { reglages: () => ({ ...DEF, prix: 2 }) });
+    for (const e of ['itineraires', 'combinaisons', 'etapes']) {
+      for await (const x of m[e]());
+      if (tot) for await (const x of m.recollage(e !== 'etapes'));
+    }
+    return { demandes, plan: JSON.stringify(m.plan()), pistes: m.trouves.length };
+  };
+  const tot = await jouer(true), tard = await jouer(false);
+  assert.deepEqual(tot.demandes, tard.demandes); assert.equal(tot.plan, tard.plan);
+  assert.ok(tot.pistes > tard.pistes);
+});
+
+test('rien de neuf depuis le dernier recollage : rien à refaire', async () => {
+  let n = 0;
+  const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }) });
+  for await (const x of m.itineraires());
+  const jets = async p => { for await (const x of m.recollage(p)); return m.trouves.filter(r => r.coutures).map(r => r.provisoire); };
+  for await (const x of m.recollage(true));
+  const maj = m.maj, avant = [...m.trouves];
+  assert.ok((await jets(true)).every(p => p === true)); assert.ok((await jets(false)).every(p => p === false), 'le premier jet devient définitif');
+  assert.equal(m.maj, maj); assert.deepEqual(m.trouves, avant);
+});
+
+test('un premier jet recollé cède la place au suivant, sauf s\'il est déjà tenu par l\'appli', async () => {
+  for (const tenu of [false, true]) {
+    let n = 0;
+    const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }), garder: r => tenu && r.marque });
+    for await (const x of m.itineraires());
+    for await (const x of m.recollage(true));
+    const jet = m.trouves.filter(r => r.coutures); assert.ok(jet.length); assert.ok(jet.every(r => r.provisoire));
+    // Un premier jet qu'aucun recollage ne retrouve : 3 % plus court que le vrai.
+    const faux = { ...jet[0], km: jet[0].km * 0.97, marque: true }; m.trouves.push(faux);
+    const maj = m.maj;
+    for await (const x of m.exploration());   // de nouveaux morceaux
+    for await (const x of m.recollage());
+    assert.equal(m.trouves.includes(faux), tenu);
+    assert.ok(m.trouves.includes(jet[0]), 'retrouvé à l\'identique : le même objet'); assert.equal(jet[0].provisoire, false);
+    if (!tenu) assert.ok(m.maj > maj, 'l\'appli voit le changement');
+  }
+});

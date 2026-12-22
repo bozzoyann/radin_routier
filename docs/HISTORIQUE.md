@@ -24,6 +24,16 @@ Aussi, demandé par l'auteur : « Limiteur à » et le petit panneau 110, en cou
 
 **Banc**, 30 trajets en cache, mêmes requêtes, 234 pistes en moyenne avant et après : aucun prix ne change (127,97, 115,75, 102,76 et 97,50 € aux quatre pastilles). En imitant l'appli, qui tient le recommandé dès le premier recollage (ce que le banc ne fait pas), trois prix baissent et aucun ne monte : Lyon → Bordeaux −0,70 € en Équilibré, Lille → Brest −0,50 €. Secours d'adresses essayé sur le vrai service : communes, adresses et codes postaux trouvés, « Barcelone », « Milano » et « Genève » refusés.
 
+**Mesuré, pas appliqué : des villes à l'écart des routes trouvées** (vraies requêtes, 30 trajets, 0 à 6 villes par trajet). « À l'écart » : à 15 km au moins de tout tracé, détour de 25 % au plus, 35 km entre elles, les plus directes d'abord.
+
+| Exploration | Requêtes | Pistes | Prix des pastilles |
+|---|---|---|---|
+| Aujourd'hui | 67 | 234 | |
+| Sans sorties ni doubles bascules, 4 villes à la place | 59 | 159 | 4 trajets baissent (2,10 € au mieux), 5 montent d'au moins 0,90 € (Nantes → Lyon +9,40 €, Toulouse → Lyon +4,50 €) |
+| Tout garder, 6 villes en plus (réglage modéré seul) | 75 | 252 | 4 trajets baissent (1,90 à 3,90 €), aucun ne monte |
+
+Retirées une par une, les sorties et les doubles bascules semblaient presque inutiles (2 € au pire) ; retirées ensemble, elles font perdre jusqu'à 9 € : chacune rattrape ce que l'autre manque. Elles restent. Le cas connu de Paris → Marseille par l'A77, la N7 et l'A72 n'est pas trouvé non plus : ses villes ne sont pas parmi les six plus directes.
+
 ### Liste de dix lignes, économie dans la barre, réglages à plat : **3.46.0 (22 décembre 2026)**
 Suite de la relecture, trois accords de l'auteur.
 - **Liste** (`cost.js` lignesListe) : au plus dix lignes, espacées de 2 % du prix ; les marches trop serrées passent derrière « Voir N trajets de plus ». Lyon → Bordeaux : 14 → 9 lignes. Sur 30 trajets et quatre crans : 17 → 10 au plus, 6,5 → 5,3 en moyenne. Le premier essai montait la marche minimale à 2 % du prix : il changeait aussi le recommandé (0,20 € perdus en moyenne). Seule la liste se resserre donc : le recommandé, le graphique et la carte gardent tout. Le plus rapide, les quatre pastilles, le plus sobre et le trajet choisi restent toujours dans la liste.

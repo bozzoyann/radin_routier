@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pastilles provisoires : **3.50.0 (22 décembre 2026)**
+**D'où ça part.** Dès les premiers résultats (11 %), les quatre détours donnaient souvent le même trajet, et leurs pastilles n'en faisaient plus qu'une, large comme l'écran : on la prenait pour le résultat. L'auteur demande les quatre pastilles tant que ça calcule, et un signe que rien n'est définitif.
+
+- **Pendant la recherche** (exploration et trafic compris) : quatre pastilles séparées, même identiques. Les montants miroitent comme le prix, le trait de couleur devient des tirets qui avancent, le contour de la choisie aussi est en tirets.
+- **À la fin** : les traits se remplissent, et celles qui donnent le même trajet se rejoignent (« Équilibré (idem Radin) »).
+- **Mots** : « Pas de péage » remplace « Sans péage », partout. Dans la barre des coûts, le bloc vert le garde même étroit (« Pas de péage, −28 € »).
+
 ### Durées sans clé, autoroute à prix égal, TomTom qui cale : **3.49.0 (22 décembre 2026)**
 **D'où ça part.** L'auteur demande de chasser d'autres trous. Sur 41 trajets, TomTom ne propose que rarement mieux (un seul écart net, Rennes → Paris, noté dans `IDEES.md`). Mais ses durées, sur nos tracés exacts, montrent autre chose : **sans clé, les détours annoncés étaient trop courts**. La route était comptée trop rapide, et le classement choisit justement les trajets où l'on se trompe dans ce sens.
 

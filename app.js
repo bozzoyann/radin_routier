@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.49.0';
+export const VERSION = '3.50.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -215,7 +215,7 @@ function parts(c) {
 function jauge(c, ref) {
   const p = parts(c), eco = Math.round(ref) - p.tot;
   const morceaux = [['conso', p.conso], ['usure', p.usure], ['peage', p.peage], ['eco', eco]].filter(m => m[1] >= 1);
-  const nom = `Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'sans péage'}${eco >= 1 ? `, ${eco} € économisés` : ''}`;
+  const nom = `Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'pas de péage'}${eco >= 1 ? `, ${eco} € économisés` : ''}`;
   return `<div class="barre" role="img" aria-label="${nom}">${morceaux.map(([k, v]) => `<span class="b-${k}" style="flex:${v}"></span>`).join('')}</div>`;
 }
 // Ce que rapporte une marche, en minutes perdues par euro gagné : « 1 € toutes les 2,7 min ».
@@ -398,7 +398,7 @@ function render() {
     const quoi = [exact ? `${Math.round(r.tollKm)} km payants` : `environ ${Math.round(r.tollKm)} km payants, tarif estimé`, moyen, dont,
       estimes.length ? `tarif estimé ${estimes.join(', ')}` : '', c.classe === 2 && c.kmMoyen >= 1 ? 'classe 2 estimée' : ''].filter(Boolean).join(', ');
     const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
-      : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Sans péage';
+      : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Pas de péage';
     const cls = ['tr', hot === id ? 'on' : '', best.id === id ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
     return `<li class="${cls}" data-i="${id}">
 <div class="corps">
@@ -504,14 +504,16 @@ function majSeuil() {
 /** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans les réglages), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
  *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
- *  tous : « Équilibré (idem Radin et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut. */
+ *  tous : « Équilibré (idem Radin et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut.
+ *  Tant que ça cherche, les quatre restent séparées : fusionnées, elles passaient pour un résultat définitif (3.50.0). */
 const pastilles = (recos, rapide, vu) => {
-  const groupes = [];
-  recos.forEach((x, i) => { if (i && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
-  return `<div class="crans" id="crans" role="group" aria-label="Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
+  const groupes = [], prov = enCours();
+  pastilles.vues = [recos, rapide, vu];
+  recos.forEach((x, i) => { if (!prov && i && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
+  return `<div class="crans" id="crans" data-prov="${prov}" role="group" aria-label="${prov ? 'Provisoire. ' : ''}Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
     const x = recos[g[0]], c = [cran, CRAN_DEF].find(i => g.includes(i)) ?? g[0], n = g.length;
     const trait = g.map((i, j) => `var(--cran-${i}) ${j / n * 100}% ${(j + 1) / n * 100}%`).join(',');
-    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`;
+    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span><b>${x === rapide ? '0' : `−${ecartE(rapide.c.eur, x.c.eur)}`} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small></button>`;
   }).join('')}</div>`;
 };
 
@@ -524,10 +526,10 @@ function depenses(c, ref, remb) {
   const p = parts(c), eco = Math.max(0, Math.round(ref) - p.tot), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
   const tient = (texte, place) => largeurEtiquette(texte) - 14 <= place;
   const bloc = (k, mot, v) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${v} €</b></span>`);
-  // L'économie, dans son bloc vert (3.46.0) ; trop étroit pour le mot, « −8 € », comme dans la pastille.
-  const mot = [...(p.peage < 1 && !remb ? ['Économie, sans péage'] : []), 'Économie'].find(x => tient(x, px(eco)));
-  const gain = mot ? `<i>${mot}</i><b>${eco} €</b>` : tient(`−${eco} €`, px(eco)) ? `<b>−${eco} €</b>` : '';
-  return `<div class="depenses" role="img" aria-label="Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'sans péage'}${eco >= 1 ? `, ${eco} € économisés sur le plus rapide` : ''}">`
+  // L'économie, dans son bloc vert (3.46.0) ; plus étroit, « Pas de péage, −28 € » (3.50.0) ; trop étroit pour un mot, « −8 € », comme dans la pastille.
+  const mot = [...(p.peage < 1 && !remb ? ['Économie, pas de péage', 'Pas de péage'] : []), 'Économie'].find(x => tient(x, px(eco)));
+  const gain = mot ? `<i>${mot}</i><b>${mot === 'Pas de péage' ? '−' : ''}${eco} €</b>` : tient(`−${eco} €`, px(eco)) ? `<b>−${eco} €</b>` : '';
+  return `<div class="depenses" role="img" aria-label="Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'pas de péage'}${eco >= 1 ? `, ${eco} € économisés sur le plus rapide` : ''}">`
     + bloc('conso', 'Carburant', p.conso) + bloc('usure', 'Usure', p.usure) + bloc('peage', 'Péage', p.peage)
     + (eco >= 1 ? `<span class="b-eco" style="flex:${eco}">${gain}</span>` : '') + '</div>';
 }
@@ -637,7 +639,7 @@ function majMethode() {
     f.innerHTML = svgNuage(rows, k, nom, W, Math.min(Math.round(W * 0.62), 230), { ...opt, etape });
   }
   const c = rows[k.choix].c, p = parts(c), bloc = (cls, nom, v, d) => `<div class="add-${cls}"><small>${cls === 'total' ? '' : `<i class="pt pt-${cls}"></i>`}${nom}</small><b>${v} €</b><small>${d}</small></div>`;
-  $('addition').innerHTML = [bloc('conso', 'Carburant', p.conso, 'litres × prix'), bloc('usure', 'Usure', p.usure, 'km × usure'), bloc('peage', 'Péage', p.peage, c.rembourse ? 'remboursé' : p.peage ? 'tickets réels' : 'sans péage')].join('<i>+</i>')
+  $('addition').innerHTML = [bloc('conso', 'Carburant', p.conso, 'litres × prix'), bloc('usure', 'Usure', p.usure, 'km × usure'), bloc('peage', 'Péage', p.peage, c.rembourse ? 'remboursé' : p.peage ? 'tickets réels' : 'pas de péage')].join('<i>+</i>')
     + `<i>=</i>${bloc('total', nuageArgs ? 'Trajet choisi' : 'Exemple', p.tot, nuageArgs && mois ? 'par mois' : 'par trajet')}`;
 }
 let vignetteGrande = false;   // agrandie à droite du panneau (3.41.0) ; gardée d'une recherche à l'autre
@@ -1037,6 +1039,7 @@ function majAvancement() {
   poserBarre($('avancement'), a);
   // Résultat provisoire : prix, bouton, graphique et carte bougent tant que ça cherche (styles.css, body.cherche).
   document.body.classList.toggle('cherche', enCours());
+  const p = $('crans'); if (p && p.dataset.prov !== String(enCours())) p.outerHTML = pastilles(...pastilles.vues);   // la recherche s'arrête : les pastilles pareilles se rejoignent
   // La même, épinglée en haut de l'écran quand la plaque en est sortie, avec « Arrêter » tant que quelque chose tourne :
   // recherche, exploration ou trafic (3.3.1 ; avant, pendant l'exploration seulement).
   const arretable = enCours();

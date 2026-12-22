@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.53.0', '2026-12-22', 'La pastille choisie s\'ouvre sur le résultat, comme un onglet : un seul contour pour les deux, à la place du titre « Recommandé ».'],
   ['3.52.0', '2026-12-22', 'Le résultat principal attend aussi 20 % de la recherche avant d\'afficher son prix. « Recommandé » devient le titre de son cadre, en tirets tant que ça cherche.'],
   ['3.51.0', '2026-12-22', 'Au début de la recherche, les pastilles montrent leurs noms seuls ; les montants arrivent à 20 %. L\'autoroute est recommandée jusqu\'à 3 % plus cher, et 5 € au plus.'],
   ['3.50.0', '2026-12-22', 'Pendant la recherche, les quatre pastilles restent séparées, en tirets qui avancent : provisoires. À la fin, celles qui donnent le même trajet se rejoignent. « Pas de péage » remplace « Sans péage ».'],

@@ -5,6 +5,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### La pastille choisie devient un onglet : **3.53.0 (22 décembre 2026)**
+Idée de l'auteur, à la place du titre « Recommandé » de la 3.52.0 : montrer que la carte du résultat est le détail de la pastille choisie. Les deux partagent un seul contour bleu, sans trait entre elles ; la teinte de la pastille se fond dans la carte. En tirets pendant la recherche, plein à la fin. Un trajet choisi à la main n'a pas d'onglet : sa carte garde le cadre pâle. « Recommandé » reste écrit dans la liste et sur le graphique.
+
 ### Le résultat principal attend aussi 20 %, « Recommandé » en titre : **3.52.0 (22 décembre 2026)**
 Deux demandes de l'auteur.
 

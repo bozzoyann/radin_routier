@@ -15,7 +15,17 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-Rien pour l'instant.
+Relecture du 22 décembre 2026 (interface et recherche), mesurée sur 30 trajets entre villes en rejouant le banc :
+
+| Constat | Proposition |
+|---|---|
+| **Le détour accepté est un mur.** Dijon → Nice, dans l'appli : 191 € conseillés à +52 min, 174 € refusés à +63 min | 10 % de souplesse, si le dépassement rapporte le double du seuil (1 € toutes les 2 min). Équilibré : −3,5 € et +3 min en moyenne, 6 trajets sur 30 changent |
+| **Le détour double d'un coup à 4 h de trajet** (Équilibré : 30 min, puis 1 h). Pau → Perpignan (3 h 40) : 116 € à +10 min, alors qu'un trajet à 80 € existe à +40 min | Monter en pente entre 3 h et 4 h : 2 trajets sur 30 changent, moins chers. Avec la souplesse : −5 € et +5 min en moyenne, 8 changent, aucun plus cher. Une pente à toutes les durées rend deux trajets de 1 à 2 h plus chers (5 et 9 €) |
+| **Le recollage passe trop tard.** Prix final déjà là sur 10 trajets sur 30 avant lui | Le lancer aussi après les dix réglages et les trajets mixtes : 23 sur 30 dès 10 requêtes, sans une requête de plus |
+| **« Modifier » n'a pas de retour**, et sur téléphone les résultats dépassent entre les blocs | Une croix, un fond plein |
+| **Escalier trop long** : jusqu'à 17 lignes, plus de la moitié des marches font moins de 5 € | Marche d'au moins 2 % du prix : 10 lignes au plus, 0,20 € perdus en moyenne ; le reste dans « Voir N trajets de plus » |
+| **Sorties et doubles bascules** de l'exploration : 15 requêtes sur 66 ; retirées l'une ou l'autre, le choix d'un cran change sur 1 trajet sur 29 au plus (2 € perdus au pire) | Les échanger contre des villes à côté des routes trouvées (le manque connu, voir plus bas), à mesurer |
+| **Petits défauts** : bloc vert de la barre sans mot, « Réglages » contient « Paramètres », résumé des réglages coupé en 1031 px, « Assemblé avec 5 des trajets reçus » | Un mot dans le vert, un seul niveau de réglages, un résumé plus court, un texte clair |
 
 ## Pistes ouvertes
 

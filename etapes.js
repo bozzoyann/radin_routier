@@ -118,3 +118,19 @@ export function villesDePassage(r, { max = 4, popMin = 0, rayon = 5, ecart = 0.1
   }
   return gardees.sort((a, b) => a.at - b.at).map(v => ({ nom: v.nom, p: v.p }));
 }
+
+/**
+ * Où écrire le prix d'un trajet sur la carte : ses points les plus éloignés des autres trajets dessinés, du plus à part au
+ * moins à part, assez espacés entre eux. `pts` : le tracé ; `autres` : les autres tracés ; `n` : points rendus au plus.
+ * Seul sur la carte : son milieu.
+ */
+export function pointsAPart(pts, autres, n = 5) {
+  const L = pts.length, k = Math.cos((pts[0][0] * Math.PI) / 180), d2 = (p, q) => (p[0] - q[0]) ** 2 + ((p[1] - q[1]) * k) ** 2;
+  const N = Math.min(40, L), essais = Array.from({ length: N }, (_, i) => pts[Math.round((0.08 + 0.84 * i / Math.max(1, N - 1)) * (L - 1))]);
+  if (!autres.length) return [essais[essais.length >> 1]];
+  const reste = autres.flatMap(a => a.filter((_, i) => i % 4 === 0));
+  const notes = essais.map(p => ({ p, d: Math.min(...reste.map(q => d2(p, q))) })).sort((a, b) => b.d - a.d);
+  const ecart = d2(pts[0], pts[L - 1]) / 400, out = [];   // un vingtième de la distance à vol d'oiseau
+  for (const { p } of notes) if (out.length < n && out.every(q => d2(p, q) > ecart)) out.push(p);
+  return out;
+}

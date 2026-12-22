@@ -57,22 +57,19 @@ test('villesEtapes : grandes villes au milieu des trajets, espacées', () => {
 
 import { nomsTrajets } from '../villes.js';
 
-test('nomsTrajets : la ville la plus distinctive, puis une 2e ville, puis un numéro', () => {
-  assert.deepEqual(nomsTrajets([['Carcassonne', 'Montpellier', 'Valence'], ['Albi', 'Clermont-Ferrand'], ['Albi', 'Mende', 'Saint-Étienne']]),
-    ['par Carcassonne', 'par Clermont-Ferrand', 'par Mende']);
-  assert.deepEqual(nomsTrajets([['Nîmes', 'Millau'], ['Nîmes'], []]), ['par Millau', 'par Nîmes', '']);
-  // Même ville la plus rare pour deux trajets : on ajoute leur 2e ville.
-  assert.deepEqual(nomsTrajets([['Albi', 'Rodez'], ['Albi', 'Rodez', 'Millau'], ['Albi', 'Millau']]), ['par Rodez · Albi', 'par Rodez · Millau', 'par Millau']);
-  // Mêmes villes dans un autre ordre : la ville prise suit l'ordre du trajet, les noms restent distincts.
-  assert.deepEqual(nomsTrajets([['Albi', 'Rodez'], ['Rodez', 'Albi']]), ['par Albi', 'par Rodez']);
-  // Une seule ville en commun et rien d'autre : un numéro.
-  assert.deepEqual(nomsTrajets([['Albi'], ['Albi']]), ['par Albi', 'par Albi (2)']);
+test('nomsTrajets : les villes du parcours, dans l\'ordre', () => {
+  assert.deepEqual(nomsTrajets([['Albi', 'Mende', 'Saint-Étienne'], ['Albi', 'Clermont-Ferrand'], []]),
+    ['par Albi · Mende · Saint-Étienne', 'par Albi · Clermont-Ferrand', '']);
+  // Trop long pour une ligne : les deux villes les moins communes aux autres trajets, toujours dans l'ordre.
+  assert.deepEqual(nomsTrajets([['Montauban', 'Brive-la-Gaillarde', 'Clermont-Ferrand'], ['Albi', 'Clermont-Ferrand']])[0], 'par Montauban · Brive-la-Gaillarde');
 });
 
-test('nomsTrajets : mêmes villes, routes différentes : la route qui fait la différence', () => {
-  // Le plus rapide et un trajet sans péage passent par les mêmes villes : on les nomme par leur route propre.
+test('nomsTrajets : mêmes villes, la route qui fait la différence, puis un numéro', () => {
   assert.deepEqual(nomsTrajets([['Rodez', 'Millau'], ['Rodez', 'Millau'], ['Mende']], [['A75', 'N88', 'D911'], ['D999', 'D911'], ['N106']]),
-    ['par l\'A75', 'par la D999', 'par Mende']);
-  // Mêmes routes aussi : on garde le numéro.
+    ['par Rodez · Millau', 'par Rodez · Millau (D999)', 'par Mende']);
   assert.deepEqual(nomsTrajets([['Albi'], ['Albi']], [['N88'], ['N88']]), ['par Albi', 'par Albi (2)']);
+});
+
+test('nomsTrajets : sans ville repère, la route', () => {
+  assert.deepEqual(nomsTrajets([[], []], [['A35', 'D422'], ['D422', 'D500']]), ['par l\'A35', 'par la D500']);
 });

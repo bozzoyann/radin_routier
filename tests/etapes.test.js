@@ -152,3 +152,15 @@ test('villesDePassage : les plus peuplées dans l\'ordre du trajet, espacées, l
   assert.deepEqual(villesDePassage({ pts: loin }, { villes, popMin: 50000 }).map(v => v.nom), ['Alpha', 'Beta', 'Delta']);
   assert.deepEqual(villesDePassage({ pts: loin }, { villes, max: 2 })[0], { nom: 'Beta', p: [0.01, 0.8] });
 });
+
+import { pointsAPart } from '../etapes.js';
+
+test('pointsAPart : le prix se pose là où le trajet s\'écarte des autres', () => {
+  const droit = Array.from({ length: 101 }, (_, i) => [45, i / 100]);
+  const arc = droit.map(([la, lo]) => [la + Math.sin(lo * Math.PI) * 0.3, lo]);   // même départ, même arrivée, au plus loin au milieu
+  const ps = pointsAPart(arc, [droit]);
+  assert.ok(Math.abs(ps[0][1] - 0.5) < 0.03, `${ps[0]}`);
+  assert.ok(ps.length > 1 && ps.length <= 5);
+  assert.equal(pointsAPart(arc, []).length, 1);   // seul sur la carte : un point, vers le milieu
+  assert.ok(pointsAPart([[45, 0], [45, 1]], [droit]).length >= 1);
+});

@@ -71,28 +71,32 @@ export function villesEtapes(routes, { n = 2, popMin = 50000, de = 0.3, a = 0.8,
   return out.map(({ nom, lat, lon }) => ({ nom, lat, lon }));
 }
 
+/** Longueur au-delà de laquelle un nom ne tient plus sur une ligne de téléphone : deux villes au lieu de trois. */
+const NOM_MAX = 36;
 /**
- * Un nom court par trajet, tiré de ses villes repères (voir villesTraversees) : « par Albi ». Pour chaque trajet,
- * on prend la ville que le moins d'autres trajets traversent ; si deux trajets restent homonymes, on ajoute
- * leur 2e ville la plus rare, puis un numéro en dernier recours. `listes` : les villes de chaque trajet
- * ([[nom, …], …]). Renvoie un nom par trajet, '' pour un trajet sans ville repère.
+ * Noms des trajets montrés, par leurs villes dans l'ordre du parcours : « par Albi · Mende · Saint-Étienne » (3.35.0 :
+ * avant, la seule ville ou route qui faisait la différence, « par l'A7 » pour une route qui passe par Albi et Mende).
+ * Trop long : les deux villes les moins communes aux autres trajets. Mêmes villes : le premier garde ce nom, les suivants
+ * prennent aussi la route qui fait la différence, la plus longue d'abord (« par Albi (A75) ») ; mêmes routes aussi : un
+ * numéro. Sans ville repère : la route propre au trajet.
+ * `listes[i]` : villes du trajet i ; `routes[i]` : ses numéros de route, du plus long au plus court.
  */
 export function nomsTrajets(listes, routes = []) {
   const freq = new Map();
   for (const l of listes) for (const v of new Set(l)) freq.set(v, (freq.get(v) || 0) + 1);
-  const rares = listes.map(l => [...new Set(l)].sort((a, b) => freq.get(a) - freq.get(b)));
-  let noms = rares.map(r => (r.length ? `par ${r[0]}` : ''));
-  const doublons = () => noms.map((n, i) => !!n && noms.some((m, j) => j !== i && m === n));
-  noms = noms.map((n, i) => (doublons()[i] && rares[i].length > 1 ? `par ${rares[i][0]} · ${rares[i][1]}` : n));
-  // Encore pareils (mêmes villes, autres routes) : la route qui fait la différence, la plus longue d'abord
-  // (`routes[i]` : ses numéros de route, du plus long au plus court) : « par la D999 », « par l'A75 ».
-  const d0 = doublons();
-  noms = noms.map((n, i) => {
-    if (!d0[i]) return n;
-    const autres = new Set(noms.flatMap((m, j) => (j !== i && m === n ? routes[j] || [] : [])));
-    const r = (routes[i] || []).find(x => !autres.has(x));
-    return r ? `par ${/^[AEIOU]/.test(r) ? "l'" : 'la '}${r}` : n;
+  const bases = listes.map(l => {
+    const u = [...new Set(l)];
+    if (u.join(' · ').length <= NOM_MAX) return u.join(' · ');
+    const rares = [...u].sort((a, b) => freq.get(a) - freq.get(b)).slice(0, 2);
+    return u.filter(v => rares.includes(v)).join(' · ');
   });
-  const d = doublons(), vus = new Map();
-  return noms.map((n, i) => { if (!d[i]) return n; const k = (vus.get(n) || 0) + 1; vus.set(n, k); return k > 1 ? `${n} (${k})` : n; });
+  const article = r => `${/^[AEIOU]/.test(r) ? "l'" : 'la '}${r}`;
+  const noms = bases.map((n, i) => {
+    const jumeaux = bases.flatMap((m, j) => (j !== i && m === n ? [j] : []));
+    if (n && jumeaux.every(j => j > i)) return `par ${n}`;
+    const autres = new Set(jumeaux.flatMap(j => routes[j] || [])), r = (routes[i] || []).find(x => !autres.has(x));
+    return n ? `par ${n}${r ? ` (${r})` : ''}` : r ? `par ${article(r)}` : '';
+  });
+  const vus = new Map();
+  return noms.map(n => { if (!n) return n; const k = (vus.get(n) || 0) + 1; vus.set(n, k); return k > 1 ? `${n} (${k})` : n; });
 }

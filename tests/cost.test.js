@@ -242,17 +242,16 @@ test('escalier : une marche affichée est toujours rentable (fini les 12 % sans 
 });
 
 import { choixLimite, LIMITE_DEF } from '../cost.js';
-// Le choix et la suggestion seulement (choixLimite renvoie aussi les marches).
-const cs = (t, l, n) => { const r = choixLimite(t, l, n); return { choix: r.choix, suggestion: r.suggestion }; };
+const cs = (t, l, n) => choixLimite(t, l, n);
 
 test('choixLimite : le moins cher dans la limite, chaque pas rapportant au moins 2 € et 1 € toutes les 4 min', () => {
   assert.equal(LIMITE_DEF, 30);
   // Une variante à +19 min pour −7 € (1 € toutes les 2,7 min), puis +1 h 30 pour −17 € en tout.
   const t = [{ min: 264, eur: 121 }, { min: 283, eur: 114 }, { min: 354, eur: 104 }];
-  assert.deepEqual(cs(t, 60), { choix: 1, suggestion: -1 });   // la suite : 10 € pour 71 min, non
-  assert.deepEqual(cs(t, 15), { choix: 0, suggestion: 1 });    // +19 min : au-delà, mais suggéré
-  assert.deepEqual(cs(t, Infinity), { choix: 1, suggestion: -1 });
-  assert.deepEqual(cs(t, 0), { choix: 0, suggestion: -1 });    // pressé : le plus rapide
+  assert.deepEqual(cs(t, 60), { choix: 1, marches: [0, 1] });   // la suite : 10 € pour 71 min, non
+  assert.deepEqual(cs(t, 15), { choix: 0, marches: [0, 1] });    // +19 min : au-delà, mais une marche
+  assert.equal(cs(t, Infinity).choix, 1);
+  assert.equal(cs(t, 0).choix, 0);    // pressé : le plus rapide
   // 7 € pour 1 h : non. 14,50 € pour 2 h : non plus. 1,50 €, même en 2 min : trop peu.
   assert.deepEqual(cs([{ min: 100, eur: 100 }, { min: 160, eur: 93 }], 60).choix, 0);
   assert.deepEqual(cs([{ min: 0, eur: 121 }, { min: 120, eur: 106.5 }], 120).choix, 0);
@@ -262,12 +261,11 @@ test('choixLimite : le moins cher dans la limite, chaque pas rapportant au moins
   assert.deepEqual(cs([{ min: 0, eur: 300 }, { min: 5, eur: 295 }], 30).choix, 1);
 });
 
-test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois la limite', () => {
+test('choixLimite : on avance pas à pas, et l\'escalier continue au-delà de la limite', () => {
   // +8 min pour −24 €, puis +1 h 21 pour −27 € de plus (1 € toutes les 3 min).
   const t = [{ min: 230, eur: 115 }, { min: 238, eur: 91 }, { min: 319, eur: 64 }];
-  assert.deepEqual(cs(t, 90), { choix: 2, suggestion: -1 });
-  // Limite 30 : +89 min, dans les 3 fois 30 min : suggéré.
-  assert.deepEqual(cs(t, 30), { choix: 1, suggestion: 2 });
+  assert.equal(cs(t, 90).choix, 2);
+  assert.deepEqual(cs(t, 30), { choix: 1, marches: [0, 1, 2] });   // +89 min : au-delà de 30, mais une marche
   // Un pas qui rapporte gros (3 € en 1 min), puis 7 € pour 29 min de plus : pas assez (il en faudrait 8), on s'arrête.
   assert.deepEqual(cs([{ min: 0, eur: 100 }, { min: 1, eur: 97 }, { min: 30, eur: 90 }], 60).choix, 1);
   // Cas réel : −15 € pour +47 min (1 € toutes les 3,3 min) dans 1 h acceptée : recommandé.
@@ -276,15 +274,11 @@ test('choixLimite : on avance pas à pas, et la suggestion va jusqu\'à 3 fois l
   assert.equal(cs([{ min: 100, eur: 50 }, { min: 160, eur: 43 }], 60).choix, 0);
 });
 
-test('choixLimite : jusqu\'à 3 fois la limite, sans condition de gain (plus de règle des 20 %)', () => {
+test('choixLimite : au-delà de la limite, une marche doit rapporter autant', () => {
   const t = [{ min: 200, eur: 100 }, { min: 225, eur: 80 }];
-  // Limite 30 : choix +25 min (80 €). −14,40 € pour 50 min de plus (1 € toutes les 3,5 min), à +75 min : suggéré.
-  assert.deepEqual(cs([...t, { min: 275, eur: 65.6 }], 30), { choix: 1, suggestion: 2 });
-  // −10 € pour 50 min (1 € toutes les 5 min) : pas rentable, pas de suggestion.
-  assert.deepEqual(cs([...t, { min: 275, eur: 70 }], 30), { choix: 1, suggestion: -1 });
-  // Au-delà de 3 fois la limite (+95 min pour 30 min acceptées) : pas suggéré, mais l'escalier continue.
-  const r = choixLimite([...t, { min: 295, eur: 50 }], 30);
-  assert.deepEqual([r.choix, r.suggestion, r.marches], [1, -1, [0, 1, 2]]);
+  assert.deepEqual(cs([...t, { min: 275, eur: 65.6 }], 30), { choix: 1, marches: [0, 1, 2] });   // −14,40 € pour 50 min de plus
+  assert.deepEqual(cs([...t, { min: 275, eur: 70 }], 30), { choix: 1, marches: [0, 1] });        // −10 € pour 50 min : non
+  assert.deepEqual(cs([...t, { min: 295, eur: 50 }], 30), { choix: 1, marches: [0, 1, 2] });     // sans limite de temps
 });
 
 test('cost : tarif réel au km de l\'autoroute du tronçon (peages-data.js), sinon tarif estimé', () => {
@@ -309,9 +303,9 @@ import { classer } from '../cost.js';
 
 test('choixLimite : les marches, du plus rapide au moins cher rentable', () => {
   const t = [{ min: 230, eur: 115 }, { min: 238, eur: 91 }, { min: 319, eur: 64 }];
-  assert.deepEqual(choixLimite(t, 30).marches, [0, 1, 2]);         // choix, suggestion, et rien au-delà
+  assert.deepEqual(choixLimite(t, 30).marches, [0, 1, 2]);         // le choix, puis la marche au-delà
   assert.deepEqual(choixLimite(t, 0).marches, [0, 1, 2]);          // pressé : l'escalier reste le même
-  assert.deepEqual(choixLimite([], 30), { choix: -1, suggestion: -1, marches: [] });
+  assert.deepEqual(choixLimite([], 30), { choix: -1, marches: [] });
 });
 
 test('classer : écartés, escalier, variantes et choix', () => {
@@ -330,9 +324,8 @@ test('classer : écartés, escalier, variantes et choix', () => {
   assert.deepEqual(k.variantes, [7, 2]);
   assert.deepEqual(k.masques, [6, 4, 5]);
   assert.deepEqual(k.retires, [3]);
-  assert.equal(k.rapide, 0); assert.equal(k.choix, 0); assert.equal(k.suggestion, -1);
-  const q = classer(t, 15);   // +19 min : au-delà de 15, suggéré
-  assert.equal(q.choix, 0); assert.equal(q.suggestion, 1);
+  assert.equal(k.rapide, 0); assert.equal(k.choix, 0);
+  assert.equal(classer(t, 15).choix, 0);   // +19 min : au-delà de 15
   assert.equal(classer(t, 30).choix, 1);
   // Très radin (1 € toutes les 10 min) : le 2 devient une marche (−10 € pour 71 min) ; le 7 (−2 € pour 47 min) non.
   assert.deepEqual(classer(t, Infinity, 10).escalier, [0, 1, 2]);
@@ -362,10 +355,10 @@ test('classer : un trajet rentable dans la limite n\'est plus caché par une mar
   // Détour 15 min : −3 € pour +12 min suffit (1 € toutes les 4 min), même si −15 € pour +40 min rapporte plus.
   const t = [{ min: 100, eur: 50 }, { min: 112, eur: 47 }, { min: 140, eur: 35 }];
   const k = classer(t, 15);
-  assert.equal(k.choix, 1); assert.equal(k.suggestion, 2); assert.deepEqual(k.escalier, [0, 1, 2]);
+  assert.equal(k.choix, 1); assert.deepEqual(k.escalier, [0, 1, 2]);
   // Long trajet, détour 30 min : −15 € pour +20 min est recommandé.
   const l = classer([{ min: 300, eur: 200 }, { min: 320, eur: 185 }, { min: 340, eur: 150 }], 30);
-  assert.equal(l.choix, 1); assert.equal(l.suggestion, 2);
+  assert.equal(l.choix, 1); assert.deepEqual(l.escalier, [0, 1, 2]);
 });
 
 test('classer : changer de pilule ne renumérote rien ; le seuil change l\'escalier', () => {

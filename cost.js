@@ -836,9 +836,6 @@ export function auMois(c, n = TRAJETS_MOIS) {
   return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });
 }
 
-/** « Avec plus de détour » : l'escalier continue jusqu'à 3 fois le détour acceptable (2 fois, ou 3 fois pour 20 %
- *  d'économie, jusqu'au 7 décembre 2026 : simplifié). */
-export const FOIS_SUGGESTION = 3;
 
 /** Chaque marche doit faire gagner au moins 2 €, quel que soit le prix du trajet (l'erreur sur l'écart vient
  *  de la partie des trajets qui diffère, pas du prix total)… */
@@ -876,23 +873,16 @@ function chemin(items, depart, maxMin, n) {
 }
 
 /**
- * L'escalier, le recommandé et la suggestion, d'une seule règle (voir rentable).
- * `items` : [{min, eur}], triés du plus rapide au plus lent (le premier est le plus rapide) ; `limite` : minutes en
- * plus acceptées (Infinity : peu importe) ; `n` : seuil de radinerie (1 € toutes les `n` min).
- * Depuis le plus rapide, on descend marche par marche, d'abord dans la limite : la dernière marche atteinte est
- * le choix (« Recommandé »). On continue jusqu'à 3 fois la limite : la suggestion (« Avec plus de détour »).
- * Puis sans limite : la dernière marche est « le plus économique ».
- * Renvoie {choix, suggestion (-1 s'il n'y en a pas), marches (indices de l'escalier, le plus rapide en tête)}.
+ * L'escalier et le recommandé, d'une seule règle (voir rentable).
+ * `items` : trajets non dominés, du plus rapide au plus lent ({min, eur}). On part du plus rapide et on avance de marche en
+ * marche : la suivante est le premier trajet qui rapporte assez. La dernière marche dans la limite (minutes de plus que
+ * le plus rapide) est le recommandé ; l'escalier continue ensuite, sans limite de temps.
+ * Renvoie {choix, marches (indices de l'escalier, le plus rapide en tête)}.
  */
 export function choixLimite(items, limite, n = MIN_PAR_EURO) {
-  if (!items.length) return { choix: -1, suggestion: -1, marches: [] };
-  const t0 = items[0].min;
-  const p1 = chemin(items, 0, t0 + limite, n);
-  const choix = p1.length ? p1.at(-1) : 0;
-  const p2 = chemin(items, choix, t0 + FOIS_SUGGESTION * limite, n);
-  const suggestion = p2.length ? p2.at(-1) : -1;
-  const p3 = chemin(items, suggestion >= 0 ? suggestion : choix, Infinity, n);
-  return { choix, suggestion, marches: [0, ...p1, ...p2, ...p3] };
+  if (!items.length) return { choix: -1, marches: [] };
+  const dedans = chemin(items, 0, items[0].min + limite, n), choix = dedans.length ? dedans.at(-1) : 0;
+  return { choix, marches: [0, ...dedans, ...chemin(items, choix, Infinity, n)] };
 }
 
 /**
@@ -905,7 +895,7 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
  *    d'écart avec une marche pas plus chère) et les « même prix » (moins de 1 € de moins que le trajet montré
  *    juste plus rapide) ;
  *  - l'escalier : du plus rapide, marche par marche, chacune rapportant au moins 2 € et 1 € toutes les `n` min ;
- *    le choix et la suggestion en sont des marches ;
+ *    le choix en est une marche ;
  *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
  * `marchesMax` : l'escalier sans limite de temps (ne change pas avec la pilule).
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de pilule
@@ -938,7 +928,7 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
     rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax,
-    choix: front[cl.choix], suggestion: cl.suggestion >= 0 ? front[cl.suggestion] : -1, numeros
+    choix: front[cl.choix], numeros
   };
 }
 

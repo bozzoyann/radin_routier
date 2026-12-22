@@ -71,6 +71,25 @@ export function villesEtapes(routes, { n = 2, popMin = 50000, de = 0.3, a = 0.8,
   return out.map(({ nom, lat, lon }) => ({ nom, lat, lon }));
 }
 
+/**
+ * Villes à l'écart de toutes les routes trouvées (3.47.0) : le serveur n'y passe jamais de lui-même, et la bonne nationale est
+ * parfois là. À `loin` km au moins de tout tracé, sans allonger le vol d'oiseau de `a` à `b` de plus de `ratio`, espacées ;
+ * les plus directes d'abord. `routes` : trajets analysés ; `a`, `b` : {lat, lon}. Renvoie [{nom, lat, lon}].
+ */
+export function villesEcart(routes, a, b, { n = 6, loin = 15, ratio = 1.25, espace = 35, bout = 25, popMin = 15000, villes = VILLES } = {}) {
+  const A = [a.lat, a.lon], B = [b.lat, b.lon], direct = dkm(A, B), out = [];
+  const pts = routes.flatMap(r => r.pts.filter((_, i) => i % 25 === 0));   // un point sur 25 : quelques km d'écart, assez pour 15 km
+  const candidates = villes.filter(v => (v[3] ?? Infinity) >= popMin).map(([nom, lat, lon]) => ({ nom, lat, lon, p: [lat, lon] }))
+    .map(v => ({ ...v, da: dkm(A, v.p), db: dkm(v.p, B) })).filter(v => v.da > bout && v.db > bout && v.da + v.db <= ratio * direct)
+    .sort((x, y) => x.da + x.db - y.da - y.db);
+  for (const v of candidates) {
+    if (out.length >= n) break;
+    if (out.some(o => dkm(o.p, v.p) < espace) || pts.some(q => Math.abs(q[0] - v.lat) < 0.3 && dkm(q, v.p) < loin)) continue;
+    out.push(v);
+  }
+  return out.map(({ nom, lat, lon }) => ({ nom, lat, lon }));
+}
+
 /** Écart (km) au-delà duquel un trajet « ne passe pas » par une ville qu'un autre traverse : l'autoroute qui longe Tulle à
  *  8 km ne vaut pas la nationale qui passe dedans. */
 const A_COTE = 3;

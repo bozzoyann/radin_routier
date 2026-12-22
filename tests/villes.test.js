@@ -102,3 +102,13 @@ test('routesDistinctives : aux mêmes villes, les routes qui changent ; sinon le
   assert.deepEqual(z, ['N7', 'A714', 'N141']);
   assert.deepEqual(routesDistinctives([{ villes: [], refs: [], refsKm: {} }]), [[]]);
 });
+
+test('villesEcart : loin de toute route trouvée, sans grand détour, espacées, les plus directes d\'abord', async () => {
+  const { villesEcart } = await import('../villes.js');
+  const a = { lat: 0, lon: 0 }, b = { lat: 0, lon: 3 }, routes = [{ pts: Array.from({ length: 3001 }, (_, i) => [0, i / 1000]) }];
+  const villes = [['Sur la route', 0.05, 1.5, 90000], ['Loin', 0.6, 1.5, 90000], ['Directe', 0.3, 2, 20000], ['Voisine', 0.35, 2.1, 90000],
+    ['Village', 0.3, 1, 5000], ['Détour', 1.5, 1.5, 90000], ['Près du départ', 0.15, 0.1, 90000]];
+  assert.deepEqual(villesEcart(routes, a, b, { villes }).map(v => v.nom), ['Directe', 'Loin']);
+  assert.deepEqual(villesEcart(routes, a, b, { villes, n: 1 }), [{ nom: 'Directe', lat: 0.3, lon: 2 }]);
+  assert.deepEqual(villesEcart(routes, a, { lat: 0, lon: 0.3 }, { villes }), [], 'trajet court : aucune');
+});

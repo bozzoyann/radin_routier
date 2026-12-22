@@ -5,6 +5,17 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Six villes à l'écart des routes trouvées : **3.47.0 (22 décembre 2026)**
+Accord de l'auteur sur la mesure de la 3.46.1 (tableau plus bas). `villes.js` villesEcart, à la fin du plan d'exploration (`explore.js`) : villes de 15 000 habitants au moins, à 15 km de tout tracé, à plus de 25 km du départ et de l'arrivée, détour de 25 % au plus, 35 km entre elles ; les six plus directes, au péage modéré des deux côtés (deux requêtes par ville). Un trajet court n'en a aucune.
+
+| 30 trajets | 3.46.1 | 3.47.0 |
+|---|---|---|
+| Requêtes, en moyenne | 67,3 | 74,8 (0 à 12 de plus par trajet, 12 sur les longs) |
+| Pistes, en moyenne | 234 | 252 |
+| Pressé · Équilibré · Radin · Max | 127,97 · 115,75 · 102,76 · 97,50 € | 127,91 · 115,55 · 102,76 · 97,39 € |
+
+Baissent : Rennes → Grenoble −3,90 €, Strasbourg → Montpellier −3,50 €, Bordeaux → Clermont-Ferrand −2,10 €, Brest → Bordeaux −1,90 €. Aucun ne monte. Dans l'appli, Lyon → Bordeaux compare 697 trajets au lieu de 659, au même prix.
+
 ### Chasse aux défauts : **3.46.1 (22 décembre 2026)**
 Relecture de tout le code changé depuis la 3.34.1, à la demande de l'auteur. Neuf défauts, chacun reproduit ou vérifié, tous corrigés.
 

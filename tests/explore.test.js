@@ -32,6 +32,15 @@ test('planExploration : villes étapes, 3 × 3 réglages', () => {
   assert.equal(coutPlan(v, connus), 3);
 });
 
+test('planExploration : villes à l\'écart des routes trouvées, au péage modéré', () => {
+  const plan = planExploration([{ ...route, pts: Array.from({ length: 3001 }, (_, i) => [0, i / 1000]) }], a, b, { villes: [['Écart', 0.4, 1.5, 20000]] });
+  const v = plan.filter(c => c.gen === 'ecart');
+  assert.deepEqual(v.map(c => [c.ville, c.morceaux.map(m => m[2])]), [['Écart', [MODERE, MODERE]]]);
+  assert.equal(coutPlan(v), 2);
+  const p = { km: 100, min: 60, hwKm: 0, routeKm: 100, villeKm: 0, tollKm: 0, refs: ['N7'], pts: [[0, 0], [0, 1]] };
+  assert.equal(assembler([p, p], v[0]).mixte.texte, "Par Écart, à l'écart des autres routes");
+});
+
 test('produit : toutes les combinaisons de variantes', () => {
   assert.deepEqual(produit([['a1', 'a2'], ['b1']]), [['a1', 'b1'], ['a2', 'b1']]);
   assert.deepEqual(produit([['a'], []]), []);

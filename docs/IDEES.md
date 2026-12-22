@@ -15,11 +15,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-Relecture du 22 décembre 2026 (interface et recherche), mesurée sur 30 trajets entre villes en rejouant le banc. Faits en 3.45.0 : souplesse et pente du détour, recollage tôt, retour depuis « Modifier » ; en 3.46.0 : liste de dix lignes, économie écrite dans la barre, réglages sur un niveau. Reste :
-
-| Constat | Proposition |
-|---|---|
-| **Villes à l'écart** des routes trouvées (15 km au moins, détour de 25 % au plus), ajoutées à l'exploration : quatre trajets sur 30 baissent de 1,90 à 3,90 €, aucun ne monte (3.46.1) | Six villes, réglage modéré : 8 requêtes de plus (67 → 75), 18 pistes de plus |
+Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.47.0.
 
 ## Pistes ouvertes
 

@@ -1,7 +1,7 @@
 // Exploration, à la fin de chaque recherche : de nouvelles combinaisons de morceaux de trajet.
 // Fonctions pures, sans réseau ni DOM, testées sous Node (tests/explore.test.js).
 import { dkm, joindre } from './mixtes.js';
-import { villesEtapes } from './villes.js';
+import { villesEtapes, villesEcart } from './villes.js';
 import { RAPIDE, LIBRE, MODERE } from './routing.js';
 
 /** Clé d'un morceau de trajet : chaque morceau n'est calculé qu'une fois, puis réutilisé (recherche par étapes
@@ -15,7 +15,8 @@ const pt = p => ({ lat: p[0], lon: p[1] });
  *  - G1, entrées et sorties d'autoroute des trajets trouvés : « sans autoroute jusqu'à l'entrée, puis
  *    le plus rapide », et « le plus rapide jusqu'à la sortie, puis sans autoroute » (8 de chaque au plus) ;
  *  - G2, double bascule : sans autoroute, autoroute de l'entrée à la sortie, puis sans autoroute (10 paires) ;
- *  - G3, 5 villes étapes, variantes des deux côtés (3 réglages × 3 réglages).
+ *  - G3, 5 villes étapes, variantes des deux côtés (3 réglages × 3 réglages) ;
+ *  - G4, 6 villes à l'écart de toutes les routes trouvées, au péage modéré (3.47.0).
  * `routes` : trajets analysés (avec `ech`, voir cost.js analyse) ; `a`, `b` : {lat, lon}.
  */
 export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch = 8, maxPaires = 10, villes } = {}) {
@@ -41,6 +42,10 @@ export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch =
       plan.push({ gen: 'ville', ville: v.nom, morceaux: [[a, V, p1], [V, b, p2]] });
     }
   }
+  for (const v of villesEcart(routes, a, b, villes ? { villes } : {})) {
+    const V = { lat: v.lat, lon: v.lon };
+    plan.push({ gen: 'ecart', ville: v.nom, morceaux: [[a, V, MODERE], [V, b, MODERE]] });
+  }
   return plan;
 }
 
@@ -57,7 +62,8 @@ export function assembler(parts, comb) {
     entree: `Sans autoroute sur ${Math.round(parts[0].km)} km, puis ${ref(parts[1])}`,
     sortie: `${ref(parts[0])} sur ${Math.round(parts[0].km)} km, puis sans autoroute`,
     double: `Sans autoroute, puis ${ref(parts[1])} sur ${Math.round(parts[1].km)} km, puis sans autoroute`,
-    ville: `Par ${comb.ville}, variantes des deux côtés`
+    ville: `Par ${comb.ville}, variantes des deux côtés`,
+    ecart: `Par ${comb.ville}, à l'écart des autres routes`
   }[comb.gen];
   return { ...parts.reduce((x, y) => joindre(x, y, { texte })), explore: true };
 }

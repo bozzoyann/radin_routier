@@ -576,5 +576,6 @@ body.resultats .tete{display:none}
 .leaflet-container .leaflet-control-attribution{background:color-mix(in srgb,var(--surf) 88%,transparent);color:var(--mut)}
 .touche{cursor:pointer}
 /* Fond OpenStreetMap en gris : sobre en clair, anthracite en sombre (gris puis inversé) */
-.tuiles{filter:grayscale(1) brightness(1.04) contrast(.9)}
-@media (prefers-color-scheme: dark){.tuiles{filter:grayscale(1) invert(1) brightness(.85) contrast(.85)}}
+:root{--tuiles:grayscale(1) brightness(1.04) contrast(.9)}
+@media (prefers-color-scheme: dark){:root{--tuiles:grayscale(1) invert(1) brightness(.85) contrast(.85)}}
+.tuiles:not(.cuites){filter:var(--tuiles)}   /* navigateur sans filtre de canevas ; sinon, voir fondDeCarte (app.js) */

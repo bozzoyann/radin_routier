@@ -103,6 +103,7 @@ Mobile d'abord ; écran de référence 1031 × 689 (panneau à gauche, carte à 
 - **Graphique, sur téléphone** : toujours grand, sous la barre des dépenses, « Ouvrir dans Maps » et la consigne d'un ticket coupé (« Limiteur à 110 », le 110 dans son panneau, s'écrit en tête, à côté de « Recommandé ») ; il reste en place quand on touche un point.
 - **Panneau, sur téléphone** : trois hauteurs, en glissant la poignée. Rangé (la carte prend l'écran), à mi-hauteur (par défaut, carte visible), monté sous la plaque pour lire la liste.
 - **Recherche en cours** : une voiture roule vers un drapeau, une seule barre pour toutes les étapes ; prix, bouton, graphique et carte bougent, sans un mot. À la fin, une coche et le bouton plein.
+- **Carte** : le choix en trait épais, avec ses étapes ; les trajets des pastilles et le plus rapide avec leur prix ; les autres marches en trait fin ; les écartés en un seul réseau de pointillés (3.56.0).
 - **Un trajet se nomme par ses villes**, celles qui le distinguent des autres d'abord ; aux mêmes villes, ses routes font la différence. Tout est écrit en entier, sans rien déplier.
 - **Méthode de calcul** : trois gestes, sur le graphique de la recherche en cours, puis des sujets repliés.
 - **Charte** (`styles.css`, en tête) : bleu = la marque et le recommandé, vert = les euros gagnés ; la barre des dépenses reste dans la famille : bleu de la marque, bleu ciel et or (conso, usure, péage) ; six tailles de texte, trois arrondis. Jamais une couleur seule : le chiffre est écrit à côté.

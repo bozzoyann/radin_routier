@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.56.0', '2026-12-22', 'Carte plus fluide et plus lisible : chaque route écartée est dessinée une seule fois, et seuls les trajets des pastilles et le plus rapide portent leur prix.'],
   ['3.55.0', '2026-12-22', 'Pressé plus exigeant : chaque détour doit rapporter 1 € toutes les 2 min au moins (4 min en Équilibré et Radin).'],
   ['3.54.1', '2026-12-22', 'Légende du graphique : « Petits gains » remplace « Autres » pour les ronds creux.'],
   ['3.54.0', '2026-12-22', 'Graphique : la ligne passe par tous les trajets que rien ne bat, pas seulement les marches. Plus aucun point ne peut se trouver dessous.'],

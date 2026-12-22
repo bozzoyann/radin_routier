@@ -5,6 +5,22 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Carte plus fluide et plus lisible : **3.56.0 (22 décembre 2026)**
+**D'où ça part.** Un très long trajet essayé par l'auteur sur téléphone pliant, dans Firefox : « c'est un peu le bazar », et la carte « rame de fou ». Dix prix, cinq étapes, 337 tracés écartés.
+
+- **Les trajets écartés, dessinés une seule fois** (`etapes.js`, `reseauTraces`) : chaque bout de route une fois, même si cent trajets y passent, sur un canevas à part. Avant, leurs pointillés s'empilaient jusqu'à former un gros trait plein, plus voyant que les bons trajets. Toutes les pistes restent dessinées ; 13 fois moins de points.
+- **Le fond grisé une seule fois** (`fondDeCarte`) : le filtre CSS était recalculé sur toute la carte à chaque image d'un geste. Il s'applique maintenant à chaque image du fond, à son arrivée.
+- **Les prix, seulement sur les trajets des pastilles et le plus rapide.** Les autres marches restent en trait plus fin, touchables ; leur prix est sur le graphique et dans la liste. Chaque prix essaie 12 places au lieu de 5, et aucun texte ne cache le départ ni l'arrivée.
+- **Mesuré dans Firefox 162, sans carte graphique, sur une page d'essai avec ces tracés** (temps médian par pas) :
+
+| Geste | 3.55.0 | Fond grisé une fois | 3.56.0 |
+|---|---|---|---|
+| Glisser | 217 ms | 33 ms | 34 ms |
+| Lâcher | 518 ms | 616 ms | 34 ms |
+| Zoomer | 478 ms | 426 ms | 65 ms |
+
+- Dans Chrome, le défaut se voyait peu : pour la fluidité de la carte, essayer dans Firefox.
+
 ### Pressé, plus exigeant : **3.55.0 (22 décembre 2026)**
 **D'où ça part.** Pressé, Équilibré et Radin demandaient le même gain par minute ; seul le détour permis changeait. Sur un long trajet, Pressé acceptait 14 min de plus pour 6 €. L'auteur : « rends le mode Pressé plus exigeant ».
 

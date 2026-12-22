@@ -134,3 +134,40 @@ export function pointsAPart(pts, autres, n = 5) {
   for (const { p } of notes) if (out.length < n && out.every(q => d2(p, q) > ecart)) out.push(p);
   return out;
 }
+
+// Un tracé réduit à une grille : le premier point de chaque case de `pas` degrés (0,01 : environ 1 km), et le numéro de la case.
+// Deux trajets sur la même route y laissent les mêmes cases. Calculé une fois par tracé.
+const cases = new Map(), grilles = new WeakMap();
+function grille(pts, pas) {
+  if (grilles.has(pts)) return grilles.get(pts);
+  const ids = [], points = [];
+  pts.forEach((p, i) => {
+    const c = Math.round(p[0] / pas) * 1e5 + Math.round(p[1] / pas);
+    let n = cases.get(c); if (n === undefined) cases.set(c, n = cases.size);
+    if (n !== ids.at(-1)) { ids.push(n); points.push(p); } else if (i === pts.length - 1) points[points.length - 1] = p;
+  });
+  const g = { ids, points }; grilles.set(pts, g);
+  return g;
+}
+/**
+ * Le réseau que dessinent des tracés : chaque bout de route une seule fois, même si cent trajets y passent (3.56.0 ; avant, leurs
+ * pointillés s'empilaient jusqu'à former un trait plein, et la carte redessinait des centaines de tracés à chaque geste).
+ * `dessus` : tracés déjà dessinés en trait plein, dont le réseau n'a pas à repasser les routes.
+ * Renvoie des morceaux [[lat, lon], …] ; mis bout à bout, ils couvrent toutes les routes de `traces`.
+ */
+export function reseauTraces(traces, dessus = [], pas = 0.01) {
+  const vus = new Set(), out = [];
+  const cle = (a, b) => (a < b ? a * 2 ** 26 + b : b * 2 ** 26 + a);
+  for (const pts of dessus) { const { ids } = grille(pts, pas); for (let i = 1; i < ids.length; i++) vus.add(cle(ids[i - 1], ids[i])); }
+  for (const pts of traces) {
+    const { ids, points } = grille(pts, pas);
+    let m = null;
+    for (let i = 1; i < ids.length; i++) {
+      const c = cle(ids[i - 1], ids[i]);
+      if (vus.has(c)) { m = null; continue; }
+      vus.add(c);
+      if (m) m.push(points[i]); else out.push(m = [points[i - 1], points[i]]);
+    }
+  }
+  return out;
+}

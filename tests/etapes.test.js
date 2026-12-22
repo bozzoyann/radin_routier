@@ -164,3 +164,16 @@ test('pointsAPart : le prix se pose là où le trajet s\'écarte des autres', ()
   assert.equal(pointsAPart(arc, []).length, 1);   // seul sur la carte : un point, vers le milieu
   assert.ok(pointsAPart([[45, 0], [45, 1]], [droit]).length >= 1);
 });
+
+import { reseauTraces } from '../etapes.js';
+test('reseauTraces : une route partagée n\'est dessinée qu\'une fois, et aucune ne manque (3.56.0)', () => {
+  const ligne = (a, b, n = 200) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+  const tronc = ligne([47, 1], [46, 1]), est = ligne([46, 1], [45, 2]), ouest = ligne([46, 1], [45, 0]);
+  const A = [...tronc, ...est.slice(1)], B = [...tronc, ...ouest.slice(1)];
+  const long = l => l.reduce((s, m) => s + m.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - m[i][0], p[1] - m[i][1]), 0), 0);
+  const total = 1 + 2 * Math.SQRT2;
+  assert.ok(Math.abs(long(reseauTraces([A, B, A, B, B])) - total) < 0.03, 'le tronc commun compte une fois');
+  assert.equal(reseauTraces([A, A]).length, 1);
+  assert.ok(Math.abs(long(reseauTraces([A, B], [A])) - Math.SQRT2) < 0.03, 'la route du trajet en trait plein n\'est pas repassée');
+  assert.deepEqual(reseauTraces([]), []);
+});

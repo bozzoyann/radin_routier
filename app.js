@@ -4,7 +4,7 @@ import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMap
 import { pointsDePassage } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
 import { placerPrix } from './etiquettes.js';
-import { etapes, villesDePassage, pointsAPart } from './etapes.js';
+import { etapes, villesDePassage, pointsAPart, reseauTraces } from './etapes.js';
 import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses } from './ouvrages.js';
@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.55.0';
+export const VERSION = '3.56.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -310,6 +310,7 @@ function render() {
   recoId = rows[k.choix].id;
   const parCran = CRANS.map((_, i) => (i === cran ? k : ranges(rows, detourAuto(minRapide, i), undefined, seuilDe(i)))), recos = parCran.map(x => rows[x.choix]);
   if (cran === 0) for (const c of ['numeros', 'marchesMax', 'max']) k[c] = parCran[CRAN_DEF][c];   // le seuil de Pressé ne renumérote rien
+  phares = new Set([rows[k.rapide].id, ...recos.map(x => x.id)]);
   k.crans = recos.map(x => rows.indexOf(x));   // leurs prix, écrits en priorité sur le graphique
   // Max ouvre le graphique sur tous les trajets, au lieu de le resserrer sur les marches (3.39.0, retour de l'auteur) ; l'étendue
   // suit la pastille, pas le trajet touché. Fondu dans une autre pastille, il l'ouvre quand on la touche, et la retoucher resserre.
@@ -670,10 +671,11 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode()
 let domMap = new Set();     // identifiants des variantes intermédiaires
 let masques = new Set();   // identifiants des trajets sans intérêt : hors de la liste, en pointillés sur la carte
 let retires = new Set();   // identifiants des trajets sans 1 € de gain sur le plus rapide : nulle part (v1.59.0)
+let phares = new Set();    // identifiants des trajets qui portent leur prix sur la carte : ceux des pastilles et le plus rapide (3.56.0)
 let choixId = -1;          // identifiant du trajet choisi (le recommandé, sauf choix à la main)
 let prixDe = () => '';     // prix d'un trajet du dernier affichage, écrit sur la carte
 let seq = 0;               // prochain identifiant de trajet (remis à zéro à chaque recherche)
-let carte = null, calque = null, cadrage = '';
+let carte = null, calque = null, toile = null, cadrage = '';   // toile : le canevas des trajets écartés
 // Carte bougée à la main et trajet hors de vue : elle le retrouve quand le panneau bouge, au pliage, ou quand on choisit un
 // trajet (3.39.0). Une carte zoomée sur un bout du trajet reste où elle est.
 function retrouverTrajet() {
@@ -690,12 +692,39 @@ let recadrerCarte = () => {};   // recadre sur les trajets (sauf carte déplacé
 // pour que la couleur reste aux tracés. (CARTO, plus sobre, demande désormais une clé nominative : écarté.)
 const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+// Chaque image du fond est passée en gris une seule fois, à son arrivée. En CSS, le filtre était recalculé sur toute la carte à
+// chaque image d'un geste : elle ramait (3.56.0, mesuré dans Firefox : 249 ms par pas, 34 sans filtre).
+function fondDeCarte() {
+  const cuit = 'filter' in CanvasRenderingContext2D.prototype;
+  const options = { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', className: cuit ? 'tuiles cuites' : 'tuiles' };
+  if (!cuit) return L.tileLayer(TUILES, options);
+  const fond = new (L.TileLayer.extend({
+    createTile(coords, fini) {
+      const t = document.createElement('canvas'), img = new Image();
+      img.onload = () => {
+        t.width = img.naturalWidth; t.height = img.naturalHeight;
+        const x = t.getContext('2d'); x.filter = getComputedStyle(document.documentElement).getPropertyValue('--tuiles').trim(); x.drawImage(img, 0, 0);
+        t.complete = true;   // Leaflet garde les images arrivées pendant un zoom
+        fini(null, t);
+      };
+      img.onerror = e => fini(e, t);
+      img.src = this.getTileUrl(coords);
+      return t;
+    }
+  }))(TUILES, options);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => fond.redraw());
+  return fond;
+}
+
 function creerCarte() {
   carte = L.map('carte', { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false });
   carte.on('moveend', placerEtapes);
   L.control.zoom({ position: 'topright' }).addTo(carte);
-  L.tileLayer(TUILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', className: 'tuiles' }).addTo(carte);
+  fondDeCarte().addTo(carte);
   calque = L.layerGroup().addTo(carte);
+  carte.createPane('reseau').style.zIndex = 350;   // sous les tracés bleus ; il ne reçoit aucun geste
+  carte.getPane('reseau').style.pointerEvents = 'none';
+  toile = L.canvas({ pane: 'reseau', padding: 0.3 });
   // Pliage, dépliage ou rotation : la carte change de largeur, on recadre sur les trajets ; si la carte a été déplacée
   // ou zoomée à la main, on garde le zoom et l'endroit regardé (le point au centre de la partie visible revient au
   // centre de la nouvelle partie visible ; décision du 8 décembre 2026). La hauteur seule ne compte pas : elle bouge
@@ -773,16 +802,19 @@ function draw() {
   // Une couleur par rôle, la même que sur le graphique et dans la liste (3.35.0 ; avant, une par tracé) ; le prix écrit sur
   // le tracé dit lequel est lequel. Selon le thème, clair ou sombre.
   const [fond, lisere, encre, bleu, clair] = ['--trace-ecarte', '--lisere', '--ink', '--bleu-txt', '--marche'].map(couleurCSS);
-  for (const r of routes) if (!parTrace.get(r).length && pointilles.has(r)) L.polyline(allege(r.pts), { color: fond, weight: 2.5, dashArray: '1 6', lineCap: 'round', opacity: 0.55, interactive: false }).addTo(calque);
+  // Un seul dessin pour tous, chaque route une fois, sur un canevas à part : des centaines de tracés faisaient ramer la carte (3.56.0).
+  const gris = routes.filter(r => !parTrace.get(r).length && pointilles.has(r));
+  L.polyline(reseauTraces(gris.map(r => r.pts), routes.filter(r => parTrace.get(r).length).map(r => r.pts)),
+    { color: fond, weight: 2.5, dashArray: '1 6', lineCap: 'round', opacity: 0.55, interactive: false, renderer: toile }).addTo(calque);
   // Le trajet mis en avant : le choix. Dessiné en dernier, par-dessus les autres.
   const focus = choixId;
   prixCarte = [];
   const visibles = routes.filter(r => parTrace.get(r).length).sort((a, b) => parTrace.get(a).includes(focus) - parTrace.get(b).includes(focus));
   for (const r of visibles) {
-    const ids = parTrace.get(r), enAvant = ids.includes(focus);
+    const ids = parTrace.get(r), enAvant = ids.includes(focus), phare = ids.find(i => phares.has(i));
     const pts = allege(r.pts);
     if (enAvant) L.polyline(pts, { color: lisere, weight: 10, opacity: 0.9, interactive: false }).addTo(calque);   // liseré blanc
-    L.polyline(pts, { color: enAvant ? bleu : clair, weight: enAvant ? 6 : 4, interactive: false, lineJoin: 'round' }).addTo(calque);
+    L.polyline(pts, { color: enAvant ? bleu : clair, weight: enAvant ? 6 : phare !== undefined ? 4 : 2.5, interactive: false, lineJoin: 'round' }).addTo(calque);
     if (enAvant) L.polyline(pts, { color: lisere, weight: 3, interactive: false, className: 'lueur' }).addTo(calque);   // reflet qui parcourt le tracé tant que ça cherche
     // Jumeau « à 110 » mis en avant : des panneaux 110 jalonnent son autoroute ; ticket coupé : des ciseaux à chaque coupe.
     const j = enAvant ? affiches.find(x => x.id === focus) : null;
@@ -790,12 +822,13 @@ function draw() {
     if (j && j.coupe) for (const g of j.coupe.gares) L.marker(g.p, { icon: L.divIcon({ className: 'coupe-carte', html: CISEAUX(18), iconSize: [30, 30] }), interactive: false, keyboard: false }).addTo(calque);
     // Un trait large et invisible par-dessus, pour toucher facilement le tracé au doigt (le trajet mis en avant
     // reste choisi ; sinon le trajet, ou son jumeau s'il est seul montré).
-    const cible = enAvant ? focus : ids[0];
+    const cible = enAvant ? focus : phare ?? ids[0];
     L.polyline(pts, { color: '#000', weight: 22, opacity: 0, className: 'touche' })
       .on('click', () => choisir(cible)).addTo(calque);
-    // Son prix, posé là où il s'écarte le plus des autres (etapes.js pointsAPart), touchable aussi.
-    if (!enAvant) {
-      const ps = pointsAPart(pts, visibles.filter(v => v !== r).map(v => allege(v.pts)));
+    // Son prix, posé là où il s'écarte le plus des autres (etapes.js pointsAPart), touchable aussi. Seulement ceux des pastilles et
+    // du plus rapide : dix prix cachaient la carte (3.56.0) ; les autres marches restent en trait fin, touchables, prix sur le graphique.
+    if (!enAvant && phare !== undefined) {
+      const ps = pointsAPart(pts, visibles.filter(v => v !== r).map(v => allege(v.pts)), 12);
       const m = L.marker(ps[0], { keyboard: false, icon: L.divIcon({ className: 'prix-carte', iconSize: null, html: `<span>${prixDe(cible)}</span>` }) }).on('click', () => choisir(cible)).addTo(calque);
       prixCarte.push({ ps, m });
     }
@@ -822,7 +855,7 @@ function draw() {
   requestAnimationFrame(placerEtapes);
   const A = routes[0].pts[0], B = routes[0].pts.at(-1);
   for (const [p, nom] of [[A, ends.a.name], [B, ends.b.name]]) {
-    L.circleMarker(p, { radius: 7, color: lisere, weight: 3, fillColor: encre, fillOpacity: 1, interactive: false })
+    L.circleMarker(p, { radius: 7, color: lisere, weight: 3, fillColor: encre, fillOpacity: 1, interactive: false, className: 'bout' })
       .bindTooltip(esc(nom), { permanent: true, direction: 'top', offset: [0, -8], className: 'etiquette' }).addTo(calque);
   }
   // Place des étiquettes de départ et d'arrivée (centrées au-dessus du point), pour que le cadrage la leur laisse :
@@ -855,6 +888,7 @@ function placerEtapes() {
   const pris = [...zone.querySelectorAll('.etiquette, .panneau110, .coupe-carte, .leaflet-control'), ...document.querySelectorAll(ecranLarge() ? 'main, #vignette' : '#f, .poignee')].map(boite);
   const cadre = boite(zone), dedans = r => r.left >= cadre.left && r.right <= cadre.right && r.top >= cadre.top && r.bottom <= cadre.bottom;
   const libre = r => dedans(r) && !pris.some(p => touche(r, p));
+  const bouts = [...zone.querySelectorAll('.bout')].map(boite), lisible = r => libre(r) && !bouts.some(p => touche(r, p));   // un texte ne cache ni le départ ni l'arrivée
   for (const e of reperes) {
     const el = e.m.getElement();
     if (!el) continue;
@@ -868,7 +902,7 @@ function placerEtapes() {
       for (const cote of ['droite', 'gauche', 'haut', 'bas']) {
         el.classList.remove('gauche', 'haut', 'bas');
         if (cote !== 'droite') el.classList.add(cote);
-        if (libre(boite(t))) { ok = true; break; }
+        if (lisible(boite(t))) { ok = true; break; }
       }
       if (ok) break;
     }
@@ -880,7 +914,7 @@ function placerEtapes() {
   for (const { ps, m } of prixCarte) {
     const el = m.getElement();
     if (!el) continue;
-    const ok = ps.some(p => { m.setLatLng(p); return libre(boite(el.firstElementChild)); });
+    const ok = ps.some(p => { m.setLatLng(p); return lisible(boite(el.firstElementChild)); });
     el.classList.toggle('muet', !ok);
     if (ok) pris.push(boite(el.firstElementChild));
   }

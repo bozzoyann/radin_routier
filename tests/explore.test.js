@@ -41,6 +41,15 @@ test('planExploration : villes à l\'écart des routes trouvées, au péage mod�
   assert.equal(assembler([p, p], v[0]).mixte.texte, "Par Écart, à l'écart des autres routes");
 });
 
+test('planExploration : une ville où ne passe qu\'une route lente est essayée aussi (Roanne, 3.48.0)', () => {
+  const ligne = lat => Array.from({ length: 3001 }, (_, i) => [lat * Math.sin(Math.PI * i / 3000), i / 1000]);
+  const rapide = { min: 200, pts: ligne(0) }, lente = { min: 500, pts: ligne(0.4) }, detour = { min: 230, pts: ligne(-0.4) };
+  const villes = [['Nord', 0.4, 1.5, 35000], ['Sud', -0.4, 1.5, 35000], ['Loin', 0.75, 1.5, 35000]], ecart = r => planExploration(r, a, b, { villes }).filter(c => c.gen === 'ecart').map(c => c.ville);
+  assert.deepEqual(ecart([rapide, lente, detour]), ['Loin', 'Nord'], 'loin de tout, puis loin des seules rapides ; Sud est sur une bonne route');
+  assert.deepEqual(ecart([rapide, { ...lente, min: 230 }, detour]), ['Loin']);
+  assert.deepEqual(ecart([rapide, { ...lente, min0: 500, min: 210 }, detour]), ['Loin', 'Nord'], 'sur le temps de départ, sans trafic');
+});
+
 test('produit : toutes les combinaisons de variantes', () => {
   assert.deepEqual(produit([['a1', 'a2'], ['b1']]), [['a1', 'b1'], ['a2', 'b1']]);
   assert.deepEqual(produit([['a'], []]), []);

@@ -5,6 +5,24 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Paris → Marseille : le trajet manquant, trouvé : **3.48.0 (22 décembre 2026)**
+**La cause.** Une seule ville suffit : en passant par Roanne, le serveur rend 218 € à +50 min (contre 236 € à +4 min). Mais une route lente et chère, déjà trouvée, traverse Roanne : la 3.47.0, qui cherche loin de *toutes* les routes, la croyait vue. (La première explication, « ses villes ne sont pas parmi les six plus directes », était fausse.)
+
+**La règle.** Aux six villes loin de tout s'ajoutent trois villes loin des seules routes *rapides* (au plus le détour du cran Radin). Six façons mesurées sur les 30 trajets, écart avec la 3.47.0 :
+
+| Règle | Requêtes | Paris → Marseille, Équilibré | Pertes |
+|---|---|---|---|
+| Loin du front, ou loin des rapides, 6 villes | +0,5 à +1,2 | −29 à −32 € | Rennes → Grenoble +3,90 €, Strasbourg → Montpellier +3,50 € |
+| 4 loin de tout et 2 loin des rapides | +0,3 | −29 € | Strasbourg → Montpellier +3,50 € |
+| 6 et 3, sans la cinquième ville étape | 0 | −29 € | Rennes → Grenoble +2,00 €, moins de pistes |
+| **6 loin de tout et 3 loin des rapides** | **+3,3, 6 au plus** | **−29 €** | **aucune** |
+
+**Banc**, 30 trajets, code publié : 74,8 → 78,1 requêtes, 252 → 262 pistes ; Équilibré 115,55 → 114,58 €, Radin 102,76 → 102,58 €, Pressé et Max inchangés ; aucun prix ne monte.
+
+**Cinq longs trajets neufs**, jamais utilisés pour choisir la règle : Paris → Nice 264 → 251 € en Équilibré ; Nantes → Marseille, Strasbourg → Bordeaux, Rouen → Toulouse et Nancy → Montpellier ne changent pas.
+
+**Dans l'appli** (110 et sorties-rentrées compris, sans les péages exacts), Paris → Marseille en Équilibré : 212 €, 8 h 21 → 198 €, 8 h 25, par l'A77, Nevers, la N7, Roanne et l'A72. Le gain est plus petit qu'au banc : les ruses avaient déjà fait baisser l'autoroute.
+
 ### Six villes à l'écart des routes trouvées : **3.47.0 (22 décembre 2026)**
 Accord de l'auteur sur la mesure de la 3.46.1 (tableau plus bas). `villes.js` villesEcart, à la fin du plan d'exploration (`explore.js`) : villes de 15 000 habitants au moins, à 15 km de tout tracé, à plus de 25 km du départ et de l'arrivée, détour de 25 % au plus, 35 km entre elles ; les six plus directes, au péage modéré des deux côtés (deux requêtes par ville). Un trajet court n'en a aucune.
 
@@ -43,7 +61,7 @@ Aussi, demandé par l'auteur : « Limiteur à » et le petit panneau 110, en cou
 | Sans sorties ni doubles bascules, 4 villes à la place | 59 | 159 | 4 trajets baissent (2,10 € au mieux), 5 montent d'au moins 0,90 € (Nantes → Lyon +9,40 €, Toulouse → Lyon +4,50 €) |
 | Tout garder, 6 villes en plus (réglage modéré seul) | 75 | 252 | 4 trajets baissent (1,90 à 3,90 €), aucun ne monte |
 
-Retirées une par une, les sorties et les doubles bascules semblaient presque inutiles (2 € au pire) ; retirées ensemble, elles font perdre jusqu'à 9 € : chacune rattrape ce que l'autre manque. Elles restent. Le cas connu de Paris → Marseille par l'A77, la N7 et l'A72 n'est pas trouvé non plus : ses villes ne sont pas parmi les six plus directes.
+Retirées une par une, les sorties et les doubles bascules semblaient presque inutiles (2 € au pire) ; retirées ensemble, elles font perdre jusqu'à 9 € : chacune rattrape ce que l'autre manque. Elles restent. Le cas connu de Paris → Marseille par l'A77, la N7 et l'A72 n'est pas trouvé non plus (cause trouvée en 3.48.0, plus haut).
 
 ### Liste de dix lignes, économie dans la barre, réglages à plat : **3.46.0 (22 décembre 2026)**
 Suite de la relecture, trois accords de l'auteur.

@@ -28,7 +28,7 @@ flowchart LR
 1. **Dix réglages** contrastés sur le trajet complet, chacun avec ses variantes. Dès la 3ᵉ requête, les péages exacts du trajet recommandé sont lus : le premier prix affiché est le bon.
 2. **Trajets mixtes** : sans autoroute là où elle fait un détour, autoroute là où elle est directe.
 3. **Villes étapes** : sur un morceau plus court, le serveur propose des variantes qu'il ignore sur le trajet complet.
-4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés, et six villes à l'écart de toutes les routes trouvées (3.47.0). Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche.
+4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés, six villes à l'écart de toutes les routes trouvées, et trois où ne passent que des routes lentes (3.48.0). Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche.
 5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; après chaque étape (3.45.0), pour que le bon prix arrive tôt. L'exploration, elle, se décide sur les seuls trajets du serveur.
 6. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
 

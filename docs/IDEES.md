@@ -14,7 +14,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
 - **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
-- **Pressé demande un gain plus net** : 1 € toutes les 2 min au moins, contre 4 en Équilibré et Radin (22 décembre 2026). Il garde donc plus souvent le plus rapide : c'est voulu.
+- **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
@@ -72,6 +72,8 @@ Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en e
 | Écart avec le plus rapide à côté du prix | En double avec la pastille ; il ne revient que pour un trajet choisi à la main |
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |
 | Autoroute payée au kilomètre (un bonus par km) | À 10 € d'écart sur un long trajet, le moins cher l'emporte, même avec 224 km d'autoroute de moins et 14 min de plus : la règle des 3 % suffit (22 décembre 2026) |
+| Pressé plus exigeant, 1 € toutes les 2 min (3.55.0, retiré en 3.58.1) | Il ne proposait presque plus rien : le plus rapide sur 13 trajets sur 40 |
+| Limites de détour qui grandissent au-delà de 6 h de route | L'auteur garde 30 min, 1 h et 2 h, même sur un très long trajet |
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 

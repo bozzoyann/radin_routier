@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pressé revient au seuil commun : **3.58.1 (23 décembre 2026)**
+**Demande de l'auteur**, après essai : avec 1 € toutes les 2 min (3.55.0), « il n'y a jamais de résultat ». Mesure sur 40 trajets : Pressé en restait au plus rapide 13 fois ; avec 4 min, 5 fois (gain moyen 14 → 16 €, détour moyen +7 → +14 min). `SEUIL_PRESSE` et `seuilCran` retirés.
+
+**Limites de détour gardées** : les faire grandir au-delà de 6 h de route (1 h → 1 h 50 pour 11 h en Équilibré) changeait 10 choix sur 18 ; l'auteur préfère les laisser.
+
 ### Une exploration qui ne fige plus l'écran, un graphique lisible : **3.58.0 (23 décembre 2026)**
 **Retours de l'auteur** sur un trajet de 1 250 km : « ça rame toujours super fort une fois qu'il fait l'exploration », et « une quantité astronomique […], des trucs tellement loin du trajet le plus long, ça devient absurde ».
 

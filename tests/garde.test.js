@@ -1,7 +1,7 @@
 // Cache des réponses des serveurs le temps de l'onglet (garde.js) : clé, réponses gardées, erreurs, espacement.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { garde, cleRequete, viderGarde, compterGarde } from '../garde.js';
+import { garde, cleRequete, viderGarde, compterGarde, vieille, VIEUX_MS } from '../garde.js';
 
 // Faux serveur : compte les appels, répond `reponses[i]` (statut, texte).
 function faux(reponses) {
@@ -41,6 +41,19 @@ test('page rechargée : une nouvelle garde relit le magasin de l\'onglet', async
   const f2 = faux([]), r = await garde(f2, { magasin: mag })('https://v', { method: 'POST', body: 'x' });
   assert.equal(await r.text(), 'trajet');
   assert.equal(f2.appels.length, 0);
+});
+
+test('magasin qui ne répond pas : la requête part quand même, et n\'attend qu\'une fois (3.58.2)', async () => {
+  const f = faux([]), g = garde(f, { magasin: { lire: () => new Promise(() => {}), ecrire: async () => {} } }), t = Date.now();
+  assert.equal(await (await g('https://a')).text(), 'ok');
+  const t2 = Date.now(); assert.ok(t2 - t < 2500);
+  await g('https://b'); assert.ok(Date.now() - t2 < 300);
+});
+
+test('ménage : seules les autres sessions, ouvertes il y a plus de 12 h, sont effacées', () => {
+  const t = Date.now(), s = h => `${(t - h).toString(36)}-abc123`;
+  assert.equal(vieille(s(VIEUX_MS + 1000), s(0), t), true); assert.equal(vieille(s(3600e3), s(0), t), false);
+  assert.equal(vieille(s(VIEUX_MS * 2), s(VIEUX_MS * 2), t), false, 'jamais la nôtre'); assert.equal(vieille('-', s(0), t), true);
 });
 
 test('espacement : seules les vraies requêtes attendent', async () => {

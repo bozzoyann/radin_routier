@@ -5,6 +5,18 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Une panne d'adresses qui ne bloque plus : **3.58.2 (23 décembre 2026)**
+**Retour de l'auteur** : « ça reste bloqué à l'étape recherche des adresses ». Photon était en panne : muet, il faisait attendre 6 s par adresse avant le secours, à chaque recherche, et plus aucune suggestion ne venait pendant la frappe.
+
+- **Relais** : sans réponse de Photon en 1,5 s, le secours (Géoplateforme) part aussi ; le premier qui trouve répond. Après une panne, le secours passe devant pendant 5 min ; Photon garde les lieux dont le secours n'est pas sûr (étranger).
+- **Cache des réponses** : le ménage relisait toutes les anciennes réponses à l'ouverture, et la première adresse attendait derrière. Il saute maintenant de session en session, 5 s après l'ouverture ; un magasin qui ne répond pas en 1,5 s est laissé de côté.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Photon muet, les deux adresses trouvées | 12,5 s | 1,9 s |
+| Photon et secours muets, message d'erreur | 12,1 s | 7,6 s |
+| Cache de 240 Mo, première adresse (Firefox) | 0,66 s | 0,01 s |
+
 ### Pressé revient au seuil commun : **3.58.1 (23 décembre 2026)**
 **Demande de l'auteur**, après essai : avec 1 € toutes les 2 min (3.55.0), « il n'y a jamais de résultat ». Mesure sur 40 trajets : Pressé en restait au plus rapide 13 fois ; avec 4 min, 5 fois (gain moyen 14 → 16 €, détour moyen +7 → +14 min). `SEUIL_PRESSE` et `seuilCran` retirés.
 

@@ -113,17 +113,21 @@ test('fetchDelai : une requête sans réponse est abandonnée après le délai',
   } finally { globalThis.fetch = vrai; }
 });
 
+// Le module se souvient d'une panne de Photon : un module neuf par cas.
+let neufs = 0;
+const neuf = () => import(`../routing.js?neuf=${++neufs}`);
 test('adresses : le secours prend le relais quand Photon ne répond pas', async () => {
   const secours = { features: [{ geometry: { coordinates: [4.83, 45.76] }, properties: { name: 'Lyon', city: 'Lyon', postcode: '69001', type: 'municipality' } }] };
   const reponse = o => ({ ok: true, json: async () => o });
   for (const panne of [async () => ({ ok: false }), async () => { throw new TypeError('réseau'); }]) {
-    const vues = [], ff = async url => { vues.push(new URL(url).hostname); return url.includes('photon') ? panne() : reponse(secours); };
+    const { geocode, suggest } = await neuf(), vues = [], ff = async url => { vues.push(new URL(url).hostname); return url.includes('photon') ? panne() : reponse(secours); };
     assert.equal((await geocode('Lyon', ff)).name, 'Lyon (69)');
     assert.equal((await suggest('Lyon', { fetchFn: ff }))[0].name, 'Lyon (69)');
-    assert.deepEqual(vues, ['photon.komoot.io', 'data.geopf.fr', 'photon.komoot.io', 'data.geopf.fr']);
+    assert.deepEqual(vues, ['photon.komoot.io', 'data.geopf.fr', 'data.geopf.fr'], 'en panne, Photon n\'est plus attendu (3.58.2)');
   }
+  const { geocode, suggest } = await neuf();
   // Les deux en panne : un message clair. Un lieu inconnu de Photon n'appelle pas le secours.
-  await assert.rejects(geocode('Lyon', async () => ({ ok: false })), /indisponible/);
+  await assert.rejects((await neuf()).geocode('Lyon', async () => ({ ok: false })), /indisponible/);
   let n = 0;
   await assert.rejects(geocode('Zzz', async () => { n++; return reponse({ features: [] }); }), /introuvable/);
   assert.equal(n, 1);
@@ -131,6 +135,18 @@ test('adresses : le secours prend le relais quand Photon ne répond pas', async 
   const c = new AbortController(); c.abort(); n = 0;
   await assert.rejects(suggest('Lyon', { signal: c.signal, fetchFn: async () => { n++; throw new DOMException('annulée', 'AbortError'); } }));
   assert.equal(n, 1);
+});
+
+test('adresses : Photon muet, le secours répond en moins de 3 s, puis tout de suite (3.58.2)', async () => {
+  const { geocode } = await neuf(), f = (name, postcode) => ({ geometry: { coordinates: [5, 45] }, properties: { name, city: name, postcode } }), ok = l => ({ ok: true, json: async () => ({ features: l }) });
+  const muet = async url => (url.includes('photon') ? new Promise(() => {}) : ok([f('Lyon', '69001')])), t = Date.now();
+  assert.equal((await geocode('Lyon', muet)).name, 'Lyon (69)');
+  assert.ok(Date.now() - t < 3000);
+  const t2 = Date.now(); await geocode('Lyon', muet); assert.ok(Date.now() - t2 < 300, 'la seconde adresse n\'attend plus');
+  // À l'étranger, le secours n'est sûr de rien : Photon, même lent ou endormi, garde le dernier mot.
+  const lent = async url => { if (!url.includes('photon')) return ok([f('Saint-Maximin', '83470')]); await new Promise(r => setTimeout(r, 1800)); return ok([f('Barcelone', '08001')]); };
+  assert.match((await geocode('Barcelone', lent)).name, /^Barcelone/);
+  assert.match((await (await neuf()).geocode('Barcelone', lent)).name, /^Barcelone/);
 });
 
 test('adresses, secours : une commune qui n\'est pas écrite dans la demande n\'est jamais prise pour l\'arrivée', async () => {

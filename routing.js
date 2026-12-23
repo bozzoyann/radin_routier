@@ -97,21 +97,52 @@ const mots = t => ` ${String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/
  *  toujours quelque chose : « Barcelone » y devient une rue du Var, notée 0,95 sur 1 (3.46.1). */
 const communeEcrite = (q, { city, name, postcode } = {}) => [city || name, postcode].some(x => x && mots(q).includes(mots(x)));
 
+// Photon en panne : on ne l'attend plus à chaque adresse (3.58.2 : muet, il coûtait 12 s par recherche, et plus aucune suggestion).
+const RELAIS = 1500;           // ms sans réponse de Photon avant de lancer aussi le secours
+const REPOS = 5 * 60e3;        // ms : après une panne, le secours passe devant, le temps que Photon revienne
+let photonDort = 0;            // heure jusqu'à laquelle le secours passe devant
 /** Lieux trouvés pour un texte (GeoJSON) : Photon, sinon le secours (`sur` : seulement ceux dont la commune est écrite).
- *  Une demande annulée par l'appelant s'arrête là. */
+ *  Photon tarde : le secours part aussi, et le premier qui trouve répond. Une demande annulée par l'appelant s'arrête là. */
 async function chercherAdresse(q, n, fetchFn, signal, sur = false) {
   const fin = `&limit=${n}&q=${encodeURIComponent(q)}`, opt = () => (signal ? [{ signal: AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(DELAI_ADRESSE)]) : signal }] : []);
+  const photon = async () => {
+    try {
+      const r = await fetchFn(PHOTON + fin, ...opt());
+      if (!r.ok) throw new Error('Photon indisponible');
+      const l = (await r.json()).features || [];
+      photonDort = 0;
+      return l;
+    } catch (e) { if (!(signal && signal.aborted)) photonDort = Date.now() + REPOS; throw e; }
+  };
+  const secours = async () => {
+    const r = await fetchFn(PHOTON_SECOURS + (sur ? fin.replace(`limit=${n}`, 'limit=8') : fin), ...opt());   // le bon lieu n'est pas toujours le premier
+    if (!r.ok) throw new Error('recherche d\'adresse indisponible');
+    const l = (await r.json()).features || [];
+    if (!sur || !l.length) return l;
+    const surs = l.filter(f => communeEcrite(q, f.properties));
+    if (!surs.length) throw new Error(`lieu incertain : « ${q} ». Choisir une suggestion, ou écrire la commune`);
+    return surs;
+  };
+  const annulee = () => signal && signal.aborted;
+  if (Date.now() < photonDort) {   // le secours d'abord ; Photon seulement s'il ne trouve rien de sûr (lieu à l'étranger)
+    let l, err;
+    try { l = await secours(); if (l.length) return l; } catch (e) { if (annulee()) throw e; err = e; }
+    try { return await photon(); } catch (e) { if (annulee() || !err) { if (l) return l; throw e; } throw err; }
+  }
+  const P = photon();
+  P.catch(() => {});
+  let minuteur;
+  const vite = await Promise.race([P.catch(() => null), new Promise(r => { minuteur = setTimeout(r, RELAIS, null); })]);
+  clearTimeout(minuteur);
+  if (annulee()) throw signal.reason;
+  if (vite) return vite;
+  const S = secours(), trouve = p => p.then(l => (l.length ? l : Promise.reject(new Error('rien'))));
   try {
-    const r = await fetchFn(PHOTON + fin, ...opt());
-    if (r.ok) return (await r.json()).features || [];
-  } catch (e) { if (signal && signal.aborted) throw e; }
-  const r = await fetchFn(PHOTON_SECOURS + (sur ? fin.replace(`limit=${n}`, 'limit=8') : fin), ...opt());   // le bon lieu n'est pas toujours le premier
-  if (!r.ok) throw new Error('recherche d\'adresse indisponible');
-  const l = (await r.json()).features || [];
-  if (!sur || !l.length) return l;
-  const surs = l.filter(f => communeEcrite(q, f.properties));
-  if (!surs.length) throw new Error(`lieu incertain : « ${q} ». Choisir une suggestion, ou écrire la commune`);
-  return surs;
+    const l = await Promise.any([trouve(S), trouve(P)]);
+    S.then(x => { if (x === l) photonDort = Date.now() + REPOS; }, () => {});   // le secours a été plus rapide
+    return l;
+  } catch (e) { if (annulee()) throw signal.reason; }
+  try { return await P; } catch (e) { return S; }   // personne n'a trouvé : la réponse vide de Photon, sinon celle du secours, ou son erreur
 }
 
 export async function geocode(q, fetchFn = fetchAdresse) {

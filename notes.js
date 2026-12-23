@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.58.2', '2026-12-23', 'Adresses : quand le service principal est en panne, celui de secours prend le relais en 1,5 s au lieu de 6, puis tout de suite. Suggestions rétablies.'],
   ['3.58.1', '2026-12-23', 'Pressé reprend le même seuil que les autres, 1 € toutes les 4 min : il propose plus souvent un trajet moins cher.'],
   ['3.58.0', '2026-12-23', 'Exploration : l\'écran ne se fige plus. Graphique : les trajets battus de loin, en temps et en prix, sortent dès qu\'ils sont connus ; autant de pistes cherchées, mêmes choix.'],
   ['3.57.0', '2026-12-22', 'Carte : les quatre trajets proposés seulement, chacun dans la couleur de sa pastille, sans prix. À côté de la durée, les bouchons s\'ils comptent, au lieu de l\'heure du trafic.'],

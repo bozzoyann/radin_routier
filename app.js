@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.62.1';
+export const VERSION = '3.62.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -712,7 +712,7 @@ const ecranLarge = () => matchMedia('(min-width: 720px)').matches;
 const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode(); };
 
 // ---------- Feuille de route (3.61.0) ----------
-// Les grandes lignes du trajet choisi, en six étapes au plus : la route, le panneau à suivre dans sa couleur, les km, le péage.
+// Les grandes lignes du trajet choisi, en sept étapes au plus : la route, le panneau à suivre dans sa couleur, les km, le péage.
 // Toucher une étape la montre sur la carte ; la toucher encore remontre tout le trajet.
 let feuilleOuverte = false, etapeVue = null, zones = [], feuilleDe = -1;   // `zones` : les bouts du tracé, dans l'ordre des lignes
 const commune = nom => (parseLatLon(nom) ? null : surDeuxLignes(nom).at(-1).replace(/\s*\([^)]*\)$/, ''));

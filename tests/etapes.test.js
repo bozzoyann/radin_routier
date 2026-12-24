@@ -188,7 +188,9 @@ test('feuilleRoute : les grandes lignes, dans l\'ordre, sans perdre de km', () =
 
 test('feuilleRoute : au plus `max` étapes ; même direction réunie d\'abord', () => {
   const l = [['D1', 50], ['A2', 50], ['N3', 60, { vers: 'Cap' }], ['N4', 40, { vers: 'Cap' }], ['A5', 50], ['D6', 30], ['A7', 50]];
-  const f = feuilleRoute(trajet(l), { villes: [] });
+  assert.equal(feuilleRoute(trajet(l), { villes: [] }).length, 7);   // sept par défaut (3.62.2)
+  assert.equal(feuilleRoute(trajet([...l, ['N8', 50], ['A9', 50]]), { villes: [] }).length, 7);
+  const f = feuilleRoute(trajet(l), { max: 6, villes: [] });
   assert.deepEqual(f.map(e => e.ref), ['D1', 'A2', 'N3', 'A5', 'D6', 'A7']); assert.deepEqual(f[2].puis, ['N4']);
   for (const max of [1, 3, 5]) { const g = feuilleRoute(trajet(l), { max, villes: [] }); assert.equal(g.length, max); assert.equal(g.reduce((s, e) => s + e.km, 0), 330); }
 });

@@ -235,7 +235,7 @@ function numeroVert(t, pts, vertes) {
  * 'bleu' sur autoroute, 'vert' vers une grande ville par une route du réseau vert (`panneaux` : lirePanneaux), 'blanc' sinon. `peages`, `entrees` (peagesPlaces) et `coupes` :
  * [{i, nom}], posés sur l'étape de leur point `i`.
  */
-export function feuilleRoute(r, { max = 6, arrivee = null, peages = [], entrees = [], coupes = [], panneaux = null, villes = VILLES } = {}) {
+export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees = [], coupes = [], panneaux = null, villes = VILLES } = {}) {
   const tous = r.troncons || [], petit = etapeKm(tous.reduce((s, t) => s + t.km, 0));
   if (!tous.length || !r.pts || r.pts.length < 2) return [];
   const liste = [];

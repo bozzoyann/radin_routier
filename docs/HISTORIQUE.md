@@ -15,6 +15,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 Sur un long trajet par l'ouest, dans les deux sens : autoroute de 94 km au lieu de 149, voie express de 55 km en vert. Prix et durées inchangés : ils viennent des manœuvres. 47 trajets relus, aucune anomalie de km ni de péage.
 
+**3.62.2, sept étapes au plus** (choix de l'auteur) : la voie express séparée de l'autoroute repoussait une nationale en petit, son panneau avec. 6,6 étapes en moyenne sur les 47 trajets, contre 5,8.
+
 ### Heure de départ, directions en pointillés : **3.62.0 (24 décembre 2026)**
 **Demandes de l'auteur** : des pointillés pour les directions devinées, et chercher la veille pour le lendemain.
 

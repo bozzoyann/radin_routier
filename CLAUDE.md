@@ -26,7 +26,7 @@ Réponds et commente en français.
 
 ## Interface
 
-- Sobre, moderne, **une seule page**, mobile d'abord, boutons d'au moins 44 px, clair et sombre.
+- Sobre, moderne, **une seule page**, mobile d'abord, boutons d'au moins 44 px (38 pour les lignes de la feuille de route, essayé et accepté par l'auteur), clair et sombre.
 - Écrans à vérifier, dans l'ordre : **1031 × 689** (pliant ouvert en paysage, la référence), 412 × 960, 360 × 840. Le portrait du pliant n'est pas utilisé.
 - Couleurs, tailles, arrondis : **seulement par les jetons de `:root`** (`styles.css`). Une couleur, un rôle : bleu = la marque et le recommandé, vert = les euros gagnés.
 - Pas d'émoji : des pictogrammes SVG dessinés. Textes courts, factuels, impersonnels, sans tutoiement ni vouvoiement (« −65 € pour +1 h 19 »).

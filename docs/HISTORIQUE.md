@@ -22,7 +22,7 @@ La préférence pour l'autoroute passe après : elle garde deux choix de plus qu
 - Une ligne par étape : route, panneau, détails, km ; le prix du péage à droite, sous les km. Les détails trop longs passent dessous.
 - Départ et arrivée retirés : ils sont dans l'en-tête. On ne peut donc plus les toucher pour zoomer dessus ; la première et la dernière étape y mènent.
 - À l'ouverture, l'appli défile juste assez pour la montrer entière.
-- Lignes de 38 px, sous les 44 des boutons : le prix pour que sept étapes tiennent.
+- Lignes de 38 px, sous les 44 des boutons : le prix pour que sept étapes tiennent. Essayé par l'auteur sur son téléphone plié : elles se touchent bien.
 
 **3. Les numéros de route passaient par-dessus la carte** en défilant, écran plié : leur niveau d'affichage (2) dépassait celui de la carte (1). `#list` est maintenant isolée : rien n'en sort.
 

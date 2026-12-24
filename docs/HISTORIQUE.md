@@ -5,6 +5,16 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### La direction suivante, dans la feuille de route : **3.64.1 (24 décembre 2026)**
+**Le trou** : une étape de 230 km par une nationale ne nommait que la ville passée vers la moitié ; ensuite, plus de direction pendant une centaine de kilomètres. Accord de l'auteur : l'ajouter dans ce cas seulement.
+
+- **Quand** : la ville du panneau est passée (à moins de 10 km), et il reste au moins 40 km et le quart de l'étape (`villePassee`).
+- **Quoi** : la plus grande ville devant soi, de préférence une ville de 10 000 habitants qui serve jusqu'au bout de l'étape ; sinon la direction de l'étape d'après. Une banlieue laisse la place à sa grande ville : « Bordeaux », pas « Bègles » (`grandeVoisine`).
+- **Où** : dans le texte gris, dans l'ordre de la route : « Puis Reims », « Puis N3, N4 vers Metz », « Puis Metz, N3 ».
+- **Mesure** : 74 étapes sur 310 (47 trajets gardés) ont une direction de plus.
+
+**Au passage** : un panneau lu était rejeté quand le trajet dépassait sa ville et finissait plus loin d'elle qu'au départ. Sept étapes y gagnent leur vrai panneau (109 lus au lieu de 102).
+
 ### Très bonne affaire, feuille de route dense : **3.64.0 (24 décembre 2026)**
 **Trois retours de l'auteur**, captures à l'appui, sur un trajet de 8 h 26.
 

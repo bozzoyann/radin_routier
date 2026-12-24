@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.64.1', '2026-12-24', 'Feuille de route : quand la ville du panneau est passée bien avant la fin de l\'étape, la direction suivante s\'affiche à côté (« Puis Reims »).'],
   ['3.64.0', '2026-12-24', 'Feuille de route deux fois plus courte : une ligne par étape, entière à l\'écran. Pressé et Équilibré dépassent leur limite pour une très bonne affaire : au moins 1 € par minute de plus.'],
   ['3.63.1', '2026-12-24', 'Feuille de route : noms de péage lisibles (« Saint-Arnoult », plus « La Folie-B »). Carte : les repères restent ronds. « Rien sous 30 min » remplace « Aucun détour rentable ».'],
   ['3.63.0', '2026-12-24', 'Bouton GPX retiré : « Feuille de route » et « Maps » se partagent la rangée.'],

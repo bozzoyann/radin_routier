@@ -204,6 +204,20 @@ test('feuilleRoute : un panneau dont on s\'éloigne n\'est pas la direction', ()
   assert.equal(feuilleRoute(trajet([['D1', 60]]), { villes: [] })[0].vers, null); assert.equal(feuilleRoute(trajet([['D1', 60]]), { villes: [], arrivee: 'Ici' })[0].vers, 'Ici');
 });
 
+test('feuilleRoute : la ville du panneau passée bien avant la fin, la direction suivante se dit (3.64.1)', () => {
+  const villes = [villeA('Bourg', 100, 90000), villeA('Pont', 180, 20000), villeA('Bout', 235, 50000), villeA('Loin', 290, 80000)];
+  const suite = (l, plus = {}) => feuilleRoute(trajet(l), { villes, ...plus })[0].suite;
+  assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]]), 'Bout');                       // Bourg à 100 km, puis 130 km de route : la plus grande ville devant
+  assert.equal(suite([['N4', 130, { vers: 'Bourg' }], ['A5', 170]]), '', 'plus que 30 km : rien à ajouter');
+  assert.equal(suite([['N4', 230, { vers: 'Loin' }], ['A5', 70]]), '', 'la ville du panneau est encore devant');
+  assert.equal(suite([['N4', 230, { vers: 'Inconnue' }], ['A5', 70]]), '', 'ville absente de la liste : on ne sait pas');
+  assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]], { villes: [villeA('Bourg', 100, 90000), villeA('Avant', 130, 60000), villeA('Pont', 200, 20000)] }), 'Pont', 'plutôt la ville qui sert jusqu\'au bout');
+  assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]], { villes: [villeA('Bourg', 100, 90000), villeA('Banlieue', 200, 20000), villeA('Capitale', 206, 200000)].map((v, i) => i === 2 ? [v[0], 47.07, v[2], v[3]] : v) }), 'Capitale', 'la grande ville, pas sa banlieue');
+  const deux = [['N4', 160, { vers: 'Bourg' }], ['D6', 80], ['A5', 60, { vers: 'Loin' }]];
+  assert.equal(suite(deux, { max: 2 }), 'D6 vers Bout', 'la ville vient après le changement de route');
+  assert.equal(suite([['N4', 200, { vers: 'Bourg' }], ['D6', 30], ['A5', 70]], { max: 2, villes: villes.filter(v => v[0] !== 'Bout') }), 'Pont, D6', 'et avant, si on y passe avant');
+});
+
 test('feuilleRoute : couleur du panneau, bleu, vert ou blanc', () => {
   const r = trajet([['D1', 60], ['A2', 60], ['N3', 60], ['D4', 60]]), villes = [villeA('Bourg', 50, 9000), villeA('Grande', 110, 90000), villeA('Verte', 170, 60000), villeA('Village', 175, 99000)];
   const pts = r.pts.slice(24, 37).map(p => p.map(x => Math.round(x * 100)).join(',')).join(',');

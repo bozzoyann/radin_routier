@@ -81,7 +81,7 @@ export const part130 = v => Math.min(1, Math.max(0, (v - V_110) / (V_MOY_130 - V
  * Attributs de chaque segment du tracé `pts` (segment i : de pts[i] à pts[i + 1]), d'après la réponse du serveur à
  * trace_attributes (attributs edge.speed_limit, edge.toll, edge.names, edge.length et matched.edge_index) :
  * v : limitation en km/h (0 si inconnue) ; t : payant (true, false, ou null si le point n'est rattaché à aucune
- * arête) ; a : numéro d'autoroute de l'arête (« A 14 » → 'A14', null sinon).
+ * arête) ; a : numéro d'autoroute de l'arête (« A 14 » → 'A14', null sinon) ; n : son numéro, autoroute ou non (« N 10 » → 'N10').
  */
 const feu = x => !!(x.traffic_signal || (x.end_node && x.end_node.traffic_signal));
 export function segmentsTrace(rep, pts) {
@@ -103,9 +103,9 @@ export function segmentsTrace(rep, pts) {
   const feuPasse = [];   // feu au bout d'une arête finie avant le milieu du segment i (arêtes plus courtes que les segments)
   const ar = pts.slice(0, -1).map((_, i) => arete(i));
   return ar.map((x, i) => {
-    if (!x) return { v: 0, t: null, a: null };
+    if (!x) return { v: 0, t: null, a: null, n: null };
     const l = x.speed_limit;
-    const o = { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: (x.names || []).map(numAutoroute).find(Boolean) || null };
+    const o = { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: (x.names || []).map(numAutoroute).find(Boolean) || null, n: refDe({ street_names: x.names }) };
     // Feu au bout de l'arête : porté par son dernier segment. Rond-point : chaque segment de l'anneau (4.0 bêta).
     if (feu(x) && ar[i + 1] !== x) o.f = true;
     if (feuPasse[i + 1]) o.f = true;
@@ -256,8 +256,8 @@ export const refsOf = (man, minKm = 5, max = 6) => classerRefs(refsKm(man), minK
  * découpé en morceaux contigus selon l'autoroute de ses arêtes (segment inconnu ou sans autoroute : le morceau d'avant ;
  * au début : le numéro du tronçon) ; un morceau de moins de REF_MIN_KM rejoint son voisin. Les km passent aux numéros
  * réels pour les pastilles. Des arêtes lues hors autoroute sur REF_HORS_KM au moins rendent la suite à la route ordinaire
- * (numéro du tronçon, ou aucun : 3.62.1, l'autoroute s'arrêtait sinon 50 km trop loin). `seg(i)` : segment i du tracé
- * ({a, v, t}) ou undefined.
+ * (3.62.1 : l'autoroute s'arrêtait sinon 50 km trop loin), sous le numéro que portent ses arêtes sur plus de la moitié de sa
+ * longueur (3.64.2 : une autoroute que prolonge une nationale). `seg(i)` : segment i du tracé ({a, n, v, t}) ou undefined.
  * Renvoie {troncons, refs, refsKm}, les mêmes objets si rien ne bouge.
  */
 export const REF_MIN_KM = 1, REF_HORS_KM = 5;
@@ -272,7 +272,8 @@ export function refsExactes(r, seg) {
       const hors = !a && (s.v > 0 || typeof s.t === 'boolean');   // arête lue, et ce n'est pas une autoroute
       L += d;
       if (der && (a ? a === der.ref : !hors || der.hors)) { der.d += d; der.i1 = i + 1; }
-      else m.push({ ref: a || (hors && /^A/.test(t.ref || '') ? null : t.ref), d, i0: i, i1: i + 1, hors });
+      else m.push({ ref: a || (hors && /^A/.test(t.ref || '') ? null : t.ref), d, i0: i, i1: i + 1, hors, nums: {} });
+      if (hors && s.n) m.at(-1).nums[s.n] = (m.at(-1).nums[s.n] || 0) + d;
     }
     // Hors autoroute, mais trop court (une aire, un pont sans numéro) : le morceau d'avant continue.
     m = m.reduce((o, x) => { const der = o.at(-1); if (der && (x.hors && x.d < REF_HORS_KM || der.ref === x.ref)) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
@@ -285,6 +286,7 @@ export function refsExactes(r, seg) {
       v.d += m[k].d; v.i0 = Math.min(v.i0, m[k].i0); v.i1 = Math.max(v.i1, m[k].i1); m.splice(k, 1);
     }
     m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
+    for (const x of m) if (x.hors && !x.ref) x.ref = Object.entries(x.nums).find(([, k]) => k * 2 > x.d)?.[0] || null;
     if (m.length <= 1 && (!m.length || m[0].ref === t.ref && !(m[0].hors && t.auto))) { troncons.push(t); continue; }
     change = true;
     m.forEach((x, k) => {

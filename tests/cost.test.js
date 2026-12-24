@@ -585,7 +585,7 @@ test('segmentsTrace : limitation, péage et numéro d\'autoroute de chaque segme
   const rep = { edges: [{ speed_limit: 130, toll: true, names: ['A 13', 'E 05', 'Autoroute de Normandie'] }, { toll: false, names: ['N 1014'] }],
     matched_points: [{ edge_index: 0 }, { edge_index: 1 }, {}] };
   assert.deepEqual(segmentsTrace(rep, [[0, 0], [0, 1], [0, 2], [0, 3]]),
-    [{ v: 130, t: true, a: 'A13' }, { v: 0, t: false, a: null }, { v: 0, t: null, a: null }]);
+    [{ v: 130, t: true, a: 'A13', n: 'A13' }, { v: 0, t: false, a: null, n: 'N1014' }, { v: 0, t: null, a: null, n: null }]);
 });
 
 test('segmentsTrace : tracé suivi arête par arête (sans points rattachés), réparti par longueur', () => {
@@ -666,6 +666,10 @@ test('refsExactes : un tronçon découpé selon l\'autoroute de ses arêtes', ()
   const e = { pts, refs: ['A8'], refsKm: { A8: 100 }, troncons: [{ ref: 'A8', km: 100, i0: 0, i1: 10, auto: true, vers: 'Cap', sortie: null }] };
   assert.deepEqual(refsExactes(e, lue(6, 10)).troncons.map(c => [c.ref, c.auto, c.i0, c.i1]), [['A8', true, 0, 6], [null, false, 6, 10]]);
   near(refsExactes(e, lue(6, 10)).refsKm.A8, 60, 1e-6);
+  // La suite porte le numéro de ses arêtes, s'il tient sur plus de la moitié (3.64.2) ; ses km lui reviennent.
+  const suite = refsExactes(e, i => (i < 6 ? { a: 'A8', n: 'A8', v: 130 } : { a: null, n: i < 9 ? 'N9' : null, v: 110 }));
+  assert.deepEqual(suite.troncons.map(c => [c.ref, c.auto, c.i0, c.i1]), [['A8', true, 0, 6], ['N9', false, 6, 10]]); near(suite.refsKm.N9, 40, 1e-6);
+  assert.equal(refsExactes(e, i => (i < 6 ? { a: 'A8', n: 'A8', v: 130 } : { a: null, n: [, 'N9', 'D1'][i - 6] || null, v: 110 })).troncons[1].ref, null, 'aucun numéro sur la moitié : aucun');
   const eu = { ...e, refsKm: {}, troncons: [{ ...e.troncons[0], ref: null, e: 'E99' }] };
   assert.deepEqual(refsExactes(eu, lue(0, 4)).troncons.map(c => [c.ref, c.auto, c.e]), [[null, false, 'E99'], ['A8', true, 'E99']]);
   const serre = { ...e, pts: pts.map(([la], i) => [la, 2 + i * 0.05]) };   // segments de 3,7 km

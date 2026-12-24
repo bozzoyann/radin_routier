@@ -5,6 +5,18 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Route sans numéro, péage à 5 € : **3.64.2 (24 décembre 2026)**
+**Une capture de l'auteur**, relue à sa demande. Écran reproduit au kilomètre près par une vraie recherche. Contrôle sur les 246 trajets de deux recherches :
+
+| Défaut | Cause | Avant | Après |
+|---|---|---|---|
+| Une étape de 43 km sans numéro | Le serveur nomme « autoroute » une nationale qui la prolonge ; l'appli voyait la fin de l'autoroute (3.62.1), sans relire le numéro de la suite | 114 étapes | 0 |
+| Péage à 5 € dans la barre, 4,20 € dans la feuille | Les arrondis du carburant et de l'usure se reportaient sur le péage, compté en dernier | 51 trajets | 0 |
+| Bas du cadre coupé de quelques pixels | Avec sept étapes, il finissait à 690 px pour un écran de 689 | 690 px | 680 px |
+
+- **Numéro** : chaque arête lue garde le sien (`segmentsTrace`, `n`) ; la suite d'une autoroute porte celui qui tient sur plus de la moitié de sa longueur (`refsExactes`).
+- **Arrondi** (`parts`) : l'écart va à l'usure, une estimation ; le péage est un vrai prix.
+
 ### La direction suivante, dans la feuille de route : **3.64.1 (24 décembre 2026)**
 **Le trou** : une étape de 230 km par une nationale ne nommait que la ville passée vers la moitié ; ensuite, plus de direction pendant une centaine de kilomètres. Accord de l'auteur : l'ajouter dans ce cas seulement.
 

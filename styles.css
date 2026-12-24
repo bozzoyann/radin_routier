@@ -300,7 +300,8 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr-d{font-size:var(--t-xs);line-height:1.25;color:var(--mut)}.fr-d span{display:inline-block}.fr-d svg{vertical-align:-2px}
 .fr-km{display:flex;flex-direction:column;align-items:flex-end;font:600 var(--t-m)/18px var(--chiffres);color:var(--mut);white-space:nowrap}
 .fr-pe{padding:0 5px;border-radius:4px;background:var(--peage);color:var(--sur-clair);font-size:var(--t-s);line-height:17px}
-.fr-note{display:flex;align-items:center;gap:8px;margin:0;padding:0 4px;font-size:var(--t-xs);line-height:16px;color:var(--mut)}.fr-note .fr-pan{flex:none;width:24px;height:14px;padding:0}
+.cadre:has(.fr){padding-bottom:6px}   /* sept étapes entières à l'écran sans défiler, sur l'écran de référence (3.64.2) */
+.fr-note{display:flex;align-items:center;gap:8px;margin:-4px 0 0;padding:0 4px;font-size:var(--t-xs);line-height:16px;color:var(--mut)}.fr-note .fr-pan{flex:none;width:24px;height:14px;padding:0}
 /* Mode pro : « Pro » à côté du nom, et la note de frais dans la synthèse, comme un ticket */
 .note-frais{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:8px 6px;border:1.5px dashed var(--pointille);border-radius:var(--r-m);text-align:center;position:relative}
 /* Péage remboursé : un tampon posé sur le bord pointillé du ticket (fond de la carte pour couper le pointillé). */

@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.64.1';
+export const VERSION = '3.64.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -215,10 +215,11 @@ function gmaps({ r, c }, ref) {
 const fmtEur = v => `${v.toFixed(2).replace('.', ',')} €`;
 // Écart entre deux prix tel qu'on le lit à l'écran (prix arrondis) : 91 € − 70 € fait bien 21 €.
 const ecartE = (a, b) => Math.round(a) - Math.round(b);
-// Les parts d'un prix, arrondies pour que les additions tombent juste : conso (carburant) + usure + péage.
+// Les parts d'un prix, arrondies pour que les additions tombent juste : conso (carburant) + usure + péage. L'écart d'arrondi va
+// à l'usure, une estimation : le péage est un vrai prix, celui de la feuille de route (3.64.2 : 4,20 € s'y lisait 5 €).
 function parts(c) {
-  const tot = Math.round(c.eur), conso = Math.round(c.fuel), roule = Math.round(c.fuel + c.wear);
-  return { tot, conso, usure: roule - conso, peage: tot - roule };
+  const tot = Math.round(c.eur), conso = Math.round(c.fuel), peage = Math.round(c.toll);
+  return { tot, conso, usure: tot - conso - peage, peage };
 }
 // La jauge de chaque trajet (barre fine) : carburant, usure, péage et économie, à la même échelle pour tous (le prix du plus rapide),
 // pour comparer d'un coup d'œil (à kilométrage égal, l'usure a la même longueur ; le péage fond, le gris grandit).

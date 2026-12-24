@@ -14,6 +14,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { vehiculeMoyen, estMoyen, ramener, consoMoyenne, cout100, ordreVehicules, raccourcis, nomPropose, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
+import { lireCarnet, noterDepart, aConfirmer, repondre, noterReel, gain, tirelire, comparer, calage } from './carnet.js';
 import { chercherStations, stationsUtiles, passagesAvec, PLEIN_L } from './stations.js';
 import { ICI, lireTrajets, noterTrajet, basculerFavori, trouver, aProposer, lieuxRecents, nomCourt } from './trajets.js';
 import { ventPrevu, lireVent } from './meteo.js';
@@ -405,7 +406,7 @@ function render() {
   const nom = x => `${base(x)}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· sortie-rentrée à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
 
   // Ouvrir dans Maps, en tête et sur chaque trajet, recommandé compris (2.12.0 ; le GPX, à côté, retiré en 3.63.0).
-  const boutonMaps = x => `<a class="maps" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`;
+  const boutonMaps = x => `<a class="maps" data-parti="${x.r.id}" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`;
 
   // Dans la carte du résultat, la feuille de route d'abord, Maps à côté (3.61.0, demande de l'auteur : on lit le trajet avant de partir).
   const fleche = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -1928,8 +1929,6 @@ function ouvrirGarage() {
 $('vehtous').addEventListener('click', ouvrirGarage);
 $('list').addEventListener('click', e => { if (e.target.closest('[data-garage]')) ouvrirGarage(); });
 garage.addEventListener('click', e => {
-  const c = garage.getBoundingClientRect(), dehors = e.target === garage && (e.clientX < c.left || e.clientX > c.right || e.clientY < c.top || e.clientY > c.bottom);
-  if (dehors || e.target.closest('[data-fermer]')) { garage.close(); return; }   // le fond, ou la croix
   const v = e.target.closest('.g-v'), r = e.target.closest('[data-r]');
   if (v) { garage.close(); prendreVehicule(v.dataset.v); if (surResultats() && !$('plusregl').open) $('regl').open = false; }
   if (r) {   // régler : le véhicule devient celui du calcul, ses réglages s'ouvrent
@@ -2163,6 +2162,89 @@ $('wapp').addEventListener('click', () => {
   $('wapp').textContent = 'Appliqué'; setTimeout(() => { $('wapp').textContent = 'Appliquer au profil'; }, 1500);
 });
 
+// ---------- Carnet et tirelire (3.67.0, carnet.js) ----------
+// Toucher « Maps » note le trajet prévu. Une fois l'heure d'arrivée passée, une question : fait ? Oui, et l'écart avec le plus rapide
+// tombe dans la tirelire. La durée, la conso et le péage réels se notent à côté du prévu, et peuvent recaler le véhicule.
+const cochon = (piece = '') => `<svg class="cochon${piece}" viewBox="0 0 32 28" aria-hidden="true"><circle class="piece" cx="15.5" cy="3.5" r="3"/><path d="M6 14.5C6 10 10.3 7 15.5 7c1.7 0 3.3.3 4.7.9 1-1 2.4-1.6 4-1.7-.3.9-.4 1.9-.2 2.8 1.3 1 2.2 2.2 2.7 3.5H29v5.2l-2.8.8c-.7 1.1-1.6 2-2.7 2.8V26h-4v-2.6c-1.3.3-2.6.4-4 .4s-2.6-.1-3.8-.4V26h-4v-4.3C6.7 20 6 17.5 6 14.5z"/><path class="queue" d="M6.3 14c-2.1.3-3.5-.8-3.5-2.3 0-1 .8-1.8 1.7-1.6"/><path class="fente" d="M12.5 10c2-.5 4-.5 6 0"/><circle class="oeil" cx="22.8" cy="13.2" r="1.2"/></svg>`;
+const JKEY = 'rr-carnet', trajetTxt = x => `${esc(x.de)} → ${esc(x.a)}`, signe = (v, txt) => (v > 0 ? `+${txt(v)}` : v < 0 ? `−${txt(-v)}` : '=');
+const jourTxt = t => { const j = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return j <= 0 ? "aujourd'hui" : j === 1 ? 'hier' : new Date(t).toLocaleDateString('fr-FR', j < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }); };
+let carnet = lireCarnet(store.get(JKEY)), merci = null;   // `merci` : le trajet qui vient d'entrer dans la tirelire
+function garderCarnet(l) { carnet = l; store.set(JKEY, l); majCarnet(); }
+$('list').addEventListener('click', e => {
+  const id = e.target.closest('a.maps')?.dataset.parti, { rows, k } = dernierClassement || {}, x = id && rows?.find(x => x.id === +id);
+  if (!x || mois) return;   // trajet quotidien : un coût au mois, pas un départ
+  const v = actif(), rapide = rows[k.rapide];
+  garderCarnet(noterDepart(carnet, { id: Date.now().toString(36), t: depart ? +depart : Date.now(), de: nomCourt(ends.a.name), a: nomCourt(ends.b.name), km: x.r.km, min: x.r.min, eur: x.c.eur, litres: x.c.litres, peage: x.c.toll,
+    prix: num('prix'), unite: unite(v.carbu), pro, rapide: { eur: rapide.c.eur, min: rapide.r.min }, veh: { id: v.id, nom: v.nom } }));
+});
+function majCarnet() {
+  const t = tirelire(carnet), x = merci ? carnet.find(y => y.id === merci) : aConfirmer(carnet), el = $('retour');
+  $('tirelire').hidden = !t.n;
+  $('tirelire').innerHTML = `${cochon()}<b>${t.eur} €</b>`; $('tirelire').setAttribute('aria-label', `Tirelire : ${t.eur} € gagnés sur ${t.n} trajet${t.n > 1 ? 's' : ''}`);
+  el.hidden = !x;
+  if (!x) { el.innerHTML = ''; return; }
+  const g = gain(x);
+  el.innerHTML = merci ? `${cochon(g ? ' tombe' : '')}<span><b class="gagne">${g ? `+${g} €` : 'Noté'}</b><small>${t.eur} € en ${t.n} trajet${t.n > 1 ? 's' : ''}</small></span><button type="button" class="secondaire" data-reel="${x.id}">Noter le réel</button><button type="button" class="icone" data-ok aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+    : `${cochon()}<span><b>${trajetTxt(x)}</b><small>${jourTxt(x.t)}, trajet fait ?</small></span><button type="button" class="secondaire" data-fait="${x.id}">Oui</button><button type="button" class="lien" data-pas="${x.id}">Non</button>`;
+}
+$('retour').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fait) { merci = b.dataset.fait; garderCarnet(repondre(carnet, merci, true)); }
+  else if (b.dataset.pas) garderCarnet(repondre(carnet, b.dataset.pas, false));
+  else { merci = null; majCarnet(); if (b.dataset.reel) { ouvrirCarnet(); voirTrajet(b.dataset.reel); } }
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') majCarnet(); });
+
+const livre = $('carnet');
+let trajetVu = null;
+function vueCarnet(detail) {
+  $('c-voir').hidden = detail; $('c-trajet').hidden = $('c-retour').hidden = !detail;
+  $('c-titre').innerHTML = detail ? trajetTxt(trajetVu) : 'Tirelire';
+  livre.scrollTop = 0;
+}
+function ouvrirCarnet() {
+  const t = tirelire(carnet), l = carnet.filter(x => x.fait).sort((a, b) => b.t - a.t), max = Math.max(1, ...l.map(gain));
+  $('c-tot').innerHTML = `${cochon()}<b>${t.eur} €</b><span>gagnés en ${t.n} trajet${t.n > 1 ? 's' : ''},<br>pour ${fmtT(t.min)} de route en plus</span>`;
+  $('c-liste').innerHTML = l.map(x => `<li><button type="button" class="g-v c-l" data-c="${x.id}"><b>${trajetTxt(x)}</b><b class="g-p">${gain(x)} €</b><small>${jourTxt(x.t)} · ${Math.round(x.eur)} €${x.reel ? `, réel ${Math.round(comparer(x).reel.eur)} €` : ''}</small><small class="g-e">${fmtT(x.min)}</small><i style="--p:${(gain(x) / max).toFixed(3)}"></i></button></li>`).join('');
+  vueCarnet(false);
+  if (!livre.open) livre.showModal();
+}
+/** Un trajet du carnet : le prévu, et ce qui a été relevé. */
+function voirTrajet(id) {
+  const x = trajetVu = carnet.find(y => y.id === id); if (!x) return;
+  const r = x.reel || {}, mettre = (id, v) => { $(id).value = v ?? ''; };
+  mettre('c-h', r.min != null ? Math.floor(r.min / 60) : ''); mettre('c-m', r.min != null ? Math.round(r.min % 60) : '');
+  mettre('c-conso', r.conso); mettre('c-peage', r.peage);
+  $('c-cale').checked = false;
+  vueCarnet(true); majTrajetVu();
+}
+const saisi = id => { const v = nombre($(id).value); return v >= 0 ? v : null; };
+const reelSaisi = () => { const h = saisi('c-h'), m = saisi('c-m'); return { min: h == null && m == null ? null : (h || 0) * 60 + (m || 0), conso: saisi('c-conso'), peage: saisi('c-peage') }; };
+function majTrajetVu() {
+  const x = trajetVu, lu = reelSaisi(), { prevu, reel } = comparer({ ...x, reel: lu }), u = x.unite || 'L', d = (id, txt, ok) => { $(id).textContent = ok ? txt : ''; };
+  $('p-min').textContent = fmtT(prevu.min); $('p-conso').textContent = `${nb1(prevu.conso)} ${u}`; $('p-peage').textContent = fmtE(prevu.peage); $('p-eur').textContent = fmtE(prevu.eur); $('c-eur').textContent = fmtE(reel.eur);
+  d('e-min', signe(Math.round(reel.min) - Math.round(prevu.min), fmtT), lu.min != null); d('e-conso', signe(Math.round((reel.conso - prevu.conso) * 10) / 10, v => `${nb1(v)} ${u}`), lu.conso != null);
+  d('e-peage', signe(ecartE(reel.peage, prevu.peage), fmtE), lu.peage != null); d('e-eur', signe(ecartE(reel.eur, prevu.eur), fmtE), lu.conso != null || lu.peage != null);
+  const p = profils.list.find(y => y.id === x.veh?.id), f = p && lu.conso != null ? calage(x, lu.conso) : null;
+  $('c-cale-l').hidden = !f;
+  if (f) { const m = consoMoyenne(p); $('c-cale-t').textContent = `Recaler ${p.nom} : ${nb1(m)} → ${nb1(m * f)} ${u}/100`; }
+}
+$('tirelire').addEventListener('click', ouvrirCarnet);
+$('c-retour').addEventListener('click', ouvrirCarnet);
+$('c-trajet').addEventListener('input', majTrajetVu);
+$('c-liste').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) voirTrajet(b.dataset.c); });
+$('c-ok').addEventListener('click', () => {
+  const x = trajetVu, lu = reelSaisi(), p = profils.list.find(y => y.id === x.veh?.id), f = !$('c-cale-l').hidden && $('c-cale').checked && p ? calage(x, lu.conso) : null;
+  garderCarnet(noterReel(carnet, x.id, lu));
+  if (f) { Object.assign(p, ramener(p, consoMoyenne(p) * f)); afficherProfil(); }   // le véhicule garde le rapport ville, route, autoroute
+  ouvrirCarnet();
+});
+$('c-suppr').addEventListener('click', () => { garderCarnet(repondre(carnet, trajetVu.id, false)); if (carnet.some(x => x.fait)) ouvrirCarnet(); else livre.close(); });
+for (const d of [livre, garage]) d.addEventListener('click', e => {
+  const c = d.getBoundingClientRect(), dehors = e.target === d && (e.clientX < c.left || e.clientX > c.right || e.clientY < c.top || e.clientY > c.bottom);
+  if (dehors || e.target.closest('[data-fermer]')) d.close();   // le fond, ou la croix
+});
+
 // ---------- Suggestions d'adresses ----------
 const TKEY = 'rr-trajets', trace = d => `<svg class="pic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const HORLOGE = trace('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), ETOILE = trace('<path fill="currentColor" d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>');
@@ -2287,7 +2369,7 @@ if (lien) {
   history.replaceState(null, '', location.pathname);
   $('st').className = ''; $('st').textContent = 'Trajet reçu. Vérifier le véhicule et le mode, puis « Comparer ».'; prendreAvance();
 }
-majTrajets();
+majTrajets(); majCarnet();
 $('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; majTrajets(); });
 $('stopx').addEventListener('click', arreter);
 $('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]')) arreter(); });

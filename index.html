@@ -20,8 +20,11 @@
 <div class="haut">
 <header class="tete">
 <span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Routier radin</span></span></span>
+<button type="button" class="tirelire" id="tirelire" aria-haspopup="dialog" hidden></button>
 <button type="button" class="installer" id="installer" hidden>Installer l'application</button>
 </header>
+<!-- Au retour d'un trajet parti vers Maps : fait ? (carnet.js, 3.67.0) -->
+<div class="retour" id="retour" role="region" aria-label="Dernier trajet" aria-live="polite" hidden></div>
 <form id="f">
 <!-- Après la recherche : départ et arrivée repliés en plaque, avec un crayon pour les modifier -->
 <div class="plaque" id="plaque">
@@ -176,6 +179,29 @@
 <figure class="nuage v-graph" id="v-graph"></figure></div></div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="app.js"></script>
+<!-- Tirelire et carnet : ce que les trajets faits ont rapporté, et le réel face au prévu (3.67.0) -->
+<dialog class="garage" id="carnet" aria-labelledby="c-titre">
+<div class="g-tete"><button type="button" class="icone" id="c-retour" aria-label="Revenir à la liste" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="c-titre">Tirelire</h2><button type="button" class="icone" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="c-voir">
+<p class="c-tot" id="c-tot"></p>
+<ul class="g-ul" id="c-liste"></ul>
+<p class="hint">Écart avec le trajet le plus rapide. Gardé sur cet appareil.</p>
+</div>
+<div class="g-ajout" id="c-trajet" hidden>
+<table class="cmp">
+<thead><tr><td></td><th scope="col">Prévu</th><th scope="col">Réel</th><th scope="col">Écart</th></tr></thead>
+<tbody>
+<tr><th scope="row">Durée</th><td id="p-min"></td><td><span class="hm"><input id="c-h" type="number" min="0" inputmode="numeric" aria-label="Heures"><span>h</span><input id="c-m" type="number" min="0" max="59" inputmode="numeric" aria-label="Minutes"></span></td><td id="e-min"></td></tr>
+<tr><th scope="row">Conso</th><td id="p-conso"></td><td><input id="c-conso" type="number" step="any" min="0" inputmode="decimal" aria-label="Conso réelle aux 100 km"></td><td id="e-conso"></td></tr>
+<tr><th scope="row">Péage</th><td id="p-peage"></td><td><input id="c-peage" type="number" step="any" min="0" inputmode="decimal" aria-label="Péage payé, en euros"></td><td id="e-peage"></td></tr>
+<tr class="cmp-t"><th scope="row">Coût</th><td id="p-eur"></td><td id="c-eur"></td><td id="e-eur"></td></tr>
+</tbody>
+</table>
+<label class="chk ligne" id="c-cale-l" hidden><input type="checkbox" id="c-cale"><span id="c-cale-t"></span></label>
+<button type="button" class="go" id="c-ok">Enregistrer</button>
+<button type="button" class="lien" id="c-suppr">Retirer ce trajet</button>
+</div>
+</dialog>
 <!-- Tous les véhicules : un toucher pour en changer, avec ce que le trajet coûterait avec chacun (3.67.0) -->
 <dialog class="garage" id="garage" aria-labelledby="g-titre">
 <div class="g-tete"><button type="button" class="icone" id="g-retour" aria-label="Revenir à la liste" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="g-titre">Véhicule</h2><button type="button" class="icone" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>

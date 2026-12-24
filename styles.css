@@ -117,13 +117,25 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 .g-tete{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -4px;padding:8px 0;background:var(--surf)}.g-tete h2{flex:1;margin:0 0 0 4px;font:600 var(--t-l) var(--police)}
 .g-tete .icone{background:none}
 .g-t{display:flex;justify-content:space-between;gap:8px;padding:8px 52px 4px 4px;font-size:var(--t-xs);color:var(--mut)}
-#g-liste ul{list-style:none;margin:0;padding:0}#g-liste li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px}
+#g-liste ul,.g-ul{list-style:none;margin:0;padding:0}#g-liste li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px}
 .g-v{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:54px;padding:6px 10px 9px;border:0;border-radius:var(--r-m);background:none;color:var(--ink);font:500 var(--t-m)/1.25 var(--police);text-align:left;cursor:pointer}
 .g-v .sil{grid-row:1/3;width:40px;height:20px}.g-v[aria-pressed=true]{background:var(--bleu-pale);--sil-fond:var(--bleu-pale);--piste:var(--surf)}.g-v[aria-pressed=true] .sil{color:var(--bleu-txt)}
 .g-v b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.g-v small{font-size:var(--t-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-v .g-p{font:600 var(--t-l)/1.1 var(--chiffres)}.g-v .g-p,.g-v .g-e{text-align:right;font-variant-numeric:tabular-nums}.g-v em{font-style:normal;font-weight:600;color:var(--vert)}
 .g-v i{position:absolute;left:60px;right:10px;bottom:4px;height:4px;border-radius:2px;background:linear-gradient(var(--marche) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat,var(--piste,var(--champ))}
 #g-liste li .icone{background:none;color:var(--mut)}
+/* Tirelire : un cochon vert (les euros gagnés), sa pièce ; la question au retour d'un trajet, sous l'en-tête, ou sous la plaque des résultats */
+.cochon{flex:none;width:32px;height:28px;fill:var(--vert)}.cochon .piece{fill:var(--jaune);stroke:var(--sur-clair);stroke-width:.8}.cochon .queue{fill:none;stroke:var(--vert);stroke-width:1.6;stroke-linecap:round}.cochon .fente{fill:none;stroke:var(--surf);stroke-width:1.6;stroke-linecap:round}.cochon .oeil{fill:var(--surf)}
+.cochon.tombe{overflow:visible}.cochon.tombe .piece{animation:piece 1.1s cubic-bezier(.5,0,.8,.4) 2 both}@keyframes piece{0%{transform:translateY(-14px);opacity:0}25%{opacity:1}80%{transform:translateY(5px);opacity:1}100%{transform:translateY(8px);opacity:0}}
+.tirelire{margin-left:auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:var(--r-m);background:var(--vert-pale);color:var(--vert);font:600 var(--t-m) var(--police);font-variant-numeric:tabular-nums;cursor:pointer}.tirelire .cochon{width:26px;height:23px}.tirelire+.installer:not([hidden]){margin-left:0}
+.haut>.tete{order:-2}.haut>.retour{order:-1}body.resultats .haut>.retour{order:1;pointer-events:auto}
+.retour{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre)}.retour span{flex:1;display:grid;line-height:1.25}.retour :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.retour b{font-weight:600}.retour .gagne{font:700 var(--t-l)/1.1 var(--chiffres);color:var(--vert)}.retour small{color:var(--mut);font-size:var(--t-s)}
+.c-tot{display:flex;align-items:center;gap:12px;margin:4px 4px 12px;font-size:var(--t-s);line-height:1.3;color:var(--mut)}.c-tot .cochon{width:48px;height:42px}.c-tot b{flex:none;white-space:nowrap;font:700 var(--t-xxl)/1 var(--chiffres);color:var(--vert);font-variant-numeric:tabular-nums}
+.c-l{width:100%;grid-template-columns:minmax(0,1fr) auto}.c-l .g-p{color:var(--vert)}.c-l i{left:10px;background:linear-gradient(var(--vert) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat,var(--champ)}
+#carnet .hint{margin:12px 4px 0}
+.cmp{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}.cmp :is(th,td){padding:4px;text-align:right;font-weight:500;white-space:nowrap}.cmp thead th{font-size:var(--t-xs);color:var(--mut)}.cmp tbody th{text-align:left;font-size:var(--t-s);color:var(--mut);padding-left:0}.cmp :is(td,th):nth-child(3){width:36%}.cmp input{padding:0 8px;min-height:44px;text-align:right;-moz-appearance:textfield;appearance:textfield}.cmp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.hm input{padding:0 6px}.hm{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3px;font-size:var(--t-s);color:var(--mut)}.cmp-t :is(th,td){border-top:1px solid var(--line);padding-block:10px}.cmp-t td{font:700 var(--t-l) var(--chiffres)}
+#c-cale-t{font-size:var(--t-s)}
 #g-plus{width:100%;margin-top:10px}#g-cout{white-space:nowrap;font-weight:600;color:var(--ink)}
 .g-ajout{display:flex;flex-direction:column;gap:14px}
 .g-gab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.g-gab button{min-height:60px;padding:8px 0;font:500 var(--t-xs)/1.2 var(--police)}
@@ -379,7 +391,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .ph.en{background:var(--bleu-pale);color:var(--bleu-txt);font-weight:600}
 .ph.fait{animation:ph-fin 600ms ease-in forwards}
 @keyframes ph-fin{to{opacity:0;transform:scale(.85)}}
-@media(prefers-reduced-motion:reduce){.ph.fait{animation:none;opacity:0}}
+@media(prefers-reduced-motion:reduce){.ph.fait{animation:none;opacity:0}}@media(prefers-reduced-motion:reduce){.cochon.tombe .piece{animation:none}}
 /* Barre épinglée : la même que dans la plaque, en haut de l'écran quand la plaque en est sortie (pendant le calcul) */
 .epingle{display:none}
 body.resultats.plaque-cachee .epingle:not(:empty){display:flex;align-items:center;gap:10px;position:fixed;top:max(8px,env(safe-area-inset-top));left:12px;right:12px;z-index:10;padding:8px 14px 10px;background:var(--surf);border-radius:var(--r-m);box-shadow:var(--ombre-pt)}

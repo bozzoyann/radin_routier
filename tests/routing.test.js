@@ -46,7 +46,7 @@ import { suggest, lieu } from '../routing.js';
 test('lieu : nom court, département et précision', () => {
   const f = (properties) => ({ geometry: { coordinates: [4.8, 45.7] }, properties });
   assert.deepEqual(lieu(f({ name: 'Lyon', postcode: '69001', city: 'Lyon', country: 'France' })), { lat: 45.7, lon: 4.8, name: 'Lyon (69)', detail: '69001' });
-  assert.equal(lieu(f({ housenumber: '12', street: 'Rue Neuve', city: 'Lyon' })).name, '12 Rue Neuve');
+  assert.equal(lieu(f({ housenumber: '12', street: 'Rue Neuve', city: 'Lyon' })).name, '12 Rue Neuve, Lyon');
   assert.equal(lieu(f({ name: 'Genève', country: 'Suisse' })).detail, 'Suisse');
 });
 
@@ -116,6 +116,16 @@ test('fetchDelai : une requête sans réponse est abandonnée après le délai',
 // Le module se souvient d'une panne de Photon : un module neuf par cas.
 let neufs = 0;
 const neuf = () => import(`../routing.js?neuf=${++neufs}`);
+test('lieu : la commune est dans le nom, deux lieux-dits du même nom ne se confondent plus (3.59.0)', () => {
+  const l = (name, city, postcode, country = 'France') => lieu({ geometry: { coordinates: [4, 45] }, properties: { name, city, postcode, country } });
+  assert.equal(l('Le Moulin', 'Cluny', '71250').name, 'Le Moulin, Cluny (71)');
+  assert.notEqual(l('Le Moulin', 'Cluny', '71250').name, l('Le Moulin', 'Tournus', '71700').name);
+  assert.equal(l('Le Moulin', 'Cluny', '71250').detail, '71250');
+  assert.equal(l('Dijon-Ville', 'Dijon', '21000').name, 'Dijon-Ville (21)', 'pas deux fois la commune');
+  assert.equal(l('Route de Cluny', 'Cluny', '71250').name, 'Route de Cluny, Cluny (71)', 'cette route existe aussi ailleurs');
+  assert.equal(l('Rue du Rhône', 'Genève', '1204', 'Suisse').name, 'Rue du Rhône, Genève');
+});
+
 test('adresses : le secours prend le relais quand Photon ne répond pas', async () => {
   const secours = { features: [{ geometry: { coordinates: [4.83, 45.76] }, properties: { name: 'Lyon', city: 'Lyon', postcode: '69001', type: 'municipality' } }] };
   const reponse = o => ({ ok: true, json: async () => o });
@@ -156,6 +166,6 @@ test('adresses, secours : une commune qui n\'est pas écrite dans la demande n\'
   await assert.rejects(geocode('Rome', ff(f('Rom', '79120'))), /lieu incertain/);
   assert.equal((await geocode('St Etienne', ff(f('Saint-Étienne', '42000')))).name, 'Saint-Étienne (42)');
   assert.equal((await geocode('10 rue de la Paix 75002', ff(f('Paris', '75002', '10 Rue de la Paix')))).lat, 45);
-  assert.equal((await geocode('Gare de Dijon', ff(f('Beaune', '21200', 'Rue de la Gare'), f('Dijon', '21000', 'Gare')))).name, 'Gare (21)', 'le premier dont la commune est écrite');
+  assert.equal((await geocode('Gare de Dijon', ff(f('Beaune', '21200', 'Rue de la Gare'), f('Dijon', '21000', 'Gare')))).name, 'Gare, Dijon (21)', 'le premier dont la commune est écrite');
   await assert.rejects(geocode('Zzzz', ff()), /lieu introuvable/);
 });

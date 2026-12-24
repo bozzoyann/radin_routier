@@ -59,7 +59,7 @@ form{display:flex;flex-direction:column;gap:10px}
 .plaque,.od,.vite,.regl{background:var(--surf);border-radius:var(--r-m);box-shadow:var(--ombre)}
 .plaque{display:none;padding:6px 6px 6px 16px;align-items:center;flex-wrap:wrap;gap:0 8px;min-height:56px}
 .plaque-noms{display:flex;flex-direction:column;flex:1 1 0;min-width:0;line-height:1.25}
-.plaque-noms span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plaque-noms span{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}   /* deux lignes : la commune se lit, sauf nom interminable (3.59.0) */
 .plaque-noms span:first-child{font-size:var(--t-s);color:var(--mut)}
 .plaque-noms span:last-child{font-size:var(--t-m);font-weight:600}
 form.replie .plaque{display:flex}
@@ -469,6 +469,17 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .puces li::marker{color:var(--pointille)}
 .seuil-bloc{border-top:0;margin-top:14px;padding-top:0}
 .calc-corps .hint{margin-top:4px}
+/* Limites de détour : une colonne par pastille, à sa couleur ; la ligne de la recherche en cours surlignée (3.59.0) */
+.detours{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--t-s);text-align:center}
+.detours thead th{padding:6px 2px 8px;font-weight:600;border-top:4px solid var(--trait,transparent)}
+.detours thead th:first-child,.detours tbody th{width:31%;text-align:left;font-weight:400;color:var(--mut)}
+.detours :is(tbody th,td){padding:8px 2px;border-top:1px solid var(--line)}
+.detours tbody th{padding-left:8px}.detours thead th:first-child{padding-left:8px}
+.detours td{font-variant-numeric:tabular-nums}
+.detours tbody small{display:block;font-size:var(--t-xs);font-weight:600;color:var(--bleu-txt)}
+.detours .courante>*{background:var(--bleu-pale);color:var(--ink)}
+.detours .courante>:first-child{border-radius:var(--r-s) 0 0 var(--r-s)}.detours .courante>:last-child{border-radius:0 var(--r-s) var(--r-s) 0}
+.detours .choisi{font-weight:700;color:var(--bleu-txt)}
 .nuage{margin:0}
 .nuage svg{display:block;max-width:100%;height:auto;font:var(--t-xs) var(--police)}
 .n-zone{fill:var(--bleu-pale)}
@@ -565,6 +576,7 @@ body.resultats .tete{display:none}
 .etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);font:600 var(--t-xs) var(--police);padding:3px 9px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
 /* Prix des autres trajets, sur leur tracé */
 .etiquette{font:600 var(--t-s) var(--police);padding:3px 8px;border-radius:var(--r-s);border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.etiquette span{display:block;max-width:calc(min(240px,60vw) - 16px);overflow:hidden;text-overflow:ellipsis}
 .leaflet-bar{border:0!important;border-radius:var(--r-m)!important;overflow:hidden;box-shadow:var(--ombre-pt)!important}
 .leaflet-bar a{width:40px;height:40px;line-height:40px}
 .leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}

@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.59.0', '2026-12-24', 'Lieux : la commune s\'affiche avec le nom, deux lieux-dits identiques ne se confondent plus. Méthode de calcul : les limites de détour en tableau.'],
   ['3.58.2', '2026-12-23', 'Adresses : quand le service principal est en panne, celui de secours prend le relais en 1,5 s au lieu de 6, puis tout de suite. Suggestions rétablies.'],
   ['3.58.1', '2026-12-23', 'Pressé reprend le même seuil que les autres, 1 € toutes les 4 min : il propose plus souvent un trajet moins cher.'],
   ['3.58.0', '2026-12-23', 'Exploration : l\'écran ne se fige plus. Graphique : les trajets battus de loin, en temps et en prix, sortent dès qu\'ils sont connus ; autant de pistes cherchées, mêmes choix.'],

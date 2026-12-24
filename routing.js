@@ -158,15 +158,16 @@ const DEPARTEMENTS = Object.fromEntries('Ain=01|Aisne=02|Allier=03|Alpes-de-Haut
 // Variante rencontrée dans OpenStreetMap.
 DEPARTEMENTS['Métropole de Lyon'] = '69';
 
-/** Transforme un résultat Photon en lieu : coordonnées, nom court (avec département) et précision. */
+/** Transforme un résultat Photon en lieu : coordonnées, nom et précision. Le nom dit la commune et le département : un même
+ *  lieu-dit existe dans dix communes d'un département, et « Lieu-dit (56) » menait au mauvais sans le dire (3.59.0). */
 export function lieu(f, q = '') {
   const p = f.properties || {};
   const code = p.postcode ? String(p.postcode).slice(0, 2) : DEPARTEMENTS[p.county] || DEPARTEMENTS[p.state];
   const dep = code && (!p.country || p.country === 'France') ? ` (${code})` : '';
   const nom = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || q;
-  const ville = p.city && p.city !== nom ? p.city : '';
-  const detail = [ville, p.postcode, p.country && p.country !== 'France' ? p.country : ''].filter(Boolean).join(' · ');
-  return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: nom + dep, detail };
+  const ville = p.city && !mots(nom).startsWith(mots(p.city)) ? `, ${p.city}` : '';   // « Dijon-Ville » se passe de « Dijon »
+  const detail = [p.postcode, p.country && p.country !== 'France' ? p.country : ''].filter(Boolean).join(' · ');
+  return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: nom + ville + dep, detail };
 }
 
 /** Suggestions d'adresses pendant la frappe (5 au plus, doublons retirés). */

@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### La commune dans le nom, les limites en tableau : **3.59.0 (24 décembre 2026)**
+**Constat, sur un vrai trajet** : l'arrivée choisie était un homonyme, dans une autre commune du même département. L'appli affichait « Lieu-dit (56) », rien ne le signalait.
+
+- **Nom d'un lieu** : « Lieu-dit, Commune (56) » partout (saisie, plaque, carte, fichier GPX). La commune est omise si le nom commence par elle. Sur la carte, elle passe à la ligne ; sur la plaque, deux lignes au plus.
+- **Limites de détour** : demande de l'auteur, qui les voulait visibles, « si ce n'est pas trop complexe ». En tableau dans « Méthode de calcul », une colonne par pastille, la ligne de la recherche surlignée avec sa limite exacte. Écrit à partir de la règle (`lignesDetour`), un test vérifie minute par minute qu'ils s'accordent.
+- **Écarté** : trois seuils réglables, un par pastille. Le seuil est commun (décision du 23 décembre), et déjà réglable.
+
 ### Une panne d'adresses qui ne bloque plus : **3.58.2 (23 décembre 2026)**
 **Retour de l'auteur** : « ça reste bloqué à l'étape recherche des adresses ». Photon était en panne : muet, il faisait attendre 6 s par adresse avant le secours, à chaque recherche, et plus aucune suggestion ne venait pendant la frappe.
 

@@ -863,6 +863,16 @@ export const PAS_EUR = 2;
  *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés (min par euro) : SEUILS, de 30 s à 10 min (3.37.0). */
 export const MIN_PAR_EURO = 4;
 export const SEUILS = [0.5, 1, 2, 4, 10];
+/** Les limites à montrer (« Méthode de calcul ») : une ligne par tranche de durée `de` à `a` (minutes), et pour Pressé,
+ *  Équilibré et Radin le détour accepté au début et à la fin de la tranche (différents sur la pente seulement). */
+export function lignesDetour() {
+  const bornes = [0, ...TRANCHES.map(([b]) => b).filter(b => b < Infinity), PENTE[0]].sort((x, y) => x - y);
+  return bornes.map((de, i) => {
+    const a = bornes[i + 1] ?? Infinity;
+    return { de, a, max: [0, 1, 2].map(c => [detourAuto(de, c), de === PENTE[0] ? detourAuto(a, c) : detourAuto(de, c)]) };
+  });
+}
+
 /** Seuil du cran Max : 1 € toutes les 10 min, même si le seuil réglé est plus exigeant (3.38.1, décision de l'auteur : sans
  *  seuil du tout, il conseillait 1 h 43 de plus pour 3 €). */
 export const SEUIL_MAX = 10;

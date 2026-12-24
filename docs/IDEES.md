@@ -19,7 +19,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-Rien : la relecture du 22 décembre 2026 (interface et recherche) est faite en entier, de la 3.45.0 à la 3.54.0.
+- **« Le plus rentable »** (idée de l'auteur, 24 décembre 2026, en route) : la première marche rapporte presque tout, les suivantes grattent. Règle essayée : la marche la plus loin au-dessous de la droite qui joint le plus rapide au choix de Pressé ; sans coude, le choix de Pressé. Sur 40 trajets, face à Pressé : 13,1 € au lieu de 16,1 pour 8 min de détour au lieu de 14 ; 20 choix changés, jamais « rien » là où Pressé trouvait. Reste à choisir : en faire Pressé, ou une étiquette sur la marche.
 
 ## Pistes ouvertes
 

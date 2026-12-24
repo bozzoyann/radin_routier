@@ -739,6 +739,11 @@ test('détour accepté : quatre crans, chacun au moins le double du précédent,
     assert.equal(detourAuto(min), d[1], 'Équilibré par défaut');
   }
   assert.deepEqual([0, 1, 2, 3].map(c => detourAuto(Infinity, c)), [30, 60, 120, Infinity], 'sans recherche : le plus long');
+  // Le tableau montré dit la même chose que la règle, minute par minute (3.59.0).
+  const l = (await import('../cost.js')).lignesDetour();
+  assert.deepEqual(l.map(x => x.de), [0, 30, 60, 120, 180, 240]);
+  assert.deepEqual(l[4].max, [[15, 30], [30, 60], [60, 120]]);
+  for (let m = 0; m < 600; m++) { const { max } = l.find(x => m >= x.de && m < x.a); for (const c of [0, 1, 2]) assert.ok(detourAuto(m, c) >= max[c][0] && detourAuto(m, c) <= max[c][1], `${m} min, cran ${c}`); }
   TRANCHES.forEach(([, p], t) => p.forEach((v, k) => {
     if (k) assert.ok(v >= 2 * p[k - 1], `tranche ${t}, cran ${k}`);
     if (t) assert.ok(v > TRANCHES[t - 1][1][k], 'plus le trajet est long, plus le détour accepté est long');

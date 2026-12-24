@@ -751,6 +751,19 @@ test('Pressé : le plus rentable, là où l\'escalier casse (3.60.0)', async () 
   assert.equal(classer(c, 30).choix, 2, 'la règle générale ne change pas');
 });
 
+test('très bonne affaire : Pressé et Équilibré dépassent leur limite de moitié au plus, à 1 € la minute (3.64.0)', async () => {
+  const { classerCran } = await import('../cost.js'), t = (min, eur) => ({ min, eur }), eur = (l, c, base = l[0].min, n) => l[classerCran(l, base, c, n).choix].eur;
+  const l = [t(506, 294), t(512, 292.5), t(544, 267), t(550, 235), t(574, 227), t(626, 201)];
+  assert.equal(eur(l, 0), 235, '59 € pour 44 min : au-delà de 30 min, dans les 45');
+  assert.ok(classerCran(l, 506, 0).escalier.includes(3), 'le recommandé est une marche');
+  assert.equal(eur([t(506, 294), t(552, 235)], 0), 294, '46 min : trop loin');
+  assert.equal(eur([t(506, 294), t(550, 251)], 0), 294, '43 € pour 44 min : moins de 1 € la minute');
+  assert.equal(eur([t(506, 294), t(550, 244)], 0, 506, 2), 294, 'seuil à 2 min : il faut 2 € la minute');
+  assert.equal(eur([t(360, 200), t(420, 150), t(448, 120)], 1), 120, 'Équilibré : 30 € pour 28 min de plus');
+  assert.equal(eur([t(360, 200), t(480, 150), t(500, 126)], 2), 150, 'Radin garde sa limite');
+  assert.equal(eur([t(20, 60), t(22.8, 50)], 0), 60, 'pas au quotidien');
+});
+
 test('détour accepté : en pente de 3 h à 4 h de trajet, sans jamais redescendre', async () => {
   const { detourAuto } = await import('../cost.js');
   assert.deepEqual([180, 210, 225, 240].map(m => detourAuto(m)), [30, 45, 53, 60]);

@@ -16,12 +16,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
 - **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
 - **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026).
+- **Une très bonne affaire vaut un dépassement** : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, à 1 € la minute au moins. Radin et le quotidien gardent la leur (24 décembre 2026).
 - **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en sept étapes, avec la vraie couleur des panneaux (24 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-- **Dépasser la limite de détour pour une très bonne affaire** : jusqu'à une fois et demie la limite, si chaque minute de plus rapporte au moins 1 € (quatre fois le seuil). Sur un trajet de 8 h 30, Pressé refuse 59 € pour 44 min. Sur 40 trajets : Pressé change 1 fois (−28 € pour +10 min), Équilibré 4 fois (−40 € pour +35 min en tout), Radin et Max jamais.
+- Rien en ce moment.
 
 ## Pistes ouvertes
 
@@ -77,7 +78,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |
 | Autoroute payée au kilomètre (un bonus par km) | À 10 € d'écart sur un long trajet, le moins cher l'emporte, même avec 224 km d'autoroute de moins et 14 min de plus : la règle des 3 % suffit (22 décembre 2026) |
 | Pressé plus exigeant, 1 € toutes les 2 min (3.55.0, retiré en 3.58.1) | Il ne proposait presque plus rien : le plus rapide sur 13 trajets sur 40 |
-| Limites de détour qui grandissent au-delà de 6 h de route | L'auteur garde 30 min, 1 h et 2 h, même sur un très long trajet |
+| Limites de détour qui grandissent au-delà de 6 h de route | L'auteur garde 30 min, 1 h et 2 h, même sur un très long trajet ; seule une très bonne affaire les dépasse (3.64.0) |
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |

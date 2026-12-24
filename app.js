@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.63.1';
+export const VERSION = '3.64.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -714,22 +714,19 @@ function feuille({ id, r, c }) {
     if (etapeVue !== null) { etapeVue = null; cadrageLibre = false; setTimeout(() => recadrerCarte()); }
     feuilleDe = id;
   }
-  const bout = 3, fin = pts.length - 1, pres = (i, pas) => { let j = i; while (j + pas >= 0 && j + pas <= fin && dkm(pts[i], pts[j]) < bout) j += pas; return [Math.min(i, j), Math.max(i, j)]; };
-  zones = [pres(0, 1), ...l.map(e => [e.i0, e.i1]), pres(fin, -1)];
-  const ligne = (j, plaque, corps, km, cl = '') => `<li class="${cl}"><button type="button" data-etape="${j}" aria-pressed="${etapeVue === j}"><span class="fr-q">${plaque}</span><span class="fr-c">${corps}</span><span class="fr-km">${km}</span></button></li>`;
-  const lieu = nom => `<b>${surDeuxLignes(nom).map(esc).join('<br>')}</b>`, POINT = '<i class="fr-pt"></i>';
-  const payer = p => {
-    if (!p.length) return '';
-    const total = p.reduce((s, x) => s + x.prix, 0), gros = p.filter(x => x.prix >= 1), un = gros.length === 1 ? gros[0] : null;
-    return total < 1 ? '' : `<span class="fr-pe">${un ? esc(un.texte) : gros.length ? `${gros.length} péages` : 'Péage'} : ${p.some(x => x.environ && x.prix >= 1) ? 'environ ' : ''}${fmtEur(total)}</span>`;
-  };
+  zones = l.map(e => [e.i0, e.i1]);
+  // Une ligne par étape (3.64.0) : route, panneau, détails, puis les km et le péage à droite. Le départ et l'arrivée sont dans l'en-tête.
   const etape = (e, j) => {
-    const detail = [e.sortie ? `Sortie ${e.sortie}` : '', e.entree ? `Entrée ${esc(e.entree)}` : '', e.puis.length ? `puis ${e.puis.join(', ')}` : ''].filter(Boolean).join(' · ');
-    return ligne(j + 1, e.ref ? `<span class="c c${e.ref[0]}">${e.ref}</span>` : '<i class="fr-pt fr-petit"></i>',
-      `<span class="fr-t">${e.panneau ? `<span class="fr-pan ${e.panneau}${e.lu ? '' : ' deduit'}"${e.lu ? '' : ` role="img" aria-label="${esc(e.vers)}, direction déduite"`}>${esc(e.vers)}</span>` : "<b>Jusqu'à l'arrivée</b>"}${r.jumeau && e.auto ? `<span role="img" aria-label="Limiteur à 110">${PANNEAU(24)}</span>` : ''}</span>`
-      + (detail ? `<small>${detail}</small>` : '') + e.coupes.map(n => `<small>${CISEAUX(16)} Sortie-rentrée à ${esc(n)}</small>`).join('') + payer(e.peages), `${Math.round(e.km)} km`, e.auto ? 'auto' : '');
+    const total = e.peages.reduce((s, x) => s + x.prix, 0), gros = e.peages.filter(x => x.prix >= 1), paye = total >= 1;
+    const ou = !paye ? '' : gros.length > 1 ? `${gros.length} péages` : gros.length ? gros[0].texte.replace(/^Péage à /, 'péage ').replace(/^Péage/, 'péage') : 'péage';
+    const detail = [e.sortie ? `sortie ${e.sortie}` : '', e.entree ? `entrée ${e.entree}` : '', e.puis.length ? `puis ${e.puis.join(', ')}` : '', ou].filter(Boolean).map((x, i) => `<span>${esc(i ? x : x[0].toUpperCase() + x.slice(1))}</span>`)
+      .concat(e.coupes.map(n => `<span>${CISEAUX(14)} sortie-rentrée ${esc(n)}</span>`)).join(', ');
+    const panneau = e.panneau ? `<span class="fr-pan ${e.panneau}${e.lu ? '' : ' deduit'}"${e.lu ? '' : ` role="img" aria-label="${esc(e.vers)}, direction déduite"`}>${esc(e.vers)}</span>` : "<b>Jusqu'à l'arrivée</b>";
+    return `<li class="${e.auto ? 'auto' : ''}"><button type="button" data-etape="${j}" aria-pressed="${etapeVue === j}"><span class="fr-q">${e.ref ? `<span class="c c${e.ref[0]}">${e.ref}</span>` : '<i class="fr-pt"></i>'}</span>`
+      + `<span class="fr-c"><span class="fr-t">${panneau}${r.jumeau && e.auto ? `<span role="img" aria-label="Limiteur à 110">${PANNEAU(24)}</span>` : ''}</span>${detail ? `<small class="fr-d">${detail}</small>` : ''}</span>`
+      + `<span class="fr-km">${Math.round(e.km)} km${paye ? `<span class="fr-pe">${gros.some(x => x.environ) ? '≈ ' : ''}${fmtEur(total)}</span>` : ''}</span></button></li>`;
   };
-  return `<ol class="fr" aria-label="Feuille de route">${ligne(0, POINT, lieu(ends.a.name), '')}${l.map(etape).join('')}${ligne(l.length + 1, POINT, lieu(ends.b.name), '')}</ol>${l.some(e => e.panneau && !e.lu) ? '<p class="fr-note"><i class="fr-pan blanc deduit" aria-hidden="true"></i>Direction déduite : le panneau peut dire autre chose</p>' : ''}`;
+  return `<ol class="fr" aria-label="Feuille de route">${l.map(etape).join('')}</ol>${l.some(e => e.panneau && !e.lu) ? '<p class="fr-note"><i class="fr-pan blanc deduit" aria-hidden="true"></i>Direction déduite, le panneau peut différer</p>' : ''}`;
 }
 function voirEtape(j) {
   etapeVue = etapeVue === j ? null : j;
@@ -1832,6 +1829,9 @@ $('list').addEventListener('click', e => {
   feuilleOuverte = !feuilleOuverte;
   if (etapeVue !== null) voirEtape(etapeVue);   // repliée : tout le trajet
   render(); $('feuille').focus({ preventScroll: true });
+  // Ouverte, elle se montre entière, sans avoir à défiler (3.64.0).
+  const cadre = $('feuille').closest('.cadre');
+  if (feuilleOuverte && cadre.getBoundingClientRect().bottom > innerHeight) defilerDoux(behavior => cadre.scrollIntoView({ block: 'end', behavior }));
 });
 $('list').addEventListener('click', choisirDansNuage);
 $('list').addEventListener('keydown', choisirDansNuage);

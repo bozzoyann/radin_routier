@@ -5,6 +5,27 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Très bonne affaire, feuille de route dense : **3.64.0 (24 décembre 2026)**
+**Trois retours de l'auteur**, captures à l'appui, sur un trajet de 8 h 26.
+
+**1. Pressé refusait 59 € pour 44 min** : sa limite est de 30 min. Règle acceptée par l'auteur pour Pressé et Équilibré (`versAffaire`, `AFFAIRE`) : jusqu'à une fois et demie la limite, si chaque minute de plus rapporte au moins 1 €, et quatre fois le seuil (réglable). Pas au quotidien, où une minute coûte cher. Sur 40 trajets :
+
+| Pastille | Trajets changés | Effet |
+|---|---|---|
+| Pressé | 1 | −28 € pour +10 min |
+| Équilibré | 2 | −35 € pour +33 min en tout |
+| Radin, Max | 0 | aucun |
+
+La préférence pour l'autoroute passe après : elle garde deux choix de plus que l'essai fait avant accord (4 changés, −40 €). Au-delà de la moitié : écarté, Équilibré doublait presque son détour (55 € pour 53 min de plus).
+
+**2. « Ça rentre pas sur un écran »** : la feuille de route passe de 546 à 275 px (écran plié, sept étapes).
+- Une ligne par étape : route, panneau, détails, km ; le prix du péage à droite, sous les km. Les détails trop longs passent dessous.
+- Départ et arrivée retirés : ils sont dans l'en-tête. On ne peut donc plus les toucher pour zoomer dessus ; la première et la dernière étape y mènent.
+- À l'ouverture, l'appli défile juste assez pour la montrer entière.
+- Lignes de 38 px, sous les 44 des boutons : le prix pour que sept étapes tiennent.
+
+**3. Les numéros de route passaient par-dessus la carte** en défilant, écran plié : leur niveau d'affichage (2) dépassait celui de la carte (1). `#list` est maintenant isolée : rien n'en sort.
+
 ### Noms de péage, repères de la carte : **3.63.1 (24 décembre 2026)**
 Vu sur deux captures de l'auteur, sur un trajet de plus de 8 h.
 

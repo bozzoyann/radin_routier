@@ -889,6 +889,9 @@ export const SEUIL_MAX = 10;
 /** Souplesse du détour accepté (3.45.0, accord de l'auteur) : jusqu'à 10 % de plus, si ce dépassement rapporte le double du
  *  seuil (1 € toutes les 2 min, au seuil de 4 min). Sans elle, 17 € étaient refusés pour 3 min de trop sur un trajet de 6 h. */
 export const SOUPLESSE = 0.1;
+/** Très bonne affaire (3.64.0, accord de l'auteur) : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, si chaque
+ *  minute de plus rapporte au moins 1 €, et quatre fois le seuil. Sans elle, Pressé refusait 59 € pour 44 min sur 8 h 26. */
+export const AFFAIRE = 1.5, AFFAIRE_MIN = 1;
 
 /** Vrai si passer du trajet `a` au trajet `b`, plus lent, rapporte assez : au moins 2 €, et 1 € toutes les `n` min. */
 export function rentable(a, b, n = MIN_PAR_EURO) {
@@ -941,6 +944,20 @@ function choixSouple(items, limite, n, souplesse) {
   return choix === undefined ? strict : { choix, marches: [...loin.slice(0, loin.indexOf(choix) + 1), ...chemin(items, choix, Infinity, n)] };
 }
 
+/** La très bonne affaire juste après la limite (voir AFFAIRE) : depuis le recommandé, la marche qui rapporte le plus par minute,
+ *  puis la suivante, tant que chacune rapporte assez. */
+function versAffaire(items, cl, limite, n) {
+  const t0 = items[0].min, taux = (a, b) => (items[a].eur - items[b].eur) / (items[b].min - items[a].min), suite = [];
+  for (let c = cl.choix; ;) {
+    const ok = items.map((_, i) => i).filter(i => i > c && items[i].min > t0 + limite && items[i].min <= t0 + limite * AFFAIRE
+      && rentable(items[c], items[i], Math.min(AFFAIRE_MIN, n / 4)));
+    if (!ok.length) break;
+    c = ok.reduce((a, b) => (taux(c, b) > taux(c, a) ? b : a)); suite.push(c);
+  }
+  if (!suite.length) return cl;
+  return { choix: suite.at(-1), marches: [...cl.marches.slice(0, cl.marches.indexOf(cl.choix) + 1), ...suite, ...chemin(items, suite.at(-1), Infinity, n)] };
+}
+
 /** À prix presque égal, l'autoroute (3.49.0, demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre) : un
  *  trajet plus rapide, avec au moins AUTOROUTE_KM km d'autoroute de plus, prend la place du recommandé s'il coûte au plus 3 % de
  *  plus, et 5 € au plus (seuils choisis par l'auteur ; 1 % et 2 € en 3.49.0, elle ne jouait presque jamais). */
@@ -973,6 +990,7 @@ function versAutoroute(items, cl, n) {
  * Sans limite de temps (`limite` : Infinity, le cran Max), le choix est `max` : depuis la dernière marche, on continue tant
  * qu'un trajet rapporte au moins 2 € et 1 € toutes les `nMax` min (SEUIL_MAX). C'est une marche, ou la variante montrée après.
  * `souplesse` : dépassement toléré du détour (SOUPLESSE ; 0 : la limite est stricte, pour un détour choisi à la main).
+ * `affaire` : la limite peut être dépassée pour une très bonne affaire (AFFAIRE).
  * `presse` : le choix s'arrête au plus rentable du détour (versRentable), et `casse` dit que c'est avant sa fin.
  * `front` : les trajets non dominés, qui ne dépendent ni du détour ni du seuil. `ligne` : les mêmes sans les retirés, la courbe
  * du graphique ; aucun trajet affiché ne passe dessous (3.54.0).
@@ -980,12 +998,13 @@ function versAutoroute(items, cl, n) {
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
  */
-export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE, presse = false) {
+export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE, { presse = false, affaire = false } = {}) {
   const parTemps = (a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur;
   const dom = domines(items);
   const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
   const pts = front.map(i => items[i]);
-  const souple = choixSouple(pts, limite, n, souplesse), large = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
+  const souple0 = choixSouple(pts, limite, n, souplesse), souple = affaire ? versAffaire(pts, souple0, limite, n) : souple0;
+  const large = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
   const cl = presse ? versRentable(pts, large, n) : large;
   const esc = cl.marches.map(j => front[j]);
   const sansLimite = choixLimite(pts, Infinity, n).marches, marchesMax = sansLimite.map(j => front[j]);
@@ -1041,9 +1060,10 @@ function versRentable(items, cl, n) {
 }
 
 /** Le classement pour une pastille (indice de CRANS) : le détour accepté selon la durée du plus rapide (`minRapide`), et pour
- *  Pressé, le plus rentable dans ce détour. Mêmes champs que classer, plus `casse` : le choix s'arrête avant la fin du détour. */
+ *  Pressé, le plus rentable dans ce détour. Une très bonne affaire juste après la limite compte pour Pressé et Équilibré, pas au
+ *  quotidien (une minute y coûte cher chaque jour). Mêmes champs que classer, plus `casse` : le choix s'arrête avant la fin du détour. */
 export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO, nMax = undefined) {
-  return classer(items, detourAuto(minRapide, cran), n, nMax, SOUPLESSE, cran === 0);
+  return classer(items, detourAuto(minRapide, cran), n, nMax, SOUPLESSE, { presse: cran === 0, affaire: cran < 2 && !estQuotidien(minRapide) });
 }
 
 /** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */

@@ -1093,6 +1093,14 @@ export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO,
   return classer(items, detourAuto(minRapide, cran), n, nMax, SOUPLESSE, { presse: cran === 0, affaire: cran < 2 && !estQuotidien(minRapide) });
 }
 
+/** Les classements des quatre pastilles. Deux pastilles voisines au même prix et au même temps, tels qu'affichés (à l'euro et à la
+ *  minute), n'en font qu'une : la suivante prend le trajet de la précédente (3.66.0, décision de l'auteur). */
+export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefined) {
+  const pareils = (a, b) => ecartT(a.min, b.min) === 0 && Math.round(a.eur) === Math.round(b.eur);
+  return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax))
+    .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && pareils(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], []);
+}
+
 /** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */
 export const LIGNES_MAX = 10, ECART_LIGNES = 0.02;
 /**

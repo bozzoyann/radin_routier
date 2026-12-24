@@ -759,6 +759,21 @@ test('Pressé : le plus rentable, là où l\'escalier casse (3.60.0)', async () 
   assert.equal(classer(c, 30).choix, 2, 'la règle générale ne change pas');
 });
 
+test('pastilles : même prix et même temps, un seul trajet, celui de la première (3.66.0)', async () => {
+  const { classerCran, classerCrans } = await import('../cost.js'), t = (min, eur, petites) => ({ min, eur, petites }), choix = l => classerCrans(l, l[0].min).map(k => k.choix);
+  // Deux routes de 36 € et 5 min de plus, à quelques centimes et secondes près : seules, les pastilles se partageaient les deux.
+  const l = [t(163, 59), t(167.6, 36.4), t(168.2, 35.6)];
+  assert.deepEqual([0, 1, 2, 3].map(c => classerCran(l, 163, c).choix), [1, 2, 2, 2]);
+  assert.deepEqual(choix(l), [1, 1, 1, 1]);
+  const m = [t(163, 59, 0), t(167.6, 35.6, 80), t(168.2, 36.4, 20)], seuls = [0, 1, 2, 3].map(c => classerCran(m, 163, c).choix);
+  assert.deepEqual(seuls, [2, 2, 2, 1], 'la grande route, sauf Max'); assert.deepEqual(choix(m), [2, 2, 2, 2]);
+  const k = classerCrans(m, 163);
+  for (const x of k) assert.ok(x.escalier.includes(x.choix), 'le choix reste une marche');
+  assert.equal(k[3].casse, false); assert.notEqual(k[3], k[2], 'un classement par pastille');
+  // Une minute ou un euro d'écart à l'écran : deux pastilles.
+  assert.deepEqual(choix([t(163, 59, 0), t(167.6, 35.6, 80), t(169, 36.4, 20)]), [2, 2, 2, 1]);
+});
+
 test('très bonne affaire : Pressé et Équilibré dépassent leur limite de moitié au plus, à 1 € la minute (3.64.0)', async () => {
   const { classerCran } = await import('../cost.js'), t = (min, eur) => ({ min, eur }), eur = (l, c, base = l[0].min, n) => l[classerCran(l, base, c, n).choix].eur;
   const l = [t(506, 294), t(512, 292.5), t(544, 267), t(550, 235), t(574, 227), t(626, 201)];

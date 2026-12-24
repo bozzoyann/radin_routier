@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pastilles jumelles, et « Le plus rapide » : **3.66.0 (24 décembre 2026)**
+**Deux restes de la relecture**, tranchés par l'auteur.
+
+- **Même prix et même temps à l'écran** (à l'euro et à la minute) : une seule pastille, avec le trajet de la première (`classerCrans`). Avant, deux pastilles « −23 €, +5 min » menaient à deux routes différentes. Le trajet écarté reste sur le graphique.
+- **Aucun détour utile** : la pastille dit « Le plus rapide », plus « 0 €, +0 min » ; le même mot disparaît de la ligne du dessous.
+- **Contrôle** : dix trajets relus, un seul change, celui des jumelles.
+
 ### Première relecture de dix trajets : **3.65.1 (24 décembre 2026)**
 **Un outil** (dépôt privé, skill `relecture`) relit dix trajets variés : la machine contrôle chaque trajet qui s'ouvre, puis les captures se lisent à l'œil. Huit défauts, tous d'affichage : aucun prix ni choix changé.
 

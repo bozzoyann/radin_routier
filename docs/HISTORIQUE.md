@@ -5,6 +5,18 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Feuille de route : **3.61.0 (24 décembre 2026)**
+**Demande de l'auteur, en route** : la carte est trop synthétique pour comprendre ce qu'on propose, et le trajet dans Maps difficile à explorer. Choix sur maquette : le bouton à côté de « Maps » (plutôt que devant), six étapes, un toucher pour zoomer. Puis : « le code couleur des panneaux à suivre (bleu, vert ou blanc) ».
+
+- **Six étapes au plus** (`feuilleRoute`) : on réunit les deux routes voisines dont la seconde manquerait le moins. Une même direction rapproche ; entrer sur l'autoroute, en sortir ou arriver éloigne. Les routes réunies restent écrites (« puis D8, D9 »).
+- **Direction** : le panneau de la carte (OpenStreetMap), nettoyé. Une bretelle nomme souvent les deux sens : une ville dont on s'éloigne est refusée. Sans panneau, la grande ville devant soi, jamais celle du premier tiers de l'étape.
+- **Couleur** : bleu sur autoroute. Vert si la ville est un « pôle vert » (arrêté du 16 avril 2025) et la route au réseau vert (IGN, BD TOPO, `itineraire_vert`). Blanc sinon. 421 villes, 1 248 routes, 33 Ko compressés, chargés à la première feuille ouverte.
+- **Péages** : chaque ticket sur l'étape où il se paie ; la gare d'entrée n'est nommée que si elle est au bord du tracé.
+
+Contrôle sur 47 trajets de trois recherches : 5,8 étapes en moyenne, km et péages justes au total. Essais à 1031 × 689, 520 × 731, 412 × 960 et 360 × 840, clair et sombre, sans débord ; 5 à 10 ms de plus par affichage quand elle est ouverte.
+
+**À vérifier sur la route** : les directions déduites, qui peuvent différer du vrai panneau.
+
 ### Pressé, le plus rentable : **3.60.0 (24 décembre 2026)**
 **Idée de l'auteur, en route** : la première marche faisait gagner 28 € pour 2 min, les suivantes 13 € pour 26 min. Pressé allait au bout de son détour et proposait la dernière ; à deux dans la voiture, le choix a été la première.
 

@@ -306,11 +306,15 @@ export function refDe(m) {
 const GENERIQUE = /^(toutes|autres) directions?$|^centre([ -]ville)?$|^gare( sncf)?$|^h[ôo]pital$|^(z\.? ?(ac|[aic])\.?|zone (industrielle|artisanale|commerciale|d'activit[ée]s?))( .*)?$/i;
 export const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([AND]) (\d)/, '$1$2')).find(s => s && !GENERIQUE.test(s)) || null;
 
+// Numéro européen (« E 60 » → E60), pour une route que la carte ne nomme pas autrement (feuille de route, 3.61.0).
+const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).filter(Boolean).map(x => `E${x[1]}`)[0] || null;
+
 /**
  * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :
  * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
  * rues) prolongent le tronçon en cours. `vers` : première direction des panneaux à l'entrée du tronçon
- * (« Bordeaux ») ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 »).
+ * (« Bordeaux ») ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
+ * tronçon sans numéro.
  */
 export function troncons(man) {
   const out = [];
@@ -321,11 +325,11 @@ export function troncons(man) {
     const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0;
     if (der && (ref === null || ref === der.ref)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);
-      if (ref === null) { vers = v || vers; num = n || num; } else if (!der.vers && v) der.vers = v;
+      if (ref === null) { vers = v || vers; num = n || num; if (der.ref === null) der.e ||= euro(m); } else if (!der.vers && v) der.vers = v;
       continue;
     }
     if (der && der.auto && (n || num)) der.sortie = n || num;
-    out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null });
+    out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null, ...(ref === null ? { e: euro(m) } : {}) });
     vers = null; num = null;
   }
   return out;

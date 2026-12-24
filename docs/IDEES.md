@@ -16,17 +16,19 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
 - **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
 - **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026).
+- **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en six étapes, avec la vraie couleur des panneaux (24 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-- **Feuille de route** (idée de l'auteur, 24 décembre 2026) : les grandes lignes du trajet à déplier avant « Ouvrir dans Maps » (direction, autoroute, limiteur, sortie), sans les ronds-points. La carte est trop synthétique, et le trajet dans Maps difficile à lire. Maquette d'abord.
+- Rien en ce moment.
 
 ## Pistes ouvertes
 
 | Piste | Ce qui manque |
 |---|---|
 | **Heure de départ** (décidée par l'auteur le 22 décembre 2026) : chercher la veille pour le lendemain. Sur un long trajet, entre un soir et le surlendemain à 10 h, TomTom compte +4 min par l'autoroute et +30 min sans péage : le conseil change. TomTom accepte une heure de départ (`departAt`) ; le trajet quotidien demande déjà une heure d'arrivée | Un vrai trajet comparé à sa prévision, attendu fin décembre ; puis une maquette |
+| **Feuille de route, directions déduites** : quand la carte ne connaît pas le panneau, l'appli donne la grande ville suivante | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
 | **Le plus régulier** (quotidien) : même arrivée du lundi au vendredi, écart des temps | Rien : peut démarrer (clé TomTom) |
 | **Le plus confortable** : le moins de feux et de ronds-points. Les ronds-points sont déjà dans chaque réponse du serveur (30 trajets : 8 en moyenne au plus rapide, 35 en Équilibré, 71 en Max) | Vérifier que les comptes reflètent le ressenti |
 | **Rennes → Paris** : par Laval et la N12, 79 € à +46 min, trouvé par TomTom seulement (l'appli a 70 € à +58 min) | Un second cas du même genre, avant d'ajouter des requêtes |

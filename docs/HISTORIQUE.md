@@ -5,6 +5,16 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Où finit l'autoroute : **3.62.1 (24 décembre 2026)**
+**Une capture de l'auteur** montrait une nationale de 117 km et une autoroute au panneau blanc. Le serveur donne parfois 150 km en une seule manœuvre, sous le seul numéro européen : une voie express, puis l'autoroute.
+
+- **Découpe** (`troncons`) : une route qui n'a qu'un numéro européen fait son propre tronçon ; elle allongeait la précédente.
+- **Fin d'autoroute** (`refsExactes`) : 5 km lus hors autoroute, et la suite n'en porte plus le numéro ni la couleur.
+- **Numéro français** : celui de la route du réseau vert (IGN) qui suit le tracé ; sinon, le numéro européen.
+- **Départ** : une petite route de moins de 15 km entre dans l'étape suivante si celle-ci est au moins deux fois plus longue.
+
+Sur un long trajet par l'ouest, dans les deux sens : autoroute de 94 km au lieu de 149, voie express de 55 km en vert. Prix et durées inchangés : ils viennent des manœuvres. 47 trajets relus, aucune anomalie de km ni de péage.
+
 ### Heure de départ, directions en pointillés : **3.62.0 (24 décembre 2026)**
 **Demandes de l'auteur** : des pointillés pour les directions devinées, et chercher la veille pour le lendemain.
 

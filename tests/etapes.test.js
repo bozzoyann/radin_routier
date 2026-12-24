@@ -234,3 +234,16 @@ test('panneaux-data : villes en vert et routes du réseau vert', async () => {
   assert.ok(![...poles].some(n => /^id /.test(n)) && poles.size > 380);
   assert.ok(vertes.size > 1000 && !vertes.has('A10')); assert.ok(vertes.get('N7').every(([la, lo]) => la > 41 && la < 51.5 && lo > -5.5 && lo < 10));
 });
+
+test('troncons : une route qui n\'a qu\'un numéro européen n\'allonge pas la précédente', () => {
+  const t = troncons([m(60, ['N 3'], 0, 5), m(1, ['Rue du Pont'], 5, 6), m(50, ['E 99'], 6, 9), m(2, [], 9, 10), m(90, ['A 8', 'E 99'], 10, 20, { highway: true })]);
+  assert.deepEqual(t.map(x => [x.ref, x.e ?? null, x.km, x.i0, x.i1]), [['N3', null, 61, 0, 6], [null, 'E99', 52, 6, 10], ['A8', null, 90, 10, 20]]);
+  assert.deepEqual(etapes({ pts: est(100), troncons: t }).map(e => e.texte), ['N3', 'A8'], 'la carte ne nomme pas la route sans numéro français');
+});
+
+test('feuilleRoute : numéro français retrouvé sous le numéro européen, petite route du départ rattachée', () => {
+  const r = trajet([['D1', 10], ['N3', 40], [null, 50, { e: 'E99' }], ['A8', 90]]), p = km => villeA('', km, 0).slice(1, 3).map(v => Math.round(v * 100)).join();
+  const panneaux = lirePanneaux({ POLES: [], VERTES: `\nN3:${p(20)},${p(40)},${p(60)}\nN5:${p(60)},${p(75)},${p(90)}` });
+  assert.deepEqual(feuilleRoute(r, { villes: [], panneaux }).map(e => [e.ref, e.km]), [['N3', 50], ['N5', 50], ['A8', 90]]);
+  assert.equal(feuilleRoute(r, { villes: [] })[1].ref, 'E99', 'sans les données : le numéro européen');
+});

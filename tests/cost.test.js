@@ -661,6 +661,15 @@ test('refsExactes : un tronçon découpé selon l\'autoroute de ses arêtes', ()
   assert.equal(y.troncons, court.troncons); assert.equal(y.refs, court.refs);
   // Rien de connu : inchangé.
   assert.equal(refsExactes(r, () => undefined).troncons, r.troncons);
+  // Une autoroute qui finit au milieu de sa manœuvre : la suite, lue hors autoroute, n'en porte plus le numéro (une aire, si).
+  const lue = (deb, fin) => i => (i >= deb && i < fin ? { a: null, v: 110, t: false } : { a: 'A8', v: 130, t: true });
+  const e = { pts, refs: ['A8'], refsKm: { A8: 100 }, troncons: [{ ref: 'A8', km: 100, i0: 0, i1: 10, auto: true, vers: 'Cap', sortie: null }] };
+  assert.deepEqual(refsExactes(e, lue(6, 10)).troncons.map(c => [c.ref, c.auto, c.i0, c.i1]), [['A8', true, 0, 6], [null, false, 6, 10]]);
+  near(refsExactes(e, lue(6, 10)).refsKm.A8, 60, 1e-6);
+  const eu = { ...e, refsKm: {}, troncons: [{ ...e.troncons[0], ref: null, e: 'E99' }] };
+  assert.deepEqual(refsExactes(eu, lue(0, 4)).troncons.map(c => [c.ref, c.auto, c.e]), [[null, false, 'E99'], ['A8', true, 'E99']]);
+  const serre = { ...e, pts: pts.map(([la], i) => [la, 2 + i * 0.05]) };   // segments de 3,7 km
+  assert.equal(refsExactes(serre, lue(4, 5)).troncons, e.troncons);
   // refsKm et classerRefs : mêmes pastilles qu'avant (refsOf).
   const man = [{ length: 40, street_names: ['A75', 'E11'] }, { length: 4, street_names: ['N88'] }, { length: 6, street_names: ['D911'] }];
   assert.deepEqual(classerRefs(refsKm(man)), ['A75', 'D911']);

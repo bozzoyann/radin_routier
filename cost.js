@@ -255,10 +255,12 @@ export const refsOf = (man, minKm = 5, max = 6) => classerRefs(refsKm(man), minK
  * une manœuvre d'après sa première rue (« N 1014 » : 39 km, dont 16 sur l'A14 et 20 sur l'A13). Chaque tronçon est
  * découpé en morceaux contigus selon l'autoroute de ses arêtes (segment inconnu ou sans autoroute : le morceau d'avant ;
  * au début : le numéro du tronçon) ; un morceau de moins de REF_MIN_KM rejoint son voisin. Les km passent aux numéros
- * réels pour les pastilles. `seg(i)` : segment i du tracé ({a}) ou undefined.
+ * réels pour les pastilles. Des arêtes lues hors autoroute sur REF_HORS_KM au moins rendent la suite à la route ordinaire
+ * (numéro du tronçon, ou aucun : 3.62.1, l'autoroute s'arrêtait sinon 50 km trop loin). `seg(i)` : segment i du tracé
+ * ({a, v, t}) ou undefined.
  * Renvoie {troncons, refs, refsKm}, les mêmes objets si rien ne bouge.
  */
-export const REF_MIN_KM = 1;
+export const REF_MIN_KM = 1, REF_HORS_KM = 5;
 export function refsExactes(r, seg) {
   const km = { ...(r.refsKm || {}) };
   let change = false;
@@ -266,10 +268,14 @@ export function refsExactes(r, seg) {
   for (const t of r.troncons || []) {
     let m = [], L = 0;
     for (let i = t.i0; i < t.i1; i++) {
-      const d = dkm(r.pts[i], r.pts[i + 1]), a = (seg(i) || {}).a || null, der = m.at(-1);
+      const d = dkm(r.pts[i], r.pts[i + 1]), s = seg(i) || {}, a = s.a || null, der = m.at(-1);
+      const hors = !a && (s.v > 0 || typeof s.t === 'boolean');   // arête lue, et ce n'est pas une autoroute
       L += d;
-      if (der && (a === null || a === der.ref)) { der.d += d; der.i1 = i + 1; } else m.push({ ref: a || t.ref, d, i0: i, i1: i + 1 });
+      if (der && (a ? a === der.ref : !hors || der.hors)) { der.d += d; der.i1 = i + 1; }
+      else m.push({ ref: a || (hors && /^A/.test(t.ref || '') ? null : t.ref), d, i0: i, i1: i + 1, hors });
     }
+    // Hors autoroute, mais trop court (une aire, un pont sans numéro) : le morceau d'avant continue.
+    m = m.reduce((o, x) => { const der = o.at(-1); if (der && (x.hors && x.d < REF_HORS_KM || der.ref === x.ref)) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
     // Petits morceaux, du plus petit au plus grand : dans le plus grand de leurs voisins ; puis voisins de même numéro réunis.
     while (m.length > 1) {
       let k = -1;
@@ -279,16 +285,16 @@ export function refsExactes(r, seg) {
       v.d += m[k].d; v.i0 = Math.min(v.i0, m[k].i0); v.i1 = Math.max(v.i1, m[k].i1); m.splice(k, 1);
     }
     m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
-    if (m.length <= 1 && (!m.length || m[0].ref === t.ref)) { troncons.push(t); continue; }
+    if (m.length <= 1 && (!m.length || m[0].ref === t.ref && !(m[0].hors && t.auto))) { troncons.push(t); continue; }
     change = true;
     m.forEach((x, k) => {
       const kmx = L > 0 ? t.km * x.d / L : 0;
       if (x.ref !== t.ref) {
         if (t.ref && km[t.ref] != null) km[t.ref] = Math.max(0, km[t.ref] - kmx);
-        km[x.ref] = (km[x.ref] || 0) + kmx;
+        if (x.ref) km[x.ref] = (km[x.ref] || 0) + kmx;
       }
       troncons.push({ ...t, ref: x.ref, km: kmx, i0: k ? x.i0 : t.i0, i1: k === m.length - 1 ? t.i1 : x.i1,
-        vers: k ? null : t.vers, sortie: k === m.length - 1 ? t.sortie : null });
+        auto: x.hors ? false : x.ref === t.ref ? t.auto : /^A/.test(x.ref || ''), vers: k ? null : t.vers, sortie: k === m.length - 1 ? t.sortie : null });
     });
   }
   return change ? { troncons, refs: classerRefs(km), refsKm: km } : { troncons: r.troncons, refs: r.refs, refsKm: r.refsKm };
@@ -314,7 +320,7 @@ const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).
  * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
  * rues) prolongent le tronçon en cours. `vers` : première direction des panneaux à l'entrée du tronçon
  * (« Bordeaux ») ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
- * tronçon sans numéro.
+ * tronçon sans numéro : une route qui n'a que lui fait son propre tronçon (3.62.1 ; avant, elle allongeait la route d'avant).
  */
 export function troncons(man) {
   const out = [];
@@ -322,14 +328,14 @@ export function troncons(man) {
   for (const m of man) {
     const ref = refDe(m), L = m.length || 0, s = m.sign || {};
     const v = texteSigne(s.exit_toward_elements) || texteSigne(s.exit_branch_elements), n = texteSigne(s.exit_number_elements);
-    const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0;
-    if (der && (ref === null || ref === der.ref)) {
+    const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0, e = ref === null ? euro(m) : null;
+    if (der && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);
-      if (ref === null) { vers = v || vers; num = n || num; if (der.ref === null) der.e ||= euro(m); } else if (!der.vers && v) der.vers = v;
+      if (ref === null) { vers = v || vers; num = n || num; der.e ||= e; } else if (!der.vers && v) der.vers = v;
       continue;
     }
     if (der && der.auto && (n || num)) der.sortie = n || num;
-    out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null, ...(ref === null ? { e: euro(m) } : {}) });
+    out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null, ...(ref === null ? { e } : {}) });
     vers = null; num = null;
   }
   return out;

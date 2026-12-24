@@ -217,6 +217,15 @@ function estVerte(ref, pts, i0, i1, vertes) {
   return ok * 2 > n + 1;
 }
 
+// Le numéro français d'une route que la carte ne connaît que par son numéro européen : la route du réseau vert
+// qui a le plus de points à moins de 2 km du tracé, deux au moins (une route qu'on croise n'en a qu'un).
+function numeroVert(t, pts, vertes) {
+  const seg = vertes && t.e ? pts.slice(t.i0, t.i1 + 1).filter((_, k, l) => k % Math.ceil(l.length / 200) === 0) : [];
+  if (!seg.length) return null;
+  const [n, ref] = [...vertes].map(([ref, l]) => [l.filter(p => seg.some(q => Math.abs(p[0] - q[0]) < 0.02 && dkm(p, q) < 2)).length, ref]).sort((a, b) => b[0] - a[0])[0] || [0];
+  return n >= 2 ? ref : null;
+}
+
 /**
  * Feuille de route du trajet `r` : ses grandes lignes, en `max` étapes au plus, sans les ronds-points ni les rues du départ.
  * [{ref, auto, km, i0, i1, vers, lu, panneau, puis: [refs], sortie, entree, peages: [{texte, prix, environ}], coupes: [noms]}] (`i0`, `i1` : indices
@@ -231,12 +240,13 @@ export function feuilleRoute(r, { max = 6, arrivee = null, peages = [], entrees 
   if (!tous.length || !r.pts || r.pts.length < 2) return [];
   const liste = [];
   for (const t of tous) {
-    const ref = t.ref || t.e || null, der = liste.at(-1);
+    const ref = t.ref || numeroVert(t, r.pts, panneaux?.vertes) || t.e || null, der = liste.at(-1);
     if (der && der.ref === ref) { der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; der.vers ||= t.vers; }
     else liste.push({ ...t, ref });
   }
-  // Un bout trop court compte dans la route qui suit : les rues du départ, et trois km d'une autoroute avant la bonne.
-  const court = (t, j) => (j === 0 ? t.km < (t.ref ? petit : Math.max(petit, RUES_KM)) : t.km < petit && t.auto && liste[j + 1].auto && !liste[j - 1].auto);
+  // Un bout trop court compte dans la route qui suit : les rues du départ (et la petite route qui mène à une bien plus longue),
+  // et trois km d'une autoroute avant la bonne.
+  const court = (t, j) => (j === 0 ? t.km < (t.ref && t.km * 2 > liste[1].km ? petit : Math.max(petit, RUES_KM)) : t.km < petit && t.auto && liste[j + 1].auto && !liste[j - 1].auto);
   for (let j = 0; j < liste.length - 1;) {
     if (!court(liste[j], j)) { j++; continue; }
     const [a] = liste.splice(j, 1); liste[j] = { ...liste[j], km: liste[j].km + a.km, i0: a.i0, vers: liste[j].vers || a.vers };

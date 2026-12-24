@@ -5,6 +5,22 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Première relecture de dix trajets : **3.65.1 (24 décembre 2026)**
+**Un outil** (dépôt privé, skill `relecture`) relit dix trajets variés : la machine contrôle chaque trajet qui s'ouvre, puis les captures se lisent à l'œil. Huit défauts, tous d'affichage : aucun prix ni choix changé.
+
+| Défaut | Trouvé par | Cause |
+|---|---|---|
+| « M 6 », « M 7 »… sans numéro (17 km dans Lyon) | la machine | Seuls A, N et D étaient lus ; cartouche bleu clair ajouté (`--metropole`) |
+| Une banlieue en direction, sur 100 km d'autoroute vers Paris | l'œil | Banlieue cherchée à 10 km ; 25 autour de Paris, et jamais celle de la ville qu'on quitte (`grandeVoisine`) |
+| Un hameau, ou une ville à l'écart, pour plus de 100 km de départementale | la machine | Le panneau d'un carrefour : dès 80 km (250 sur autoroute), il faut une ville connue, à moins de 30 km du trajet (`sert`) |
+| « Route de Quarante Sous » en direction | l'œil | Un nom de rue (`direction`) |
+| Péages mal écrits (« Macon Sud », « Zi Nord ») | la machine, l'œil | Grilles en capitales, sans accents : `nomPeage` reprend ceux de la ville |
+| « ≈ 7,36 € » | l'œil | Un péage estimé s'arrondit à l'euro |
+| « D10 → A4-A26 » sur la carte | l'œil | L'étiquette passe aussi par `direction` |
+| Arrivée cachée par l'attribution, écran plié | l'œil | Marge du bas de la carte : 40 → 60 px |
+
+Banc de la recherche, deux trajets par Lyon : même résultat avant et après.
+
 ### À même prix, la grande route : **3.65.0 (24 décembre 2026)**
 **Le cas** : l'appli quittait une nationale pour 40 km de départementales, 5 min plus rapides, au même prix. Choix de l'auteur : rester sur la grande route.
 

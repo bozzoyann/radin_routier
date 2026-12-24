@@ -167,6 +167,7 @@ test('nomPeage : la gare d\'un ticket, lisible', () => {
     'CLERMONT-BARRIERE': 'Clermont', 'PARIS / NOISY-LE-GRAND (péage de Coutevroult)': 'Coutevroult', 'GALLARGUES (F)': 'Gallargues',
     'LA FOLIE-B/PARIS': 'Saint-Arnoult', 'ARRAS NORD (A26) N°7': 'Arras Nord', 'HORDAIN (péage d\'Hordain)': 'Hordain', 'FONTENAY /LOING': 'Fontenay-sur-Loing', 'PONT D AIN': 'Pont d\'Ain', 'TARARE EST F': 'Tarare Est', 'A150 BARENTIN': 'Barentin', 'PEAGE DE MONTESSON TARIF DE BASE': 'Montesson',
     'CRIQUEBEUF N°20 à MAISON-BRÛLEE N°24 / ROUEN LES ESSARTS (A139)': 'Criquebeuf' };
+  Object.assign(cas, { 'LE MANS ZI NORD': 'Le Mans Nord', 'NIMES CENTRE': 'Nîmes Centre', 'MACON SUD': 'Mâcon Sud' });
   for (const [a, b] of Object.entries(cas)) assert.equal(nomPeage(a), b, a);
 });
 
@@ -210,7 +211,7 @@ test('feuilleRoute : la ville du panneau passée bien avant la fin, la direction
   assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]]), 'Bout');                       // Bourg à 100 km, puis 130 km de route : la plus grande ville devant
   assert.equal(suite([['N4', 130, { vers: 'Bourg' }], ['A5', 170]]), '', 'plus que 30 km : rien à ajouter');
   assert.equal(suite([['N4', 230, { vers: 'Loin' }], ['A5', 70]]), '', 'la ville du panneau est encore devant');
-  assert.equal(suite([['N4', 230, { vers: 'Inconnue' }], ['A5', 70]]), '', 'ville absente de la liste : on ne sait pas');
+  assert.equal(suite([['A4', 230, { vers: 'Inconnue' }], ['N5', 70]]), '', 'ville absente de la liste : on ne sait pas');
   assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]], { villes: [villeA('Bourg', 100, 90000), villeA('Avant', 130, 60000), villeA('Pont', 200, 20000)] }), 'Pont', 'plutôt la ville qui sert jusqu\'au bout');
   assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]], { villes: [villeA('Bourg', 100, 90000), villeA('Banlieue', 200, 20000), villeA('Capitale', 206, 200000)].map((v, i) => i === 2 ? [v[0], 47.07, v[2], v[3]] : v) }), 'Capitale', 'la grande ville, pas sa banlieue');
   const deux = [['N4', 160, { vers: 'Bourg' }], ['D6', 80], ['A5', 60, { vers: 'Loin' }]];
@@ -218,11 +219,25 @@ test('feuilleRoute : la ville du panneau passée bien avant la fin, la direction
   assert.equal(suite([['N4', 200, { vers: 'Bourg' }], ['D6', 30], ['A5', 70]], { max: 2, villes: villes.filter(v => v[0] !== 'Bout') }), 'Pont, D6', 'et avant, si on y passe avant');
 });
 
+test('feuilleRoute : la grande ville plutôt que sa banlieue, 25 km autour de Paris (3.65.1)', () => {
+  const vers = (villes, l = [['A4', 200], ['N5', 40]], arrivee = 'Ici') => feuilleRoute(trajet(l), { villes, arrivee })[0].vers;
+  const paris = villeA('Paris', 200, 2e6), proche = villeA('Palaiseau', 180, 35000);
+  assert.equal(vers([paris, proche]), 'Paris');
+  assert.equal(vers([villeA('Moyenne', 200, 200000), proche].map((v, i) => i ? v : [v[0], 47.12, v[2], v[3]])), 'Palaiseau', 'à 20 km d\'une ville moyenne : pas sa banlieue');
+  assert.equal(vers([villeA('Paris', 0, 2e6), villeA('Sartrouville', 18, 52000)], [['A4', 30], ['N5', 170]]), 'Ici', 'la banlieue de la ville qu\'on quitte');
+});
 test('feuilleRoute : un panneau lu loin dans l\'étape n\'en dit pas la direction (3.65.0)', () => {
   const villes = [villeA('Bourg', 100, 90000)], un = l => { const e = feuilleRoute(trajet(l), { villes })[0]; return [e.vers, e.lu]; };
-  assert.deepEqual(un([['N4', 60], ['N4', 90, { vers: 'Hameau' }], ['A5', 70]]), ['Bourg', false], 'lu à 60 km sur 150 : une sortie');
-  assert.deepEqual(un([['N4', 30], ['N4', 120, { vers: 'Hameau' }], ['A5', 70]]), ['Hameau', true], 'lu à 30 km : gardé');
-  assert.deepEqual(un([['N4', 150, { vers: 'Hameau', vu: 60 }], ['A5', 70]]), ['Bourg', false], 'lu au milieu du tronçon');
+  assert.deepEqual(un([['A4', 60], ['A4', 90, { vers: 'Hameau' }], ['N5', 70]]), ['Bourg', false], 'lu à 60 km sur 150 : une sortie');
+  assert.deepEqual(un([['A4', 30], ['A4', 120, { vers: 'Hameau' }], ['N5', 70]]), ['Hameau', true], 'lu à 30 km : gardé');
+  assert.deepEqual(un([['A4', 150, { vers: 'Hameau', vu: 60 }], ['N5', 70]]), ['Bourg', false], 'lu au milieu du tronçon');
+  assert.deepEqual(un([['A4', 260, { vers: 'Hameau' }], ['N5', 70]]), ['Bourg', false], 'une petite commune pour 260 km d\'autoroute');
+  // Hors autoroute, 80 km et plus : seulement une ville connue, près du trajet (3.65.1).
+  assert.deepEqual(un([['N4', 100, { vers: 'Hameau' }], ['A5', 70]]), ['Bourg', false], 'un hameau pour 100 km');
+  assert.deepEqual(un([['N4', 70, { vers: 'Hameau' }], ['A5', 70]]), ['Hameau', true], 'pour 70 km, si');
+  const loin = [...villes, ['Capitale', 47.8, 1.5, 900000]], vers = l => feuilleRoute(trajet(l), { villes: loin })[0].vers;
+  assert.equal(vers([['N4', 100, { vers: 'Capitale' }], ['A5', 70]]), 'Bourg', 'une grande ville, mais à 80 km du trajet');
+  assert.equal(vers([['A4', 100, { vers: 'Capitale' }], ['N5', 70]]), 'Capitale', 'une autoroute annonce loin');
 });
 
 test('feuilleRoute : couleur du panneau, bleu, vert ou blanc', () => {

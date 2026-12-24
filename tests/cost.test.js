@@ -30,6 +30,10 @@ test('classe : autoroute, ville, route', () => {
   assert.equal(classe({ length: 0, time: 0 }), 'route');                                 // pas de durée
 });
 
+test('refsOf : les routes de métropole, « M 6 » (3.65.1)', () => {
+  assert.deepEqual(refsOf([{ length: 17, street_names: ['M 7', 'Quai de la Rive'] }, { length: 8, street_names: ['M6202'] }, { length: 9, street_names: ['Rue M 4'] }]), ['M7', 'M6202']);
+});
+
 test('refsOf : numéros de routes cumulés, petits tronçons compris', () => {
   const man = [
     { length: 2, street_names: ['N88'] }, { length: 2, street_names: ['N 88'] }, { length: 2, street_names: ['N88'] },

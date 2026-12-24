@@ -29,7 +29,7 @@
   /* Panneau 110 (jumeau « à 110 ») : rond rouge sur fond blanc, comme le vrai, en clair comme en sombre */
   --panneau:#d4202a;--panneau-fond:#ffffff;--panneau-txt:#111827;
   /* Panneaux de direction (feuille de route) : autoroute, grande ville par une route du réseau vert, les autres */
-  --dir-bleu:#0a5c94;--dir-vert:#1f7a43;--dir-blanc:#ffffff;
+  --dir-bleu:#0a5c94;--dir-vert:#1f7a43;--dir-blanc:#ffffff;--metropole:#0b76a6;   /* « M 6 », route de métropole */
   --dir-bleu-t:light-dark(#0a5c94,#5aa9e0);--dir-vert-t:light-dark(#1f7a43,#5cc086)}   /* les mêmes en trait */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -431,6 +431,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .tr .chev{align-self:center;margin-left:auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .15s}
 .tr.on .chev{transform:rotate(180deg)}
 .c{font:700 var(--t-xs) var(--police);padding:2px 6px;border-radius:6px;background:var(--rouge);color:#fff;white-space:nowrap;flex:none}
+.c.cM{background:var(--metropole)}
 .c.cD{background:var(--jaune);color:#111827}
 .tr .act .barre{flex-basis:100%}
 .tr .act{display:none;gap:8px;flex-wrap:wrap;align-items:center}

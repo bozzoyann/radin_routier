@@ -42,7 +42,8 @@ export function decode(str, prec = 6) {
 }
 
 // Numéros de route lus dans un nom de rue : « A 75 » → 'A75', « D 960a » → 'D960a' ; null pour une rue sans numéro.
-const numRoute = n => { const x = /^([AND])\s?(\d+[a-z]?)\b/i.exec(n.trim()); return x ? x[1].toUpperCase() + x[2] : null; };
+// « M 6 » : une route de métropole (Lyon, Nice, Toulouse…), souvent une ancienne autoroute ou départementale (3.65.1).
+const numRoute = n => { const x = /^([ANMD])\s?(\d+[a-z]?)\b/i.exec(n.trim()); return x ? x[1].toUpperCase() + x[2] : null; };
 const numAutoroute = n => { const x = /^A\s?(\d+)\b/.exec(n.trim()); return x ? 'A' + x[1] : null; };
 const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));   // A6b comprise
 
@@ -237,7 +238,7 @@ export function classe(m) {
   return vitesse < SEUIL_VILLE ? 'ville' : 'route';
 }
 
-/** Km parcourus sur chaque numéro de route A, N et D (A81, N157, D924… ; les numéros européens E sont ignorés). */
+/** Km parcourus sur chaque numéro de route A, N, M et D (A81, N157, M6, D924… ; les numéros européens E sont ignorés). */
 export function refsKm(man) {
   const km = {};
   for (const m of man) {
@@ -302,17 +303,17 @@ export function refsExactes(r, seg) {
   return change ? { troncons, refs: classerRefs(km), refsKm: km } : { troncons: r.troncons, refs: r.refs, refsKm: r.refsKm };
 }
 
-/** Numéro de route d'une manœuvre (« A 89 » → A89), autoroute d'abord, puis nationale, puis départementale ;
+/** Numéro de route d'une manœuvre (« A 89 » → A89), autoroute d'abord, puis nationale, métropolitaine, départementale ;
  *  null pour une rue ou une bretelle sans numéro. */
 export function refDe(m) {
   const refs = (m.street_names || []).map(numRoute).filter(Boolean);
-  return ['A', 'N', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
+  return ['A', 'N', 'M', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
 }
 
 // Premier texte utile d'un panneau, numéros de route resserrés (« A 75 » → A75). Les mentions qui ne nomment aucun
 // lieu (« Toutes directions », « Centre-ville », « Gare »…) sont sautées : « D960 → Toutes Directions » n'apprend rien.
 const GENERIQUE = /^(toutes|autres) directions?$|^centre([ -]ville)?$|^gare( sncf)?$|^h[ôo]pital$|^(z\.? ?(ac|[aic])\.?|zone (industrielle|artisanale|commerciale|d'activit[ée]s?))( .*)?$/i;
-export const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([AND]) (\d)/, '$1$2')).find(s => s && !GENERIQUE.test(s)) || null;
+export const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([ANMD]) (\d)/, '$1$2')).find(s => s && !GENERIQUE.test(s)) || null;
 
 // Numéro européen (« E 60 » → E60), pour une route que la carte ne nomme pas autrement (feuille de route, 3.61.0).
 const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).filter(Boolean).map(x => `E${x[1]}`)[0] || null;

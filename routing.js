@@ -2,10 +2,15 @@
 import { garde } from './garde.js';
 
 export const VALHALLA = 'https://valhalla1.openstreetmap.de/route?json=';
-export const PHOTON_BASE = 'https://photon.komoot.io/api/?lang=fr&lat=46.6&lon=2.4';
-export const PHOTON = PHOTON_BASE + '&limit=1&q=';
+export const PHOTON = 'https://photon.komoot.io/api/?lang=fr&lat=46.6&lon=2.4';
+/** Secours quand Photon ne répond pas (3.35.0) : le géocodeur de l'État (Géoplateforme, IGN), sans clé, même forme de
+ *  réponse. France seulement. */
+export const PHOTON_SECOURS = 'https://data.geopf.fr/geocodage/search?index=address';
+const DELAI_ADRESSE = 6000;   // au-delà, on passe au secours
 
-/** Délai minimal entre deux requêtes Valhalla (serveur public partagé). */
+/** Délai entre les départs de deux requêtes Valhalla, une à la fois. Règle du serveur public (FOSSGIS,
+ *  https://routing.openstreetmap.de/about.html) : une requête par seconde au plus. Jusqu'à la 3.34.1, le délai partait de
+ *  la fin de la réponse : un tiers plus lent, sans raison. */
 export const DELAI_VALHALLA = 1100;
 export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
 
@@ -25,7 +30,7 @@ export function fetchDelai(ms = DELAI_MAX) {
 }
 // Réponses gardées le temps de l'onglet (garde.js) ; l'espacement des vraies requêtes Valhalla se fait là, pour qu'une
 // réponse gardée revienne sans attente.
-const fetchPhoton = garde(fetchDelai()), fetchValhalla = garde(fetchDelai(), { delai: DELAI_VALHALLA });
+const fetchAdresse = garde(fetchDelai(DELAI_ADRESSE)), fetchValhalla = garde(fetchDelai(), { delai: DELAI_VALHALLA });
 
 /** Corps de la requête trace_attributes : limitation de vitesse, péage et noms de chaque arête le long d'un tracé
  *  (polyline encodée, précision 6), et l'arête de chaque point du tracé. */
@@ -46,21 +51,20 @@ export async function traceSegments(shape, fetchFn = fetchValhalla) {
 export const RAPIDE = { auto: { use_tolls: 1, use_highways: 1 } };
 export const LIBRE = { auto: { use_tolls: 0, use_highways: 0 } };
 export const MODERE = { auto: { use_tolls: 0.5, use_highways: 1 } };
-export const RAPIDE_VARIANTES = { ...RAPIDE, alt: 2 };
 
 /** 10 réglages pour obtenir des trajets variés. Les plus contrastés d'abord, pour afficher vite des choix différents. */
 export const PROFILES = [
-  RAPIDE_VARIANTES,
+  RAPIDE,
   LIBRE,
-  { auto: { use_tolls: 0, use_highways: 1 }, alt: 1 },
+  { auto: { use_tolls: 0, use_highways: 1 } },
   { auto: { shortest: true } },
   MODERE,
   { auto: { use_tolls: 0, use_highways: 0.4 } },
-  // Ajoutés en v1.7 après un banc d'essai : péage faible ou autoroute modérée, avec variantes.
-  { auto: { use_tolls: 0.2, use_highways: 1 }, alt: 2 },
-  { auto: { use_tolls: 1, use_highways: 0.6 }, alt: 2 },
-  { auto: { use_tolls: 0.2, use_highways: 0.6 }, alt: 2 },
-  { auto: { use_tolls: 1, use_highways: 0.2 }, alt: 2 }
+  // Ajoutés en v1.7 après un banc d'essai : péage faible ou autoroute modérée.
+  { auto: { use_tolls: 0.2, use_highways: 1 } },
+  { auto: { use_tolls: 1, use_highways: 0.6 } },
+  { auto: { use_tolls: 0.2, use_highways: 0.6 } },
+  { auto: { use_tolls: 1, use_highways: 0.2 } }
 ];
 
 /** Lit « lat, lon » saisi directement. Renvoie null si ce n'en est pas. */
@@ -71,24 +75,80 @@ export function parseLatLon(q) {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, name: q.trim() } : null;
 }
 
+/** Variantes demandées avec chaque trajet : le serveur en rend 0 à 2 de plus, sans requête de plus (3.35.0 : partout ;
+ *  avant, sur certains réglages seulement, et trois fois moins de pistes). */
+export const VARIANTES = 2;
+
 /** Construit l'URL GET Valhalla (GET : pas de requête préalable CORS). */
 export function routeUrl(a, b, prof) {
   const req = {
     locations: [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }],
     costing: 'auto', costing_options: { auto: prof.auto },
     units: 'kilometers', language: 'fr-FR', directions_type: 'maneuvers',
-    elevation_interval: 100   // altitudes tous les 100 m le long du tracé, pour le relief (cost.js denivele)
+    elevation_interval: 100,   // altitudes tous les 100 m le long du tracé, pour le relief (cost.js denivele)
+    alternates: VARIANTES
   };
-  if (prof.alt) req.alternates = prof.alt;
   return VALHALLA + encodeURIComponent(JSON.stringify(req));
 }
 
-export async function geocode(q, fetchFn = fetchPhoton) {
+/** Texte réduit à ses mots, sans accents ni casse, « St » écrit « Saint ». */
+const mots = t => ` ${String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(m => ({ st: 'saint', ste: 'sainte' })[m] || m).join(' ')} `;
+/** La commune d'un résultat, ou son code postal, est écrite dans la demande. Le secours ne connaît que la France et trouve
+ *  toujours quelque chose : « Barcelone » y devient une rue du Var, notée 0,95 sur 1 (3.46.1). */
+const communeEcrite = (q, { city, name, postcode } = {}) => [city || name, postcode].some(x => x && mots(q).includes(mots(x)));
+
+// Photon en panne : on ne l'attend plus à chaque adresse (3.58.2 : muet, il coûtait 12 s par recherche, et plus aucune suggestion).
+const RELAIS = 1500;           // ms sans réponse de Photon avant de lancer aussi le secours
+const REPOS = 5 * 60e3;        // ms : après une panne, le secours passe devant, le temps que Photon revienne
+let photonDort = 0;            // heure jusqu'à laquelle le secours passe devant
+/** Lieux trouvés pour un texte (GeoJSON) : Photon, sinon le secours (`sur` : seulement ceux dont la commune est écrite).
+ *  Photon tarde : le secours part aussi, et le premier qui trouve répond. Une demande annulée par l'appelant s'arrête là. */
+async function chercherAdresse(q, n, fetchFn, signal, sur = false) {
+  const fin = `&limit=${n}&q=${encodeURIComponent(q)}`, opt = () => (signal ? [{ signal: AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(DELAI_ADRESSE)]) : signal }] : []);
+  const photon = async () => {
+    try {
+      const r = await fetchFn(PHOTON + fin, ...opt());
+      if (!r.ok) throw new Error('Photon indisponible');
+      const l = (await r.json()).features || [];
+      photonDort = 0;
+      return l;
+    } catch (e) { if (!(signal && signal.aborted)) photonDort = Date.now() + REPOS; throw e; }
+  };
+  const secours = async () => {
+    const r = await fetchFn(PHOTON_SECOURS + (sur ? fin.replace(`limit=${n}`, 'limit=8') : fin), ...opt());   // le bon lieu n'est pas toujours le premier
+    if (!r.ok) throw new Error('recherche d\'adresse indisponible');
+    const l = (await r.json()).features || [];
+    if (!sur || !l.length) return l;
+    const surs = l.filter(f => communeEcrite(q, f.properties));
+    if (!surs.length) throw new Error(`lieu incertain : « ${q} ». Choisir une suggestion, ou écrire la commune`);
+    return surs;
+  };
+  const annulee = () => signal && signal.aborted;
+  if (Date.now() < photonDort) {   // le secours d'abord ; Photon seulement s'il ne trouve rien de sûr (lieu à l'étranger)
+    let l, err;
+    try { l = await secours(); if (l.length) return l; } catch (e) { if (annulee()) throw e; err = e; }
+    try { return await photon(); } catch (e) { if (annulee() || !err) { if (l) return l; throw e; } throw err; }
+  }
+  const P = photon();
+  P.catch(() => {});
+  let minuteur;
+  const vite = await Promise.race([P.catch(() => null), new Promise(r => { minuteur = setTimeout(r, RELAIS, null); })]);
+  clearTimeout(minuteur);
+  if (annulee()) throw signal.reason;
+  if (vite) return vite;
+  const S = secours(), trouve = p => p.then(l => (l.length ? l : Promise.reject(new Error('rien'))));
+  try {
+    const l = await Promise.any([trouve(S), trouve(P)]);
+    S.then(x => { if (x === l) photonDort = Date.now() + REPOS; }, () => {});   // le secours a été plus rapide
+    return l;
+  } catch (e) { if (annulee()) throw signal.reason; }
+  try { return await P; } catch (e) { return S; }   // personne n'a trouvé : la réponse vide de Photon, sinon celle du secours, ou son erreur
+}
+
+export async function geocode(q, fetchFn = fetchAdresse) {
   const ll = parseLatLon(q);
   if (ll) return ll;
-  const r = await fetchFn(PHOTON + encodeURIComponent(q));
-  if (!r.ok) throw new Error('recherche d\'adresse indisponible');
-  const d = await r.json(), f = d.features && d.features[0];
+  const [f] = await chercherAdresse(q, 1, fetchFn, undefined, true);
   if (!f) throw new Error(`lieu introuvable : « ${q} »`);
   return lieu(f, q);
 }
@@ -98,24 +158,23 @@ const DEPARTEMENTS = Object.fromEntries('Ain=01|Aisne=02|Allier=03|Alpes-de-Haut
 // Variante rencontrée dans OpenStreetMap.
 DEPARTEMENTS['Métropole de Lyon'] = '69';
 
-/** Transforme un résultat Photon en lieu : coordonnées, nom court (avec département) et précision. */
+/** Transforme un résultat Photon en lieu : coordonnées, nom et précision. Le nom dit la commune et le département : un même
+ *  lieu-dit existe dans dix communes d'un département, et « Lieu-dit (56) » menait au mauvais sans le dire (3.59.0). */
 export function lieu(f, q = '') {
   const p = f.properties || {};
   const code = p.postcode ? String(p.postcode).slice(0, 2) : DEPARTEMENTS[p.county] || DEPARTEMENTS[p.state];
   const dep = code && (!p.country || p.country === 'France') ? ` (${code})` : '';
   const nom = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || q;
-  const ville = p.city && p.city !== nom ? p.city : '';
-  const detail = [ville, p.postcode, p.country && p.country !== 'France' ? p.country : ''].filter(Boolean).join(' · ');
-  return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: nom + dep, detail };
+  const ville = p.city && !mots(nom).startsWith(mots(p.city)) ? `, ${p.city}` : '';   // « Dijon-Ville » se passe de « Dijon »
+  const detail = [p.postcode, p.country && p.country !== 'France' ? p.country : ''].filter(Boolean).join(' · ');
+  return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], name: nom + ville + dep, detail };
 }
 
 /** Suggestions d'adresses pendant la frappe (5 au plus, doublons retirés). */
 export async function suggest(q, { signal, fetchFn = fetch } = {}) {
   if (q.trim().length < 3 || parseLatLon(q)) return [];
-  const r = await fetchFn(`${PHOTON_BASE}&limit=6&q=${encodeURIComponent(q)}`, { signal });
-  if (!r.ok) return [];
-  const d = await r.json(), out = [], vus = new Set();
-  for (const f of d.features || []) {
+  const out = [], vus = new Set();
+  for (const f of await chercherAdresse(q, 6, fetchFn, signal)) {
     const l = lieu(f, q), k = l.name + '|' + l.detail;
     if (!vus.has(k)) { vus.add(k); out.push(l); }
   }

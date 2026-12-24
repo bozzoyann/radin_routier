@@ -57,22 +57,58 @@ test('villesEtapes : grandes villes au milieu des trajets, espacées', () => {
 
 import { nomsTrajets } from '../villes.js';
 
-test('nomsTrajets : la ville la plus distinctive, puis une 2e ville, puis un numéro', () => {
-  assert.deepEqual(nomsTrajets([['Carcassonne', 'Montpellier', 'Valence'], ['Albi', 'Clermont-Ferrand'], ['Albi', 'Mende', 'Saint-Étienne']]),
-    ['par Carcassonne', 'par Clermont-Ferrand', 'par Mende']);
-  assert.deepEqual(nomsTrajets([['Nîmes', 'Millau'], ['Nîmes'], []]), ['par Millau', 'par Nîmes', '']);
-  // Même ville la plus rare pour deux trajets : on ajoute leur 2e ville.
-  assert.deepEqual(nomsTrajets([['Albi', 'Rodez'], ['Albi', 'Rodez', 'Millau'], ['Albi', 'Millau']]), ['par Rodez · Albi', 'par Rodez · Millau', 'par Millau']);
-  // Mêmes villes dans un autre ordre : la ville prise suit l'ordre du trajet, les noms restent distincts.
-  assert.deepEqual(nomsTrajets([['Albi', 'Rodez'], ['Rodez', 'Albi']]), ['par Albi', 'par Rodez']);
-  // Une seule ville en commun et rien d'autre : un numéro.
-  assert.deepEqual(nomsTrajets([['Albi'], ['Albi']]), ['par Albi', 'par Albi (2)']);
+test('nomsTrajets : les villes du parcours, dans l\'ordre', () => {
+  assert.deepEqual(nomsTrajets([['Albi', 'Mende', 'Saint-Étienne'], ['Albi', 'Clermont-Ferrand'], []]),
+    ['par Albi · Mende · Saint-Étienne', 'par Albi · Clermont-Ferrand', '']);
+  // Trop long pour une ligne : les deux villes les moins communes aux autres trajets, toujours dans l'ordre.
+  assert.deepEqual(nomsTrajets([['Montauban', 'Brive-la-Gaillarde', 'Clermont-Ferrand'], ['Albi', 'Clermont-Ferrand']])[0], 'par Montauban · Brive-la-Gaillarde');
 });
 
-test('nomsTrajets : mêmes villes, routes différentes : la route qui fait la différence', () => {
-  // Le plus rapide et un trajet sans péage passent par les mêmes villes : on les nomme par leur route propre.
+test('nomsTrajets : mêmes villes, la route qui fait la différence, puis un numéro', () => {
   assert.deepEqual(nomsTrajets([['Rodez', 'Millau'], ['Rodez', 'Millau'], ['Mende']], [['A75', 'N88', 'D911'], ['D999', 'D911'], ['N106']]),
-    ['par l\'A75', 'par la D999', 'par Mende']);
-  // Mêmes routes aussi : on garde le numéro.
+    ['par Rodez · Millau', 'par Rodez · Millau (D999)', 'par Mende']);
   assert.deepEqual(nomsTrajets([['Albi'], ['Albi']], [['N88'], ['N88']]), ['par Albi', 'par Albi (2)']);
+});
+
+test('nomsTrajets : sans ville repère, la route', () => {
+  assert.deepEqual(nomsTrajets([[], []], [['A35', 'D422'], ['D422', 'D500']]), ['par l\'A35', 'par la D500']);
+});
+
+import { villesProches, villesDistinctives } from '../villes.js';
+
+test('villesDistinctives : ce qui sépare un trajet des autres d\'abord, les plus grandes villes ensuite', () => {
+  // Trois trajets de 200 km à l'équateur ; au milieu, l'un monte par « Nord », l'autre descend par « Sud ».
+  const v = [['Commune', 0, 0.3, 200000], ['Nord', 0.3, 0.9, 12000], ['Sud', -0.3, 0.9, 9000], ['Fin', 0, 1.5, 90000], ['Longée', 0.06, 1.2, 30000]];
+  const haut = [[0, 0], [0, 0.6], [0.3, 0.9], [0, 1.2], [0, 1.8]], bas = [[0, 0], [0, 0.6], [-0.3, 0.9], [0, 1.2], [0, 1.8]], droit = [[0, 0], [0, 1.8]];
+  const p = [haut, bas, droit].map(x => villesProches(x, { villes: v }));
+  const [a, b, c] = villesDistinctives(p);
+  assert.ok(a.includes('Nord') && b.includes('Sud'), `${a} / ${b}`);
+  assert.deepEqual(a, [...a].sort((x, y) => v.find(z => z[0] === x)[2] - v.find(z => z[0] === y)[2]), "dans l'ordre du parcours");
+  assert.ok(c.includes('Commune') && !c.includes('Nord'), `${c}`);
+  assert.deepEqual(villesDistinctives([p[0]], { max: 2 })[0].length, 2, 'seul : les plus grandes');
+  assert.deepEqual(villesDistinctives([villesProches([[0, 0]], { villes: v })]), [[]]);
+});
+
+import { routesDistinctives } from '../villes.js';
+
+test('routesDistinctives : aux mêmes villes, les routes qui changent ; sinon les plus longues', () => {
+  const v = ['Riom', 'Libourne'];
+  const a = { villes: v, refs: ['A89', 'A20', 'D941', 'D1089'], refsKm: { A89: 400, A20: 16, D941: 22, D1089: 42 } };
+  const b = { villes: v, refs: ['A89', 'A20', 'D942', 'D2089'], refsKm: { A89: 440, A20: 16, D942: 11, D2089: 26, D941: 4 } };
+  const c = { villes: ['Guéret'], refs: ['N7', 'A714', 'N141', 'D46', 'A20'], refsKm: { N7: 100, A714: 118, N141: 186, D46: 30, A20: 37 } };
+  const [x, y, z] = routesDistinctives([a, b, c]);
+  assert.ok(x[0] === 'A89' && x.includes('D941') && !y.includes('D941'), `${x} / ${y}`);
+  assert.ok(y.some(r => ['D942', 'D2089'].includes(r)), `${y}`);
+  assert.deepEqual(z, ['N7', 'A714', 'N141']);
+  assert.deepEqual(routesDistinctives([{ villes: [], refs: [], refsKm: {} }]), [[]]);
+});
+
+test('villesEcart : loin de toute route trouvée, sans grand détour, espacées, les plus directes d\'abord', async () => {
+  const { villesEcart } = await import('../villes.js');
+  const a = { lat: 0, lon: 0 }, b = { lat: 0, lon: 3 }, routes = [{ pts: Array.from({ length: 3001 }, (_, i) => [0, i / 1000]) }];
+  const villes = [['Sur la route', 0.05, 1.5, 90000], ['Loin', 0.6, 1.5, 90000], ['Directe', 0.3, 2, 20000], ['Voisine', 0.35, 2.1, 90000],
+    ['Village', 0.3, 1, 5000], ['Détour', 1.5, 1.5, 90000], ['Près du départ', 0.15, 0.1, 90000]];
+  assert.deepEqual(villesEcart(routes, a, b, { villes }).map(v => v.nom), ['Directe', 'Loin']);
+  assert.deepEqual(villesEcart(routes, a, b, { villes, n: 1 }), [{ nom: 'Directe', lat: 0.3, lon: 2 }]);
+  assert.deepEqual(villesEcart(routes, a, { lat: 0, lon: 0.3 }, { villes }), [], 'trajet court : aucune');
 });

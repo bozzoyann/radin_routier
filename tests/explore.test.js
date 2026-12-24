@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planExploration, coutPlan, produit, assembler, cleMorceau } from '../explore.js';
-import { LIBRE, RAPIDE, MODERE, RAPIDE_VARIANTES } from '../routing.js';
+import { LIBRE, RAPIDE, MODERE } from '../routing.js';
 
 const a = { lat: 0, lon: 0 }, b = { lat: 0, lon: 3 };   // ~333 km à l'équateur
 // Un trajet par autoroute : entrée à lon 0,5, sortie à lon 2,5 ; plus une entrée trop près du départ.
@@ -26,10 +26,28 @@ test('planExploration : villes étapes, 3 × 3 réglages', () => {
   const v = plan.filter(c => c.gen === 'ville');
   assert.equal(v.length, 9);
   assert.equal(coutPlan(v), 6);   // 3 débuts + 3 fins, combinés 9 fois
-  // Les morceaux déjà demandés par la recherche par étapes (rapide avec variantes et péage modéré jusqu'à la ville,
+  // Les morceaux déjà demandés par la recherche par étapes (rapide et péage modéré jusqu'à la ville,
   // le plus rapide ensuite) ne se redemandent pas.
-  const V = { lat: 0, lon: 1.5 }, connus = new Set([cleMorceau(a, V, RAPIDE_VARIANTES), cleMorceau(a, V, { ...MODERE, alt: 0 }), cleMorceau(V, b, RAPIDE)]);
+  const V = { lat: 0, lon: 1.5 }, connus = new Set([cleMorceau(a, V, RAPIDE), cleMorceau(a, V, MODERE), cleMorceau(V, b, RAPIDE)]);
   assert.equal(coutPlan(v, connus), 3);
+});
+
+test('planExploration : villes à l\'écart des routes trouvées, au péage modéré', () => {
+  const plan = planExploration([{ ...route, pts: Array.from({ length: 3001 }, (_, i) => [0, i / 1000]) }], a, b, { villes: [['Écart', 0.4, 1.5, 20000]] });
+  const v = plan.filter(c => c.gen === 'ecart');
+  assert.deepEqual(v.map(c => [c.ville, c.morceaux.map(m => m[2])]), [['Écart', [MODERE, MODERE]]]);
+  assert.equal(coutPlan(v), 2);
+  const p = { km: 100, min: 60, hwKm: 0, routeKm: 100, villeKm: 0, tollKm: 0, refs: ['N7'], pts: [[0, 0], [0, 1]] };
+  assert.equal(assembler([p, p], v[0]).mixte.texte, "Par Écart, à l'écart des autres routes");
+});
+
+test('planExploration : une ville où ne passe qu\'une route lente est essayée aussi (Roanne, 3.48.0)', () => {
+  const ligne = lat => Array.from({ length: 3001 }, (_, i) => [lat * Math.sin(Math.PI * i / 3000), i / 1000]);
+  const rapide = { min: 200, pts: ligne(0) }, lente = { min: 500, pts: ligne(0.4) }, detour = { min: 230, pts: ligne(-0.4) };
+  const villes = [['Nord', 0.4, 1.5, 35000], ['Sud', -0.4, 1.5, 35000], ['Loin', 0.75, 1.5, 35000]], ecart = r => planExploration(r, a, b, { villes }).filter(c => c.gen === 'ecart').map(c => c.ville);
+  assert.deepEqual(ecart([rapide, lente, detour]), ['Loin', 'Nord'], 'loin de tout, puis loin des seules rapides ; Sud est sur une bonne route');
+  assert.deepEqual(ecart([rapide, { ...lente, min: 230 }, detour]), ['Loin']);
+  assert.deepEqual(ecart([rapide, { ...lente, min0: 500, min: 210 }, detour]), ['Loin', 'Nord'], 'sur le temps de départ, sans trafic');
 });
 
 test('produit : toutes les combinaisons de variantes', () => {
@@ -50,9 +68,3 @@ test('cleMorceau : identique pour le même morceau', () => {
   assert.notEqual(cleMorceau(a, b, LIBRE), cleMorceau(a, b, RAPIDE));
 });
 
-
-test('cleMorceau : même requête, même clé (alt absent ou à 0)', () => {
-  const a = { lat: 45, lon: 2 }, b = { lat: 46, lon: 3 };
-  assert.equal(cleMorceau(a, b, MODERE), cleMorceau(a, b, { ...MODERE, alt: 0 }));
-  assert.notEqual(cleMorceau(a, b, RAPIDE), cleMorceau(a, b, RAPIDE_VARIANTES));
-});

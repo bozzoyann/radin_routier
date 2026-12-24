@@ -1,7 +1,7 @@
 // Cache des réponses des serveurs le temps de l'onglet (garde.js) : clé, réponses gardées, erreurs, espacement.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { garde, cleRequete, viderGarde, compterGarde } from '../garde.js';
+import { garde, cleRequete, viderGarde, compterGarde, vieille, VIEUX_MS } from '../garde.js';
 
 // Faux serveur : compte les appels, répond `reponses[i]` (statut, texte).
 function faux(reponses) {
@@ -43,6 +43,19 @@ test('page rechargée : une nouvelle garde relit le magasin de l\'onglet', async
   assert.equal(f2.appels.length, 0);
 });
 
+test('magasin qui ne répond pas : la requête part quand même, et n\'attend qu\'une fois (3.58.2)', async () => {
+  const f = faux([]), g = garde(f, { magasin: { lire: () => new Promise(() => {}), ecrire: async () => {} } }), t = Date.now();
+  assert.equal(await (await g('https://a')).text(), 'ok');
+  const t2 = Date.now(); assert.ok(t2 - t < 2500);
+  await g('https://b'); assert.ok(Date.now() - t2 < 300);
+});
+
+test('ménage : seules les autres sessions, ouvertes il y a plus de 12 h, sont effacées', () => {
+  const t = Date.now(), s = h => `${(t - h).toString(36)}-abc123`;
+  assert.equal(vieille(s(VIEUX_MS + 1000), s(0), t), true); assert.equal(vieille(s(3600e3), s(0), t), false);
+  assert.equal(vieille(s(VIEUX_MS * 2), s(VIEUX_MS * 2), t), false, 'jamais la nôtre'); assert.equal(vieille('-', s(0), t), true);
+});
+
 test('espacement : seules les vraies requêtes attendent', async () => {
   let t = 0; const attentes = [];
   const g = garde(faux([]), { delai: 1100, magasin: null, maintenant: () => t, attendre: async ms => { attentes.push(ms); t += ms; } });
@@ -50,6 +63,21 @@ test('espacement : seules les vraies requêtes attendent', async () => {
   await g('https://1');            // gardée : pas d'attente
   t += 100; await g('https://2');  // vraie : attend le reste des 1,1 s
   assert.deepEqual(attentes, [1000]);
+});
+
+test('espacement : compté de départ à départ, pas depuis la fin de la réponse', async () => {
+  let t = 0; const departs = [];
+  const lent = async () => { departs.push(t); t += departs.length === 2 ? 3000 : 400; return new Response('ok'); };   // la deuxième réponse est lente
+  const g = garde(lent, { delai: 1100, magasin: null, maintenant: () => t, attendre: async ms => { t += ms; } });
+  for (const u of ['https://1', 'https://2', 'https://3']) await g(u);
+  assert.deepEqual(departs, [0, 1100, 4100]);   // jamais deux à la fois : la troisième part dès la fin de la deuxième
+});
+
+test('serveur saturé (429) : la requête suivante attend plus longtemps', async () => {
+  let t = 0; const attentes = [];
+  const g = garde(faux([[429, 'trop']]), { delai: 1100, recul: 10000, magasin: null, maintenant: () => t, attendre: async ms => { attentes.push(ms); t += ms; } });
+  await g('https://1'); await g('https://2');
+  assert.deepEqual(attentes, [10000]);
 });
 
 test('viderGarde : mémoire et magasin vidés, la requête suivante repart au serveur', async () => {

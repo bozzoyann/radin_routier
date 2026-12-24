@@ -1,19 +1,44 @@
 # Routier radin : consignes pour Claude Code
 
-- En début de session, lis `docs/IDEES.md` (idées, décisions, mesures et leur statut) ; mets-le à jour à la fin de chaque chantier (fait, écarté, en attente, avec la raison).
-- Le cahier des charges complet est dans `docs/BRIEF.md`. Lis-le avant toute modification et suis sa feuille de route, version par version.
-- Dépôt public : aucun lieu, trajet, coordonnée ni nom de profil personnel de l'auteur (ni dans le code, ni dans les tests, ni dans la doc, ni dans les messages de commit). Les mesures personnelles vivent dans un dépôt privé séparé ; on n'en reprend ici que des résultats en termes neutres (« long trajet par l'A10 »).
-- Le prototype de départ est `index.html` (un seul fichier). La première tâche de la v1 est de le tester contre les vrais serveurs Photon et Valhalla.
-- Réponds et commente en français.
-- Pile technique : HTML, CSS et JavaScript simples, sans framework, sans dépendance et sans étape de compilation. L'appli doit rester publiable telle quelle sur GitHub Pages.
-- Tests : sous Node, sans dépendance (`node --test`). Le modèle de coût doit être testé : décodage des tracés, classement des tronçons, totaux, suppression des doublons.
-- Garde visible l'attribution « © contributeurs OpenStreetMap ».
-- Trafic (TomTom, v2.0.0) : **aucune clé dans le dépôt ni dans la page**. Chaque utilisateur colle la sienne (gardée dans son navigateur) ou la reçoit par lien privé `#cle=…`. Essais : clé en secret réseau de l'environnement (voir le dépôt privé).
-- Ne bombarde pas le serveur public Valhalla : laisse au moins une seconde entre deux requêtes.
-- Essais dans le navigateur : l'outil d'essai, qui garde les réponses des serveurs en cache le temps d'une session, est dans le dépôt privé (voir ses consignes). Préférer son rejeu à une nouvelle recherche réelle.
-- Mobile d'abord : boutons d'au moins 44 px, et un affichage lisible en mode clair comme en mode sombre.
-- Écran de référence : grand pliant ouvert, **tenu en paysage**, appli installée : **1031 × 689 px CSS** (mise en page large). Vérifier ensuite un téléphone 21:9 (412 × 960 et 360 × 840). Le portrait du pliant (environ 778 × 942) n'est pas utilisé. Mesures et détail dans le dépôt privé.
-- **Fusion (règle absolue, 11 décembre 2026)** : ne jamais demander s'il faut fusionner ni le proposer. Travailler sur la branche de la session ; fusionner dans `main` (et accepter la demande de fusion) seulement sur l'ordre explicite de l'auteur (« feu vert », « fusionne »), donné à la fin des chantiers.
-- Version : à chaque modification publiée, augmente `VERSION` en tête de `app.js` (x.y.Z pour une correction, x.Y.0 pour une nouveauté, X.0.0 pour une étape de la feuille de route du brief : 2.0.0 le 11 décembre 2026, « des chiffres plus justes » couronnée par le trafic ; 3.0.0 le même jour, « les ruses du radin » (sous-titre « Et si on sort et qu'on re-rentre ? »), couronnée par le ticket coupé). Elle s'affiche en bas de page (pied), sans date, pour vérifier que le navigateur a la dernière version (décision du 8 décembre 2026). **Notes de version** (2.17.0) : à chaque version, une ligne de plus en tête de `notes.js` (version, date, ce qui change en une phrase courte, pour l'utilisateur) ; un clic sur le numéro les ouvre ; `tests/notes.test.js` vérifie que la première ligne est `VERSION`.
-- Appli installable (PWA) : `sw.js` reste minimal, sans cache (l'appli ne peut rien calculer hors ligne, et on veut toujours la dernière version).
-- Style : appli de navigation, moderne et sobre (carte plein écran, recherche flottante, pilules, panneau arrondi par-dessus la carte ou sur le côté en écran large ; bleu roi #1c3f94, coins arrondis, ombres douces, police Inter). Pas d'émoji dans l'interface (pictogrammes SVG dessinés), textes courts, factuels et impersonnels, sans tutoiement ni vouvoiement (« −65 € pour +1 h 19 », « Recommandé », « Saisir le départ »), une seule page (« Méthode de calcul » s'ouvre en plein écran par-dessus l'appli, sans changer de page, et se referme d'un geste), rien à tirer ou glisser pour voir l'essentiel. Toute nouvelle couleur ou police passe par un jeton de `:root` (`styles.css`), pour que les modes clair et sombre suivent. Thème « luxe » retiré le 9 décembre 2026 (v1.58.0). Unités : conso, usure et péage par 100 km (L/100 km, €/100 km) ; seules les indemnités km restent en €/km (barème officiel) ; le calcul, lui, reste en €/km.
+Réponds et commente en français.
+
+## Avant de commencer
+
+1. `docs/IDEES.md` : ce qui est ouvert, ce qui est écarté (ne pas reproposer), les principes tenus.
+2. `docs/BRIEF.md` : ce que l'appli fait aujourd'hui, l'architecture, la feuille de route.
+3. `docs/HISTORIQUE.md` : seulement pour retrouver une raison ou un chiffre (chercher un mot, ne pas tout lire).
+
+## Règles absolues
+
+- **Dépôt public** : aucun lieu, trajet, coordonnée ni nom de profil personnel de l'auteur (ni dans le code, ni dans les tests, ni dans la doc, ni dans les messages de commit). Les mesures personnelles vivent dans un dépôt privé séparé ; on n'en reprend ici que des résultats en termes neutres (« long trajet par l'A10 »).
+- **Fusion** : ne jamais demander s'il faut fusionner ni le proposer. Travailler sur la branche de la session ; fusionner dans `main` (et accepter la demande de fusion) seulement sur l'ordre explicite de l'auteur (« feu vert », « fusionne »).
+- **Aucune clé** dans le dépôt ni dans la page (TomTom : chaque utilisateur colle la sienne, ou la reçoit par lien privé `#cle=…`).
+- **Serveur Valhalla public** : un départ de requête par seconde au plus, une à la fois, jamais deux outils réels en même temps. Préférer le rejeu du cache à une recherche réelle.
+- **La carte et le graphique restent visibles**, et l'appli exploite un maximum de pistes : ne pas en retirer pour aller plus vite.
+- Garder l'attribution « © contributeurs OpenStreetMap ».
+
+## Technique
+
+- HTML, CSS et JavaScript simples : ni framework, ni dépendance, ni compilation. Publiable telle quelle sur GitHub Pages.
+- Tests : `node --test`. Le modèle de coût, le moteur de recherche et le classement doivent rester testés.
+- Appli installable : `sw.js` reste sans cache (on veut toujours la dernière version).
+- Conso, usure et péage s'affichent par 100 km, les indemnités km en €/km ; le calcul reste en €/km.
+
+## Interface
+
+- Sobre, moderne, **une seule page**, mobile d'abord, boutons d'au moins 44 px (38 pour les lignes de la feuille de route, essayé et accepté par l'auteur), clair et sombre.
+- Écrans à vérifier, dans l'ordre : **1031 × 689** (pliant ouvert en paysage, la référence), 412 × 960, 360 × 840. Le portrait du pliant n'est pas utilisé.
+- Couleurs, tailles, arrondis : **seulement par les jetons de `:root`** (`styles.css`). Une couleur, un rôle : bleu = la marque et le recommandé, vert = les euros gagnés.
+- Pas d'émoji : des pictogrammes SVG dessinés. Textes courts, factuels, impersonnels, sans tutoiement ni vouvoiement (« −65 € pour +1 h 19 »).
+- Rien à tirer ou glisser pour voir l'essentiel.
+
+## Pour chaque tâche, un skill
+
+| Tâche | Skill |
+|---|---|
+| Publier une version (numéro, note, contrôles) | `nouvelle-version` |
+| Savoir ce que rapporte un changement de la recherche | `banc-recherche` |
+| Mettre à jour les tarifs (février, mai) | `maj-annuelle` |
+| Essayer l'appli dans le navigateur, captures | `essai-appli` (dépôt privé) |
+
+À la fin d'un chantier : `docs/IDEES.md` à jour (ouvert, écarté), et une entrée en tête de `docs/HISTORIQUE.md`.

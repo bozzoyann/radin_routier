@@ -13,11 +13,12 @@ export function pointsVent(a, b) {
   return [a, { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 }, b].map(p => ({ lat: r(p.lat), lon: r(p.lon) }));
 }
 
+const heureUTC = ms => new Date(ms).toISOString().slice(0, 13) + ':00';
 /** URL de la requête : vent à 10 m heure par heure (km/h, direction d'où il vient), de l'heure passée aux 24 suivantes,
  *  pour tous les points (2.13.0 ; avant : le vent du moment). Trois points, 24 heures, deux variables : trois appels
- *  comptés par Open-Meteo, comme avant. */
-export const urlVent = pts => `${OPEN_METEO}?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}`
-  + '&hourly=wind_speed_10m,wind_direction_10m&past_hours=1&forecast_hours=24&timeformat=unixtime&wind_speed_unit=kmh';
+ *  comptés par Open-Meteo, comme avant. `depart` (ms) : les mêmes 24 heures autour d'un départ choisi (3.62.0). */
+export const urlVent = (pts, depart = null) => `${OPEN_METEO}?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}`
+  + `&hourly=wind_speed_10m,wind_direction_10m&${depart ? `start_hour=${heureUTC(depart - 36e5)}&end_hour=${heureUTC(depart + 23 * 36e5)}` : 'past_hours=1&forecast_hours=24'}` + '&timeformat=unixtime&wind_speed_unit=kmh';
 
 /** Le vent d'un point à l'instant t (secondes) : l'heure prévue la plus proche ({v, dir, t}), sinon null. */
 function ventA(d, t) {
@@ -55,9 +56,9 @@ export function lireVent(json, minutes = 0, t0 = Date.now()) {
 
 /** Prévision de vent sur le trajet a → b : la réponse d'Open-Meteo, à lire avec lireVent une fois la durée connue ; null
  *  en cas d'échec (le calcul se fait alors sans vent). */
-export async function ventPrevu(a, b, fetchFn = fetchVent) {
+export async function ventPrevu(a, b, depart = null, fetchFn = fetchVent) {
   try {
-    const r = await fetchFn(urlVent(pointsVent(a, b)));
+    const r = await fetchFn(urlVent(pointsVent(a, b), depart));
     if (!r.ok) return null;
     const json = await r.json();
     return lireVent(json) ? json : null;

@@ -2,7 +2,7 @@
 // outils/gares.mjs : APRR, AREA, ASF, Escota, Cofiroute ; Sanef et SAPN depuis la 3.6.0 ; A65, ATMB, A28 et A88 d'après
 // l'arrêté tarifaire du Journal officiel, 3.8.0, 3.10.0 et 3.11.0). Le tarif médian au km
 // (peages-data.js) reste pour le reste (gare introuvable). Fonctions pures, testées sous Node (tests/tickets.test.js).
-import { dkm, dSegment, capDeg } from './mixtes.js';
+import { dkm, plusProche, capDeg } from './mixtes.js';
 import { decode, MIN_PAR_EURO } from './cost.js';
 
 export const RAYON_PASSE = 0.25;   // km : gare traversée par le tracé (à cette distance au plus)
@@ -72,10 +72,7 @@ function rampesSuite(pts, i0, i1, res, billets = []) {
   };
   pousse(i0, 1, MARGE_BARRIERE, RAMPE_KM);
   pousse(i1, -1, MARGE_BARRIERE, RAMPE_KM);
-  const passees = res.rampes.filter(r => !vus.has(r.nom) && r.cab.some(c => fen.some(([a, b]) => {
-    for (let i = a; i < b; i++) if (dSegment(c, pts[i], pts[i + 1]) <= RAYON_RAMPE) return true;
-    return false;
-  })));
+  const passees = res.rampes.filter(r => !vus.has(r.nom) && r.cab.some(c => fen.some(([a, b]) => plusProche(pts, a, b, c, RAYON_RAMPE)[0] <= RAYON_RAMPE)));
   for (const r of passees) {
     const f = fixes.find(n => !out.remplace.has(n) && pos(n).some(q => r.cab.some(c => dkm(c, q.p) < MEME_PLACE_KM)));
     if (f) { out.remplace.set(f, [r.nom, r.nom, ...r.t]); vus.add(r.nom); }
@@ -111,16 +108,6 @@ export function suites(peages, exclus = new Set(), pts = null) {
   return out;
 }
 
-/** Position d'un point le long du tracé (entre i0 et i1) : [distance au tracé en km, indice du segment le plus proche]. */
-function projete(pts, i0, i1, p) {
-  let best = [Infinity, i0];
-  for (let i = i0; i < i1; i++) {
-    const d = dSegment(p, pts[i], pts[i + 1]);
-    if (d < best[0]) best = [d, i];
-  }
-  return best;
-}
-
 /** Distance parcourue depuis i0, point par point, et gares à moins de `rayon` km du morceau de tracé [i0, i1], dans
  *  l'ordre : {L, proches: [{i, p, type, d (km du tracé), km (le long du morceau), seg (indice du segment)}]}. Une
  *  barrière pleine voie jusqu'à MARGE_BARRIERE km avant ou après le morceau compte aussi (km négatif, ou au-delà de L) :
@@ -138,14 +125,15 @@ function garesProches(pts, i0, i1, res, rayon) {
     s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, lo); e = Math.max(e, lo);
     if (i > j0) cum.push(cum.at(-1) + dkm(pts[i - 1], pts[i]));
   }
+  const portee = Math.max(rayon, RAYON_PASSE);   // plus loin, une gare n'est jamais gardée
   const o = cum[i0 - j0], m = rayon / 111 + 0.002, proches = [];   // boîte élargie du rayon (en degrés, large en longitude)
   for (const q of res.positions) {
     if (!(q.p[0] > s - m && q.p[0] < n + m && q.p[1] > w - m * 1.5 && q.p[1] < e + m * 1.5)) continue;
     // Sur le morceau d'abord (une gare d'entrée tombe souvent juste avant le premier point payant) ; hors du morceau,
     // seule une barrière compte (un échangeur voisin d'un bout n'est pas l'entrée).
-    let [d, i] = projete(pts, i0, i1, q.p), km = null;
+    let [d, i] = plusProche(pts, i0, i1, q.p, portee), km = null;
     if (d > rayon && (j0 < i0 || j1 > i1)) {
-      const [d2, i2] = projete(pts, j0, j1, q.p);
+      const [d2, i2] = plusProche(pts, j0, j1, q.p, portee);
       if (q.type === 'B') [d, i] = [d2, i2];
       else if (d2 <= RAYON_PASSE) {   // échangeur : position exacte le long du segment, à MARGE_ECHANGEUR km au plus d'un bout
         const k = cum[i2 - j0] - o + Math.sqrt(Math.max(0, dkm(pts[i2], q.p) ** 2 - d2 ** 2)), L = cum[i1 - j0] - o;
@@ -420,7 +408,8 @@ export function coupesTrajet(r, res, exclus = new Set(), opts) {
 
 /**
  * La meilleure option à une coupe et la meilleure à deux (deux dans une suite, ou une dans chacune de deux suites),
- * chacune jugée sur son gain moins son temps perdu (1 € toutes les `n` min, le seuil de radinerie) : détour vérifié,
+ * chacune jugée sur son gain moins son temps perdu (1 € toutes les `n` min, le seuil de radinerie ; une liste : les
+ * meilleures à chaque seuil, 3.46.1) : détour vérifié,
  * ou DETOUR_SUPPOSE tant qu'il ne l'est pas, plus FORFAIT_COUPE par coupe. `detour(cle)` : {min, km, p} si vérifié,
  * null si refusé, undefined si pas encore demandé. Renvoie {aVerifier: [échangeur], options} : les échangeurs retenus
  * pas encore vérifiés, et les options retenues dont tous les échangeurs le sont : [{n, gain, min, km,
@@ -433,7 +422,7 @@ export function choisirCoupes(sc, res, detour, n = MIN_PAR_EURO) {
   for (let a = 0; a < un.length; a++) for (let b = a + 1; b < un.length; b++) if (un[a][0].s !== un[b][0].s) deux.push([un[a][0], un[b][0]]);
   const coupesDe = x => x.flatMap(({ o }) => o.coupes), gainDe = x => x.reduce((t, { o }) => t + o.gain, 0);
   const minDe = x => coupesDe(x).reduce((t, c) => { const d = detour(c.cle); return d === null ? Infinity : t + (d ? d.min : DETOUR_SUPPOSE) + FORFAIT_COUPE; }, 0);
-  const meilleur = liste => {
+  const meilleur = (liste, n) => {
     let m = null;
     for (const x of liste) {
       const g = gainDe(x), v = g - minDe(x) / n;
@@ -441,7 +430,7 @@ export function choisirCoupes(sc, res, detour, n = MIN_PAR_EURO) {
     }
     return m && m.x;
   };
-  const choix = [meilleur(un), meilleur(deux)].filter(Boolean);
+  const choix = [...new Set([].concat(n).flatMap(x => [meilleur(un, x), meilleur(deux, x)]).filter(Boolean))];
   const vus = new Set(), aVerifier = choix.flatMap(coupesDe).filter(c => detour(c.cle) === undefined && !vus.has(c.cle) && vus.add(c.cle));
   const options = choix.filter(x => coupesDe(x).every(c => detour(c.cle))).map(x => {
     const gares = coupesDe(x).map(c => { const d = detour(c.cle), g = res.gares[c.i]; return { i: c.i, nom: g.nom, a: g.a, p: d.p, min: d.min, km: d.km, ...(d.sortie ? { sortie: d.sortie } : {}) }; });

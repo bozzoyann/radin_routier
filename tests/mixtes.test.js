@@ -117,3 +117,15 @@ test('trajet assemblé : une référence corrigée garde les autres pastilles, c
   assert.ok(direct.length > 1 && direct.includes('A999'));
   assert.deepEqual(direct.filter(x => !assemble.includes(x)), []);   // aucune perdue (avant : seule « A999 » restait)
 });
+
+import { plusProche } from '../mixtes.js';
+test('plusProche : le même segment et la même distance qu\'en mesurant tout le tracé (3.58.0)', () => {
+  let g = 7; const h = () => (g = (g * 16807) % 2147483647) / 2147483647;   // hasard rejouable
+  const pts = [[45, 2]]; for (let i = 0; i < 700; i++) pts.push([pts[i][0] + (h() - 0.45) * 0.01, pts[i][1] + (h() - 0.4) * 0.01]);
+  const naif = (i0, i1, p, max) => { let b = [Infinity, i0]; for (let i = i0; i < i1; i++) { const d = dSegment(p, pts[i], pts[i + 1]); if (d < b[0] && d <= max) b = [d, i]; } return b; };
+  for (let n = 0; n < 400; n++) {
+    const q = pts[Math.floor(h() * 700)], p = [q[0] + (h() - 0.5) * 0.2, q[1] + (h() - 0.5) * 0.2], i0 = Math.floor(h() * 300), i1 = i0 + Math.floor(h() * 400), max = [Infinity, 6, 0.5][n % 3];
+    assert.deepEqual(plusProche(pts, i0, i1, p, max), naif(i0, i1, p, max));
+  }
+  assert.deepEqual(plusProche(pts, 5, 5, [45, 2]), [Infinity, 5]);
+});

@@ -42,7 +42,8 @@ export function decode(str, prec = 6) {
 }
 
 // Numéros de route lus dans un nom de rue : « A 75 » → 'A75', « D 960a » → 'D960a' ; null pour une rue sans numéro.
-const numRoute = n => { const x = /^([AND])\s?(\d+[a-z]?)\b/i.exec(n.trim()); return x ? x[1].toUpperCase() + x[2] : null; };
+// « M 6 » : une route de métropole (Lyon, Nice, Toulouse…), souvent une ancienne autoroute ou départementale (3.65.1).
+const numRoute = n => { const x = /^([ANMD])\s?(\d+[a-z]?)\b/i.exec(n.trim()); return x ? x[1].toUpperCase() + x[2] : null; };
 const numAutoroute = n => { const x = /^A\s?(\d+)\b/.exec(n.trim()); return x ? 'A' + x[1] : null; };
 const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));   // A6b comprise
 
@@ -50,7 +51,7 @@ const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?
  * Correction des temps de Valhalla (serveur FOSSGIS), recalée le 4 décembre 2026 sur 24 comparaisons avec Waze et
  * Google Maps en circulation normale, mêmes départs et arrivées (plaine, voies express, départementales, villages,
  * Massif central, Alpes, long trajet par l'A10) : Valhalla est trop lent sur autoroute (× 0,90) et sur la route ouverte
- * (× 0,74), mais sans dépasser 110 km/h de moyenne sur la route : sinon les voies express 2×2 (N10, N141…) devenaient
+ * (× 0,82), mais sans dépasser 110 km/h de moyenne sur la route : sinon les voies express 2×2 (N10, N141…) devenaient
  * plus rapides que l'autoroute, et le trajet le plus rapide n'était plus celui de Google.
  * Les passages lents (moins de 50 km/h bruts) se traitent selon leur place dans le trajet :
  *  - dans les 10 premiers et les 10 derniers km (sortie et arrivée en ville : feux, carrefours), Valhalla est un peu
@@ -59,8 +60,10 @@ const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?
  * Une trace GPS rejouée (décembre 2026) a montré que hors ville l'appli tombait juste, et que l'erreur venait des deux
  * bouts : d'où cette séparation. Écart moyen sur un trajet laissé hors du calage : 6,8 %, contre 8,7 % avec le réglage
  * précédent (une seule correction des villes, × 1,18) et 12,8 % sans correction ; pire écart : 19 % au lieu de 35 %.
+ * La route est passée de × 0,74 à × 0,82 en 3.49.0, d'après les durées de TomTom sur nos propres tracés (33 trajets) : la
+ * route était comptée trop rapide, et les détours annoncés sans clé étaient trop courts de 13 min en moyenne en Équilibré.
  */
-export const K_AUTOROUTE = 0.90, K_ROUTE = 0.74, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
+export const K_AUTOROUTE = 0.90, K_ROUTE = 0.82, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
 
 /**
  * Jumeau « à 110 » : le même trajet, régulateur à 110 km/h sur l'autoroute au lieu de 130. Mesures de décembre 2026
@@ -79,7 +82,7 @@ export const part130 = v => Math.min(1, Math.max(0, (v - V_110) / (V_MOY_130 - V
  * Attributs de chaque segment du tracé `pts` (segment i : de pts[i] à pts[i + 1]), d'après la réponse du serveur à
  * trace_attributes (attributs edge.speed_limit, edge.toll, edge.names, edge.length et matched.edge_index) :
  * v : limitation en km/h (0 si inconnue) ; t : payant (true, false, ou null si le point n'est rattaché à aucune
- * arête) ; a : numéro d'autoroute de l'arête (« A 14 » → 'A14', null sinon).
+ * arête) ; a : numéro d'autoroute de l'arête (« A 14 » → 'A14', null sinon) ; n : son numéro, autoroute ou non (« N 10 » → 'N10').
  */
 const feu = x => !!(x.traffic_signal || (x.end_node && x.end_node.traffic_signal));
 export function segmentsTrace(rep, pts) {
@@ -101,9 +104,9 @@ export function segmentsTrace(rep, pts) {
   const feuPasse = [];   // feu au bout d'une arête finie avant le milieu du segment i (arêtes plus courtes que les segments)
   const ar = pts.slice(0, -1).map((_, i) => arete(i));
   return ar.map((x, i) => {
-    if (!x) return { v: 0, t: null, a: null };
+    if (!x) return { v: 0, t: null, a: null, n: null };
     const l = x.speed_limit;
-    const o = { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: (x.names || []).map(numAutoroute).find(Boolean) || null };
+    const o = { v: l > 0 && l < 200 ? l : 0, t: typeof x.toll === 'boolean' ? x.toll : null, a: (x.names || []).map(numAutoroute).find(Boolean) || null, n: refDe({ street_names: x.names }) };
     // Feu au bout de l'arête : porté par son dernier segment. Rond-point : chaque segment de l'anneau (4.0 bêta).
     if (feu(x) && ar[i + 1] !== x) o.f = true;
     if (feuPasse[i + 1]) o.f = true;
@@ -235,7 +238,7 @@ export function classe(m) {
   return vitesse < SEUIL_VILLE ? 'ville' : 'route';
 }
 
-/** Km parcourus sur chaque numéro de route A, N et D (A81, N157, D924… ; les numéros européens E sont ignorés). */
+/** Km parcourus sur chaque numéro de route A, N, M et D (A81, N157, M6, D924… ; les numéros européens E sont ignorés). */
 export function refsKm(man) {
   const km = {};
   for (const m of man) {
@@ -253,10 +256,12 @@ export const refsOf = (man, minKm = 5, max = 6) => classerRefs(refsKm(man), minK
  * une manœuvre d'après sa première rue (« N 1014 » : 39 km, dont 16 sur l'A14 et 20 sur l'A13). Chaque tronçon est
  * découpé en morceaux contigus selon l'autoroute de ses arêtes (segment inconnu ou sans autoroute : le morceau d'avant ;
  * au début : le numéro du tronçon) ; un morceau de moins de REF_MIN_KM rejoint son voisin. Les km passent aux numéros
- * réels pour les pastilles. `seg(i)` : segment i du tracé ({a}) ou undefined.
+ * réels pour les pastilles. Des arêtes lues hors autoroute sur REF_HORS_KM au moins rendent la suite à la route ordinaire
+ * (3.62.1 : l'autoroute s'arrêtait sinon 50 km trop loin), sous le numéro que portent ses arêtes sur plus de la moitié de sa
+ * longueur (3.64.2 : une autoroute que prolonge une nationale). `seg(i)` : segment i du tracé ({a, n, v, t}) ou undefined.
  * Renvoie {troncons, refs, refsKm}, les mêmes objets si rien ne bouge.
  */
-export const REF_MIN_KM = 1;
+export const REF_MIN_KM = 1, REF_HORS_KM = 5;
 export function refsExactes(r, seg) {
   const km = { ...(r.refsKm || {}) };
   let change = false;
@@ -264,10 +269,15 @@ export function refsExactes(r, seg) {
   for (const t of r.troncons || []) {
     let m = [], L = 0;
     for (let i = t.i0; i < t.i1; i++) {
-      const d = dkm(r.pts[i], r.pts[i + 1]), a = (seg(i) || {}).a || null, der = m.at(-1);
+      const d = dkm(r.pts[i], r.pts[i + 1]), s = seg(i) || {}, a = s.a || null, der = m.at(-1);
+      const hors = !a && (s.v > 0 || typeof s.t === 'boolean');   // arête lue, et ce n'est pas une autoroute
       L += d;
-      if (der && (a === null || a === der.ref)) { der.d += d; der.i1 = i + 1; } else m.push({ ref: a || t.ref, d, i0: i, i1: i + 1 });
+      if (der && (a ? a === der.ref : !hors || der.hors)) { der.d += d; der.i1 = i + 1; }
+      else m.push({ ref: a || (hors && /^A/.test(t.ref || '') ? null : t.ref), d, i0: i, i1: i + 1, hors, nums: {} });
+      if (hors && s.n) m.at(-1).nums[s.n] = (m.at(-1).nums[s.n] || 0) + d;
     }
+    // Hors autoroute, mais trop court (une aire, un pont sans numéro) : le morceau d'avant continue.
+    m = m.reduce((o, x) => { const der = o.at(-1); if (der && (x.hors && x.d < REF_HORS_KM || der.ref === x.ref)) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
     // Petits morceaux, du plus petit au plus grand : dans le plus grand de leurs voisins ; puis voisins de même numéro réunis.
     while (m.length > 1) {
       let k = -1;
@@ -277,38 +287,43 @@ export function refsExactes(r, seg) {
       v.d += m[k].d; v.i0 = Math.min(v.i0, m[k].i0); v.i1 = Math.max(v.i1, m[k].i1); m.splice(k, 1);
     }
     m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
-    if (m.length <= 1 && (!m.length || m[0].ref === t.ref)) { troncons.push(t); continue; }
+    for (const x of m) if (x.hors && !x.ref) x.ref = Object.entries(x.nums).find(([, k]) => k * 2 > x.d)?.[0] || null;
+    if (m.length <= 1 && (!m.length || m[0].ref === t.ref && !(m[0].hors && t.auto))) { troncons.push(t); continue; }
     change = true;
     m.forEach((x, k) => {
       const kmx = L > 0 ? t.km * x.d / L : 0;
       if (x.ref !== t.ref) {
         if (t.ref && km[t.ref] != null) km[t.ref] = Math.max(0, km[t.ref] - kmx);
-        km[x.ref] = (km[x.ref] || 0) + kmx;
+        if (x.ref) km[x.ref] = (km[x.ref] || 0) + kmx;
       }
       troncons.push({ ...t, ref: x.ref, km: kmx, i0: k ? x.i0 : t.i0, i1: k === m.length - 1 ? t.i1 : x.i1,
-        vers: k ? null : t.vers, sortie: k === m.length - 1 ? t.sortie : null });
+        auto: x.hors ? false : x.ref === t.ref ? t.auto : /^A/.test(x.ref || ''), vers: k ? null : t.vers, sortie: k === m.length - 1 ? t.sortie : null });
     });
   }
   return change ? { troncons, refs: classerRefs(km), refsKm: km } : { troncons: r.troncons, refs: r.refs, refsKm: r.refsKm };
 }
 
-/** Numéro de route d'une manœuvre (« A 89 » → A89), autoroute d'abord, puis nationale, puis départementale ;
+/** Numéro de route d'une manœuvre (« A 89 » → A89), autoroute d'abord, puis nationale, métropolitaine, départementale ;
  *  null pour une rue ou une bretelle sans numéro. */
 export function refDe(m) {
   const refs = (m.street_names || []).map(numRoute).filter(Boolean);
-  return ['A', 'N', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
+  return ['A', 'N', 'M', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
 }
 
 // Premier texte utile d'un panneau, numéros de route resserrés (« A 75 » → A75). Les mentions qui ne nomment aucun
 // lieu (« Toutes directions », « Centre-ville », « Gare »…) sont sautées : « D960 → Toutes Directions » n'apprend rien.
 const GENERIQUE = /^(toutes|autres) directions?$|^centre([ -]ville)?$|^gare( sncf)?$|^h[ôo]pital$|^(z\.? ?(ac|[aic])\.?|zone (industrielle|artisanale|commerciale|d'activit[ée]s?))( .*)?$/i;
-export const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([AND]) (\d)/, '$1$2')).find(s => s && !GENERIQUE.test(s)) || null;
+export const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([ANMD]) (\d)/, '$1$2')).find(s => s && !GENERIQUE.test(s)) || null;
+
+// Numéro européen (« E 60 » → E60), pour une route que la carte ne nomme pas autrement (feuille de route, 3.61.0).
+const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).filter(Boolean).map(x => `E${x[1]}`)[0] || null;
 
 /**
  * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :
  * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
  * rues) prolongent le tronçon en cours. `vers` : première direction des panneaux à l'entrée du tronçon
- * (« Bordeaux ») ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 »).
+ * (« Bordeaux »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
+ * tronçon sans numéro : une route qui n'a que lui fait son propre tronçon (3.62.1 ; avant, elle allongeait la route d'avant).
  */
 export function troncons(man) {
   const out = [];
@@ -316,14 +331,14 @@ export function troncons(man) {
   for (const m of man) {
     const ref = refDe(m), L = m.length || 0, s = m.sign || {};
     const v = texteSigne(s.exit_toward_elements) || texteSigne(s.exit_branch_elements), n = texteSigne(s.exit_number_elements);
-    const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0;
-    if (der && (ref === null || ref === der.ref)) {
+    const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0, e = ref === null ? euro(m) : null;
+    if (der && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);
-      if (ref === null) { vers = v || vers; num = n || num; } else if (!der.vers && v) der.vers = v;
+      if (ref === null) { vers = v || vers; num = n || num; der.e ||= e; } else if (!der.vers && v) { der.vers = v; der.vu = der.km - L; }
       continue;
     }
     if (der && der.auto && (n || num)) der.sortie = n || num;
-    out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null });
+    out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null, ...(ref === null ? { e } : {}) });
     vers = null; num = null;
   }
   return out;
@@ -336,7 +351,7 @@ export function troncons(man) {
  *  Réglages passés dans un objet : `liste.map(analyse)` passe l'indice en 2e argument, qui doit être sans effet. */
 export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, kVillage = K_VILLAGE, vMax = V_MAX_ROUTE,
   boutKm = BOUT_KM, debut = true, fin = true } = {}) {
-  const leg = trip.legs[0], man = leg.maneuvers || [], pts = decode(leg.shape);
+  const leg = trip.legs[0], man = leg.maneuvers || [], pts = leg.pts || decode(leg.shape);   // pts : trajet recollé (recoller.js)
   const long = man.reduce((s, m) => s + (m.length || 0), 0);
   const km = { autoroute: 0, ville: 0, route: 0 };
   let tollKm = 0, sum = 0, avant = null;
@@ -392,14 +407,33 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   };
 }
 
-/** Supprime les doublons : moins de 1 % d'écart en distance ET en temps. Garde le premier vu. */
-export function dedupe(list, tol = 0.01) {
-  // Temps de l'appli (min0, gardé quand le trafic remplace min) : deux doublons restent doublons, recalculés ou non.
-  const t = r => r.min0 ?? r.min, out = [];
-  for (const r of list) {
-    if (!out.some(o => Math.abs(o.km - r.km) / o.km < tol && Math.abs(t(o) - t(r)) / t(o) < tol)) out.push(r);
-  }
-  return out;
+/** Écart de km payants au-delà duquel deux trajets de même longueur et de même durée ne sont pas des doublons : environ
+ *  1 €, l'écart de prix que l'appli sait montrer (3.35.0 : avant, une route à 126 € disparaissait derrière une à 162 €). */
+export const MEME_PEAGE_KM = 8;
+/** Doublon : moins de 1 % d'écart en distance ET en temps, et autant de km payants. Sur les valeurs de départ (`min0`,
+ *  `toll0`, gardées quand le trafic ou les péages exacts les remplacent) : deux doublons le restent toute la recherche. */
+export function memeTrajet(o, r, tol = 0.01) {
+  const t = x => x.min0 ?? x.min, p = x => x.toll0 ?? x.tollKm ?? 0;
+  return Math.abs(o.km - r.km) / o.km < tol && Math.abs(t(o) - t(r)) / t(o) < tol && Math.abs(p(o) - p(r)) < MEME_PEAGE_KM;
+}
+/** Supprime les doublons, garde le premier vu. */
+export const dedupe = (list, tol) => list.reduce((out, r) => { if (!out.some(o => memeTrajet(o, r, tol))) out.push(r); return out; }, []);
+
+/** Trajets encore en lice (3.58.0, demande de l'auteur : 700 pistes, jusqu'à +12 h, « ça devient absurde »). Une piste sort quand une
+ *  autre la bat de loin, en temps et en prix à la fois : [part du temps du plus rapide, part du prix]. Plus elle est lente, moins il
+ *  faut d'écart de prix. Ces marges couvrent ce qui n'est pas encore connu : vrais péages, limitations, bouchons. Mesuré sur
+ *  40 trajets : 20 % des pistes gardées, aucun choix changé, même avec 3 % de hasard sur les durées ; plus serré, il en changeait. */
+export const LICE = [[0.08, 0.08], [0.16, 0.04], [0.24, 0]], LICE_MIN = 10, LICE_EUR = 3;   // petit trajet : 10, 20 et 30 min d'écart au moins, et 3 €
+/** `items` : [{min, eur}], estimés de la même façon pour toutes. Renvoie les indices gardés, du plus rapide au plus lent. */
+export function enLice(items) {
+  const tri = items.map((_, i) => i).sort((a, b) => items[a].min - items[b].min);
+  if (!tri.length) return tri;
+  const t0 = items[tri[0]].min, regles = LICE.map(([t, p], n) => ({ avance: Math.max(LICE_MIN * (n + 1), t * t0), p, j: 0, prix: Infinity }));
+  return tri.filter(i => regles.every(g => {
+    const x = items[i];
+    while (items[tri[g.j]].min <= x.min - g.avance) g.prix = Math.min(g.prix, items[tri[g.j++]].eur);   // le moins cher de ceux qui ont assez d'avance
+    return g.prix > x.eur - (g.p ? Math.max(LICE_EUR, g.p * x.eur) : 0);
+  }));
 }
 
 /** Coût d'un trajet analysé avec les réglages `s` (voir DEF), en euros, poste par poste.
@@ -729,6 +763,15 @@ export function profilsManquants(noms) {
   return PROFILS_TYPES.filter(t => !pris.has(t.nom.toLowerCase()));
 }
 
+/** Un véhicule à soi (3.37.0) : créé ou renommé par l'utilisateur, ou profil type dont un réglage a été changé. Sert à
+ *  ranger la liste en deux groupes, « Mes véhicules » et « Véhicules par défaut ». */
+export function vehiculePerso(p) {
+  const t = PROFILS_TYPES.find(x => x.nom.toLowerCase() === String(p.nom).trim().toLowerCase());
+  if (!t) return true;
+  return (p.gabarit || 'compacte') !== (t.gabarit || 'compacte') || p.carbu !== t.carbu
+    || ['cville', 'croute', 'cauto', 'usure'].some(k => Math.abs((p[k] ?? DEF[k]) - t[k]) > 5e-4);
+}
+
 /** Met à jour, dans `profils` (modifiés sur place), les champs des profils types restés à une ancienne valeur du
  *  catalogue. Un champ modifié par l'utilisateur n'est pas touché. Renvoie le nombre de champs changés. */
 export function majProfilsTypes(profils, vu = 0) {
@@ -783,31 +826,25 @@ export const MEME_PRIX = 1;
 export const LIMITE_DEF = 30;
 
 /**
- * Détours proposés (minutes), en plus de « Max », selon la durée du plus rapide : trois pilules en chiffres ronds
- * (dizaines de minutes sous 1 h, puis heures et demi-heures). Grille de l'auteur (3.25.0 : base, double, triple ;
- * 10·20·30, 20·40·60, 30·60·90, 60·120·180), interpolée en 3.27.0 : trois lignes intercalées, où chaque pilule
- * n'avance que d'un cran (rien ne recule, rien ne saute deux crans). Sans la ligne 30·40·60, un trajet de 1 h 52
- * (20 % : 22 min) tombait sur 20 min et perdait un détour rentable à +30 min.
- * Avant la 3.25.0 : 30 min, 1 h et 2 h pour tous les trajets (absurde sur un trajet de 20 min).
+ * Détour accepté : quatre crans au choix (3.37.0, décision de l'auteur), chacun le double du précédent, puis Max : ni
+ * limite de temps, et un seuil plus souple (SEUIL_MAX, 3.38.1, voir classer).
+ * Les avis se partagent : sur 14 h de route, l'un refuse d'en ajouter une minute, l'autre n'est plus à 2 h près. Bornes de
+ * l'auteur sur un long trajet : 30 min au moins, 2 h au plus ; presque rien sur un trajet court. Avant : 20 % de la
+ * durée pour tous, jusqu'à 3 h.
  */
-export const TRANCHES = [[30, [10, 20, 30]], [60, [20, 30, 40]], [90, [20, 40, 60]], [150, [30, 40, 60]],
-  [300, [30, 60, 90]], [480, [60, 90, 120]], [Infinity, [60, 120, 180]]];
-export function detoursPour(minRapide, quotidien = false) {
-  return quotidien ? DETOURS_QUOTIDIEN : TRANCHES.find(([borne]) => minRapide < borne)[1];
-}
-/** Le détour proposé le plus proche de `l` (à égalité, le plus long) : pilule à jour quand la tranche change. */
-export function plusProche(l, detours) {
-  return detours.reduce((m, v) => (Math.abs(v - l) <= Math.abs(m - l) ? v : m));
-}
-/** Part de la durée du plus rapide acceptée en détour, par défaut (2.9.0 : 20 % ; 10 % en 2.8.0, peu visible). */
-export const PART_DETOUR = 0.2;
-/**
- * Détour acceptable par défaut : 20 % de la durée du trajet le plus rapide, arrondi au détour proposé le plus proche
- * de sa tranche (à égalité, le plus long). Durée de l'appli, sans trafic : le choix ne bouge pas quand les temps
- * TomTom arrivent.
- */
-export function detourAuto(minRapide, quotidien = false) {
-  return plusProche(minRapide * PART_DETOUR, detoursPour(minRapide, quotidien));
+export const CRANS = ['Pressé', 'Équilibré', 'Radin', 'Max'], CRAN_DEF = 1;
+/** Minutes acceptées selon la durée du plus rapide (borne haute, en minutes) : Pressé, Équilibré, Radin. */
+export const TRANCHES = [[30, [2, 5, 10]], [60, [5, 10, 20]], [120, [10, 20, 40]], [240, [15, 30, 60]], [Infinity, [30, 60, 120]]];
+/** De 3 h à 4 h de trajet, le détour monte peu à peu d'une tranche à la suivante (3.45.0) : il doublait d'un coup, et un trajet
+ *  de 3 h 40 se voyait refuser 36 € pour 30 min de plus. Pas de pente ailleurs : elle renchérit des trajets de 1 à 2 h. */
+export const PENTE = [180, 240];
+const palier = (min, cran) => (TRANCHES.find(([borne]) => min < borne) || TRANCHES.at(-1))[1][cran] ?? Infinity;
+/** Détour accepté (minutes) pour un trajet dont le plus rapide prend `minRapide` ; Infinity au dernier cran. Durée de
+ *  l'appli, sans trafic : le choix ne bouge pas quand les temps TomTom arrivent. */
+export function detourAuto(minRapide, cran = CRAN_DEF) {
+  const d = palier(minRapide, cran), [de, a] = PENTE;
+  if (d === Infinity || minRapide <= de || minRapide >= a) return d;
+  return Math.round(d + (palier(a, cran) - d) * (minRapide - de) / (a - de));
 }
 
 // ---------- Trajet quotidien (bêta, 3.28.0, décision de l'auteur du 16 décembre 2026) ----------
@@ -821,30 +858,43 @@ export const QUOTIDIEN_MAX = 30;
 /** Jours ouvrés d'un mois, et trajets par jour (aller et retour). */
 export const JOURS_MOIS = 20, TRAJETS_JOUR = 2;
 export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
-/** Détours proposés en mode quotidien (min par trajet) : 10 min de plus chaque jour, c'est déjà beaucoup. */
-export const DETOURS_QUOTIDIEN = [2, 5, 10];
-/** Seuil de radinerie du mode quotidien : 1 € par mois toutes les 1,5 min de plus par trajet (exemple de l'auteur :
- *  « au moins 2 € par mois pour 3 min de plus »). À l'essai : c'est 1 € de l'heure réellement perdue (3 min × 40
- *  trajets = 2 h pour 2 €), loin des 15 €/h du mode normal (qui vaudrait 10 € par mois par minute). */
-export const SEUIL_QUOTIDIEN = 1.5;
+/** Seuil de radinerie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
+ *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
+export const SEUIL_QUOTIDIEN = 0.75;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
-/** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables dans « Paramètres », 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
+/** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables, 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
 export function auMois(c, n = TRAJETS_MOIS) {
   const k = ['litres', 'relief', 'vent', 'bouchon', 'arrets', 'fuel', 'wear', 'toll', 'eur'];
   return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });
 }
 
-/** « Avec plus de détour » : l'escalier continue jusqu'à 3 fois le détour acceptable (2 fois, ou 3 fois pour 20 %
- *  d'économie, jusqu'au 7 décembre 2026 : simplifié). */
-export const FOIS_SUGGESTION = 3;
 
 /** Chaque marche doit faire gagner au moins 2 €, quel que soit le prix du trajet (l'erreur sur l'écart vient
  *  de la partie des trajets qui diffère, pas du prix total)… */
 export const PAS_EUR = 2;
 /** …et au moins 1 € toutes les N minutes perdues : le « seuil de radinerie », réglable (4 par défaut, soit 15 € de
- *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés dans « Méthode de calcul » : SEUILS. */
+ *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés (min par euro) : SEUILS, de 30 s à 10 min (3.37.0). */
 export const MIN_PAR_EURO = 4;
-export const SEUILS = [2, 3, 4, 6, 10];
+export const SEUILS = [0.5, 1, 2, 4, 10];
+/** Les limites à montrer (« Méthode de calcul ») : une ligne par tranche de durée `de` à `a` (minutes), et pour Pressé,
+ *  Équilibré et Radin le détour accepté au début et à la fin de la tranche (différents sur la pente seulement). */
+export function lignesDetour() {
+  const bornes = [0, ...TRANCHES.map(([b]) => b).filter(b => b < Infinity), PENTE[0]].sort((x, y) => x - y);
+  return bornes.map((de, i) => {
+    const a = bornes[i + 1] ?? Infinity;
+    return { de, a, max: [0, 1, 2].map(c => [detourAuto(de, c), de === PENTE[0] ? detourAuto(a, c) : detourAuto(de, c)]) };
+  });
+}
+
+/** Seuil du cran Max : 1 € toutes les 10 min, même si le seuil réglé est plus exigeant (3.38.1, décision de l'auteur : sans
+ *  seuil du tout, il conseillait 1 h 43 de plus pour 3 €). */
+export const SEUIL_MAX = 10;
+/** Souplesse du détour accepté (3.45.0, accord de l'auteur) : jusqu'à 10 % de plus, si ce dépassement rapporte le double du
+ *  seuil (1 € toutes les 2 min, au seuil de 4 min). Sans elle, 17 € étaient refusés pour 3 min de trop sur un trajet de 6 h. */
+export const SOUPLESSE = 0.1;
+/** Très bonne affaire (3.64.0, accord de l'auteur) : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, si chaque
+ *  minute de plus rapporte au moins 1 €, et quatre fois le seuil. Sans elle, Pressé refusait 59 € pour 44 min sur 8 h 26. */
+export const AFFAIRE = 1.5, AFFAIRE_MIN = 1;
 
 /** Vrai si passer du trajet `a` au trajet `b`, plus lent, rapporte assez : au moins 2 €, et 1 € toutes les `n` min. */
 export function rentable(a, b, n = MIN_PAR_EURO) {
@@ -874,27 +924,79 @@ function chemin(items, depart, maxMin, n) {
 }
 
 /**
- * L'escalier, le recommandé et la suggestion, d'une seule règle (voir rentable).
- * `items` : [{min, eur}], triés du plus rapide au plus lent (le premier est le plus rapide) ; `limite` : minutes en
- * plus acceptées (Infinity : peu importe) ; `n` : seuil de radinerie (1 € toutes les `n` min).
- * Depuis le plus rapide, on descend marche par marche, d'abord dans la limite : la dernière marche atteinte est
- * le choix (« Recommandé »). On continue jusqu'à 3 fois la limite : la suggestion (« Avec plus de détour »).
- * Puis sans limite : la dernière marche est « le plus économique ».
- * Renvoie {choix, suggestion (-1 s'il n'y en a pas), marches (indices de l'escalier, le plus rapide en tête)}.
+ * L'escalier et le recommandé, d'une seule règle (voir rentable).
+ * `items` : trajets non dominés, du plus rapide au plus lent ({min, eur}). On part du plus rapide et on avance de marche en
+ * marche : la suivante est le premier trajet qui rapporte assez. La dernière marche dans la limite (minutes de plus que
+ * le plus rapide) est le recommandé ; l'escalier continue ensuite, sans limite de temps.
+ * Renvoie {choix, marches (indices de l'escalier, le plus rapide en tête)}.
  */
 export function choixLimite(items, limite, n = MIN_PAR_EURO) {
-  if (!items.length) return { choix: -1, suggestion: -1, marches: [] };
-  const t0 = items[0].min;
-  const p1 = chemin(items, 0, t0 + limite, n);
-  const choix = p1.length ? p1.at(-1) : 0;
-  const p2 = chemin(items, choix, t0 + FOIS_SUGGESTION * limite, n);
-  const suggestion = p2.length ? p2.at(-1) : -1;
-  const p3 = chemin(items, suggestion >= 0 ? suggestion : choix, Infinity, n);
-  return { choix, suggestion, marches: [0, ...p1, ...p2, ...p3] };
+  if (!items.length) return { choix: -1, marches: [] };
+  const dedans = chemin(items, 0, items[0].min + limite, n), choix = dedans.length ? dedans.at(-1) : 0;
+  return { choix, marches: [0, ...dedans, ...chemin(items, choix, Infinity, n)] };
+}
+
+/** Le même, avec la souplesse du détour (voir SOUPLESSE) : la marche d'un détour un peu plus long, si elle le vaut bien. */
+function choixSouple(items, limite, n, souplesse) {
+  const strict = choixLimite(items, limite, n);
+  if (!souplesse || !items.length || limite === Infinity) return strict;
+  // La plus lointaine des marches du dépassement qui le vaut (3.46.1 ; avant, la dernière seulement : une piste de plus
+  // pouvait faire perdre 3 € au recommandé).
+  const large = choixLimite(items, limite * (1 + souplesse), n), loin = large.marches.slice(0, large.marches.indexOf(large.choix) + 1);
+  const choix = loin.filter(j => items[j].min > items[0].min + limite && rentable(items[strict.choix], items[j], n / 2)).at(-1);
+  return choix === undefined ? strict : { choix, marches: [...loin.slice(0, loin.indexOf(choix) + 1), ...chemin(items, choix, Infinity, n)] };
+}
+
+/** La très bonne affaire juste après la limite (voir AFFAIRE) : depuis le recommandé, la marche qui rapporte le plus par minute,
+ *  puis la suivante, tant que chacune rapporte assez. */
+function versAffaire(items, cl, limite, n) {
+  const t0 = items[0].min, taux = (a, b) => (items[a].eur - items[b].eur) / (items[b].min - items[a].min), suite = [];
+  for (let c = cl.choix; ;) {
+    const ok = items.map((_, i) => i).filter(i => i > c && items[i].min > t0 + limite && items[i].min <= t0 + limite * AFFAIRE
+      && rentable(items[c], items[i], Math.min(AFFAIRE_MIN, n / 4)));
+    if (!ok.length) break;
+    c = ok.reduce((a, b) => (taux(c, b) > taux(c, a) ? b : a)); suite.push(c);
+  }
+  if (!suite.length) return cl;
+  return { choix: suite.at(-1), marches: [...cl.marches.slice(0, cl.marches.indexOf(cl.choix) + 1), ...suite, ...chemin(items, suite.at(-1), Infinity, n)] };
+}
+
+/** À prix presque égal, l'autoroute (3.49.0, demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre) : un
+ *  trajet plus rapide, avec au moins AUTOROUTE_KM km d'autoroute de plus, prend la place du recommandé s'il coûte au plus 3 % de
+ *  plus, et 5 € au plus (seuils choisis par l'auteur ; 1 % et 2 € en 3.49.0, elle ne jouait presque jamais). */
+export const PRES_PRIX = 0.03, PRES_MAX = 5, AUTOROUTE_KM = 20;
+
+// Le recommandé et ses marches, l'autoroute préférée à prix presque égal ; il reste une marche rentable après la précédente.
+// `items` : trajets non dominés, avec leurs km d'autoroute (`hw`) ; sans eux, rien ne change.
+function versAutoroute(items, cl, n) {
+  const c = items[cl.choix], prix = c ? c.eur + Math.min(PRES_MAX, PRES_PRIX * c.eur) : 0;
+  const avant = i => cl.marches.filter(j => j < i);
+  const ok = items.map((_, i) => i).filter(i => i > 0 && i < cl.choix && items[i].hw >= c.hw + AUTOROUTE_KM && items[i].eur <= prix
+    && rentable(items[avant(i).at(-1)], items[i], n));
+  if (!ok.length) return cl;
+  const choix = ok.reduce((a, b) => (items[b].hw > items[a].hw ? b : a));
+  return { choix, marches: [...avant(choix), choix, ...chemin(items, choix, Infinity, n)] };
+}
+
+/** À même prix, la grande route (3.65.0, choix de l'auteur) : un trajet qui a au moins GRANDE_KM km de petites routes de moins
+ *  prend la place du recommandé, à 1 € près (MEME_PRIX), pour GRANDE_MIN min de plus au maximum. */
+export const GRANDE_KM = 20, GRANDE_MIN = 5;
+/** Km de petites routes d'un trajet : ni autoroute, ni nationale (départementales, rues ; une route au seul numéro européen est grande). */
+export const petitesKm = r => (r.troncons || []).reduce((s, t) => s + (t.auto || t.e || /^[AN]/.test(t.ref || '') ? 0 : t.km), 0);
+
+// Le trajet qui prend la place de `choix`, ou `choix`. `avant` : la marche d'avant, après laquelle il doit rester rentable.
+// `petites` : km de petites routes ; sans eux, rien ne change.
+function versGrande(items, choix, avant, n) {
+  const c = items[choix], p = items[avant], score = x => x.eur + x.min / n;
+  const ok = !p ? [] : items.map((_, i) => i).filter(i => items[i].petites <= c.petites - GRANDE_KM && items[i].min <= c.min + GRANDE_MIN
+    && items[i].eur <= c.eur + MEME_PRIX && items[i].min > p.min && rentable(p, items[i], n));
+  if (!ok.length) return choix;
+  const moins = Math.min(...ok.map(i => items[i].petites));
+  return ok.filter(i => items[i].petites <= moins + 1).reduce((a, b) => (score(items[b]) < score(items[a]) ? b : a));
 }
 
 /**
- * Range les trajets pour l'affichage. `items` : [{min, eur}] ; `limite` : minutes en plus acceptées ;
+ * Range les trajets pour l'affichage. `items` : [{min, eur, hw, petites}] (facultatifs : `hw`, km d'autoroute, voir PRES_PRIX ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
@@ -903,41 +1005,120 @@ export function choixLimite(items, limite, n = MIN_PAR_EURO) {
  *    d'écart avec une marche pas plus chère) et les « même prix » (moins de 1 € de moins que le trajet montré
  *    juste plus rapide) ;
  *  - l'escalier : du plus rapide, marche par marche, chacune rapportant au moins 2 € et 1 € toutes les `n` min ;
- *    le choix et la suggestion en sont des marches ;
+ *    le choix en est une marche ;
  *  - les variantes (« Voir N trajets de plus ») : tous les autres, moins chers que le plus rapide.
- * `marchesMax` : l'escalier sans limite de temps (ne change pas avec la pilule).
- * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de pilule
+ * Sans limite de temps (`limite` : Infinity, le cran Max), le choix est `max` : depuis la dernière marche, on continue tant
+ * qu'un trajet rapporte au moins 2 € et 1 € toutes les `nMax` min (SEUIL_MAX). C'est une marche, ou la variante montrée après.
+ * `souplesse` : dépassement toléré du détour (SOUPLESSE ; 0 : la limite est stricte, pour un détour choisi à la main).
+ * `affaire` : la limite peut être dépassée pour une très bonne affaire (AFFAIRE).
+ * `presse` : le choix s'arrête au plus rentable du détour (versRentable), et `casse` dit que c'est avant sa fin.
+ * `front` : les trajets non dominés, qui ne dépendent ni du détour ni du seuil. `ligne` : les mêmes sans les retirés, la courbe
+ * du graphique ; aucun trajet affiché ne passe dessous (3.54.0).
+ * `marchesMax` : l'escalier sans limite de temps (ne change pas avec le détour choisi).
+ * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
  */
-export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO) {
+export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE, { presse = false, affaire = false } = {}) {
   const parTemps = (a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur;
   const dom = domines(items);
   const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
   const pts = front.map(i => items[i]);
-  const cl = choixLimite(pts, limite, n);
-  const esc = cl.marches.map(j => front[j]);
-  const marchesMax = choixLimite(pts, Infinity, n).marches.map(j => front[j]);
+  const souple0 = choixSouple(pts, limite, n, souplesse), souple = affaire ? versAffaire(pts, souple0, limite, n) : souple0;
+  const large = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
+  const cl = presse ? versRentable(pts, large, n) : large;
+  let esc = cl.marches.map(j => front[j]), choisi = front[cl.choix];
+  if (souplesse && limite !== Infinity) {
+    const avant = esc.slice(0, esc.indexOf(choisi)), g = versGrande(items, choisi, avant.at(-1), n);
+    if (g !== choisi) {   // il peut être dominé, de moins de 1 € : il devient quand même une marche
+      const l = [...new Set([...front, g])].sort(parTemps);
+      esc = [...avant, g, ...chemin(l.map(i => items[i]), l.indexOf(g), Infinity, n).map(j => l[j])]; choisi = g;
+    }
+  }
+  const sansLimite = choixLimite(pts, Infinity, n).marches, marchesMax = sansLimite.map(j => front[j]);
+  const max = front[chemin(pts, sansLimite.at(-1), Infinity, nMax).at(-1) ?? sansLimite.at(-1)];
   const prixRapide = items[esc[0]].eur;
   const doublon = i => esc.some(j => Math.abs(items[j].min - items[i].min) < MEME_TEMPS && items[j].eur <= items[i].eur);
   const autres = front.filter(i => !esc.includes(i));
   // Les autres trajets, du plus rapide au plus lent : montrés s'ils font gagner au moins 1 € par rapport au trajet
   // montré juste plus rapide (le moins cher des trajets montrés plus rapides : le front est trié par prix décroissant).
-  const variantes = [], montres = [...esc];
+  const variantes = esc.includes(max) ? [] : [max], montres = [...esc, ...variantes];
   for (const i of autres) {
-    if (items[i].eur >= prixRapide || doublon(i)) continue;
+    if (i === max || items[i].eur >= prixRapide || doublon(i)) continue;
     const ref = Math.min(...montres.filter(j => items[j].min <= items[i].min).map(j => items[j].eur));
     if (ref - items[i].eur < MEME_PRIX) continue;
     variantes.push(i); montres.push(i);
   }
+  variantes.sort(parTemps);
   const reste = items.map((_, i) => i).filter(i => !esc.includes(i) && !variantes.includes(i)).sort(parTemps);
   const sansGain = i => prixRapide - items[i].eur < MEME_PRIX;   // même prix que le plus rapide, ou plus cher
   const retires = reste.filter(sansGain), masques = reste.filter(i => !sansGain(i));
   const fixes = [...marchesMax, ...front.filter(i => !marchesMax.includes(i))];
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
-    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax,
-    choix: front[cl.choix], suggestion: cl.suggestion >= 0 ? front[cl.suggestion] : -1, numeros
+    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front: front.includes(choisi) ? front : [...front, choisi].sort(parTemps), ligne: front.filter(i => !retires.includes(i)), max,
+    choix: limite === Infinity ? max : choisi, numeros, casse: cl.choix !== large.choix
   };
+}
+
+/** Pressé prend le plus rentable (3.60.0, idée de l'auteur) : la marche où l'escalier casse, si chaque minute de plus rapporte
+ *  ensuite au moins CASSURE fois moins. Avant, il allait au bout de son détour : 13 € pour 26 min, après 28 € pour 2 min. */
+export const CASSURE = 2;
+/** `marches` : indices de `items`, du plus rapide au choix du détour accepté. La cassure est la marche la plus loin sous la
+ *  droite qui joint ces deux bouts. Renvoie l'indice choisi : le dernier si rien ne casse nettement. */
+export function plusRentable(items, marches) {
+  const a = items[marches[0]], fin = marches.at(-1), z = items[fin];
+  let b = -1, creux = 1e-9;
+  for (const i of marches.slice(1, -1)) {
+    const c = (a.eur - items[i].eur) / (a.eur - z.eur) - (items[i].min - a.min) / (z.min - a.min);
+    if (c > creux) { creux = c; b = i; }
+  }
+  if (b < 0) return fin;
+  const parMin = (x, y) => (x.eur - y.eur) / (y.min - x.min);
+  return parMin(a, items[b]) >= CASSURE * parMin(items[b], z) ? b : fin;
+}
+
+// Pressé, de bout en bout : le plus rentable parmi les marches du détour et les trajets qu'elles sautent. Une marche peut en
+// remplacer une autre pour 1,70 € de moins et 6 min de plus (voir chemin) : la première, 15 € pour 18 min, compte aussi (3.62.3).
+function versRentable(items, cl, n) {
+  const marches = cl.marches.slice(0, cl.marches.indexOf(cl.choix) + 1);
+  const sautes = items.map((_, i) => i).filter(i => i < cl.choix && !marches.includes(i) && rentable(items[marches.filter(j => j < i).at(-1) ?? i], items[i], n));
+  const choix = plusRentable(items, [...marches, ...sautes].sort((a, b) => a - b));
+  return cl.marches.includes(choix) ? { ...cl, choix } : { choix, marches: [...marches.filter(j => j < choix), choix, ...chemin(items, choix, Infinity, n)] };
+}
+
+/** Le classement pour une pastille (indice de CRANS) : le détour accepté selon la durée du plus rapide (`minRapide`), et pour
+ *  Pressé, le plus rentable dans ce détour. Une très bonne affaire juste après la limite compte pour Pressé et Équilibré, pas au
+ *  quotidien (une minute y coûte cher chaque jour). Mêmes champs que classer, plus `casse` : le choix s'arrête avant la fin du détour. */
+export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO, nMax = undefined) {
+  return classer(items, detourAuto(minRapide, cran), n, nMax, SOUPLESSE, { presse: cran === 0, affaire: cran < 2 && !estQuotidien(minRapide) });
+}
+
+/** Les classements des quatre pastilles. Deux pastilles voisines au même prix et au même temps, tels qu'affichés (à l'euro et à la
+ *  minute), n'en font qu'une : la suivante prend le trajet de la précédente (3.66.0, décision de l'auteur). */
+export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefined) {
+  const pareils = (a, b) => ecartT(a.min, b.min) === 0 && Math.round(a.eur) === Math.round(b.eur);
+  return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax))
+    .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && pareils(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], []);
+}
+
+/** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */
+export const LIGNES_MAX = 10, ECART_LIGNES = 0.02;
+/**
+ * Les lignes de la liste : `montres` (indices de `items`), sans les marches trop serrées. On retire une à une celle qui est la
+ * plus proche en prix d'une voisine, jusqu'à ce que toutes soient espacées et que la liste soit assez courte. `tenus` : jamais
+ * retirés (le plus rapide, les pastilles, le trajet choisi…). Rien d'autre ne change : le graphique et la carte gardent tout.
+ */
+export function lignesListe(items, montres, tenus, max = LIGNES_MAX) {
+  const l = [...new Set(montres)].sort((a, b) => items[a].min - items[b].min || items[b].eur - items[a].eur);
+  const pas = Math.max(PAS_EUR, ECART_LIGNES * Math.max(...l.map(i => items[i].eur)));
+  const ecart = k => Math.min(...[l[k - 1], l[k + 1]].filter(j => j !== undefined).map(j => Math.abs(items[j].eur - items[l[k]].eur)));
+  for (;;) {
+    const libres = l.map((_, k) => k).filter(k => !tenus.includes(l[k]));
+    if (!libres.length) return l;
+    const k = libres.reduce((a, b) => (ecart(b) < ecart(a) ? b : a));
+    if (l.length <= max && ecart(k) >= pas) return l;
+    l.splice(k, 1);
+  }
 }
 
 /**

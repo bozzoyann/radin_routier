@@ -17,8 +17,13 @@ export const BUDGET = 40;          // requêtes au plus par recherche (20 000 pa
 export const MAX_ECARTES = 10;     // trajets écartés recalculés en plus de l'escalier et des variantes
 export const PAUSE_MS = 300;       // entre deux requêtes
 
-/** Points d'appui : le premier, puis un point tous les `pas` mètres au moins, et le dernier. */
-export function appuis(pts, pas = PAS_APPUI) {
+/** Bouts laissés au choix de TomTom (km) quand il cale : un tracé qui passe, en centre-ville, par une rue qu'il refuse aux
+ *  voitures le laisse sans réponse (22 décembre 2026, trois trajets vers une même ville ; 1 km ne suffit pas). */
+export const BOUT_LIBRE = 2;
+
+/** Points d'appui : le premier, puis un point tous les `pas` mètres au moins, et le dernier. `libre` : aucun à moins de tant de
+ *  km (à vol d'oiseau) des deux bouts, eux gardés. */
+export function appuis(pts, pas = PAS_APPUI, libre = 0) {
   if (pts.length < 2) return pts.slice();
   const out = [pts[0]];
   let d = 0;
@@ -27,7 +32,7 @@ export function appuis(pts, pas = PAS_APPUI) {
     if (d >= pas) { out.push(pts[i]); d = 0; }
   }
   out.push(pts.at(-1));
-  return out;
+  return libre ? out.filter((p, i) => !i || i === out.length - 1 || (dkm(p, pts[0]) > libre && dkm(p, pts.at(-1)) > libre)) : out;
 }
 
 /** Morceaux du tracé d'au plus `km` kilomètres (cost.js decoupe ; bornes partagées : chaque morceau repart du dernier point du précédent). */
@@ -36,13 +41,13 @@ export function morceaux(pts, km = MORCEAU_KM) {
 }
 
 const fixe = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
-/** Requête pour un tracé : adresse et corps (POST). Départ maintenant, ou arrivée à `arrivee` (texte ISO, trafic
- *  habituel à cette heure : trajet quotidien, 3.30.0) ; tracé rendu compressé (le plus léger). */
-export function requete(pts, arrivee = null) {
-  const ap = appuis(pts);
-  const quand = arrivee ? `&arriveAt=${encodeURIComponent(arrivee)}` : '';
+/** Requête pour un tracé : adresse et corps (POST). Départ maintenant ; ou, avec le trafic habituel à cette heure (texte ISO),
+ *  `quand` : {arriveAt} (trajet quotidien, 3.30.0) ou {departAt} (heure de départ choisie, 3.62.0). Tracé rendu compressé. */
+export function requete(pts, quand = null, libre = 0) {
+  const ap = appuis(pts, PAS_APPUI, libre);
+  const heure = Object.entries(quand || {}).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
   return {
-    url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live${quand}&routeRepresentation=encodedPolyline`,
+    url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live${heure}&routeRepresentation=encodedPolyline`,
     corps: JSON.stringify({ supportingPoints: ap.map(p => ({ latitude: +p[0].toFixed(5), longitude: +p[1].toFixed(5) })) })
   };
 }
@@ -192,6 +197,21 @@ export function prochainOuvre(h, m = 0, maintenant = new Date()) {
 export function isoLocal(d) {
   const p = n => String(Math.abs(n)).padStart(2, '0'), o = -d.getTimezoneOffset();
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${o >= 0 ? '+' : '-'}${p(Math.trunc(o / 60))}:${p(o % 60)}`;
+}
+/* ---------- Heure de départ choisie (3.62.0) ---------- */
+const jourLocal = d => isoLocal(d).slice(0, 10), decale = (d, n) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + n); return x; };
+/** Le jour d'une date, vu de `maintenant` : « aujourd'hui », « demain », « sam. 26 déc. ». */
+export const nomJour = (d, maintenant = new Date()) => ["aujourd'hui", 'demain'].find((_, n) => jourLocal(decale(maintenant, n)) === jourLocal(d))
+  || d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+/** Les jours proposés, aujourd'hui compris : [{v: '2026-12-26', nom: 'Sam. 26 déc.'}]. Deux semaines : la portée de la prévision de vent. */
+export const joursDepart = (maintenant = new Date(), n = 14) => Array.from({ length: n }, (_, i) => decale(maintenant, i))
+  .map(d => ({ v: jourLocal(d), nom: nomJour(d, maintenant).replace(/^./, c => c.toUpperCase()) }));
+/** Le départ choisi (Date) ; null pour « Maintenant », ou si l'heure est passée. */
+export function departChoisi(jour, heure, maintenant = new Date()) {
+  const m = lireHeure(heure);
+  if (!/^\d{4}-\d\d-\d\d$/.test(jour || '') || m === null) return null;
+  const [a, mo, j] = jour.split('-').map(Number), d = new Date(a, mo - 1, j, Math.floor(m / 60), m % 60);
+  return d > maintenant ? d : null;
 }
 /** Heure « 08:30 » (champ du navigateur) → minutes depuis minuit ; null si vide ou illisible. */
 export function lireHeure(t) {

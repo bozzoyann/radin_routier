@@ -24,6 +24,7 @@ Tout le reste est écrit dans le code, et vieillit.
 | **Février** | Péage classe 2 (fourgons de plus de 2 m) | `cost.js` `PEAGE_CLASSE2` (1,5 en 2026) | grilles des sociétés d'autoroutes : comparer classe 1 et classe 2 sur quelques trajets |
 | **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
 | **Une fois par an**, ou si les prix bougent fort | Prix de repli du carburant | `app.js` `FUEL_DEF`, `cost.js` `DEF.prix` | moyenne nationale du jour (commande plus bas) |
+| **Tous les deux ou trois ans** | Couleur des panneaux de direction (3.61.0) | `panneaux-data.js`, généré par `NODE_USE_ENV_PROXY=1 node outils/panneaux.mjs` (3 min) | IGN, BD TOPO ; villes en vert : data.gouv.fr, d'après le dernier arrêté |
 | **De temps en temps** | Calage des temps, profils types et usure, villes repères, serveurs, Leaflet | voir plus bas | voir plus bas |
 
 Le skill `.claude/skills/maj-annuelle` suit ce fichier pas à pas ; une tâche programmée le lance le 3 février et le 3 mai (v2.2.0).

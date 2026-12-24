@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { refDe, troncons, texteSigne } from '../cost.js';
-import { grandsTroncons, libelle, etapes, pointApres, exNationales, villesDePassage } from '../etapes.js';
+import { grandsTroncons, libelle, etapes, pointApres, exNationales, villesDePassage, direction, nomPeage, peagesPlaces, lirePanneaux, feuilleRoute } from '../etapes.js';
 import { joindre } from '../mixtes.js';
 
 // Manœuvre fictive : longueur en km, noms, indices dans le tracé, panneau éventuel.
@@ -151,4 +151,139 @@ test('villesDePassage : les plus peuplées dans l\'ordre du trajet, espacées, l
   assert.deepEqual(villesDePassage({ pts: loin }, { villes, deja: ['Beta'] }).map(v => v.nom), ['Alpha', 'Gamma', 'Delta', 'Epsilon']);
   assert.deepEqual(villesDePassage({ pts: loin }, { villes, popMin: 50000 }).map(v => v.nom), ['Alpha', 'Beta', 'Delta']);
   assert.deepEqual(villesDePassage({ pts: loin }, { villes, max: 2 })[0], { nom: 'Beta', p: [0.01, 0.8] });
+});
+
+/* ---------- Feuille de route (3.61.0) ---------- */
+
+test('direction : le lieu d\'un panneau, sans « centre » ni numéro de route', () => {
+  const cas = { 'Nice-Centre': 'Nice', 'Pau - Centre': 'Pau', 'Metz - Nancy': 'Metz, Nancy', 'Sᵗ-Malo': 'St-Malo', SAVONA: 'Savona', sète: 'Sète', 'La-Ferté-Bernard': 'La Ferté-Bernard',
+    'Lyon par A 5': 'Lyon', 'Rouen péage': 'Rouen', A77: null, 'A 4 - A 1 (Paris)': null, Est: null, 'Rocade Est': null, 'Tunnel sous Fourvière': null, 'Turin-Milan': 'Turin-Milan', 'Bourg-en-Bresse': 'Bourg-en-Bresse' };
+  for (const [a, b] of Object.entries(cas)) assert.equal(direction(a), b, a);
+  assert.equal(direction(null), null);
+});
+
+test('nomPeage : la gare d\'un ticket, lisible', () => {
+  const cas = { 'MONTREUIL (REIMS)': 'Reims', 'BOURGES (LIM.CONC.)': 'Bourges', 'NIORT-S': 'Niort', 'TOURS-C/MONNAIE': 'Monnaie', 'BELLEVILLE S/SAONE': 'Belleville-sur-Saone', 'ABBEVILLE EST N°22': 'Abbeville Est',
+    'CLERMONT-BARRIERE': 'Clermont', 'PARIS / NOISY-LE-GRAND (péage de Coutevroult)': 'Coutevroult', 'GALLARGUES (F)': 'Gallargues',
+    'LA FOLIE-B/PARIS': 'Saint-Arnoult', 'ARRAS NORD (A26) N°7': 'Arras Nord', 'HORDAIN (péage d\'Hordain)': 'Hordain', 'FONTENAY /LOING': 'Fontenay-sur-Loing', 'PONT D AIN': 'Pont d\'Ain', 'TARARE EST F': 'Tarare Est', 'A150 BARENTIN': 'Barentin', 'PEAGE DE MONTESSON TARIF DE BASE': 'Montesson',
+    'CRIQUEBEUF N°20 à MAISON-BRÛLEE N°24 / ROUEN LES ESSARTS (A139)': 'Criquebeuf' };
+  Object.assign(cas, { 'LE MANS ZI NORD': 'Le Mans Nord', 'NIMES CENTRE': 'Nîmes Centre', 'MACON SUD': 'Mâcon Sud' });
+  for (const [a, b] of Object.entries(cas)) assert.equal(nomPeage(a), b, a);
+});
+
+// Tracé droit vers l'est, un point tous les 5 km ; tronçons bout à bout.
+const est = km => Array.from({ length: km / 5 + 1 }, (_, i) => [47, i * 5 / (111.2 * Math.cos(47 * Math.PI / 180))]);
+const bouts = l => { let i = 0; return l.map(([ref, km, plus = {}]) => ({ ref, km, i0: i, i1: (i += km / 5), auto: ref?.[0] === 'A', vers: null, sortie: null, ...plus })); };
+const trajet = l => ({ pts: est(l.reduce((s, x) => s + x[1], 0)), troncons: bouts(l) });
+const villeA = (nom, km, pop) => [nom, 47, km / (111.2 * Math.cos(47 * Math.PI / 180)), pop];
+
+test('feuilleRoute : les grandes lignes, dans l\'ordre, sans perdre de km', () => {
+  const r = trajet([[null, 5], ['D1', 40], ['N2', 5], ['D1', 30], ['A3', 70], ['A4', 150, { sortie: '12' }], ['N5', 60, { vers: 'Cap' }], ['N6', 40, { vers: 'Cap' }], ['N7', 25, { vers: 'Phare' }], ['D8', 5], ['D9', 5]]);
+  const f = feuilleRoute(r, { villes: [villeA('Bourg', 145, 145000), villeA('Pont', 220, 50000), villeA('Grande', 290, 220000)] });
+  assert.deepEqual(f.map(e => e.ref), ['D1', 'A3', 'A4', 'N5', 'N6', 'N7']);
+  assert.deepEqual(f.map(e => e.km), [80, 70, 150, 60, 40, 35]);               // les rues du départ et le retour sur la D1 dedans
+  assert.equal(f[0].i0, 0); assert.equal(f.at(-1).i1, r.pts.length - 1);        // la carte montre tout le trajet, sans trou
+  assert.deepEqual(f.map(e => e.vers), ['Bourg', 'Bourg', 'Grande', 'Cap', 'Cap', 'Phare']);
+  assert.equal(f[3].sortie, '12'); assert.deepEqual(f.at(-1).puis, ['D8', 'D9']);
+  assert.deepEqual(f[0].puis, [], 'on revient sur la D1 : la N2 ne se dit pas');
+  assert.deepEqual(feuilleRoute({ pts: [], troncons: [] }), []);
+});
+
+test('feuilleRoute : au plus `max` étapes ; même direction réunie d\'abord', () => {
+  const l = [['D1', 50], ['A2', 50], ['N3', 60, { vers: 'Cap' }], ['N4', 40, { vers: 'Cap' }], ['A5', 50], ['D6', 30], ['A7', 50]];
+  assert.equal(feuilleRoute(trajet(l), { villes: [] }).length, 7);   // sept par défaut (3.62.2)
+  assert.equal(feuilleRoute(trajet([...l, ['N8', 50], ['A9', 50]]), { villes: [] }).length, 7);
+  const f = feuilleRoute(trajet(l), { max: 6, villes: [] });
+  assert.deepEqual(f.map(e => e.ref), ['D1', 'A2', 'N3', 'A5', 'D6', 'A7']); assert.deepEqual(f[2].puis, ['N4']);
+  for (const max of [1, 3, 5]) { const g = feuilleRoute(trajet(l), { max, villes: [] }); assert.equal(g.length, max); assert.equal(g.reduce((s, e) => s + e.km, 0), 330); }
+});
+
+test('feuilleRoute : un panneau dont on s\'éloigne n\'est pas la direction', () => {
+  const villes = [villeA('Paris', -100, 2e6), villeA('Bourg', 90, 33000)];
+  assert.equal(feuilleRoute(trajet([['D1', 20], ['A2', 80, { vers: 'Paris' }], ['N7', 60]]), { villes })[1].vers, 'Bourg');
+  assert.equal(feuilleRoute(trajet([['D1', 20], ['A2', 80, { vers: 'Lyon' }], ['N7', 60]]), { villes })[1].vers, 'Lyon');   // ville inconnue de la liste : on croit le panneau
+  assert.equal(feuilleRoute(trajet([['D1', 60]]), { villes: [] })[0].vers, null); assert.equal(feuilleRoute(trajet([['D1', 60]]), { villes: [], arrivee: 'Ici' })[0].vers, 'Ici');
+});
+
+test('feuilleRoute : la ville du panneau passée bien avant la fin, la direction suivante se dit (3.64.1)', () => {
+  const villes = [villeA('Bourg', 100, 90000), villeA('Pont', 180, 20000), villeA('Bout', 235, 50000), villeA('Loin', 290, 80000)];
+  const suite = (l, plus = {}) => feuilleRoute(trajet(l), { villes, ...plus })[0].suite;
+  assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]]), 'Bout');                       // Bourg à 100 km, puis 130 km de route : la plus grande ville devant
+  assert.equal(suite([['N4', 130, { vers: 'Bourg' }], ['A5', 170]]), '', 'plus que 30 km : rien à ajouter');
+  assert.equal(suite([['N4', 230, { vers: 'Loin' }], ['A5', 70]]), '', 'la ville du panneau est encore devant');
+  assert.equal(suite([['A4', 230, { vers: 'Inconnue' }], ['N5', 70]]), '', 'ville absente de la liste : on ne sait pas');
+  assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]], { villes: [villeA('Bourg', 100, 90000), villeA('Avant', 130, 60000), villeA('Pont', 200, 20000)] }), 'Pont', 'plutôt la ville qui sert jusqu\'au bout');
+  assert.equal(suite([['N4', 230, { vers: 'Bourg' }], ['A5', 70]], { villes: [villeA('Bourg', 100, 90000), villeA('Banlieue', 200, 20000), villeA('Capitale', 206, 200000)].map((v, i) => i === 2 ? [v[0], 47.07, v[2], v[3]] : v) }), 'Capitale', 'la grande ville, pas sa banlieue');
+  const deux = [['N4', 160, { vers: 'Bourg' }], ['D6', 80], ['A5', 60, { vers: 'Loin' }]];
+  assert.equal(suite(deux, { max: 2 }), 'D6 vers Bout', 'la ville vient après le changement de route');
+  assert.equal(suite([['N4', 200, { vers: 'Bourg' }], ['D6', 30], ['A5', 70]], { max: 2, villes: villes.filter(v => v[0] !== 'Bout') }), 'Pont, D6', 'et avant, si on y passe avant');
+});
+
+test('feuilleRoute : la grande ville plutôt que sa banlieue, 25 km autour de Paris (3.65.1)', () => {
+  const vers = (villes, l = [['A4', 200], ['N5', 40]], arrivee = 'Ici') => feuilleRoute(trajet(l), { villes, arrivee })[0].vers;
+  const paris = villeA('Paris', 200, 2e6), proche = villeA('Palaiseau', 180, 35000);
+  assert.equal(vers([paris, proche]), 'Paris');
+  assert.equal(vers([villeA('Moyenne', 200, 200000), proche].map((v, i) => i ? v : [v[0], 47.12, v[2], v[3]])), 'Palaiseau', 'à 20 km d\'une ville moyenne : pas sa banlieue');
+  assert.equal(vers([villeA('Paris', 0, 2e6), villeA('Sartrouville', 18, 52000)], [['A4', 30], ['N5', 170]]), 'Ici', 'la banlieue de la ville qu\'on quitte');
+});
+test('feuilleRoute : un panneau lu loin dans l\'étape n\'en dit pas la direction (3.65.0)', () => {
+  const villes = [villeA('Bourg', 100, 90000)], un = l => { const e = feuilleRoute(trajet(l), { villes })[0]; return [e.vers, e.lu]; };
+  assert.deepEqual(un([['A4', 60], ['A4', 90, { vers: 'Hameau' }], ['N5', 70]]), ['Bourg', false], 'lu à 60 km sur 150 : une sortie');
+  assert.deepEqual(un([['A4', 30], ['A4', 120, { vers: 'Hameau' }], ['N5', 70]]), ['Hameau', true], 'lu à 30 km : gardé');
+  assert.deepEqual(un([['A4', 150, { vers: 'Hameau', vu: 60 }], ['N5', 70]]), ['Bourg', false], 'lu au milieu du tronçon');
+  assert.deepEqual(un([['A4', 260, { vers: 'Hameau' }], ['N5', 70]]), ['Bourg', false], 'une petite commune pour 260 km d\'autoroute');
+  // Hors autoroute, 80 km et plus : seulement une ville connue, près du trajet (3.65.1).
+  assert.deepEqual(un([['N4', 100, { vers: 'Hameau' }], ['A5', 70]]), ['Bourg', false], 'un hameau pour 100 km');
+  assert.deepEqual(un([['N4', 70, { vers: 'Hameau' }], ['A5', 70]]), ['Hameau', true], 'pour 70 km, si');
+  const loin = [...villes, ['Capitale', 47.8, 1.5, 900000]], vers = l => feuilleRoute(trajet(l), { villes: loin })[0].vers;
+  assert.equal(vers([['N4', 100, { vers: 'Capitale' }], ['A5', 70]]), 'Bourg', 'une grande ville, mais à 80 km du trajet');
+  assert.equal(vers([['A4', 100, { vers: 'Capitale' }], ['N5', 70]]), 'Capitale', 'une autoroute annonce loin');
+});
+
+test('feuilleRoute : couleur du panneau, bleu, vert ou blanc', () => {
+  const r = trajet([['D1', 60], ['A2', 60], ['N3', 60], ['D4', 60]]), villes = [villeA('Bourg', 50, 9000), villeA('Grande', 110, 90000), villeA('Verte', 170, 60000), villeA('Village', 175, 99000)];
+  const pts = r.pts.slice(24, 37).map(p => p.map(x => Math.round(x * 100)).join(',')).join(',');
+  const panneaux = lirePanneaux({ POLES: ['verte', 'grande'], VERTES: `\nN3:${pts}\nD9:0,0` });
+  const f = feuilleRoute(r, { villes, arrivee: 'Verte', panneaux });
+  assert.deepEqual(f.map(e => [e.vers, e.panneau]), [['Bourg', 'blanc'], ['Grande', 'bleu'], ['Verte', 'vert'], ['Verte', 'blanc']]);   // D4 : hors du réseau vert
+  assert.equal(feuilleRoute(r, { villes })[2].panneau, 'blanc', 'sans les données : blanc');
+  const lus = feuilleRoute(trajet([['D1', 20], ['A2', 80, { vers: 'Grande' }], ['N3', 60]]), { villes, arrivee: 'Verte' });
+  assert.deepEqual(lus.map(e => e.lu), [false, true, false], 'panneau lu ou direction déduite');
+});
+
+test('peagesPlaces : chaque péage à sa place, le total juste', () => {
+  const r = { ...trajet([['A1', 100], ['A2', 100], ['N3', 50], ['A4', 50]]), peages: [{ km: 100, i0: 0, i1: 20 }, { km: 100, i0: 20, i1: 40 }, { km: 40, i0: 50, i1: 58 }, { km: 2, i0: 58, i1: 60 }],
+    tickets: [{ troncons: [0, 1], billets: [['DEPART SUD', 'VILLE (LA PORTE)', 21, 33]], p1: 21, p2: 33 }], ouvrages: [{ i: 3, nom: 'Pont', prix: 6 }] };
+  const gares = [{ nom: 'DEPART SUD', pos: [{ p: r.pts[0] }] }], { peages, entrees } = peagesPlaces(r, { toll: 31, gares });
+  assert.deepEqual(peages, [{ i: 60, texte: 'Pont', prix: 6, environ: false }, { i: 40, texte: 'Péage à La Porte', prix: 21, environ: false }, { i: 58, texte: 'Péage', prix: 4, environ: true }]);
+  assert.deepEqual(entrees, [{ i: 0, nom: 'Depart Sud' }]);
+  assert.deepEqual(peagesPlaces(r, { gares: [{ nom: 'DEPART SUD', pos: [{ p: r.pts[30] }] }] }).entrees, [], 'gare loin du tracé : on ne la nomme pas');
+  assert.equal(peagesPlaces(r, { classe: 2, toll: 42, facteur: 1.5 }).peages.reduce((s, p) => s + p.prix, 0), 42);
+  const f = feuilleRoute(r, { peages, villes: [] });
+  assert.deepEqual(f.map(e => e.peages.map(p => p.prix)), [[], [21], [], [6, 4]]);
+});
+
+test('troncons : numéro européen d\'une route sans numéro français', () => {
+  const t = troncons([m(40, ['E 60'], 0, 9), m(60, ['N 12', 'E 60'], 9, 20)]);
+  assert.equal(t[0].ref, null); assert.equal(t[0].e, 'E60'); assert.equal(t[1].e, undefined);
+});
+
+test('panneaux-data : villes en vert et routes du réseau vert', async () => {
+  const { poles, vertes } = lirePanneaux(await import('../panneaux-data.js'));
+  for (const n of ['le mans', 'rennes', 'metz', 'nancy', 'geneve', 'le puy en velay']) assert.ok(poles.has(n), n);
+  assert.ok(![...poles].some(n => /^id /.test(n)) && poles.size > 380);
+  assert.ok(vertes.size > 1000 && !vertes.has('A10')); assert.ok(vertes.get('N7').every(([la, lo]) => la > 41 && la < 51.5 && lo > -5.5 && lo < 10));
+});
+
+test('troncons : une route qui n\'a qu\'un numéro européen n\'allonge pas la précédente', () => {
+  const t = troncons([m(60, ['N 3'], 0, 5), m(1, ['Rue du Pont'], 5, 6), m(50, ['E 99'], 6, 9), m(2, [], 9, 10), m(90, ['A 8', 'E 99'], 10, 20, { highway: true })]);
+  assert.deepEqual(t.map(x => [x.ref, x.e ?? null, x.km, x.i0, x.i1]), [['N3', null, 61, 0, 6], [null, 'E99', 52, 6, 10], ['A8', null, 90, 10, 20]]);
+  assert.deepEqual(etapes({ pts: est(100), troncons: t }).map(e => e.texte), ['N3', 'A8'], 'la carte ne nomme pas la route sans numéro français');
+});
+
+test('feuilleRoute : numéro français retrouvé sous le numéro européen, petite route du départ rattachée', () => {
+  const r = trajet([['D1', 10], ['N3', 40], [null, 50, { e: 'E99' }], ['A8', 90]]), p = km => villeA('', km, 0).slice(1, 3).map(v => Math.round(v * 100)).join();
+  const panneaux = lirePanneaux({ POLES: [], VERTES: `\nN3:${p(20)},${p(40)},${p(60)}\nN5:${p(60)},${p(75)},${p(90)}` });
+  assert.deepEqual(feuilleRoute(r, { villes: [], panneaux }).map(e => [e.ref, e.km]), [['N3', 50], ['N5', 50], ['A8', 90]]);
+  assert.equal(feuilleRoute(r, { villes: [] })[1].ref, 'E99', 'sans les données : le numéro européen');
 });

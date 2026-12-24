@@ -1,6 +1,7 @@
 // Grands changements d'itinéraire du trajet sélectionné, en repères sur la carte :
 // « A10 → Bordeaux », « Sortie 24, D960 par Cholet ». Fonctions pures, testées sous Node (tests/etapes.test.js).
 import { villesTraversees } from './villes.js';
+import { VILLES } from './villes-data.js';
 import { dkm, cumul } from './mixtes.js';
 
 /** Fusionne les tronçons voisins de même numéro et rattache au précédent les tronçons sans numéro. */
@@ -60,7 +61,8 @@ export function grandsTroncons(troncons, { max = 5, minKm = 3, part = 0.06 } = {
  *  direction des panneaux (« A10 → Bordeaux »), qui peut nommer une ville bien au-delà de l'arrivée. */
 export function libelle(t, ville = null) {
   const sortie = t.avant && !t.auto && t.sortieAvant ? `Sortie ${t.sortieAvant}, ` : '';
-  return `${sortie}${t.ref}${ville ? ` par ${ville}` : t.vers ? ` → ${t.vers}` : ''}`;
+  const vers = direction(t.vers);   // « A 4 - A 26 » ne nomme pas un lieu
+  return `${sortie}${t.ref}${ville ? ` par ${ville}` : vers ? ` → ${vers}` : ''}`;
 }
 
 /** Point du tracé `d` km après l'indice `i0` (sans dépasser `i1`) : le repère se pose sur la route qu'il nomme, vers son
@@ -117,4 +119,217 @@ export function villesDePassage(r, { max = 4, popMin = 0, rayon = 5, ecart = 0.1
     if (gardees.length < max && [...prises, ...gardees].every(x => Math.abs(x.at - v.at) >= ecart * L)) gardees.push(v);
   }
   return gardees.sort((a, b) => a.at - b.at).map(v => ({ nom: v.nom, p: v.p }));
+}
+
+/* ---------- Feuille de route (3.61.0) ---------- */
+
+/** Nom lisible d'une direction de panneau, ou null si elle ne nomme pas un lieu : « Nice - Centre » → Nice,
+ *  « Metz - Nancy » → « Metz, Nancy », « Sᵗ-Malo » → St-Malo ; « A 4 - A 1 (Paris) », « Est », « Rocade Sud » → null. */
+export function direction(t) {
+  if (!t) return null;
+  let s = t.normalize('NFKC').replace(/\bPce\b/, 'Provence').replace(/\s*\([^)]*\)/g, '').replace(/\s+par .*$/i, '').trim();
+  for (let a = ''; a !== s;) { a = s; s = s.replace(/(\s*-\s*|\s+)(centre([ -]ville)?|p[ée]age|nord|sud|est|ouest)$/i, ''); }
+  if (/^[ADENM]\s?\d/.test(s) || /^(nord|sud|est|ouest)([ -](nord|sud|est|ouest))?$/i.test(s)
+    || /^(rocade|p[ée]riph[ée]rique|tunnel|a[ée]roport|p[ée]age|quai|place|rue|route|chemin|avenue|boulevard|z\.? ?[ai]\.?|p\.? ?a\.?|centre)\b/i.test(s)) return null;
+  if (s === s.toUpperCase()) s = s.toLowerCase();
+  return s.replace(/ - /g, ', ').replace(/^(la|le|les)-/i, '$1 ').replace(/^\p{L}/u, c => c.toUpperCase()) || null;
+}
+
+// Barrières que la grille abrège, sous le nom que lit le conducteur (3.63.1 : « Péage à La Folie-B »).
+const BARRIERES_NOMS = { 'LA FOLIE-B/PARIS': 'Saint-Arnoult', 'TOURS-C/MONNAIE': 'Monnaie', 'ST GERMAIN L.': 'St-Germain-Laval', 'AMBOISE CH.RENAULT': 'Amboise', LANCON: 'Lançon', EVRON: 'Évron' };
+const nu = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ /g, '-');
+// Les grilles écrivent sans accent : « Macon Sud » reprend celui de la ville.
+let accents = null;
+function accentuer(n) {
+  accents ||= new Map(VILLES.map(v => [nu(v[0]), v[0]]));
+  for (let m = n.split(/(?=[\s-])/), k = m.length; k; k--) { const v = accents.get(nu(m.slice(0, k).join(''))); if (v) return v + m.slice(k).join(''); }
+  return n;
+}
+/** La gare d'un ticket, lisible : « MONTREUIL (REIMS) » → Reims, « BOURGES (LIM.CONC.) » → Bourges, « NIORT-S » → Niort,
+ *  « ARRAS NORD (A26) N°7 » → Arras Nord, « FONTENAY /LOING » → Fontenay-sur-Loing. */
+export const nomPeage = nom => {
+  if (BARRIERES_NOMS[nom]) return BARRIERES_NOMS[nom];
+  const p = /\((?:p[ée]age d(?:[eu] |'))?([^)]{3,})\)/i.exec(nom);
+  return accentuer((p && !/^(lim|A\d)/i.test(p[1]) ? p[1] : nom).replace(/^(p[ée]age de|A\d+) | tarif .*$/gi, '').replace(/\s*\([^)]*\)/g, '').replace(/\s*N°\s*[\d.]+/g, '').replace(/\bZ\.?[IAC]\.?(?=\s|$)/g, '').replace(/ {2,}/g, ' ').replace(/[\s-]+(S\/ ?|\/(?=\S))/g, '-SUR-').replace(/\b([LD]) (?=[AEIOUYH])/g, "$1'").split(/\s*\/\s*|\s+à\s+/)[0]
+    .replace(/[\s-]+(barri[eè]re|bar|bretelle|echangeur|fal\.|entree \w+|A\d+|[NSEOCAF])(?=\s|$)/gi, '').trim()
+    .toLowerCase().replace(/(^|[\s\-'(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/-(Sur|Les|De|Le|La|En)(?=-)/g, m => m.toLowerCase()).replace(/([\s-])([DL])(?=')/g, (m, a, b) => a + b.toLowerCase()));
+};
+const aGare = n => (/^Les /.test(n) ? `aux ${n.slice(4)}` : /^Le /.test(n) ? `au ${n.slice(3)}` : `à ${n}`);
+
+/**
+ * Ce qu'on paie en route, et où : [{i, texte, prix, environ}] (`i` : indice dans le tracé), d'après les tickets et les ouvrages du
+ * trajet `r` ; `toll` : le péage total (cost.js), dont le reste, au tarif moyen, se répartit sur les tronçons sans ticket.
+ * `entrees` : [{i, nom}], les gares où l'on prend un ticket, si elles sont bien au bord du tracé (`gares` : tickets.js reseau).
+ */
+export function peagesPlaces(r, { toll = 0, classe = 1, facteur = 1, gares = [] } = {}) {
+  const seg = r.peages || [], pris = new Set(), peages = [], entrees = [];
+  for (const o of r.ouvrages || []) if (seg[o.i]) { pris.add(o.i); if (o.prix > 0) peages.push({ i: seg[o.i].i1, texte: o.nom, prix: o.prix * facteur, environ: false }); }
+  for (const t of r.tickets || []) {
+    for (const k of t.troncons) pris.add(k);
+    const a = seg[t.troncons[0]], z = seg[t.troncons.at(-1)];
+    if (!a || !z) continue;
+    for (const [, sortie, p1, p2] of t.billets) peages.push({ i: z.i1, texte: `Péage ${aGare(nomPeage(sortie))}`, prix: classe === 2 ? p2 : p1, environ: false });
+    const [de, vers] = t.billets[0], g = de !== vers && gares.find(x => x.nom === de);
+    if (g && g.pos.some(x => dkm(x.p, r.pts[a.i0]) < 3)) entrees.push({ i: a.i0, nom: nomPeage(de) });
+  }
+  const reste = toll - peages.reduce((s, p) => s + p.prix, 0), libres = seg.filter((_, k) => !pris.has(k)), km = libres.reduce((s, x) => s + x.km, 0);
+  if (reste >= 0.5) for (const x of libres) peages.push({ i: x.i1, texte: 'Péage', prix: reste * x.km / km, environ: true });
+  return { peages, entrees };
+}
+
+/** Longueur sous laquelle une route ne fait pas une étape : 2 % du trajet, 3 km au moins, 10 km au plus. */
+const etapeKm = L => Math.min(10, Math.max(3, 0.02 * L));
+const RUES_KM = 15;   // rues et routes sans numéro du départ : dans la première étape
+const DEBUT = 0.3;    // une ville du premier tiers d'une étape est derrière soi : elle n'en dit pas la direction
+
+// Regroupe les tronçons en `max` étapes. Chaque étape porte le numéro de sa première route : c'est elle qu'on prend. On réunit
+// d'abord les deux voisines dont la seconde manquerait le moins : la plus courte, moins encore si les panneaux gardent la même
+// direction, davantage si on entre sur l'autoroute ou si on en sort, si c'est la dernière, ou si la première est plus petite qu'elle.
+function regroupe(liste, max, petit) {
+  const g = liste.map(t => ({ km: t.km, auto: t.auto, morceaux: [t] }));
+  const cout = j => {
+    const a = g[j - 1], b = g[j], ta = a.morceaux.at(-1), tb = b.morceaux[0];
+    if (ta.ref === tb.ref || a.morceaux[0].ref === tb.ref) return 0;   // on revient sur la même route
+    const cap = direction(ta.vers) && direction(ta.vers) === direction(tb.vers);
+    return b.km * (a.auto !== b.auto ? 2 : cap ? 0.3 : 1) * (j === g.length - 1 ? 1.5 : 1) * (a.km < b.km / 3 ? 3 : 1);
+  };
+  while (g.length > 1) {
+    let k = 1;
+    for (let j = 2; j < g.length; j++) if (cout(j) < cout(k)) k = j;
+    if (g.length <= max && cout(k) >= petit) break;
+    const [b] = g.splice(k, 1), a = g[k - 1];
+    a.auto = a.km >= b.km ? a.auto : b.auto; a.km += b.km; a.morceaux.push(...b.morceaux);
+  }
+  return g;
+}
+
+/** Un nom de ville sans accents, majuscules ni tirets, « St » en toutes lettres : pour comparer deux écritures. */
+export const simple = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]+/g, ' ').replace(/\bst(e?)\b/g, 'saint$1').trim();
+// Le panneau d'une bretelle nomme les deux sens (« Paris, Lyon ») : une ville connue dont on s'éloigne n'est pas la bonne.
+function onSenApproche(cap, pts, t, villes) {
+  const n = simple(cap.split(', ')[0]), v = villes.find(x => simple(x[0]) === n);
+  if (!v) return true;
+  const d = i => dkm([v[1], v[2]], pts[Math.min(i, pts.length - 1)]), k = villePassee(v[0], pts, t.i0, Math.min(t.i1, pts.length - 1), villes);
+  return d(t.i1) < d(t.i0) + 1 || (k > t.i0 && d(k) + PASSEE_KM < d(t.i0));   // ou bien on y passe, puis on la dépasse (3.64.1)
+}
+
+const PANNEAU_KM = 80, PANNEAU_LOIN = 30, PANNEAU_AUTO = 250;   // une étape de 80 km et plus (250 sur autoroute) ne garde que le panneau d'une ville connue, à moins de 30 km du trajet hors autoroute
+const PASSEE_KM = 10, RESTE_KM = 40, RESTE = 0.25;   // ville passée à moins de 10 km ; « bien avant la fin » : 40 km et le quart de l'étape
+// L'indice du tracé où les villes de la direction `vers` sont toutes passées, entre i0 et i1 ; -1 si l'une est encore devant,
+// si on la quitte de loin, ou si aucune n'est connue.
+function villePassee(vers, pts, i0, i1, villes) {
+  let passee = -1;
+  for (const nom of vers.split(', ').map(simple)) {
+    const l = villes.filter(v => simple(v[0]) === nom).map(v => [v[1], v[2]]);
+    if (!l.length) continue;
+    let d = Infinity, k = -1;
+    for (let i = i0; i <= i1; i++) for (const p of l) { const x = dkm(p, pts[i]); if (x < d) { d = x; k = i; } }
+    if (d > PASSEE_KM) return -1;
+    passee = Math.max(passee, k);
+  }
+  return passee;
+}
+
+// La grande ville dont `v` est la banlieue (quatre fois plus peuplée, à moins de 10 km ; 25 km autour de Paris) : c'est elle
+// que les panneaux annoncent (3.65.1).
+const autour = x => (x[3] >= 1e6 ? 25 : PASSEE_KM);
+const grandeVoisine = (v, villes) => villes.filter(x => x[3] >= 4 * v.pop && dkm([x[1], x[2]], v.p) < autour(x)).sort((a, b) => b[3] - a[3])[0];
+
+/** Les données des panneaux (panneaux-data.js), prêtes à servir : {poles: Set, vertes: Map numéro → points}. */
+export const lirePanneaux = ({ POLES, VERTES }) => ({
+  poles: new Set(POLES),
+  vertes: new Map(VERTES.trim().split('\n').map(l => {
+    const [n, c] = l.split(':'), x = c.split(',').map(v => v / 100);
+    return [n, x.filter((_, k) => k % 2 === 0).map((la, k) => [la, x[2 * k + 1]])];
+  }))
+});
+const VERT_KM = 5;   // un point du réseau vert de même numéro, au plus à cette distance
+// Vrai si la route `ref`, entre les points i0 et i1 du tracé, est au réseau vert sur plus de la moitié de sa longueur.
+function estVerte(ref, pts, i0, i1, vertes) {
+  // Numéro européen, ou aucun : la carte ne dit pas le numéro français ; n'importe quelle route verte sous le tracé compte.
+  const l = !vertes ? null : /^[ND]/.test(ref || '') ? vertes.get(ref.toUpperCase()) : [...vertes.values()].flat();
+  if (!l) return false;
+  const n = Math.min(12, i1 - i0), ok = Array.from({ length: n + 1 }, (_, k) => pts[Math.min(pts.length - 1, i0 + Math.round(k * (i1 - i0) / (n || 1)))])
+    .filter(p => l.some(q => dkm(p, q) <= VERT_KM)).length;
+  return ok * 2 > n + 1;
+}
+
+// Le numéro français d'une route que la carte ne connaît que par son numéro européen : la route du réseau vert
+// qui a le plus de points à moins de 2 km du tracé, deux au moins (une route qu'on croise n'en a qu'un).
+function numeroVert(t, pts, vertes) {
+  const seg = vertes && t.e ? pts.slice(t.i0, t.i1 + 1).filter((_, k, l) => k % Math.ceil(l.length / 200) === 0) : [];
+  if (!seg.length) return null;
+  const [n, ref] = [...vertes].map(([ref, l]) => [l.filter(p => seg.some(q => Math.abs(p[0] - q[0]) < 0.02 && dkm(p, q) < 2)).length, ref]).sort((a, b) => b[0] - a[0])[0] || [0];
+  return n >= 2 ? ref : null;
+}
+
+/**
+ * Feuille de route du trajet `r` : ses grandes lignes, en `max` étapes au plus, sans les ronds-points ni les rues du départ.
+ * [{ref, auto, km, i0, i1, vers, lu, panneau, puis: [refs], suite, sortie, entree, peages: [{texte, prix, environ}], coupes: [noms]}] (`i0`, `i1` : indices
+ * dans le tracé, pour la carte ; `ref` null : route sans numéro). `vers` : la direction des panneaux, sinon la grande ville
+ * devant soi, sinon celle de l'étape suivante, sinon l'arrivée (`arrivee` ; null si elle n'a pas de nom) ;
+ * `lu` : c'est bien le panneau (faux : une déduction). `suite` : les autres routes, et la direction suivante si `vers` est passée bien avant la fin de l'étape (« N3, N4 vers Metz », « Metz, N3 », ''). `panneau`, sa couleur :
+ * 'bleu' sur autoroute, 'vert' vers une grande ville par une route du réseau vert (`panneaux` : lirePanneaux), 'blanc' sinon. `peages`, `entrees` (peagesPlaces) et `coupes` :
+ * [{i, nom}], posés sur l'étape de leur point `i`.
+ */
+export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees = [], coupes = [], panneaux = null, villes = VILLES } = {}) {
+  const tous = r.troncons || [], petit = etapeKm(tous.reduce((s, t) => s + t.km, 0));
+  if (!tous.length || !r.pts || r.pts.length < 2) return [];
+  const liste = [];
+  for (const t of tous) {
+    const ref = t.ref || numeroVert(t, r.pts, panneaux?.vertes) || t.e || null, der = liste.at(-1);
+    if (der && der.ref === ref) { if (!der.vers && t.vers) { der.vers = t.vers; der.vu = der.km + (t.vu || 0); } der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; }
+    else liste.push({ ...t, ref });
+  }
+  // Un bout trop court compte dans la route qui suit : les rues du départ (et la petite route qui mène à une bien plus longue),
+  // et trois km d'une autoroute avant la bonne.
+  const court = (t, j) => (j === 0 ? t.km < (t.ref && t.km * 2 > liste[1].km ? petit : Math.max(petit, RUES_KM)) : t.km < petit && t.auto && liste[j + 1].auto && !liste[j - 1].auto);
+  for (let j = 0; j < liste.length - 1;) {
+    if (!court(liste[j], j)) { j++; continue; }
+    const [a] = liste.splice(j, 1); liste[j] = { ...liste[j], km: liste[j].km + a.km, i0: a.i0, vers: liste[j].vers || a.vers, vu: liste[j].vers ? a.km + (liste[j].vu || 0) : 0 };
+  }
+  const g = regroupe(liste, max, petit), marge = margeBouts(r.pts), A = r.pts[0], B = r.pts.at(-1);
+  const pole = n => !!panneaux && n.split(', ').some(x => panneaux.poles.has(simple(x)));
+  // La plus grande ville devant soi ; avec `fin`, de préférence une ville de 10 000 habitants à moins de `fin` km du bout de
+  // l'étape, pour qu'elle serve jusque-là (et l'on peut approcher de l'arrivée : seuls ses 15 derniers km ne comptent pas).
+  const devant = (i0, i1, rayon, verte, fin = 0) => {
+    const seg = r.pts.slice(i0, i1 + 1), L = seg.length > 1 ? longueur(seg) : 0;
+    const sert = v => +(fin > 0 && v.pop >= 10000 && L - v.at < fin);
+    return L ? villesTraversees(seg, { rayon, marge: 0, max: 50, ecart: 0, detail: true, villes })
+      .map(v => ({ ...v, g: grandeVoisine(v, villes) })).filter(v => !v.g || dkm([v.g[1], v.g[2]], seg[0]) >= autour(v.g))   // pas une banlieue de la ville qu'on quitte
+      .filter(v => v.at >= DEBUT * L && dkm(v.p, A) >= marge && dkm(v.p, B) >= (fin ? 15 : marge)).sort((a, b) => sert(b) - sert(a) || (verte ? pole(b.nom) - pole(a.nom) : 0) || b.pop - a.pop).map(v => v.g?.[0] || v.nom)[0] : null;
+  };
+  let suivant = arrivee;
+  return g.map((x, j) => [x, j]).reverse().map(([x, j]) => {
+    const m = x.morceaux, t = m[0], i0 = t.i0, i1 = m.at(-1).i1, fin = j === g.length - 1, avant = g[j - 1];
+    const der = m.findLast(y => y.ref === t.ref), verte = !x.auto && estVerte(t.ref, r.pts, i0, der.i1, panneaux?.vertes);
+    // Un panneau lu au début de l'étape : plus loin, c'est celui d'une sortie, ou la direction d'après (3.65.0).
+    const tot = y => m.slice(0, m.indexOf(y)).reduce((s, z) => s + z.km, 0) + (y.vu || 0) <= Math.max(10, DEBUT * x.km);
+    // Sur une longue route ordinaire, un hameau ou une ville à l'écart : le panneau d'un carrefour, pas la direction (3.65.1).
+    // Une autoroute annonce loin : là, seulement une petite commune pour 250 km et plus.
+    const sert = c => x.km < (x.auto ? PANNEAU_AUTO : PANNEAU_KM) || x.auto && panneaux?.poles.has(simple(c)) || c.split(', ').map(simple).some(n => villes.some(v => simple(v[0]) === n && (x.auto || r.pts.some((p, i) => i >= i0 && dkm(p, [v[1], v[2]]) < PANNEAU_LOIN))));
+    const cap = m.filter(y => y.ref === t.ref && tot(y)).map(y => [direction(y.vers), y]).find(([c, y]) => c && sert(c) && onSenApproche(c, r.pts, y, villes))?.[0];
+    const prochain = suivant;
+    if (!cap) suivant = devant(i0, i1, x.auto || t.ref?.[0] === 'N' ? 6 : 3, verte) || suivant;
+    const vers = cap || suivant;
+    if (cap) suivant = cap.split(', ')[0];
+    // La ville du panneau passée bien avant la fin : la grande ville suivante, sinon la direction de l'étape d'après.
+    const p = vers ? villePassee(vers, r.pts, i0, i1, villes) : -1, km = p < 0 || p >= i1 ? 0 : longueur(r.pts.slice(p, i1 + 1));
+    const autre = n => (n && !vers.split(', ').includes(n) ? n : null);
+    const loin = Math.max(RESTE_KM, RESTE * x.km), ensuite = km >= loin ? autre(devant(p, i1, x.auto || t.ref?.[0] === 'N' ? 6 : 3, verte, loin)) || autre(prochain) : null;
+    // Les autres routes de l'étape, les deux plus longues, dans l'ordre ; pas celles d'où l'on revient à la première.
+    const reste = m.slice(m.findLastIndex(y => y.ref === t.ref) + 1).filter(y => y.ref && y.km >= 3);
+    const longues = [...reste].sort((a, b) => b.km - a.km).slice(0, 2), sortie = avant?.morceaux.at(-1).sortie;
+    const ici = p => (p.i > i0 || j === 0) && (p.i <= i1 || fin), puis = reste.filter(y => longues.includes(y)), noms = [...new Set(puis.map(y => y.ref))];
+    // Dans l'ordre de la route : la ville suivante avant les autres routes si on y passe avant de les prendre, « vers » elle sinon.
+    const vue = ensuite && puis.length ? villePassee(ensuite, r.pts, i0, i1, villes) : -1, avantElles = vue >= 0 && vue < puis[0].i0;
+    const suite = [...(ensuite && (avantElles || !puis.length) ? [ensuite] : []), ...noms].join(', ') + (ensuite && puis.length && !avantElles ? ` vers ${ensuite}` : '');
+    return {
+      ref: t.ref, auto: x.auto, km: x.km, i0, i1, vers, lu: !!cap, panneau: !vers ? null : x.auto ? 'bleu' : verte && pole(vers) ? 'vert' : 'blanc',
+      puis: noms, suite,
+      sortie: /^\d/.test(sortie || '') ? sortie : null,
+      entree: x.auto && avant && !avant.auto ? entrees.find(p => dkm(r.pts[p.i], r.pts[i0]) < 2)?.nom ?? null : null,
+      peages: peages.filter(ici).map(({ texte, prix, environ }) => ({ texte, prix, environ })), coupes: coupes.filter(ici).map(c => c.nom)
+    };
+  }).reverse();
 }

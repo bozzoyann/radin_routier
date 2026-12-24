@@ -5,6 +5,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Barre bloquée à 100 %, Pressé plus net : **3.62.3 (24 décembre 2026)**
+**Retour de l'auteur, captures à l'appui** : le 100 % reste affiché.
+
+- **Cause : une boucle sans fin, avec une clé TomTom, depuis la 3.51.0 (22 décembre).** Chaque affichage lance `majTrafic`. Sans rien à recalculer, il se disait quand même « en cours », puis « fini » ; les pastilles, passées de provisoires à définitives, redemandaient un affichage. L'appli se redessinait 2 fois par seconde, sans fin, et gardait l'écran allumé.
+- **Correction** : `majTrafic` ne démarre que s'il reste un trajet à recalculer (`resteTT`). Au repos : 0 affichage en 4 s, contre 9 ; la barre s'efface 1,75 s après la fin.
+- **Pourquoi c'est passé** : les essais courants tournent sans trafic, et là, pas de boucle ; avec trafic, la barre figée était sur une capture, sans être relevée. L'outil d'essai compte maintenant les affichages au repos et prévient. Contrôlé aussi au quotidien (heure d'arrivée, « Partir maintenant ») et budget TomTom épuisé.
+- **Pressé** (`versRentable`) : une marche peut en remplacer une autre pour 1,70 € de moins et 6 min de plus, une sortie-rentrée par exemple. Pressé ne voyait que la seconde. Il compare maintenant les deux et s'arrête à la première si la suite rapporte deux fois moins. 40 trajets : un seul change (−0,8 €, 3 min gagnées) ; les autres pastilles, jamais.
+- **Économie** : son bloc garde la place du montant (« −17 € » laissait un bloc vert vide).
+
 ### Où finit l'autoroute : **3.62.1 (24 décembre 2026)**
 **Une capture de l'auteur** montrait une nationale de 117 km et une autoroute au panneau blanc. Le serveur donne parfois 150 km en une seule manœuvre, sous le seul numéro européen : une voie express, puis l'autoroute.
 

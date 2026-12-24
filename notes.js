@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.62.3', '2026-12-24', 'Avec le trafic, la barre ne reste plus bloquée à 100 % : l\'appli se redessinait sans fin, au prix de la batterie. Pressé ne propose plus une sortie-rentrée qui rapporte peu.'],
   ['3.62.2', '2026-12-24', 'Feuille de route : jusqu\'à sept étapes, au lieu de six.'],
   ['3.62.1', '2026-12-24', 'Feuille de route : une autoroute s\'arrête au bon endroit, et la route qui la prolonge a sa propre étape, avec son numéro et sa couleur.'],
   ['3.62.0', '2026-12-24', 'Heure de départ, avec une clé TomTom : maintenant, ou un jour et une heure, avec le trafic habituel et le vent prévu. Feuille de route : une direction déduite est en pointillés.'],

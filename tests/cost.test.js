@@ -745,6 +745,10 @@ test('Pressé : le plus rentable, là où l\'escalier casse (3.60.0)', async () 
   // Le meilleur est à la fin : au bout aussi. Une seule marche, ou aucune : elle-même.
   assert.equal(plusRentable([t(0, 100), t(10, 95), t(20, 60)], [0, 1, 2]), 2);
   assert.equal(classerCran([t(262, 100), t(270, 90)], 262, 0).choix, 1); assert.equal(classerCran([t(262, 100)], 262, 0).choix, 0);
+  // Une marche en remplace une autre pour 1,70 € et 6 min de plus : Pressé garde la première, qui entre dans l'escalier (3.62.3).
+  const c = [t(400, 209.5), t(417.7, 194.3), t(423.6, 192.6), t(443.6, 185.5)], p = classerCran(c, 400, 0);
+  assert.equal(p.choix, 1); assert.equal(p.casse, true); assert.deepEqual(p.escalier, [0, 1, 3]); assert.ok(p.variantes.includes(2));
+  assert.equal(classer(c, 30).choix, 2, 'la règle générale ne change pas');
 });
 
 test('détour accepté : en pente de 3 h à 4 h de trajet, sans jamais redescendre', async () => {

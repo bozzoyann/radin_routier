@@ -973,18 +973,20 @@ function versAutoroute(items, cl, n) {
  * Sans limite de temps (`limite` : Infinity, le cran Max), le choix est `max` : depuis la dernière marche, on continue tant
  * qu'un trajet rapporte au moins 2 € et 1 € toutes les `nMax` min (SEUIL_MAX). C'est une marche, ou la variante montrée après.
  * `souplesse` : dépassement toléré du détour (SOUPLESSE ; 0 : la limite est stricte, pour un détour choisi à la main).
+ * `presse` : le choix s'arrête au plus rentable du détour (versRentable), et `casse` dit que c'est avant sa fin.
  * `front` : les trajets non dominés, qui ne dépendent ni du détour ni du seuil. `ligne` : les mêmes sans les retirés, la courbe
  * du graphique ; aucun trajet affiché ne passe dessous (3.54.0).
  * `marchesMax` : l'escalier sans limite de temps (ne change pas avec le détour choisi).
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
  */
-export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE) {
+export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE, presse = false) {
   const parTemps = (a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur;
   const dom = domines(items);
   const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
   const pts = front.map(i => items[i]);
-  const souple = choixSouple(pts, limite, n, souplesse), cl = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
+  const souple = choixSouple(pts, limite, n, souplesse), large = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
+  const cl = presse ? versRentable(pts, large, n) : large;
   const esc = cl.marches.map(j => front[j]);
   const sansLimite = choixLimite(pts, Infinity, n).marches, marchesMax = sansLimite.map(j => front[j]);
   const max = front[chemin(pts, sansLimite.at(-1), Infinity, nMax).at(-1) ?? sansLimite.at(-1)];
@@ -1008,7 +1010,7 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
     rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front, ligne: front.filter(i => !retires.includes(i)), max,
-    choix: limite === Infinity ? max : front[cl.choix], numeros
+    choix: limite === Infinity ? max : front[cl.choix], numeros, casse: cl.choix !== large.choix
   };
 }
 
@@ -1029,13 +1031,19 @@ export function plusRentable(items, marches) {
   return parMin(a, items[b]) >= CASSURE * parMin(items[b], z) ? b : fin;
 }
 
+// Pressé, de bout en bout : le plus rentable parmi les marches du détour et les trajets qu'elles sautent. Une marche peut en
+// remplacer une autre pour 1,70 € de moins et 6 min de plus (voir chemin) : la première, 15 € pour 18 min, compte aussi (3.62.3).
+function versRentable(items, cl, n) {
+  const marches = cl.marches.slice(0, cl.marches.indexOf(cl.choix) + 1);
+  const sautes = items.map((_, i) => i).filter(i => i < cl.choix && !marches.includes(i) && rentable(items[marches.filter(j => j < i).at(-1) ?? i], items[i], n));
+  const choix = plusRentable(items, [...marches, ...sautes].sort((a, b) => a - b));
+  return cl.marches.includes(choix) ? { ...cl, choix } : { choix, marches: [...marches.filter(j => j < choix), choix, ...chemin(items, choix, Infinity, n)] };
+}
+
 /** Le classement pour une pastille (indice de CRANS) : le détour accepté selon la durée du plus rapide (`minRapide`), et pour
  *  Pressé, le plus rentable dans ce détour. Mêmes champs que classer, plus `casse` : le choix s'arrête avant la fin du détour. */
 export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO, nMax = undefined) {
-  const k = classer(items, detourAuto(minRapide, cran), n, nMax);
-  if (cran !== 0) return k;
-  const choix = plusRentable(items, k.escalier.slice(0, k.escalier.indexOf(k.choix) + 1));
-  return { ...k, choix, casse: choix !== k.choix };
+  return classer(items, detourAuto(minRapide, cran), n, nMax, SOUPLESSE, cran === 0);
 }
 
 /** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */

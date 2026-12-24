@@ -264,7 +264,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .depenses span:first-child{border-radius:var(--r-s) 4px 4px var(--r-s)}.depenses span:last-child{border-radius:4px var(--r-s) var(--r-s) 4px}
 .depenses b{font-weight:600;font-variant-numeric:tabular-nums}.depenses i{font-style:normal;font-size:var(--t-xs)}
 .depenses .b-conso{color:var(--sur-conso)}
-.depenses .b-eco{min-width:0;color:var(--ink)}
+.depenses .b-eco{color:var(--ink)}
 .cherche .depenses{opacity:.55}
 .barre{display:flex;gap:2px;height:6px}
 .barre span{border-radius:3px}

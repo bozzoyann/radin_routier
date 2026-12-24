@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.62.2';
+export const VERSION = '3.62.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -578,7 +578,7 @@ function depenses(c, ref, remb) {
   const bloc = (k, mot, v) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${v} €</b></span>`);
   // L'économie, dans son bloc vert (3.46.0) ; plus étroit, « Pas de péage, −28 € » (3.50.0) ; trop étroit pour un mot, « −8 € », comme dans la pastille.
   const mot = [...(p.peage < 1 && !remb ? ['Économie, pas de péage', 'Pas de péage'] : []), 'Économie'].find(x => tient(x, px(eco)));
-  const gain = mot ? `<i>${mot}</i><b>${mot === 'Pas de péage' ? '−' : ''}${eco} €</b>` : tient(`−${eco} €`, px(eco)) ? `<b>−${eco} €</b>` : '';
+  const gain = mot ? `<i>${mot}</i><b>${mot === 'Pas de péage' ? '−' : ''}${eco} €</b>` : `<b>−${eco} €</b>`;   // sa place est gardée, comme aux autres (3.62.3 : « −17 € » laissait un bloc vide)
   return `<div class="depenses" role="img" aria-label="Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'pas de péage'}${eco >= 1 ? `, ${eco} € économisés sur le plus rapide` : ''}">`
     + bloc('conso', 'Carburant', p.conso) + bloc('usure', 'Usure', p.usure) + bloc('peage', 'Péage', p.peage)
     + (eco >= 1 ? `<span class="b-eco" style="flex:${eco}">${gain}</span>` : '') + '</div>';
@@ -1556,15 +1556,22 @@ function appliquerTT(r, t) {
   r.min0 ??= r.min; r.min = t.min; delete r.estime;
   delete r.j110;   // jumeau « à 110 » refait au prochain affichage, sur le temps avec trafic
 }
+// Les trajets à recalculer maintenant ; budget épuisé, seulement ceux dont le temps est déjà connu.
+const resteTT = moi => aRecalculer(dernierClassement.rows, dernierClassement.k, faitTT, undefined, MAX_RETIRES).filter(r => moi.requetes < BUDGET || moi.cache.has(cleTrace(r)));
 async function majTrafic() {
   if (!cleTT || tt.encours || tt.arret || !(rech.etat === 'fini' || rech.cle === 'coupe') || !dernierClassement) return;
   const moi = tt;
-  moi.encours = true;
   if (!('arrivee' in moi)) { moi.arrivee = mois ? arrivee : null; moi.depart = depart && +depart > Date.now() ? depart : null; }   // fixé pour ce calcul : les temps restent comparables
+  // Rien à faire : ne pas se dire « en cours ». Chaque affichage passe ici, et la fin d'un calcul redemande un affichage :
+  // l'appli se redessinait sans fin, barre bloquée à 100 % (3.62.3).
+  if (!resteTT(moi).length && !sansPlusTot(moi)) return;
+  moi.encours = true;
   try {
-    while (moi === tt && moi.requetes < BUDGET && !moi.arret) {
-      for (const r of routes) if (!faitTT(r) && moi.cache.has(cleTrace(r))) appliquerTT(r, moi.cache.get(cleTrace(r)));
-      const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, faitTT, undefined, MAX_RETIRES);
+    while (moi === tt && !moi.arret) {
+      let connus = 0;
+      for (const r of routes) if (!faitTT(r) && moi.cache.has(cleTrace(r))) { appliquerTT(r, moi.cache.get(cleTrace(r))); connus++; }
+      if (connus) { routes = ranger(trouves()); render(); }
+      const liste = moi.requetes < BUDGET ? resteTT(moi) : [];
       moi.total = moi.fait + liste.length; majAvancement();
       if (!liste.length) break;
       const r = liste[0];
@@ -1580,15 +1587,19 @@ async function majTrafic() {
       routes = ranger(trouves());   // nouvel ordre des durées
       render();
     }
-    if (moi === tt && moi.arrivee != null && !moi.arret) await plusTot(moi);
+    if (moi === tt && !moi.arret) await plusTot(moi);
   } finally {
     if (moi === tt) { moi.encours = false; majAvancement(); etatCle(); }
   }
 }
 // Arriver plus tôt (3.30.0, demande de l'auteur) : le trajet recommandé, pour arriver 10 et 20 min plus tôt.
+function sansPlusTot(moi) {
+  const b = moi.arrivee != null && affiches.find(x => x.id === choixId), r = b && (b.src || b);
+  return r && r.trafic && !r.trafic.plusTot && moi.requetes + PLUS_TOT.length <= BUDGET ? r : null;
+}
 async function plusTot(moi) {
-  const b = affiches.find(x => x.id === choixId), r = b && (b.src || b);
-  if (!r || !r.trafic || r.trafic.plusTot || moi.requetes + PLUS_TOT.length > BUDGET) return;
+  const r = sansPlusTot(moi);
+  if (!r) return;
   const l = [];
   for (const avance of PLUS_TOT) {
     let t = null;

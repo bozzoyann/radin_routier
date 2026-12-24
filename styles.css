@@ -95,8 +95,11 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 /* Véhicule et ruses, au-dessus de « Comparer » : une tuile par ruse, avec ce qu'elle rapporte sur la recherche en cours */
 .vite{padding:12px;display:flex;flex-direction:column;gap:10px}
 .ruses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.ruse{position:relative;align-content:center;gap:2px;min-height:60px;padding:8px 10px;border-radius:var(--r-m);background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--bord);cursor:pointer}
-.ruse b{font-size:var(--t-s);font-weight:600;color:var(--ink);padding-right:18px}
+.ruse{position:relative;align-content:center;gap:2px;min-height:72px;padding:8px 9px;border-radius:var(--r-m);background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--bord);cursor:pointer}
+.ruse b{font-size:var(--t-s);font-weight:600;color:var(--ink);white-space:nowrap}
+@media(max-width:399px){.ruse b{white-space:normal;line-height:1.15}}
+/* Un dessin par ruse, comme les véhicules au-dessus (3.67.0) ; éteinte, le panneau perd ses couleurs */
+.ruse>svg{width:22px;height:22px;margin-bottom:1px;color:var(--mut)}.ruse:has(:checked)>svg{color:var(--bleu-txt)}.ruse:not(:has(:checked))>.p110{filter:grayscale(1);opacity:.6}
 .ruse small{font-size:var(--t-xs);line-height:1.25}
 .ruse input{appearance:none;-webkit-appearance:none;position:absolute;top:8px;right:8px;width:18px;height:18px;min-height:0;padding:0;border:1.5px solid var(--bord);border-radius:50%;background:none;cursor:pointer}
 .ruse input:checked{border-color:var(--bleu);background:var(--bleu)}
@@ -182,15 +185,16 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 /* La pastille choisie est l'onglet de la carte du résultat (3.53.0) : même contour, sans trait entre les deux. Elle descend de
    10 px : l'écart de la liste (8) et le trait de la carte (2). Les congés (::before, ::after) arrondissent les deux jonctions. */
 .crans-li{position:relative;z-index:1}
-.crans button[aria-pressed=true]{--fond:var(--bleu-pale);--bas:var(--surf);position:relative;border:2px solid var(--bleu);border-top:4px solid transparent;border-bottom:0;border-radius:var(--r-m) var(--r-m) 0 0;margin-bottom:-10px;padding:8px 0 18px}
-.crans button[aria-pressed=true]:not(:first-child)::before,.crans button[aria-pressed=true]:not(:last-child)::after{content:"";position:absolute;bottom:0;left:-10px;width:10px;height:10px;background:radial-gradient(circle at 0 0,transparent 7.6px,var(--bleu) 8.2px 9.8px,var(--surf) 10.4px)}
+.crans button[aria-pressed=true]{--fond:var(--bleu-pale);--bas:var(--surf);position:relative;border:2px solid var(--bleu);border-top:4px solid transparent;border-bottom:0;border-radius:var(--r-m) var(--r-m) 0 0;margin-bottom:-11px;padding:8px 0 19px}   /* 1 px de plus que l'écart : aux densités fractionnaires, le bord de la carte dépassait en fin trait (3.67.0) */
+.crans button[aria-pressed=true]:not(:first-child)::before,.crans button[aria-pressed=true]:not(:last-child)::after{content:"";position:absolute;bottom:0;left:-10px;width:11px;height:11px;background:radial-gradient(circle at 0 0,transparent 7.6px,var(--bleu) 8.2px 9.8px,var(--surf) 10.4px)}
 .crans button[aria-pressed=true]:not(:last-child)::after{left:auto;right:-10px;transform:scaleX(-1)}
 .crans-li:has([aria-pressed=true]:first-child)+.synth .cadre{border-top-left-radius:0}.crans-li:has([aria-pressed=true]:last-child)+.synth .cadre{border-top-right-radius:0}
 .crans i{font-style:normal;color:var(--mut)}
 /* Jours de travail par mois (3.32.0) : libellé à gauche, champ court à droite */
 .ligne-champ{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:var(--t-m);color:var(--ink)}
 .ligne-champ .u{flex:0 0 110px}
-.seuil-regl{padding:8px 0;margin-top:0;flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}.seuil-regl .temps-tit{font-size:var(--t-m);color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
+.options>.seuil-regl{padding:10px 0;margin-top:0}.tt-etat+.chevron{margin-left:0}
+.seuil-regl{flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}.seuil-regl .temps-tit{font-size:var(--t-m);color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
 .tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:var(--t-m);color:var(--ink)}
 .tt-etat{margin-left:auto;color:var(--mut);font-size:var(--t-s)}
 .tt>summary .chevron{margin-left:0}
@@ -285,13 +289,12 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 /* Synthèse : en tête du panneau */
 .synth{display:flex;flex-direction:column;gap:12px;margin-bottom:10px}
 .cadre{scroll-margin-bottom:8px;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:2px solid var(--bleu-pale);border-radius:var(--r-l);background:var(--surf);box-shadow:0 4px 16px rgb(17 24 39/.08)}
-.cadre.lie{border-color:var(--bleu)}.cherche .cadre.lie{border-style:dashed}
+.cadre.lie{border-color:var(--bleu);padding-top:4px}.cherche .cadre.lie{border-style:dashed}
 .synth .ligne{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .synth .prix{font:700 var(--t-xxl)/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .bouchons{font:600 var(--t-xs)/1.2 var(--police);color:var(--mut)}
 .synth .duree{font:600 var(--t-xl)/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
 .synth .ecart{align-self:center;margin-left:auto;font-size:var(--t-s);font-weight:600;color:var(--vert);background:var(--vert-pale);border-radius:var(--r-s);padding:4px 10px;font-variant-numeric:tabular-nums}
-.synth .ecart.neutre{color:var(--mut);background:var(--champ)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer;text-align:left;min-height:44px}
 .trafic-h{font-size:var(--t-s);color:var(--mut)}.dep-arr{display:flex;flex-wrap:wrap;gap:0 14px}.dep-arr span{white-space:nowrap}   /* au quotidien, l'heure de départ, sous la durée */
 .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.synth .dist{gap:6px 8px}
@@ -405,9 +408,14 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .route-barre>*{position:absolute}
 .route-barre .route,.route-barre .fait{left:0;bottom:0;height:10px;border-radius:5px}
 .route-barre .route{right:0;background:repeating-linear-gradient(to right,#fff 0 12px,transparent 12px 24px) 0 50%/24px 2px repeat-x var(--asphalte);animation:route 700ms linear infinite}
-.route-barre .fait{width:calc((100% - 58px)*var(--p) + 12px);background:var(--bleu);transition:width .9s ease-out}
-.route-barre .voiture{bottom:3px;left:calc((100% - 58px)*var(--p));width:40px;height:20px;overflow:visible;transition:left .9s ease-out;animation:cahot 380ms ease-in-out infinite alternate}
+.route-barre .fait{width:calc((100% - var(--v,40px) - 18px)*var(--p) + 12px);background:var(--bleu);transition:width .9s ease-out}
+.route-barre .voiture{bottom:3px;left:calc((100% - var(--v,40px) - 18px)*var(--p));width:var(--v,40px);height:20px;overflow:visible;transition:left .9s ease-out;animation:cahot 380ms ease-in-out infinite alternate}
 .voiture .caisse{fill:var(--jaune)}.voiture .vitre{fill:var(--asphalte)}.voiture .roue{fill:#111827;stroke:#fff;stroke-width:1.4}.voiture .phare{fill:var(--jaune);opacity:.35}
+/* Noël : le traîneau glisse sur la neige, quelques flocons ; un bonnet sur la marque */
+.noel .route-barre{--v:56px}.traineau .sac{fill:var(--jaune)}.traineau .ruban,.traineau .patin,.traineau .rene,.traineau .pattes{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.traineau .patin{stroke:var(--jaune);stroke-width:1.8}.traineau .rene{stroke:var(--mut);stroke-width:.7}.traineau .caisse{fill:var(--panneau)}.traineau .cerf{fill:var(--ink)}.traineau .nez{fill:var(--panneau)}
+.noel .route-barre .route{background:radial-gradient(circle,var(--mut) .7px,transparent 1.1px) 0 0/12px 5px,var(--line)}
+.noel .route-barre::before{content:"";position:absolute;inset:-22px 0 8px;background:radial-gradient(circle at 12% 20%,var(--cran-0) 1px,transparent 1.5px),radial-gradient(circle at 46% 70%,var(--cran-0) 1.3px,transparent 1.8px),radial-gradient(circle at 80% 40%,var(--cran-0) .9px,transparent 1.4px);background-size:74px 22px;animation:neige 2.6s linear infinite}@keyframes neige{to{transform:translate(-6px,22px)}}
+.noel .marque{position:relative}.bonnet{position:absolute;left:-7px;top:-8px;width:27px;height:20px;transform:rotate(-18deg)}.bonnet .rouge{fill:var(--panneau)}.bonnet .blanc{fill:var(--panneau-fond);stroke:var(--pointille);stroke-width:.7}
 .route-barre .arrivee{right:0;bottom:6px;width:16px;height:20px}
 .arrivee .mat{stroke:var(--ink);stroke-width:2;stroke-linecap:round}.arrivee .toile{fill:var(--surf);stroke:var(--ink);stroke-width:1}.arrivee .damier{fill:var(--ink)}
 .route-barre.arrive .route,.route-barre.arrive .voiture{animation:none}.arrive .phare{display:none}.arrive .arrivee{transform-origin:2px 100%;animation:drapeau 400ms ease-in-out 3 alternate}
@@ -439,7 +447,7 @@ body:not(.cherche) .anneau .coche{animation:coche 350ms ease-out}
 @keyframes onde{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
 @keyframes tirets{from{background-position:0 0,-14px 0}to{background-position:0 0,0 0}}
 @keyframes lueur{to{stroke-dashoffset:-260}}
-@media(prefers-reduced-motion:reduce){.route-barre *,.cherche .anneau,.cherche .synth .prix,.cherche .synth .duree,.cherche .crans button,.cherche .crans b,.cherche .crans small,.cherche .vide,.cherche .lueur,.cherche .n-onde,body:not(.cherche) .anneau .coche{animation:none!important;transition:none}.cherche .synth .prix,.cherche .synth .duree,.cherche .crans b,.cherche .crans small{color:var(--mut);background:none}}
+@media(prefers-reduced-motion:reduce){.noel .route-barre::before,.route-barre *,.cherche .anneau,.cherche .synth .prix,.cherche .synth .duree,.cherche .crans button,.cherche .crans b,.cherche .crans small,.cherche .vide,.cherche .lueur,.cherche .n-onde,body:not(.cherche) .anneau .coche{animation:none!important;transition:none}.cherche .synth .prix,.cherche .synth .duree,.cherche .crans b,.cherche .crans small{color:var(--mut);background:none}}
 
 /* L'escalier : une seule carte, une ligne par trajet (3.39.0). L'écart, à droite, se lit face à la ligne du dessus. */
 .tr-note{font-size:var(--t-xs);color:var(--mut);text-align:right;padding:4px 36px 0 0;margin-bottom:-4px}

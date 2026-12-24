@@ -163,8 +163,10 @@ test('direction : le lieu d\'un panneau, sans « centre » ni numéro de route',
 });
 
 test('nomPeage : la gare d\'un ticket, lisible', () => {
-  const cas = { 'MONTREUIL (REIMS)': 'Reims', 'BOURGES (LIM.CONC.)': 'Bourges', 'NIORT-S': 'Niort', 'TOURS-C/MONNAIE': 'Tours', 'BELLEVILLE S/SAONE': 'Belleville Sur-Saone', 'ABBEVILLE EST N°22': 'Abbeville Est',
-    'CLERMONT-BARRIERE': 'Clermont', 'PARIS / NOISY-LE-GRAND (péage de Coutevroult)': 'Coutevroult', 'GALLARGUES (F)': 'Gallargues' };
+  const cas = { 'MONTREUIL (REIMS)': 'Reims', 'BOURGES (LIM.CONC.)': 'Bourges', 'NIORT-S': 'Niort', 'TOURS-C/MONNAIE': 'Monnaie', 'BELLEVILLE S/SAONE': 'Belleville-sur-Saone', 'ABBEVILLE EST N°22': 'Abbeville Est',
+    'CLERMONT-BARRIERE': 'Clermont', 'PARIS / NOISY-LE-GRAND (péage de Coutevroult)': 'Coutevroult', 'GALLARGUES (F)': 'Gallargues',
+    'LA FOLIE-B/PARIS': 'Saint-Arnoult', 'ARRAS NORD (A26) N°7': 'Arras Nord', 'HORDAIN (péage d\'Hordain)': 'Hordain', 'FONTENAY /LOING': 'Fontenay-sur-Loing', 'PONT D AIN': 'Pont d\'Ain', 'TARARE EST F': 'Tarare Est', 'A150 BARENTIN': 'Barentin', 'PEAGE DE MONTESSON TARIF DE BASE': 'Montesson',
+    'CRIQUEBEUF N°20 à MAISON-BRÛLEE N°24 / ROUEN LES ESSARTS (A139)': 'Criquebeuf' };
   for (const [a, b] of Object.entries(cas)) assert.equal(nomPeage(a), b, a);
 });
 

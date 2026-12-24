@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.63.1', '2026-12-24', 'Feuille de route : noms de péage lisibles (« Saint-Arnoult », plus « La Folie-B »). Carte : les repères restent ronds. « Rien sous 30 min » remplace « Aucun détour rentable ».'],
   ['3.63.0', '2026-12-24', 'Bouton GPX retiré : « Feuille de route » et « Maps » se partagent la rangée.'],
   ['3.62.3', '2026-12-24', 'Avec le trafic, la barre ne reste plus bloquée à 100 % : l\'appli se redessinait sans fin, au prix de la batterie. Pressé ne propose plus une sortie-rentrée qui rapporte peu.'],
   ['3.62.2', '2026-12-24', 'Feuille de route : jusqu\'à sept étapes, au lieu de six.'],

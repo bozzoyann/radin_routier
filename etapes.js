@@ -134,12 +134,16 @@ export function direction(t) {
   return s.replace(/ - /g, ', ').replace(/^(la|le|les)-/i, '$1 ').replace(/^\p{L}/u, c => c.toUpperCase()) || null;
 }
 
-/** La gare d'un ticket, lisible : « MONTREUIL (REIMS) » → Reims, « BOURGES (LIM.CONC.) » → Bourges, « NIORT-S » → Niort. */
+// Barrières que la grille abrège, sous le nom que lit le conducteur (3.63.1 : « Péage à La Folie-B »).
+const BARRIERES_NOMS = { 'LA FOLIE-B/PARIS': 'Saint-Arnoult', 'TOURS-C/MONNAIE': 'Monnaie', 'ST GERMAIN L.': 'St-Germain-Laval', 'AMBOISE CH.RENAULT': 'Amboise' };
+/** La gare d'un ticket, lisible : « MONTREUIL (REIMS) » → Reims, « BOURGES (LIM.CONC.) » → Bourges, « NIORT-S » → Niort,
+ *  « ARRAS NORD (A26) N°7 » → Arras Nord, « FONTENAY /LOING » → Fontenay-sur-Loing. */
 export const nomPeage = nom => {
-  const p = /\((?:p[ée]age d[eu] )?([^)]{3,})\)/i.exec(nom);
-  return (p && !/^lim/i.test(p[1]) ? p[1] : nom).replace(/\s*\([^)]*\)/g, '').replace(/\s*N°\s*[\d.]+/g, '').replace(/\bS\/ ?/g, 'SUR-').split(/\s*\/\s*/)[0]
-    .replace(/[\s-]+(barri[eè]re|bar|bretelle|echangeur|fal\.|entree \w+|A\d+|[NSEOC])(?=\s|$)/gi, '').trim()
-    .toLowerCase().replace(/(^|[\s\-'(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/-(Sur|Les|De|Le|La|En)-/g, m => m.toLowerCase());
+  if (BARRIERES_NOMS[nom]) return BARRIERES_NOMS[nom];
+  const p = /\((?:p[ée]age d(?:[eu] |'))?([^)]{3,})\)/i.exec(nom);
+  return (p && !/^(lim|A\d)/i.test(p[1]) ? p[1] : nom).replace(/^(p[ée]age de|A\d+) | tarif .*$/gi, '').replace(/\s*\([^)]*\)/g, '').replace(/\s*N°\s*[\d.]+/g, '').replace(/[\s-]+(S\/ ?|\/(?=\S))/g, '-SUR-').replace(/\b([LD]) (?=[AEIOUYH])/g, "$1'").split(/\s*\/\s*|\s+à\s+/)[0]
+    .replace(/[\s-]+(barri[eè]re|bar|bretelle|echangeur|fal\.|entree \w+|A\d+|[NSEOCAF])(?=\s|$)/gi, '').trim()
+    .toLowerCase().replace(/(^|[\s\-'(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/-(Sur|Les|De|Le|La|En)(?=-)/g, m => m.toLowerCase()).replace(/([\s-])([DL])(?=')/g, (m, a, b) => a + b.toLowerCase());
 };
 const aGare = n => (/^Les /.test(n) ? `aux ${n.slice(4)}` : /^Le /.test(n) ? `au ${n.slice(3)}` : `à ${n}`);
 

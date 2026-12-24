@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Noms de péage, repères de la carte : **3.63.1 (24 décembre 2026)**
+Vu sur deux captures de l'auteur, sur un trajet de plus de 8 h.
+
+- **Noms de péage** (`nomPeage`) : « Péage à La Folie-B » devient « Saint-Arnoult ». 36 noms de la grille étaient mal rendus : une route à la place du lieu (« Péage à A26 »), « Péage à Péage D'Hordain », « Fontenay » pour Fontenay-sur-Loing. Quatre abréviations ont leur nom en clair (`BARRIERES_NOMS`).
+- **Repères de la carte** : étiquette au-dessus du point, le point devenait une ellipse noire, décalée de 14 px. La classe `haut` de l'étiquette était aussi celle de l'en-tête de la page. Classes renommées `et-haut`, `et-bas`, `et-gauche`.
+- **« Rien sous 30 min »** au lieu de « Aucun détour rentable » : la phrase était fausse quand un détour très rentable existait juste au-delà de la limite.
+
 ### Bouton GPX retiré : **3.63.0 (24 décembre 2026)**
 - **Demande de l'auteur** : « personne ne s'en servira ». Le 3 décembre, des utilisateurs disaient déjà que le GPX ne leur parlait pas.
 - **Fait** : bouton, fonction `gpx()` et styles retirés, en tête et sur chaque trajet. « Feuille de route » et « Maps » font la même largeur (à 360 px, 158 px et 138 px : le texte de la première touchait les bords).

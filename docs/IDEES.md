@@ -21,7 +21,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-- Rien en ce moment.
+- **Dépasser la limite de détour pour une très bonne affaire** : jusqu'à une fois et demie la limite, si chaque minute de plus rapporte au moins 1 € (quatre fois le seuil). Sur un trajet de 8 h 30, Pressé refuse 59 € pour 44 min. Sur 40 trajets : Pressé change 1 fois (−28 € pour +10 min), Équilibré 4 fois (−40 € pour +35 min en tout), Radin et Max jamais.
 
 ## Pistes ouvertes
 

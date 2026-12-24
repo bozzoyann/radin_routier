@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.63.0';
+export const VERSION = '3.63.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -484,7 +484,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   const rien = best === rapide && recoId === rapide.id;   // le plus rapide est aussi le recommandé
   // Une seule ligne sous le nom : prix, durée, heure du trafic (3.39.1). L'écart est déjà dans la pastille : il ne s'écrit que
   // pour un trajet choisi à la main.
-  const ecart = best !== rapide ? best === recos[cran] ? '' : `<div class="ecart">${ecartTxt(eco, ecartT(t0, best.r.min))}</div>` : rien && !mois ? '<div class="ecart neutre">Aucun détour rentable</div>' : '';
+  const ecart = best !== rapide ? best === recos[cran] ? '' : `<div class="ecart">${ecartTxt(eco, ecartT(t0, best.r.min))}</div>` : rien && !mois ? limite >= 1 && limite < Infinity ? `<div class="ecart neutre" aria-label="Aucun détour rentable en ${fmtT(limite)}">Rien sous ${fmtT(limite)}</div>` : '<div class="ecart neutre">Aucun détour rentable</div>' : '';
   const mp = s.rembourse ? margePro(best.c, s.ik, refKm(rapide)) : null;   // déplacement pro : note de frais − coût réel
   // Mode pro : la note de frais comme un ticket (sur téléphone, en une seule ligne, intitulés courts : « IK », « Coût »). Le péage, remboursé, est hors du coût (pb.tot) : marge = IK − coût.
   // Son montant s'affiche en tampon sur le bord du ticket, à la place de « Péage remboursé » dans la légende (plus clair, et une ligne de moins).
@@ -942,17 +942,17 @@ function placerEtapes() {
     let repli = null, ok = false;
     for (const p of e.ps) {
       e.m.setLatLng(p);
-      el.classList.remove('gauche', 'haut', 'bas', 'muet');
+      el.classList.remove('et-gauche', 'et-haut', 'et-bas', 'muet');
       if (!libre(boite(n))) continue;
       repli ??= p;
       for (const cote of ['droite', 'gauche', 'haut', 'bas']) {
-        el.classList.remove('gauche', 'haut', 'bas');
-        if (cote !== 'droite') el.classList.add(cote);
+        el.classList.remove('et-gauche', 'et-haut', 'et-bas');
+        if (cote !== 'droite') el.classList.add(`et-${cote}`);   // « et- » : .haut est l'en-tête de la page, le point en sortait écrasé (3.63.1)
         if (lisible(boite(t))) { ok = true; break; }
       }
       if (ok) break;
     }
-    if (!ok) { e.m.setLatLng(repli || e.ps[0]); el.classList.remove('gauche', 'haut', 'bas'); el.classList.add('muet'); }
+    if (!ok) { e.m.setLatLng(repli || e.ps[0]); el.classList.remove('et-gauche', 'et-haut', 'et-bas'); el.classList.add('muet'); }
     pris.push(boite(n));
     if (ok) pris.push(boite(t));
   }

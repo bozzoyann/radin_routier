@@ -321,7 +321,7 @@ const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).
  * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :
  * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
  * rues) prolongent le tronçon en cours. `vers` : première direction des panneaux à l'entrée du tronçon
- * (« Bordeaux ») ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
+ * (« Bordeaux »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
  * tronçon sans numéro : une route qui n'a que lui fait son propre tronçon (3.62.1 ; avant, elle allongeait la route d'avant).
  */
 export function troncons(man) {
@@ -333,7 +333,7 @@ export function troncons(man) {
     const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0, e = ref === null ? euro(m) : null;
     if (der && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);
-      if (ref === null) { vers = v || vers; num = n || num; der.e ||= e; } else if (!der.vers && v) der.vers = v;
+      if (ref === null) { vers = v || vers; num = n || num; der.e ||= e; } else if (!der.vers && v) { der.vers = v; der.vu = der.km - L; }
       continue;
     }
     if (der && der.auto && (n || num)) der.sortie = n || num;
@@ -977,8 +977,25 @@ function versAutoroute(items, cl, n) {
   return { choix, marches: [...avant(choix), choix, ...chemin(items, choix, Infinity, n)] };
 }
 
+/** À même prix, la grande route (3.65.0, choix de l'auteur) : un trajet qui a au moins GRANDE_KM km de petites routes de moins
+ *  prend la place du recommandé, à 1 € près (MEME_PRIX), pour GRANDE_MIN min de plus au maximum. */
+export const GRANDE_KM = 20, GRANDE_MIN = 5;
+/** Km de petites routes d'un trajet : ni autoroute, ni nationale (départementales, rues ; une route au seul numéro européen est grande). */
+export const petitesKm = r => (r.troncons || []).reduce((s, t) => s + (t.auto || t.e || /^[AN]/.test(t.ref || '') ? 0 : t.km), 0);
+
+// Le trajet qui prend la place de `choix`, ou `choix`. `avant` : la marche d'avant, après laquelle il doit rester rentable.
+// `petites` : km de petites routes ; sans eux, rien ne change.
+function versGrande(items, choix, avant, n) {
+  const c = items[choix], p = items[avant], score = x => x.eur + x.min / n;
+  const ok = !p ? [] : items.map((_, i) => i).filter(i => items[i].petites <= c.petites - GRANDE_KM && items[i].min <= c.min + GRANDE_MIN
+    && items[i].eur <= c.eur + MEME_PRIX && items[i].min > p.min && rentable(p, items[i], n));
+  if (!ok.length) return choix;
+  const moins = Math.min(...ok.map(i => items[i].petites));
+  return ok.filter(i => items[i].petites <= moins + 1).reduce((a, b) => (score(items[b]) < score(items[a]) ? b : a));
+}
+
 /**
- * Range les trajets pour l'affichage. `items` : [{min, eur, hw}] (`hw`, facultatif : km d'autoroute, voir PRES_PRIX) ; `limite` : minutes en plus acceptées ;
+ * Range les trajets pour l'affichage. `items` : [{min, eur, hw, petites}] (facultatifs : `hw`, km d'autoroute, voir PRES_PRIX ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
@@ -1008,7 +1025,14 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   const souple0 = choixSouple(pts, limite, n, souplesse), souple = affaire ? versAffaire(pts, souple0, limite, n) : souple0;
   const large = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
   const cl = presse ? versRentable(pts, large, n) : large;
-  const esc = cl.marches.map(j => front[j]);
+  let esc = cl.marches.map(j => front[j]), choisi = front[cl.choix];
+  if (souplesse && limite !== Infinity) {
+    const avant = esc.slice(0, esc.indexOf(choisi)), g = versGrande(items, choisi, avant.at(-1), n);
+    if (g !== choisi) {   // il peut être dominé, de moins de 1 € : il devient quand même une marche
+      const l = [...new Set([...front, g])].sort(parTemps);
+      esc = [...avant, g, ...chemin(l.map(i => items[i]), l.indexOf(g), Infinity, n).map(j => l[j])]; choisi = g;
+    }
+  }
   const sansLimite = choixLimite(pts, Infinity, n).marches, marchesMax = sansLimite.map(j => front[j]);
   const max = front[chemin(pts, sansLimite.at(-1), Infinity, nMax).at(-1) ?? sansLimite.at(-1)];
   const prixRapide = items[esc[0]].eur;
@@ -1030,8 +1054,8 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   const fixes = [...marchesMax, ...front.filter(i => !marchesMax.includes(i))];
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
-    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front, ligne: front.filter(i => !retires.includes(i)), max,
-    choix: limite === Infinity ? max : front[cl.choix], numeros, casse: cl.choix !== large.choix
+    rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front: front.includes(choisi) ? front : [...front, choisi].sort(parTemps), ligne: front.filter(i => !retires.includes(i)), max,
+    choix: limite === Infinity ? max : choisi, numeros, casse: cl.choix !== large.choix
   };
 }
 

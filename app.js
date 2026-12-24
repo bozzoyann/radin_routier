@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, enLice, cost, along, classer, classerCran, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, dedupe, enLice, petitesKm, cost, along, classer, classerCran, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet, parseLatLon } from './routing.js';
 import { pointsDePassage, dkm } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -17,7 +17,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.64.2';
+export const VERSION = '3.65.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -327,7 +327,7 @@ function render() {
   // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
   const detour = detourAuto(minRapide, cran);
   seuilVu = mois ? SEUIL_QUOTIDIEN : seuil;   // quotidien : 4 €/mois pour 3 min de plus par trajet
-  const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur, hw: mois ? 0 : x.r.hwKm })), nMax = mois ? seuilVu : undefined;   // au quotidien, Max garde le seuil du mois
+  const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur, hw: mois ? 0 : x.r.hwKm, petites: mois ? 0 : petitesKm(x.r.src || x.r) })), nMax = mois ? seuilVu : undefined;   // au quotidien, Max garde le seuil du mois
   const ranges = (l, c = cran) => classerCran(points(l), minRapide, c, seuilVu, nMax);
   const k = ranges(rows);
   recoId = rows[k.choix].id; k.minRapide = minRapide;

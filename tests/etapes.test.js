@@ -218,6 +218,13 @@ test('feuilleRoute : la ville du panneau passée bien avant la fin, la direction
   assert.equal(suite([['N4', 200, { vers: 'Bourg' }], ['D6', 30], ['A5', 70]], { max: 2, villes: villes.filter(v => v[0] !== 'Bout') }), 'Pont, D6', 'et avant, si on y passe avant');
 });
 
+test('feuilleRoute : un panneau lu loin dans l\'étape n\'en dit pas la direction (3.65.0)', () => {
+  const villes = [villeA('Bourg', 100, 90000)], un = l => { const e = feuilleRoute(trajet(l), { villes })[0]; return [e.vers, e.lu]; };
+  assert.deepEqual(un([['N4', 60], ['N4', 90, { vers: 'Hameau' }], ['A5', 70]]), ['Bourg', false], 'lu à 60 km sur 150 : une sortie');
+  assert.deepEqual(un([['N4', 30], ['N4', 120, { vers: 'Hameau' }], ['A5', 70]]), ['Hameau', true], 'lu à 30 km : gardé');
+  assert.deepEqual(un([['N4', 150, { vers: 'Hameau', vu: 60 }], ['A5', 70]]), ['Bourg', false], 'lu au milieu du tronçon');
+});
+
 test('feuilleRoute : couleur du panneau, bleu, vert ou blanc', () => {
   const r = trajet([['D1', 60], ['A2', 60], ['N3', 60], ['D4', 60]]), villes = [villeA('Bourg', 50, 9000), villeA('Grande', 110, 90000), villeA('Verte', 170, 60000), villeA('Village', 175, 99000)];
   const pts = r.pts.slice(24, 37).map(p => p.map(x => Math.round(x * 100)).join(',')).join(',');

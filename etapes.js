@@ -269,7 +269,7 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
   const liste = [];
   for (const t of tous) {
     const ref = t.ref || numeroVert(t, r.pts, panneaux?.vertes) || t.e || null, der = liste.at(-1);
-    if (der && der.ref === ref) { der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; der.vers ||= t.vers; }
+    if (der && der.ref === ref) { if (!der.vers && t.vers) { der.vers = t.vers; der.vu = der.km + (t.vu || 0); } der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; }
     else liste.push({ ...t, ref });
   }
   // Un bout trop court compte dans la route qui suit : les rues du départ (et la petite route qui mène à une bien plus longue),
@@ -277,7 +277,7 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
   const court = (t, j) => (j === 0 ? t.km < (t.ref && t.km * 2 > liste[1].km ? petit : Math.max(petit, RUES_KM)) : t.km < petit && t.auto && liste[j + 1].auto && !liste[j - 1].auto);
   for (let j = 0; j < liste.length - 1;) {
     if (!court(liste[j], j)) { j++; continue; }
-    const [a] = liste.splice(j, 1); liste[j] = { ...liste[j], km: liste[j].km + a.km, i0: a.i0, vers: liste[j].vers || a.vers };
+    const [a] = liste.splice(j, 1); liste[j] = { ...liste[j], km: liste[j].km + a.km, i0: a.i0, vers: liste[j].vers || a.vers, vu: liste[j].vers ? a.km + (liste[j].vu || 0) : 0 };
   }
   const g = regroupe(liste, max, petit), marge = margeBouts(r.pts), A = r.pts[0], B = r.pts.at(-1);
   const pole = n => !!panneaux && n.split(', ').some(x => panneaux.poles.has(simple(x)));
@@ -293,7 +293,9 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
   return g.map((x, j) => [x, j]).reverse().map(([x, j]) => {
     const m = x.morceaux, t = m[0], i0 = t.i0, i1 = m.at(-1).i1, fin = j === g.length - 1, avant = g[j - 1];
     const der = m.findLast(y => y.ref === t.ref), verte = !x.auto && estVerte(t.ref, r.pts, i0, der.i1, panneaux?.vertes);
-    const cap = m.filter(y => y.ref === t.ref).map(y => [direction(y.vers), y]).find(([c, y]) => c && onSenApproche(c, r.pts, y, villes))?.[0];
+    // Un panneau lu au début de l'étape : plus loin, c'est celui d'une sortie, ou la direction d'après (3.65.0).
+    const tot = y => m.slice(0, m.indexOf(y)).reduce((s, z) => s + z.km, 0) + (y.vu || 0) <= Math.max(10, DEBUT * x.km);
+    const cap = m.filter(y => y.ref === t.ref && tot(y)).map(y => [direction(y.vers), y]).find(([c, y]) => c && onSenApproche(c, r.pts, y, villes))?.[0];
     const prochain = suivant;
     if (!cap) suivant = devant(i0, i1, x.auto || t.ref?.[0] === 'N' ? 6 : 3, verte) || suivant;
     const vers = cap || suivant;

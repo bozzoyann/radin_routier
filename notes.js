@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.65.0', '2026-12-24', 'À même prix (1 € près), la grande route est recommandée plutôt que les départementales, pour 5 min de plus au maximum. Feuille de route : le panneau d\'une petite sortie n\'y sert plus de direction.'],
   ['3.64.2', '2026-12-24', 'Feuille de route : une nationale qui prolonge une autoroute retrouve son numéro. Barre des dépenses : le péage affiche son vrai prix arrondi (4,20 € donnait parfois 5 €).'],
   ['3.64.1', '2026-12-24', 'Feuille de route : quand la ville du panneau est passée bien avant la fin de l\'étape, la direction suivante s\'affiche à côté (« Puis Reims »).'],
   ['3.64.0', '2026-12-24', 'Feuille de route deux fois plus courte : une ligne par étape, entière à l\'écran. Pressé et Équilibré dépassent leur limite pour une très bonne affaire : au moins 1 € par minute de plus.'],

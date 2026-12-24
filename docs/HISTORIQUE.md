@@ -5,6 +5,22 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### À même prix, la grande route : **3.65.0 (24 décembre 2026)**
+**Le cas** : l'appli quittait une nationale pour 40 km de départementales, 5 min plus rapides, au même prix. Choix de l'auteur : rester sur la grande route.
+
+- **Règle** (`versGrande`) : au moins 20 km de petites routes de moins (ni autoroute, ni nationale), à 1 € près (`MEME_PRIX`), 5 min de plus au maximum. Entre plusieurs, le moins de petites routes, puis le meilleur prix compte tenu du temps.
+- **Pas concernés** : Max (le moins cher), le quotidien, un détour choisi à la main, et le plus rapide quand rien d'autre n'est rentable.
+- **Graphique** : le trajet écarté reste montré, en point creux.
+
+| Pastille, 40 trajets | Changés | Prix | Temps | Petites routes |
+|---|---|---|---|---|
+| Pressé | 1 | −1,10 € | +5 min | −40 km |
+| Équilibré | 2 | −3 € | +2 min | −128 km |
+| Radin | 1 | −0,40 € | +4 min | −22 km |
+| Max | 0 | | | |
+
+**Au passage**, feuille de route : le panneau d'une petite sortie, lu à 62 km du début, passait pour la direction d'une étape de 154 km. Un panneau ne compte plus que s'il est lu dans le premier tiers de l'étape (`vu`).
+
 ### Route sans numéro, péage à 5 € : **3.64.2 (24 décembre 2026)**
 **Une capture de l'auteur**, relue à sa demande. Écran reproduit au kilomètre près par une vraie recherche. Contrôle sur les 246 trajets de deux recherches :
 

@@ -922,6 +922,25 @@ test("classer : à prix presque égal, l'autoroute est préférée (3.49.0, seui
   assert.equal(choix(l, Infinity), 2, 'Max : le moins cher');
 });
 
+import { petitesKm } from '../cost.js';
+test('classer : à même prix, la grande route est préférée (3.65.0)', () => {
+  const t = (min, eur, petites) => ({ min, eur, petites }), choix = (l, ...x) => classer(l, ...x).choix;
+  const l = [t(220, 98, 0), t(235, 76.7, 100), t(240, 76.3, 60)];
+  assert.equal(choix(l, 60), 2, '40 km de petites routes de moins, même prix, 5 min de plus');
+  const k = classer(l, 60); assert.deepEqual(k.escalier, [0, 2], 'elle devient la marche'); assert.deepEqual(k.variantes, [1], 'l\'autre reste montré');
+  assert.equal(choix(l.map(({ min, eur }) => ({ min, eur })), 60), 1, 'sans les km de petites routes, le plus rapide');
+  assert.equal(choix([l[0], l[1], t(240.5, 76.3, 60)], 60), 1, 'plus de 5 min');
+  assert.equal(choix([l[0], l[1], t(240, 77.8, 60)], 60), 1, 'plus de 1 €');
+  assert.equal(choix([l[0], l[1], t(240, 76.3, 85)], 60), 1, '15 km de moins : pas assez');
+  const d = [l[0], l[1], t(240, 77.5, 60), t(300, 55, 60)], kd = classer(d, 30);
+  assert.equal(kd.choix, 2, '0,80 € de plus : encore le même prix'); assert.deepEqual(kd.escalier, [0, 2, 3]); assert.ok(kd.front.includes(2));
+  assert.ok(!kd.ligne.includes(2), 'la courbe reste celle des moins chers'); assert.deepEqual([...kd.escalier, ...kd.variantes, ...kd.masques, ...kd.retires].sort(), [0, 1, 2, 3]);
+  assert.equal(choix(l, 60, 4, 10, 0), 1, 'détour choisi à la main : rien ne bouge');
+  assert.equal(choix([t(220, 98, 100), t(224, 97.5, 0)], 60), 0, 'le plus rapide n\'est pas remplacé');
+  assert.equal(choix([l[0], t(235, 76.7, 100), t(236, 77.4, 60)], Infinity), 1, 'Max : le moins cher');
+  assert.equal(petitesKm({ troncons: [{ ref: 'A1', km: 50, auto: true }, { ref: 'N2', km: 30 }, { ref: 'D3', km: 20 }, { ref: null, km: 5 }, { ref: null, e: 'E4', km: 9 }] }), 25);
+});
+
 import { enLice } from '../cost.js';
 test('enLice : une piste battue de loin, en temps et en prix à la fois, sort ; les autres restent (3.58.0)', () => {
   const garde = l => enLice(l).map(i => `${l[i].min}/${l[i].eur}`), p = (...l) => l.map(([min, eur]) => ({ min, eur }));

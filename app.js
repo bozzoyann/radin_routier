@@ -14,6 +14,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour } from './carburant.js';
 import { vehiculeMoyen, estMoyen, ramener, consoMoyenne, cout100, ordreVehicules, raccourcis, nomPropose, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
+import { ICI, lireTrajets, noterTrajet, basculerFavori, trouver, aProposer, lieuxRecents, nomCourt } from './trajets.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
@@ -1474,6 +1475,7 @@ async function run(e) {
     if (prixAuto) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
+    garderTrajets(noterTrajet(trajets, a, b));
     depart = lireQuand(); demanderVent(a, b);
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set();
     const lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; avant = { etat: 'aucune' }; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
@@ -2110,6 +2112,9 @@ $('wapp').addEventListener('click', () => {
 });
 
 // ---------- Suggestions d'adresses ----------
+const TKEY = 'rr-trajets', trace = d => `<svg class="pic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const HORLOGE = trace('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), ETOILE = trace('<path fill="currentColor" d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>');
+let trajets = lireTrajets(store.get(TKEY));
 function autocompletion(id) {
   const inp = $(id), ul = $(id + '-l');
   let items = [], sel = -1, timer = 0, ctrl = null;
@@ -2119,20 +2124,30 @@ function autocompletion(id) {
     [...ul.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
     if (i >= 0) inp.setAttribute('aria-activedescendant', `${id}-o${i}`); else inp.removeAttribute('aria-activedescendant');
   };
-  const choisir = i => { const l = items[i]; if (!l) return; choix[id] = l; inp.value = l.name; fermer(); prendreAvance(); };
+  const choisir = i => { const l = items[i]; if (!l) return; choix[id] = l; inp.value = l.name; fermer(); majTrajets(); prendreAvance(); };
+  const montrer = l => {
+    items = l;
+    if (!l.length || document.activeElement !== inp) { fermer(); return; }
+    ul.innerHTML = l.map((x, i) => `<li role="option" id="${id}-o${i}" aria-selected="false" data-i="${i}">${x.connu ? HORLOGE : ''}<span>${esc(x.name)}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</span></li>`).join('');
+    ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); sel = -1;
+  };
+  // Lieux déjà utilisés (3.67.0) : au toucher du champ, puis en tête des suggestions dès la première lettre, sans attendre le réseau.
+  const connus = n => lieuxRecents(trajets, lieuSu(id) ? '' : inp.value, { sauf: [$('from').value, $('to').value], n }).map(l => ({ ...l, connu: true }));
+  let entre = false;
+  inp.addEventListener('focus', () => { entre = true; });
+  inp.addEventListener('click', () => { if (entre && lieuSu(id)) inp.select(); entre = false; if (ul.hidden) montrer(connus(5)); });   // lieu déjà rempli : la frappe le remplace
   inp.addEventListener('input', () => {
     choix[id] = null; clearTimeout(timer); if (ctrl) ctrl.abort();
-    if (inp.value.trim().length < 3) { fermer(); return; }
+    const l = connus(3); montrer(l);
+    if (inp.value.trim().length < 3) return;
     timer = suggTimer[id] = setTimeout(async () => {
       ctrl = new AbortController();
-      try { items = await suggest(inp.value, { signal: ctrl.signal }); } catch (e) { return; /* annulée ou hors ligne */ }
-      if (!items.length || document.activeElement !== inp) { fermer(); return; }
-      ul.innerHTML = items.map((l, i) => `<li role="option" id="${id}-o${i}" aria-selected="false" data-i="${i}">${esc(l.name)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</li>`).join('');
-      ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); sel = -1;
+      let vus; try { vus = await suggest(inp.value, { signal: ctrl.signal }); } catch (e) { return; /* annulée ou hors ligne */ }
+      montrer([...l, ...vus.filter(x => !l.some(y => y.name === x.name))].slice(0, 6));
     }, 350);   // on attend une pause dans la frappe : Photon est un service partagé
   });
   inp.addEventListener('keydown', e => {
-    if (ul.hidden) return;
+    if (ul.hidden) { if (e.key === 'ArrowDown') { e.preventDefault(); montrer(connus(5)); } return; }
     if (e.key === 'ArrowDown') { e.preventDefault(); surligner((sel + 1) % items.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); surligner((sel - 1 + items.length) % items.length); }
     else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); choisir(sel); }
@@ -2143,6 +2158,27 @@ function autocompletion(id) {
   inp.addEventListener('blur', () => setTimeout(fermer, 150));
 }
 autocompletion('from'); autocompletion('to');
+
+// ---------- Trajets favoris et récents (3.67.0) : un toucher remplit et lance ----------
+function garderTrajets(l) { trajets = l; store.set(TKEY, l); majTrajets(); }
+/** L'étoile du trajet saisi, et les tuiles des autres. */
+function majTrajets() {
+  const from = lieuSu('from'), to = lieuSu('to'), ici = from && to ? { from, to } : null, l = aProposer(trajets, ici);
+  $('fav').hidden = !ici;
+  $('fav').setAttribute('aria-pressed', String(!!ici && !!trouver(trajets, from, to)?.fav));
+  $('trajets').hidden = !l.length;
+  refaire($('trajets'), l.map(t => `<button type="button" class="tuile-t" data-v="${trajets.indexOf(t)}" aria-label="${esc(`Comparer ${t.from.name} vers ${t.to.name}`)}">${t.fav ? ETOILE : HORLOGE}<span><small>${esc(nomCourt(t.from.name))}</small><b>${esc(nomCourt(t.to.name))}</b></span></button>`).join(''));
+}
+$('fav').addEventListener('click', () => { const a = lieuSu('from'), b = lieuSu('to'); if (a && b) garderTrajets(basculerFavori(trajets, a, b)); });
+$('trajets').addEventListener('click', async e => {
+  const b = e.target.closest('[data-v]'), t = b && trajets[+b.dataset.v];
+  if (!t || $('go').disabled) return;
+  const ici = [t.from, t.to].some(l => l.name === ICI) ? await localiser() : null, la = l => (l.name === ICI ? ici : l);
+  if (!la(t.from) || !la(t.to) || $('go').disabled) return;   // position refusée : le message est sous la saisie
+  choix = { from: la(t.from), to: la(t.to) }; $('from').value = choix.from.name; $('to').value = choix.to.name;
+  $('f').requestSubmit($('go'));
+});
+$('f').addEventListener('input', e => { if (e.target.id === 'from' || e.target.id === 'to') majTrajets(); });
 
 /** Le lieu choisi dans les suggestions, sinon une recherche d'adresse classique. */
 const lieuSu = id => (choix[id] && choix[id].name === $(id).value ? choix[id] : null);
@@ -2199,7 +2235,8 @@ if (lien) {
   history.replaceState(null, '', location.pathname);
   $('st').className = ''; $('st').textContent = 'Trajet reçu. Vérifier le véhicule et le mode, puis « Comparer ».'; prendreAvance();
 }
-$('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; });
+majTrajets();
+$('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; majTrajets(); });
 $('stopx').addEventListener('click', arreter);
 $('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]')) arreter(); });
 $('list').addEventListener('click', e => {
@@ -2226,15 +2263,18 @@ addEventListener('appinstalled', () => { $('installer').hidden = true; });
 
 // Plaque départ / arrivée : le crayon rouvre la saisie ; « Calculer » ouvre l'assistant usure.
 // « Ma position » : le départ est l'endroit où tu es, comme dans Waze (rien n'est envoyé ailleurs qu'au calcul d'itinéraire).
-$('ici').addEventListener('click', () => {
-  const st = $('st');
-  if (!navigator.geolocation) { st.className = 'err'; st.textContent = 'Position indisponible sur cet appareil.'; return; }
+/** La position du téléphone, ou null avec un message. */
+function localiser() {
+  const st = $('st'), rate = t => { st.className = 'err'; st.textContent = t; return null; };
+  if (!navigator.geolocation) return Promise.resolve(rate('Position indisponible sur cet appareil.'));
   st.className = ''; st.textContent = 'Localisation…';
-  navigator.geolocation.getCurrentPosition(p => {
-    choix.from = { lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), name: 'Ma position' };
-    $('from').value = choix.from.name; st.textContent = ''; prendreAvance();
-  }, () => { st.className = 'err'; st.textContent = 'Position refusée ou indisponible. Saisir le départ.'; },
-  { timeout: 10000, maximumAge: 300000 });
+  return new Promise(ok => navigator.geolocation.getCurrentPosition(
+    p => { st.textContent = ''; ok({ lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), name: ICI }); },
+    () => ok(rate('Position refusée ou indisponible. Saisir le départ.')), { timeout: 10000, maximumAge: 300000 }));
+}
+$('ici').addEventListener('click', async () => {
+  const l = await localiser(); if (!l) return;
+  choix.from = l; $('from').value = l.name; majTrajets(); prendreAvance();
 });
 // « Modifier le trajet » : le formulaire revient, plein écran sur téléphone. La croix (ou Échap) ramène aux résultats, avec le
 // départ et l'arrivée de la recherche affichée (3.45.0) ; elle disparaît quand une nouvelle recherche part.
@@ -2246,7 +2286,7 @@ $('edit').addEventListener('click', () => {
 });
 function fermerModif() {
   if (!avantModif || $('fermer').hidden || $('f').classList.contains('replie')) return;   // rien à retrouver : Échap à l'accueil
-  $('from').value = avantModif.from; $('to').value = avantModif.to; choix = avantModif.choix; $('jour').value = avantModif.jour; $('heure').value = avantModif.heure; majQuand();
+  $('from').value = avantModif.from; $('to').value = avantModif.to; choix = avantModif.choix; $('jour').value = avantModif.jour; $('heure').value = avantModif.heure; majQuand(); majTrajets();
   if ($('st').classList.contains('err')) { $('st').className = ''; $('st').textContent = ''; }   // l'erreur parlait de la saisie abandonnée
   $('f').classList.add('replie'); $('regl').open = false; $('edit').focus();
 }

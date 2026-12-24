@@ -85,6 +85,13 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 .u{display:flex;align-items:center;gap:6px}.u input{flex:1 1 0;min-width:0}.u span{flex:none;font-size:var(--t-s);white-space:nowrap;color:var(--mut)}.u.court{max-width:200px}
 @media(max-width:420px){.od{grid-template-columns:minmax(0,1fr) 44px}.od .swap+.ac{grid-column:1}.swap{grid-row:1 / span 2;grid-column:2;align-self:center}}
 
+/* Trajets favoris (étoile) et récents (horloge) */
+.lib{display:flex;align-items:center;justify-content:space-between;gap:8px}.lib .fav{display:flex;align-items:center;gap:4px;margin:-12px 0;font-weight:500}.lib .fav[hidden]{display:none}
+.fav[aria-pressed=true]{font-weight:600}.fav[aria-pressed=true] .pic{fill:currentColor}
+.trajets{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tuile-t{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 10px;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:500 var(--t-s)/1.25 var(--police);text-align:left;cursor:pointer}
+.tuile-t span{display:grid}.tuile-t :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tuile-t b{font-weight:600}.tuile-t small{font-size:var(--t-xs);color:var(--mut)}
+
 /* Véhicule et ruses, au-dessus de « Comparer » : une tuile par ruse, avec ce qu'elle rapporte sur la recherche en cours */
 .vite{padding:12px;display:flex;flex-direction:column;gap:10px}
 .ruses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -125,7 +132,7 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 
 /* Suggestions d'adresses */
 .sugg{position:absolute;z-index:500;top:100%;left:0;right:0;margin:6px 0 0;padding:6px;list-style:none;background:var(--surf);border-radius:var(--r-m);box-shadow:0 10px 30px rgb(17 24 39/.22)}
-.sugg li{min-height:44px;padding:8px 10px;border-radius:var(--r-s);cursor:pointer;display:flex;flex-direction:column;justify-content:center;line-height:1.25;color:var(--ink)}
+.sugg li{min-height:44px;padding:8px 10px;border-radius:var(--r-s);cursor:pointer;display:flex;align-items:center;gap:8px;line-height:1.25;color:var(--ink)}.sugg li span{display:grid}.sugg .pic{color:var(--mut)}
 .sugg li small{color:var(--mut)}
 .sugg li[aria-selected=true],.sugg li:hover{background:var(--champ)}
 

@@ -10,7 +10,7 @@ Les GPS cherchent le trajet le plus rapide. Routier radin cherche **ce que chaqu
 
 1. Saisir le départ et l'arrivée, choisir un véhicule, puis « Comparer ».
 2. Lire la carte, le prix recommandé et le graphique : chaque point est un trajet, avec son temps en plus et son prix. Toucher un point pour choisir.
-3. « Feuille de route » pour les grandes lignes, puis « Maps » (ou GPX) pour partir sur cette route.
+3. « Feuille de route » pour les grandes lignes, puis « Maps » pour partir sur cette route.
 
 Les réglages restent dans le navigateur.
 

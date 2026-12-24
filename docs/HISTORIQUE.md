@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Bouton GPX retiré : **3.63.0 (24 décembre 2026)**
+- **Demande de l'auteur** : « personne ne s'en servira ». Le 3 décembre, des utilisateurs disaient déjà que le GPX ne leur parlait pas.
+- **Fait** : bouton, fonction `gpx()` et styles retirés, en tête et sur chaque trajet. « Feuille de route » et « Maps » font la même largeur (à 360 px, 158 px et 138 px : le texte de la première touchait les bords).
+- **Ce qu'on perd** : le tracé exact. Maps recalcule sa route entre des points de passage ; la feuille de route sert à le vérifier.
+
 ### Barre bloquée à 100 %, Pressé plus net : **3.62.3 (24 décembre 2026)**
 **Retour de l'auteur, captures à l'appui** : le 100 % reste affiché.
 

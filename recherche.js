@@ -8,6 +8,9 @@ import { PROFILES, RAPIDE, LIBRE, MODERE } from './routing.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau } from './explore.js';
 import { recoller, PAS_EUR } from './recoller.js';
 
+/** Morceaux nouveaux entre deux recollages pendant l'exploration : assez souvent pour que le bon prix monte tôt, assez rarement pour ne
+ *  pas charger le téléphone (cinq à sept fois sur un long trajet). */
+const PAS_JET = 12;
 /** Même point (départ ou arrivée) : un morceau qui en part ou y arrive a ses km de ville comptés comme tels. */
 const memePoint = (p, q) => p.lat === q.lat && p.lon === q.lon;
 const lieu = p => ({ lat: p[0], lon: p[1] });
@@ -30,13 +33,22 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
 
   /** Trajets analysés d'un morceau (analysés une seule fois par recherche). */
   async function etudier(de, vers, prof) {
-    const k = cleMorceau(de, vers, prof);
+    const k = cleMorceau(de, vers, prof), su = !analyses.has(k) && dejaSu(de, vers, prof);
+    if (su) analyses.set(k, su);
     if (!analyses.has(k)) analyses.set(k, (await demander(de, vers, prof)).map(t => {
       const r = analyse(t, { debut: memePoint(de, a), fin: memePoint(vers, b) });
       recus.push({ de, vers, trip: t, pts: r.pts });
       return r;
     }));
     return analyses.get(k);
+  }
+  /** Réponse connue d'avance (3.67.0) : au même réglage d'autoroute, moins tolérant au péage, une route qui n'en paie aucun reste la
+   *  meilleure (les autres ne font que renchérir). Vérifié sur 27 réponses du banc : mêmes routes, variantes comprises. */
+  function dejaSu(de, vers, { auto }) {
+    if (auto.shortest) return null;
+    const connu = PROFILES.find(({ auto: o }) => !o.shortest && o.use_highways === auto.use_highways && o.use_tolls > auto.use_tolls
+      && (analyses.get(cleMorceau(de, vers, { auto: o })) || [{ tollKm: 1 }]).every(r => (r.toll0 ?? r.tollKm) === 0));
+    return connu ? analyses.get(cleMorceau(de, vers, connu)) : null;
   }
   /** Ajoute les enchaînements des variantes de chaque morceau. Un doublon est reconnu sur les sommes, avant l'assemblage
    *  (copier des milliers de points pour rien prenait l'essentiel du temps). `colle` : trajet recollé, pas du serveur. */
@@ -88,8 +100,9 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
    *  Après chaque étape (3.45.0 ; avant, seulement autour de l'exploration) : le bon prix arrive dès les dix réglages.
    *  `provisoire` : un premier jet, avec peu de morceaux. Le recollage suivant le refait en entier : sinon un trajet du
    *  premier jet bloquerait sa version améliorée, à 1 % près (memeTrajet ; jusqu'à 2 € perdus au banc). */
-  let colles = 0;
+  let colles = 0, jetA = 0;   // jetA : morceaux connus au dernier jet
   m.recollage = (provisoire = false) => derouler([async () => {
+    jetA = analyses.size;
     if (recus.length === colles) {   // rien de neuf : le dernier jet reste, et devient définitif s'il le faut
       if (!provisoire) for (const r of trouves) if (r.provisoire) r.provisoire = false;
       return;
@@ -127,6 +140,8 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
     const listes = [];
     for (const x of comb.morceaux) listes.push(await etudier(...x));
     ajouter(listes, parts => assembler(parts, comb));
+    // Un premier jet de temps en temps (3.67.0) : le bon prix sortait souvent du tout dernier recollage.
+    if (analyses.size - jetA >= PAS_JET) for await (const _ of m.recollage(true)) ;
   }));
   return m;
 }

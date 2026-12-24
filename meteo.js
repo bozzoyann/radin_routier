@@ -3,7 +3,7 @@
 import { fetchDelai } from './routing.js';
 import { garde } from './garde.js';
 
-const fetchVent = garde(fetchDelai());   // prévision gardée le temps de l'onglet (garde.js)
+const fetchVent = garde(fetchDelai(), { vie: 3600e3 });   // prévision gardée le temps de l'onglet, une heure au plus (garde.js)
 
 export const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
 

@@ -4,7 +4,7 @@
 import { fetchDelai } from './routing.js';
 import { garde } from './garde.js';
 
-const fetchPrix = garde(fetchDelai());   // prix gardés le temps de l'onglet (garde.js)
+const fetchPrix = garde(fetchDelai(), { vie: 3 * 3600e3 });   // prix gardés le temps de l'onglet, trois heures au plus (garde.js)
 
 export const API_CARBU = 'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records';
 

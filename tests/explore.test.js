@@ -12,12 +12,12 @@ const route = { km: 333, pts: [[0, 0], [0, 3]], ech: [
   { p: [0, 2.5], type: 'sortie', at: 278 }
 ] };
 
-test('planExploration : entrées, sorties et double bascule', () => {
+test('planExploration : entrées, sorties et double bascule, les plus utiles d\'abord (3.67.0)', () => {
   const plan = planExploration([route], a, b, { villes: [] });
-  assert.deepEqual(plan.map(c => c.gen), ['entree', 'sortie', 'double']);
-  assert.deepEqual(plan[0].morceaux.map(m => m[2]), [LIBRE, RAPIDE]);       // sans autoroute, puis rapide
-  assert.deepEqual(plan[1].morceaux.map(m => m[2]), [RAPIDE, LIBRE]);       // rapide, puis sans autoroute
-  assert.deepEqual(plan[2].morceaux.map(m => m[2]), [LIBRE, RAPIDE, LIBRE]);
+  assert.deepEqual(plan.map(c => c.gen), ['double', 'entree', 'sortie']);
+  assert.deepEqual(plan[0].morceaux.map(m => m[2]), [LIBRE, RAPIDE, LIBRE]);
+  assert.deepEqual(plan[1].morceaux.map(m => m[2]), [LIBRE, RAPIDE]);       // sans autoroute, puis rapide
+  assert.deepEqual(plan[2].morceaux.map(m => m[2]), [RAPIDE, LIBRE]);       // rapide, puis sans autoroute
   assert.equal(coutPlan(plan), 5);   // A→E libre, E→B rapide, A→S rapide, S→B libre, E→S rapide (A→E et S→B réutilisés)
 });
 

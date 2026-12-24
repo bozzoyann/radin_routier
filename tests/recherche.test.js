@@ -31,7 +31,7 @@ test('itinéraires : deux échecs d\'affilée au départ, on n\'insiste pas ; un
   await derouler(m.itineraires());
   assert.equal(n, 2); assert.equal(m.trouves.length, 0);
   let k = 0;
-  const m2 = recherche(a, b, async (de, vers) => { if (++k === 4) throw new Error('panne'); return [trip(de, vers)]; });
+  const m2 = recherche(a, b, async (de, vers) => { if (++k === 4) throw new Error('panne'); return [trip(de, vers, { peage: true })]; });
   await derouler(m2.itineraires());
   assert.equal(k, 10); assert.equal(m2.echecs, 1); assert.equal(m2.trouves.length, 1);
 });
@@ -39,8 +39,16 @@ test('itinéraires : deux échecs d\'affilée au départ, on n\'insiste pas ; un
 test('l\'appelant peut s\'arrêter entre deux pas', async () => {
   let n = 0;
   const m = recherche(a, b, async (de, vers) => { n++; return [trip(de, vers)]; });
-  for await (const x of m.itineraires()) if (x.n === 4) break;
-  assert.equal(n, 3);
+  for await (const x of m.itineraires()) if (x.n === 3) break;
+  assert.equal(n, 2);
+});
+
+test('sans péage à éviter, les réglages plus économes ne sont pas demandés : réponse connue d\'avance (3.67.0)', async () => {
+  const vus = [];
+  const m = recherche(a, b, async (de, vers, prof) => { vus.push(prof); return [trip(de, vers)]; });
+  await derouler(m.itineraires());
+  assert.deepEqual(vus, PROFILES.filter(({ auto: o }) => o.shortest || o.use_tolls === 1 || o.use_highways < 0.5));
+  assert.equal(m.echecs, 0); assert.equal(m.trouves.length, 1);
 });
 
 test('exploration : le plan est fixé à son début, chaque morceau n\'est demandé qu\'une fois', async () => {

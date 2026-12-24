@@ -173,3 +173,10 @@ test('heure de départ : jours proposés, heure choisie, heure passée', async (
   // Passage à l'heure d'été (dernier dimanche de mars) : ni jour sauté, ni jour doublé.
   assert.equal(new Set(joursDepart(new Date(2027, 2, 20, 0, 30)).map(x => x.v)).size, 14);
 });
+
+test('trafic gardé : un quart d\'heure pour celui du moment, la demi-journée pour une heure choisie (3.67.0)', async () => {
+  const { vieTrafic, requete } = await import('../trafic.js'), pts = [[45, 1], [45.1, 1.1]];
+  assert.equal(vieTrafic(requete(pts).url), 15 * 60e3);
+  assert.equal(vieTrafic(requete(pts, { departAt: '2026-12-27T14:00:00+01:00' }).url), 12 * 3600e3);
+  assert.equal(vieTrafic(requete(pts, { arriveAt: '2026-12-28T08:30:00+01:00' }).url), 12 * 3600e3);
+});

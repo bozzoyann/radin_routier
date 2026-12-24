@@ -19,8 +19,10 @@ const pt = p => ({ lat: p[0], lon: p[1] });
  *  - G3, 5 villes étapes, variantes des deux côtés (3 réglages × 3 réglages) ;
  *  - G4, 6 villes à l'écart de toutes les routes trouvées, puis 3 à l'écart des seules routes rapides (détour Radin au
  *    plus), au péage modéré (3.47.0 et 3.48.0) : une route lente qui traverse Roanne ne dit rien de la bonne route par Roanne.
+ * Dans l'ordre où elles rapportent (ORDRE, 3.67.0) : au banc, le bon prix arrive un tiers plus tôt, et le résultat final est le même.
  * `routes` : trajets analysés (avec `ech`, voir cost.js analyse) ; `a`, `b` : {lat, lon}.
  */
+const ORDRE = ['ecart', 'double', 'ville', 'entree', 'sortie'];
 export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch = 8, maxPaires = 10, villes } = {}) {
   const A = [a.lat, a.lon], B = [b.lat, b.lon], plan = [];
   const ech = [];
@@ -51,7 +53,7 @@ export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch =
     const V = { lat: v.lat, lon: v.lon };
     plan.push({ gen: 'ecart', ville: v.nom, morceaux: [[a, V, MODERE], [V, b, MODERE]] });
   }
-  return plan;
+  return plan.sort((x, y) => ORDRE.indexOf(x.gen) - ORDRE.indexOf(y.gen));   // tri stable : l'ordre de chaque groupe reste
 }
 
 /** Nombre de morceaux distincts à calculer pour un plan (le coût en requêtes), sans ceux déjà `connus` (clés). */

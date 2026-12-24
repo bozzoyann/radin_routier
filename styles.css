@@ -18,6 +18,7 @@
   --conso:light-dark(#1c3f94,#4a78e0);--usure:light-dark(#8db1ee,#a9c4f5);--peage:light-dark(#f2b233,#f0b845);--eco:light-dark(#c8ead4,#1f4a33);
   --sur-conso:light-dark(#ffffff,#06080d);--sur-clair:light-dark(#111827,#06080d);   /* textes posés sur ces couleurs */
   --cran-0:light-dark(#b9cdf3,#c9d9f8);--cran-1:light-dark(#5b94e3,#7fadf0);--cran-2:light-dark(#1c3f94,#3a5fc0);--cran-3:light-dark(#111827,#eef0f3);   /* détour accepté, de Pressé à Max */
+  --bord-0:light-dark(#5a7fc8,#ffffff);--bord-1:light-dark(#1f56ad,#dbe7ff);--bord-2:light-dark(#0e2460,#a9bdf3);--bord-3:light-dark(#111827,#ffffff);   /* le bord du trajet choisi, sur la carte */
   --bad:light-dark(#b3261e,#ff8a80);--rouge:#d4202a;--jaune:#facc15;--asphalte:#374151;
   --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:20px;--t-xl:24px;--t-xxl:44px;
   --r-s:8px;--r-m:14px;--r-l:22px;
@@ -591,17 +592,24 @@ body.resultats .tete{display:none}
 .v-graph{padding-left:6px}
 
 /* Carte Leaflet */
-#carte{background:var(--line);font:var(--t-s) var(--police)}
+#carte{background:var(--carte-terre);font:var(--t-s) var(--police)}
 .leaflet-container a{color:var(--bleu-txt)}
 /* Repères des grands changements d'itinéraire (etapes.js) : un point sur le tracé, puis une étiquette courte. */
 .etape{pointer-events:none}.etape.muet{visibility:hidden}   /* sans place pour l'étiquette, le point seul ne dirait rien */
 .etape.et-gauche .etape-t{left:auto;right:16px}
 .etape.et-haut .etape-t{top:auto;bottom:16px;left:50%;transform:translateX(-50%)}.etape.et-bas .etape-t{top:16px;left:50%;transform:translateX(-50%)}
-.ville-carte{pointer-events:none}.ville-carte span{position:absolute;transform:translate(-50%,-50%);font:700 var(--t-xs) var(--police);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--ink);text-shadow:0 0 3px var(--surf),0 0 3px var(--surf),0 0 6px var(--surf)}.ville-carte.muet{visibility:hidden}
+.etape.et-coin .etape-t{top:auto;bottom:9px;left:9px;transform:none}
+/* Ville de passage : un point, puis son nom comme sur une carte, sans cadre */
+.ville-carte{pointer-events:none}.ville-carte.muet{visibility:hidden}
+.ville-carte i{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--carte-terre)}
+.ville-carte span{position:absolute;bottom:4px;transform:translateX(-50%);font:600 var(--t-xs) var(--police);white-space:nowrap;color:var(--ink);padding:0 4px;border-radius:var(--r-s);background:color-mix(in srgb,var(--carte-terre) 86%,transparent)}
+.ville-carte.et-droite span{bottom:auto;left:5px;transform:translateY(-50%)}.ville-carte.et-gauche span{bottom:auto;right:5px;transform:translateY(-50%)}.ville-carte.et-bas span{bottom:auto;top:4px}
 .etape-p{display:block;width:10px;height:10px;border-radius:50%;background:var(--bleu);border:2px solid var(--lisere);box-sizing:border-box;box-shadow:var(--ombre-pt)}
-.etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);font:600 var(--t-xs) var(--police);padding:3px 9px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
-/* Prix des autres trajets, sur leur tracé */
-.etiquette{font:600 var(--t-s) var(--police);padding:3px 8px;border-radius:var(--r-s);border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);display:flex;align-items:center;gap:5px;font:600 var(--t-xs) var(--police);padding:3px 8px 3px 3px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
+.etape-t:not(:has(.c:first-child)){padding-left:8px}.etape-t:not(:has(.c+*)){padding-right:3px}
+/* Départ et arrivée : à l'encre, comme leur point */
+.etiquette{font:600 var(--t-s) var(--police);padding:3px 8px;border-radius:var(--r-s);border:0;background:var(--ink);color:var(--surf);box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.etiquette.leaflet-tooltip-top::before{border-top-color:var(--ink)}.etiquette.leaflet-tooltip-bottom::before{border-bottom-color:var(--ink)}.etiquette.leaflet-tooltip-left::before{border-left-color:var(--ink)}.etiquette.leaflet-tooltip-right::before{border-right-color:var(--ink)}
 .etiquette span{display:block;max-width:calc(min(240px,60vw) - 16px);overflow:hidden;text-overflow:ellipsis}
 .leaflet-bar{border:0!important;border-radius:var(--r-m)!important;overflow:hidden;box-shadow:var(--ombre-pt)!important}
 .leaflet-bar a{width:40px;height:40px;line-height:40px}
@@ -611,7 +619,9 @@ body.resultats .tete{display:none}
 .leaflet-bar a,.leaflet-bar a:hover{background:var(--surf);color:var(--bleu-txt);border-bottom-color:var(--line)}
 .leaflet-container .leaflet-control-attribution{background:color-mix(in srgb,var(--surf) 88%,transparent);color:var(--mut)}
 .touche{cursor:pointer}
-/* Fond OpenStreetMap en gris : sobre en clair, anthracite en sombre (gris puis inversé) */
-:root{--tuiles:grayscale(1) brightness(1.04) contrast(.9)}
+/* Fond de carte (fond.js) : aplats calmes, le trajet garde toute la couleur. Navigateur qui ne laisse pas lire les images : en gris. */
+:root{--carte-terre:light-dark(#f3f4f6,#13161b);--carte-eau:light-dark(#d3e1ee,#0c1624);--carte-foret:light-dark(#e6ece5,#151b1c);
+  --carte-ville:light-dark(#e6e8ec,#1d2128);--carte-route:light-dark(#c9d0da,#363e4b);--carte-texte:light-dark(#707989,#8b94a5);
+  --tuiles:grayscale(1) brightness(1.04) contrast(.9)}
 @media (prefers-color-scheme: dark){:root{--tuiles:grayscale(1) invert(1) brightness(.85) contrast(.85)}}
 .tuiles:not(.cuites){filter:var(--tuiles)}   /* navigateur sans filtre de canevas ; sinon, voir fondDeCarte (app.js) */

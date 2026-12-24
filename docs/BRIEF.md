@@ -47,6 +47,8 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 
 **Trajet quotidien** (moins de 30 min, bêta) : la même règle avec des euros **par mois** (20 jours, 40 trajets) contre des minutes par trajet ; feux et ronds-points comptés ; avec une clé TomTom, trafic à l'heure d'arrivée voulue.
 
+**Heure de départ** (3.62.0, avec une clé TomTom) : maintenant, ou un jour sur 14 et une heure ; trafic habituel et vent prévu à cette heure.
+
 ## Modèle de coût
 
 ```math
@@ -100,7 +102,7 @@ Mobile d'abord ; écran de référence 1031 × 689 (panneau à gauche, carte à 
 - **La carte est toujours là** : en haut de l'écran sur téléphone, la liste défile dessous ; à droite en écran large, dès l'accueil.
 - **Saisie** : départ, arrivée (suggestions pendant la frappe ; le nom dit la commune et le département), véhicule et ruses en tuiles, « Comparer ». Le reste est replié dans « Réglages », sur un seul niveau.
 - **Résultat** : en tête, hors de la carte du trajet, les quatre détours et leur gain, ceux qui donnent le même trajet réunis en une pastille, « Équilibré (idem Radin et Max) » (séparées et en tirets tant que la recherche tourne, 3.50.0 ; leurs noms seuls avant 20 %, 3.51.0 ; le résultat principal attend aussi, 3.52.0, un seul réglage : `MONTANTS_PC` ; la choisie s'ouvre sur la carte du résultat, comme un onglet, 3.53.0) ; puis prix, durée et heure du trafic du trajet recommandé, sur une ligne ; la barre des dépenses (carburant, usure, péage, économie, montants dedans ; sa longueur est le prix du plus rapide), puis le **graphique** (temps en plus, prix ; toucher un point choisit ce trajet ; en Max, tous les trajets y sont), « Ouvrir dans Maps » et GPX, puis l'escalier : une ligne par trajet, dix au plus (les marches serrées passent dans « Voir N trajets de plus »), son écart avec la ligne du dessus, ses routes, ses villes. Une option qui rapporte affiche son gain.
-- **Feuille de route** (`etapes.js` feuilleRoute, 3.61.0) : un bouton à côté de « Maps » déplie les grandes lignes du trajet choisi, six étapes au plus ; pour chacune, la route, le panneau à suivre dans sa couleur (bleu, vert, blanc), la sortie, le péage, le limiteur à 110, les km. Toucher une étape la montre sur la carte ; la toucher encore remontre tout.
+- **Feuille de route** (`etapes.js` feuilleRoute, 3.61.0) : un bouton à côté de « Maps » déplie les grandes lignes du trajet choisi, six étapes au plus ; pour chacune, la route, le panneau à suivre dans sa couleur (bleu, vert, blanc ; en pointillés s'il est déduit), la sortie, le péage, le limiteur à 110, les km. Toucher une étape la montre sur la carte ; la toucher encore remontre tout.
 - **Graphique, sur écran large** : en vignette sur la carte, à réduire en pilule ou à agrandir (toute la largeur à droite du panneau ; la carte garde une bande au-dessus, recadrée sur le trajet). La courbe relie tous les trajets que rien ne bat ; les marches y sont les points pleins (3.54.0). Une piste battue de loin, en temps et en prix, n'y est pas (`enLice`, 3.58.0).
 - **Graphique, sur téléphone** : toujours grand, sous la barre des dépenses, « Ouvrir dans Maps » et la consigne d'un ticket coupé (« Limiteur à 110 », le 110 dans son panneau, s'écrit en tête, à côté de « Recommandé ») ; il reste en place quand on touche un point.
 - **Panneau, sur téléphone** : trois hauteurs, en glissant la poignée. Rangé (la carte prend l'écran), à mi-hauteur (par défaut, carte visible), monté sous la plaque pour lire la liste.

@@ -85,6 +85,8 @@ test('pointsVent : départ, milieu, arrivée ; une seule URL', () => {
   const p = pointsVent({ lat: 45, lon: 5 }, { lat: 46, lon: 6 });
   assert.deepEqual(p, [{ lat: 45, lon: 5 }, { lat: 45.5, lon: 5.5 }, { lat: 46, lon: 6 }]);
   assert.match(urlVent(p), /latitude=45,45\.5,46&longitude=5,5\.5,6&hourly=wind_speed_10m,wind_direction_10m&past_hours=1&forecast_hours=24&timeformat=unixtime/);
+  // Départ choisi : l'heure d'avant et les 23 suivantes, en temps universel.
+  assert.match(urlVent(p, Date.UTC(2026, 11, 26, 8, 40)), /&start_hour=2026-12-26T07:00&end_hour=2026-12-27T07:00&timeformat=unixtime/);
 });
 
 test('lireVent : moyenne en vecteurs, réponse unique ou liste, réponse inutilisable', () => {

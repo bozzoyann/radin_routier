@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.62.0', '2026-12-24', 'Heure de départ, avec une clé TomTom : maintenant, ou un jour et une heure, avec le trafic habituel et le vent prévu. Feuille de route : une direction déduite est en pointillés.'],
   ['3.61.0', '2026-12-24', 'Feuille de route à côté de Maps : les grandes lignes du trajet, avec le panneau à suivre en bleu, vert ou blanc. Toucher une étape la montre sur la carte.'],
   ['3.60.0', '2026-12-24', 'Pressé prend le trajet le plus rentable : il s\'arrête là où chaque minute de plus se met à rapporter deux fois moins.'],
   ['3.59.0', '2026-12-24', 'Lieux : la commune s\'affiche avec le nom, deux lieux-dits identiques ne se confondent plus. Méthode de calcul : les limites de détour en tableau.'],

@@ -150,8 +150,26 @@ test('trajet quotidien : prochain jour ouvré à l\'heure d\'arrivée, date ISO 
 test('trajet quotidien : requête avec heure d\'arrivée, heure de départ lue', async () => {
   const { requete, lireReponse } = await import('../trafic.js');
   const pts = [[43.6, 1.3], [43.61, 1.44]];
-  assert.match(requete(pts, '2026-12-17T08:30:00+01:00').url, /arriveAt=2026-12-17T08%3A30%3A00%2B01%3A00/);
-  assert.doesNotMatch(requete(pts).url, /arriveAt/);
+  assert.match(requete(pts, { arriveAt: '2026-12-17T08:30:00+01:00' }).url, /arriveAt=2026-12-17T08%3A30%3A00%2B01%3A00/);
+  assert.match(requete(pts, { departAt: '2026-12-17T08:30:00+01:00' }).url, /&departAt=2026-12-17T08%3A30%3A00%2B01%3A00&/);
+  assert.doesNotMatch(requete(pts).url, /arriveAt|departAt/);
   const t = lireReponse({ routes: [{ summary: { travelTimeInSeconds: 1866, noTrafficTravelTimeInSeconds: 1164, lengthInMeters: 11700, departureTime: '2026-12-17T07:58:53+01:00' } }] });
   assert.equal(t.depart, '2026-12-17T07:58:53+01:00'); assert.equal(Math.round(t.min), 31);
+});
+
+test('heure de départ : jours proposés, heure choisie, heure passée', async () => {
+  const { joursDepart, nomJour, departChoisi, isoLocal } = await import('../trafic.js');
+  const soir = new Date(2026, 11, 30, 23, 30);   // la fin d'année ne casse pas la suite des jours
+  const j = joursDepart(soir);
+  assert.equal(j.length, 14);
+  assert.deepEqual(j.slice(0, 3).map(x => x.v), ['2026-12-30', '2026-12-31', '2027-01-01']);
+  assert.deepEqual(j.slice(0, 2).map(x => x.nom), ["Aujourd'hui", 'Demain']);
+  assert.match(j[2].nom, /^Ven\.? 1/);
+  assert.equal(nomJour(new Date(2026, 11, 31, 0, 5), soir), 'demain');
+  assert.match(isoLocal(departChoisi('2026-12-31', '09:15', soir)), /^2026-12-31T09:15:00/);
+  assert.equal(departChoisi('2026-12-30', '08:00', soir), null, 'heure passée');
+  assert.equal(departChoisi('', '08:00', soir), null, 'maintenant');
+  assert.equal(departChoisi('2026-12-31', '', soir), null, 'sans heure');
+  // Passage à l'heure d'été (dernier dimanche de mars) : ni jour sauté, ni jour doublé.
+  assert.equal(new Set(joursDepart(new Date(2027, 2, 20, 0, 30)).map(x => x.v)).size, 14);
 });

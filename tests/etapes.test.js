@@ -207,6 +207,8 @@ test('feuilleRoute : couleur du panneau, bleu, vert ou blanc', () => {
   const f = feuilleRoute(r, { villes, arrivee: 'Verte', panneaux });
   assert.deepEqual(f.map(e => [e.vers, e.panneau]), [['Bourg', 'blanc'], ['Grande', 'bleu'], ['Verte', 'vert'], ['Verte', 'blanc']]);   // D4 : hors du réseau vert
   assert.equal(feuilleRoute(r, { villes })[2].panneau, 'blanc', 'sans les données : blanc');
+  const lus = feuilleRoute(trajet([['D1', 20], ['A2', 80, { vers: 'Grande' }], ['N3', 60]]), { villes, arrivee: 'Verte' });
+  assert.deepEqual(lus.map(e => e.lu), [false, true, false], 'panneau lu ou direction déduite');
 });
 
 test('peagesPlaces : chaque péage à sa place, le total juste', () => {

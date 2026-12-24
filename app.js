@@ -14,10 +14,10 @@ import { prixDuJour } from './carburant.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { notesHtml } from './notes.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
-import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.61.0';
+export const VERSION = '3.62.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -71,6 +71,7 @@ let court = false;   // plus rapide sous 30 min au dernier affichage : trajet qu
 // Trajet quotidien (3.30.0) : heure d'arrivée voulue (minutes depuis minuit, mémorisée ; null : pas d'heure, trafic du
 // moment) ; `maintenant` : « Partir maintenant » touché pour la recherche en cours (trajet unique, prix d'un trajet).
 let arrivee = null, maintenant = false;
+let depart = null;   // heure de départ choisie (3.62.0) pour les résultats affichés (Date) ; null : maintenant
 // Jours de travail par mois (3.32.0, réglable) : 20 par défaut ; trajets du mois = jours × 2.
 let jours = JOURS_MOIS;
 const trajetsMois = () => jours * TRAJETS_JOUR;
@@ -295,7 +296,7 @@ function render() {
   if (!routes.length) { nuageArgs = null; $('vignette').hidden = true; majRuses(); return; }
   const s = settings();
   if (JSON.stringify(s) !== triVu) routes = ranger(trouves());
-  const auj = new Date();
+  const auj = depart || new Date();   // prix du jour du départ
   for (const r of routes) {
     if (r.id == null) r.id = seq++;   // identifiant stable : couleur et sélection ne bougent pas quand la liste se réordonne
     if (!r.ouvrages) r.ouvrages = ouvragesTraverses(r, auj);   // ponts et tunnels : prix fixe, calculé une fois
@@ -325,7 +326,7 @@ function render() {
   const cleVent = champ ? `${ventN} ${champ.cle} ${s.gabarit}` : 0;   // le gabarit change la part de l'air
   for (const r of tous) if (r.ventVu !== cleVent) { r.vent = champ ? ventKm(r, champ, r.jumeau ? V_110 : Infinity, (GABARITS[s.gabarit] || GABARITS.compacte).aSurB) : null; r.ventVu = cleVent; }
   // Trajet quotidien (bêta) : sous 30 min, chaque coût passe au mois (cost.js auMois, 40 trajets).
-  mois = court && !maintenant;
+  mois = court && !maintenant && !depart;
   const cout = r => (mois ? auMois(cost(r, s), trajetsMois()) : cost(r, s));
   const lignes = new Map(tous.map(r => [r, { r, id: r.id, c: cout(r) }]));
   // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne montre que ce qui est en lice.
@@ -509,7 +510,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
 <div class="ligne">${ANNEAU}<span class="prix vide">&nbsp;</span><span class="duree vide">&nbsp;</span></div><div class="vide v-barre"></div>
 <div class="actions">${boutonFeuille(' disabled')}<button type="button" class="maps" disabled>Maps</button><button type="button" class="gpx" disabled>GPX</button></div>`;
   else synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${best.r.coupe ? CISEAUX(22) : ''}${esc(base(best))}</button></div>
-<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${bouchonsTxt(best.r)}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
+<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}</span><span class="duree">${fmtT(best.r.min)}</span>${bouchonsTxt(best.r)}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${depart && !mois ? `<div class="trafic-h dep-arr"><span>Départ ${quandTxt(depart)}</span> <span>arrivée vers ${versTxt(+depart + best.r.min * 6e4)}</span></div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${depenses(best.c, rapide.c.eur, remb)}${ticket}
 <div class="actions">${actionsTete(best)}</div>${feuilleOuverte ? feuille(best) : ''}`;
   // Ticket coupé : où sortir (le lien Maps passe par le péage de la coupe).
@@ -527,7 +528,7 @@ ${depenses(best.c, rapide.c.eur, remb)}${ticket}
   const gauche = cleTT ? `<span>Arriver à</span><input type="time" id="arrivee" value="${hh}">` : '<span>Chaque jour</span>';
   const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span>${mois ? `Trajet quotidien · ${jours} jours aller-retour` : 'Trajet unique'}</span></div>`
     + `<div class="quot-seg" role="group" aria-label="Moment du trajet"><label class="qs${mois ? ' on' : ''}" data-q="mois">${gauche}</label>`
-    + `<button type="button" class="qs${mois ? '' : ' on'}" data-q="maint" aria-pressed="${!mois}">Partir maintenant</button></div></li>`;
+    + `<button type="button" class="qs${mois ? '' : ' on'}" data-q="maint" aria-pressed="${!mois}">${depart ? `Départ ${quandTxt(depart)}` : 'Partir maintenant'}</button></div></li>`;
   // Les pastilles, au-dessus et hors de la carte du trajet : on choisit, puis on lit le résultat (3.40.1, demande de l'auteur).
   $('list').innerHTML = quot + `<li class="crans-li">${pastilles(recos, rapide, best)}</li><li class="synth">${synth}</li>` + html + pli + `<li class="bilan-li">${blocBilan()}</li>`;
   majAvancement();
@@ -736,10 +737,10 @@ function feuille({ id, r, c }) {
   const etape = (e, j) => {
     const detail = [e.sortie ? `Sortie ${e.sortie}` : '', e.entree ? `Entrée ${esc(e.entree)}` : '', e.puis.length ? `puis ${e.puis.join(', ')}` : ''].filter(Boolean).join(' · ');
     return ligne(j + 1, e.ref ? `<span class="c c${e.ref[0]}">${e.ref}</span>` : '<i class="fr-pt fr-petit"></i>',
-      `<span class="fr-t">${e.panneau ? `<span class="fr-pan ${e.panneau}">${esc(e.vers)}</span>` : "<b>Jusqu'à l'arrivée</b>"}${r.jumeau && e.auto ? `<span role="img" aria-label="Limiteur à 110">${PANNEAU(24)}</span>` : ''}</span>`
+      `<span class="fr-t">${e.panneau ? `<span class="fr-pan ${e.panneau}${e.lu ? '' : ' deduit'}"${e.lu ? '' : ` role="img" aria-label="${esc(e.vers)}, direction déduite"`}>${esc(e.vers)}</span>` : "<b>Jusqu'à l'arrivée</b>"}${r.jumeau && e.auto ? `<span role="img" aria-label="Limiteur à 110">${PANNEAU(24)}</span>` : ''}</span>`
       + (detail ? `<small>${detail}</small>` : '') + e.coupes.map(n => `<small>${CISEAUX(16)} Sortie-rentrée à ${esc(n)}</small>`).join('') + payer(e.peages), `${Math.round(e.km)} km`, e.auto ? 'auto' : '');
   };
-  return `<ol class="fr" aria-label="Feuille de route">${ligne(0, POINT, lieu(ends.a.name), '')}${l.map(etape).join('')}${ligne(l.length + 1, POINT, lieu(ends.b.name), '')}</ol>`;
+  return `<ol class="fr" aria-label="Feuille de route">${ligne(0, POINT, lieu(ends.a.name), '')}${l.map(etape).join('')}${ligne(l.length + 1, POINT, lieu(ends.b.name), '')}</ol>${l.some(e => e.panneau && !e.lu) ? '<p class="fr-note"><i class="fr-pan blanc deduit" aria-hidden="true"></i>Direction déduite : le panneau peut dire autre chose</p>' : ''}`;
 }
 function voirEtape(j) {
   etapeVue = etapeVue === j ? null : j;
@@ -1352,8 +1353,45 @@ const FINITIONS = [lireTraces, couperTickets];
 
 const HORS_LIGNE = 'hors ligne', ARRET = 'arrêt';
 
+// Vent prévu à l'heure de passage, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent.
+function demanderVent(a, b) {
+  const n = ++ventN, t0 = depart ? +depart : Date.now(); vent = null;
+  ventPrevu(a, b, depart && t0).then(json => { if (n !== ventN || !json) return; vent = { json, t0 }; if (routes.length) render(); });
+}
+// Heure de départ (3.62.0) : « Maintenant », ou un jour et une heure.
+function majQuand() {
+  const v = $('jour').value;
+  $('jour').innerHTML = '<option value="">Maintenant</option>' + joursDepart().map(j => `<option value="${j.v}">${j.nom}</option>`).join('');
+  $('jour').value = v; if ($('jour').selectedIndex < 0) $('jour').value = '';
+  $('quand').hidden = !cleTT; $('heure-l').hidden = !$('jour').value;
+}
+function lireQuand() {
+  const d = cleTT ? departChoisi($('jour').value, $('heure').value) : null;
+  if (!d) $('jour').value = '';
+  majQuand();
+  return d;
+}
+$('quand').addEventListener('change', e => {
+  const j = $('jour'), h = $('heure'), [auj, demain] = joursDepart(), suivante = new Date().getHours() + 1;
+  if (!h.value) h.value = '08:00';
+  // Heure déjà passée : « Aujourd'hui » vient d'être choisi, la prochaine heure pleine ; sinon, le lendemain.
+  if (j.value === auj.v && !departChoisi(j.value, h.value)) { if (e.target === j && suivante < 24) h.value = `${String(suivante).padStart(2, '0')}:00`; else j.value = demain.v; }
+  majQuand();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) majQuand(); });   // l'appli rouverte le lendemain : les jours suivent
+// Même trajet, autre heure : les pistes restent, seuls le trafic et le vent sont redemandés.
+function autreHeure() {
+  const d = lireQuand();
+  if (+d === +depart) return;
+  depart = d; limiteAuto = true; choixMain = -1;
+  for (const r of trouves()) delete r.ouvrages;   // prix selon la date
+  demanderVent(ends.a, ends.b); oublierTT(); routes = ranger(trouves()); render();
+}
+
 async function run(e) {
   e.preventDefault();
+  if (!$('fermer').hidden && !$('f').classList.contains('replie') && routes.length && rech.etat === 'fini' && +departChoisi($('jour').value, $('heure').value) !== +depart
+    && $('from').value === avantModif.from && $('to').value === avantModif.to) { autreHeure(); avantModif = lireModif(); fermerModif(); return; }
   const st = $('st'), go = $('go'); st.className = ''; go.disabled = true; $('fermer').hidden = true;
   majEveil();   // tout de suite, dans le geste du clic
   clearTimeout(suggTimer.from); clearTimeout(suggTimer.to);
@@ -1368,8 +1406,7 @@ async function run(e) {
     if (prixAuto) majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
-    const nV = ++ventN, t0V = Date.now(); vent = null;   // vent prévu, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent
-    ventPrevu(a, b).then(json => { if (nV !== ventN || !json) return; vent = { json, t0: t0V }; if (routes.length) render(); });
+    depart = lireQuand(); demanderVent(a, b);
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set();
     const lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; avant = { etat: 'aucune' }; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
@@ -1461,7 +1498,9 @@ const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec
 const BOUCHONS_MIN = 5;
 const bouchonsTxt = r => { const m = r.trafic && r.trafic.arrivee == null ? Math.round(minutesBouchon(r)) : 0; return m >= BOUCHONS_MIN ? `<span class="bouchons">dont ${fmtT(m)}<br>de bouchons</span>` : ''; };
 const traficTxt = r => (r.trafic.arrivee != null ? `Trafic habituel : ${departTxt(r.trafic)} <small>(TomTom, ${fmtT(r.trafic.sansTrafic)} sans trafic)</small>`
-  : (m => `Trafic relevé à ${heureTxt(r.trafic.heure)} : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r)));
+  : (m => `${r.trafic.prevu ? `Trafic habituel, départ ${quandTxt(new Date(r.trafic.prevu))}` : `Trafic relevé à ${heureTxt(r.trafic.heure)}`} : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r)));
+// Heure de départ choisie : « demain, 9 h 00 » ; l'arrivée, à 5 min près (une prévision n'est pas un horaire).
+const quandTxt = d => `${nomJour(d)}, ${heureTxt(+d)}`, versTxt = ms => heureTxt(Math.round(ms / 3e5) * 3e5);
 // Trajet quotidien (3.30.0) : « Partir à 7 h 59 · arrivée 8 h 30 » ; « Arriver à 8 h 20 : 30 min · 8 h 10 : 29 min ».
 const hTxt = m => `${Math.floor(m / 60) % 24} h ${String(m % 60).padStart(2, '0')}`;
 const hISO = iso => { const m = /T(\d\d):(\d\d):(\d\d)/.exec(iso || ''); return m ? hTxt(+m[1] * 60 + +m[2] + (+m[3] >= 30)) : ''; };
@@ -1474,8 +1513,8 @@ const plusTotTxt = r => {
 
 // Réponses gardées le temps de l'onglet (garde.js), PAUSE_MS entre deux vraies requêtes ; la clé, en en-tête, n'est pas gardée.
 const fetchTT = garde(fetchDelai(), { delai: PAUSE_MS });
-async function appelTT(pts, moi, arr = null, libre = 0) {
-  const { url, corps } = requete(pts, arr, libre);
+async function appelTT(pts, moi, quand = null, libre = 0) {
+  const { url, corps } = requete(pts, quand, libre);
   moi.requetes++;
   const rep = await fetchTT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
   const txt = await rep.text().catch(() => ''); let j = null;
@@ -1489,20 +1528,22 @@ async function appelTT(pts, moi, arr = null, libre = 0) {
 async function tempsTT(r, moi) {
   // Trajet quotidien (3.30.0) : trafic habituel du prochain jour ouvré, pour arriver à l'heure voulue (l'aller seul).
   if (moi.arrivee != null) {
-    const t = await appelTT(r.pts, moi, arriveeISO(moi.arrivee));
+    const t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee) });
     if (t) t.arrivee = moi.arrivee;
     return suivi(t, r.km) ? t : null;
   }
+  // Heure de départ choisie (3.62.0) : `apres`, les minutes déjà roulées au début d'un morceau.
+  const a = (apres = 0) => { const t = moi.depart && +moi.depart + apres * 6e4; return t > Date.now() + 6e4 ? { departAt: isoLocal(new Date(t)) } : null; };   // heure passée entre-temps : maintenant
   let t;
-  try { t = await appelTT(r.pts, moi, null, moi.libre || 0); }
+  try { t = await appelTT(r.pts, moi, a(), moi.libre || 0); }
   catch (e) {   // sans réponse : une rue des bouts le fait caler (trafic.js BOUT_LIBRE) ; retenu pour toute la recherche
     if (e.refus || moi.libre || r.km < 10 * BOUT_LIBRE) throw e;
-    t = await appelTT(r.pts, moi, null, BOUT_LIBRE);
+    t = await appelTT(r.pts, moi, a(), BOUT_LIBRE);
     moi.libre = BOUT_LIBRE;
   }
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
   const parts = [];
-  for (const m of morceauxTT(r.pts)) parts.push(await appelTT(m, moi, null, moi.libre || 0));
+  for (const m of morceauxTT(r.pts)) parts.push(await appelTT(m, moi, a(parts.reduce((s, p) => s + (p ? p.min : 0), 0)), moi.libre || 0));
   const somme = parts.every(Boolean) ? sommer(parts) : null;
   if (somme && parts[0].heure) somme.heure = parts[0].heure;
   return suivi(somme, r.km) ? somme : null;
@@ -1510,6 +1551,7 @@ async function tempsTT(r, moi) {
 function appliquerTT(r, t) {
   r.trafic = t;
   if (!t) return;
+  if (tt.depart) t.prevu = +tt.depart;
   t.heure ??= Date.now();   // heure du trafic, affichée sous le prix du recommandé
   r.min0 ??= r.min; r.min = t.min; delete r.estime;
   delete r.j110;   // jumeau « à 110 » refait au prochain affichage, sur le temps avec trafic
@@ -1518,7 +1560,7 @@ async function majTrafic() {
   if (!cleTT || tt.encours || tt.arret || !(rech.etat === 'fini' || rech.cle === 'coupe') || !dernierClassement) return;
   const moi = tt;
   moi.encours = true;
-  if (!('arrivee' in moi)) moi.arrivee = mois ? arrivee : null;   // fixé pour ce calcul : les temps restent comparables
+  if (!('arrivee' in moi)) { moi.arrivee = mois ? arrivee : null; moi.depart = depart && +depart > Date.now() ? depart : null; }   // fixé pour ce calcul : les temps restent comparables
   try {
     while (moi === tt && moi.requetes < BUDGET && !moi.arret) {
       for (const r of routes) if (!faitTT(r) && moi.cache.has(cleTrace(r))) appliquerTT(r, moi.cache.get(cleTrace(r)));
@@ -1550,7 +1592,7 @@ async function plusTot(moi) {
   const l = [];
   for (const avance of PLUS_TOT) {
     let t = null;
-    try { t = await appelTT(r.pts, moi, arriveeISO(moi.arrivee, avance)); } catch (e) { /* sans cette variante */ }
+    try { t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee, avance) }); } catch (e) { /* sans cette variante */ }
     if (moi !== tt) return;
     l.push({ avance, min: suivi(t, r.km) ? t.min : null });
   }
@@ -1573,7 +1615,7 @@ function majCleTT(c, { annoncer = false } = {}) {
   if (cleTT) tt.arret = '';   // nouvelle clé (ou la même, de nouveau) : nouvel essai
   try { cleTT ? localStorage.setItem('vpt-tomtom', cleTT) : localStorage.removeItem('vpt-tomtom'); } catch (e) { /* stockage indisponible */ }
   $('cletomtom').value = cleTT || '';
-  $('partcle').hidden = !cleTT;
+  $('partcle').hidden = !cleTT; majQuand();
   etatCle(c);
   $('src-tt').hidden = !cleTT;
   if (annoncer && cleTT) { $('st').className = ''; $('st').textContent = 'Clé TomTom reçue : temps avec trafic.'; }
@@ -1744,7 +1786,7 @@ $('gabarit').addEventListener('change', render);
 $('list').addEventListener('click', e => {
   const q = e.target.closest('.quot-seg [data-q]');
   if (q) {
-    if ((q.dataset.q === 'maint') !== maintenant) { maintenant = !maintenant; limiteAuto = true; choixMain = -1; oublierTT(); routes = ranger(trouves()); render(); }
+    if ((q.dataset.q === 'maint') === mois) { maintenant = mois; if (!mois && depart) { $('jour').value = ''; lireQuand(); depart = null; demanderVent(ends.a, ends.b); } limiteAuto = true; choixMain = -1; oublierTT(); routes = ranger(trouves()); render(); }
     return;
   }
 });
@@ -1993,13 +2035,14 @@ $('ici').addEventListener('click', () => {
 // « Modifier le trajet » : le formulaire revient, plein écran sur téléphone. La croix (ou Échap) ramène aux résultats, avec le
 // départ et l'arrivée de la recherche affichée (3.45.0) ; elle disparaît quand une nouvelle recherche part.
 let avantModif = null;
+const lireModif = () => ({ from: $('from').value, to: $('to').value, choix: { ...choix }, jour: $('jour').value, heure: $('heure').value });
 $('edit').addEventListener('click', () => {
-  avantModif = { from: $('from').value, to: $('to').value, choix: { ...choix } };
+  avantModif = lireModif();
   $('fermer').hidden = false; $('f').classList.remove('replie'); $('regl').open = false; $('from').focus();
 });
 function fermerModif() {
   if ($('fermer').hidden || $('f').classList.contains('replie')) return;
-  $('from').value = avantModif.from; $('to').value = avantModif.to; choix = avantModif.choix;
+  $('from').value = avantModif.from; $('to').value = avantModif.to; choix = avantModif.choix; $('jour').value = avantModif.jour; $('heure').value = avantModif.heure; majQuand();
   if ($('st').classList.contains('err')) { $('st').className = ''; $('st').textContent = ''; }   // l'erreur parlait de la saisie abandonnée
   $('f').classList.add('replie'); $('regl').open = false; $('edit').focus();
 }

@@ -219,9 +219,10 @@ function estVerte(ref, pts, i0, i1, vertes) {
 
 /**
  * Feuille de route du trajet `r` : ses grandes lignes, en `max` étapes au plus, sans les ronds-points ni les rues du départ.
- * [{ref, auto, km, i0, i1, vers, panneau, puis: [refs], sortie, entree, peages: [{texte, prix, environ}], coupes: [noms]}] (`i0`, `i1` : indices
+ * [{ref, auto, km, i0, i1, vers, lu, panneau, puis: [refs], sortie, entree, peages: [{texte, prix, environ}], coupes: [noms]}] (`i0`, `i1` : indices
  * dans le tracé, pour la carte ; `ref` null : route sans numéro). `vers` : la direction des panneaux, sinon la grande ville
- * devant soi, sinon celle de l'étape suivante, sinon l'arrivée (`arrivee` ; null si elle n'a pas de nom). `panneau`, sa couleur :
+ * devant soi, sinon celle de l'étape suivante, sinon l'arrivée (`arrivee` ; null si elle n'a pas de nom) ;
+ * `lu` : c'est bien le panneau (faux : une déduction). `panneau`, sa couleur :
  * 'bleu' sur autoroute, 'vert' vers une grande ville par une route du réseau vert (`panneaux` : lirePanneaux), 'blanc' sinon. `peages`, `entrees` (peagesPlaces) et `coupes` :
  * [{i, nom}], posés sur l'étape de leur point `i`.
  */
@@ -260,7 +261,7 @@ export function feuilleRoute(r, { max = 6, arrivee = null, peages = [], entrees 
     const longues = [...reste].sort((a, b) => b.km - a.km).slice(0, 2), sortie = avant?.morceaux.at(-1).sortie;
     const ici = p => (p.i > i0 || j === 0) && (p.i <= i1 || fin);
     return {
-      ref: t.ref, auto: x.auto, km: x.km, i0, i1, vers, panneau: !vers ? null : x.auto ? 'bleu' : verte && pole(vers) ? 'vert' : 'blanc',
+      ref: t.ref, auto: x.auto, km: x.km, i0, i1, vers, lu: !!cap, panneau: !vers ? null : x.auto ? 'bleu' : verte && pole(vers) ? 'vert' : 'blanc',
       puis: [...new Set(reste.filter(y => longues.includes(y)).map(y => y.ref))],
       sortie: /^\d/.test(sortie || '') ? sortie : null,
       entree: x.auto && avant && !avant.auto ? entrees.find(p => dkm(r.pts[p.i], r.pts[i0]) < 2)?.nom ?? null : null,

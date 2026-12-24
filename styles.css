@@ -29,7 +29,8 @@
   /* Panneau 110 (jumeau « à 110 ») : rond rouge sur fond blanc, comme le vrai, en clair comme en sombre */
   --panneau:#d4202a;--panneau-fond:#ffffff;--panneau-txt:#111827;
   /* Panneaux de direction (feuille de route) : autoroute, grande ville par une route du réseau vert, les autres */
-  --dir-bleu:#0a5c94;--dir-vert:#1f7a43;--dir-blanc:#ffffff}
+  --dir-bleu:#0a5c94;--dir-vert:#1f7a43;--dir-blanc:#ffffff;
+  --dir-bleu-t:light-dark(#0a5c94,#5aa9e0);--dir-vert-t:light-dark(#1f7a43,#5cc086)}   /* les mêmes en trait */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
@@ -71,6 +72,7 @@ body.resultats form:not(.replie) .modif{display:flex}
 form.replie .regl>summary{display:none}   /* le bouton de la plaque ouvre et referme déjà */
 form.replie .od,form.replie .go,form.replie .regl:not([open]),form.replie:not(:has(.regl[open])) .vite{display:none}
 .od{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px 10px;align-items:end}
+.quand{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
 .ac{position:relative;display:grid;gap:4px}
 .champ{position:relative}.champ input{padding-right:48px}
 .ici{position:absolute;right:1px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--bleu-txt);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -80,7 +82,7 @@ input,select{font:500 var(--t-m) var(--police);color:var(--ink);background:var(-
 input::placeholder{color:var(--mut);opacity:1}
 input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(--bleu-txt);outline:0}
 .u{display:flex;align-items:center;gap:6px}.u input{flex:1 1 0;min-width:0}.u span{flex:none;font-size:var(--t-s);white-space:nowrap;color:var(--mut)}.u.court{max-width:200px}
-@media(max-width:420px){.od{grid-template-columns:minmax(0,1fr) 44px}.od .ac:last-child{grid-column:1}.swap{grid-row:1 / span 2;grid-column:2;align-self:center}}
+@media(max-width:420px){.od{grid-template-columns:minmax(0,1fr) 44px}.od .swap+.ac{grid-column:1}.swap{grid-row:1 / span 2;grid-column:2;align-self:center}}
 
 /* Véhicule et ruses, au-dessus de « Comparer » : une tuile par ruse, avec ce qu'elle rapporte sur la recherche en cours */
 .vite{padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -227,7 +229,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
   .haut{padding:12px 14px 0}
   .plaque,.od,.vite,.regl{box-shadow:none;background:var(--carte)}
   .plaque .icone,.od .swap{background:var(--surf)}
-  .od input,.vite select,.vite .pro input,.ruse{background:var(--surf)}
+  .od input,.od select,.vite select,.vite .pro input,.ruse{background:var(--surf)}
   #st{box-shadow:none;background:var(--champ)}
   .feuille{padding:12px 14px 4px}
   .fig{height:100dvh}
@@ -244,7 +246,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .synth .ecart{align-self:center;margin-left:auto;font-size:var(--t-s);font-weight:600;color:var(--vert);background:var(--vert-pale);border-radius:var(--r-s);padding:4px 10px;font-variant-numeric:tabular-nums}
 .synth .ecart.neutre{color:var(--mut);background:var(--champ)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer;text-align:left;min-height:44px}
-.trafic-h{font-size:var(--t-s);color:var(--mut)}   /* au quotidien, l'heure de départ, sous la durée */
+.trafic-h{font-size:var(--t-s);color:var(--mut)}.dep-arr{display:flex;flex-wrap:wrap;gap:0 14px}.dep-arr span{white-space:nowrap}   /* au quotidien, l'heure de départ, sous la durée */
 .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.synth .dist{gap:6px 8px}
 /* Seuil de radinerie : une barre segmentée ; le titre passe au-dessus si la place manque */
 .temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
@@ -292,6 +294,9 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr-t{display:flex;align-items:center;gap:8px}
 .fr-pan{padding:2px 10px;border:1px solid transparent;border-radius:var(--r-s);font-weight:600;line-height:24px;overflow-wrap:anywhere}
 .fr-pan.bleu{background:var(--dir-bleu);color:#fff}.fr-pan.vert{background:var(--dir-vert);color:#fff}.fr-pan.blanc{background:var(--dir-blanc);color:var(--panneau-txt);border-color:var(--bord)}
+.fr-pan.deduit{border:2px dashed;padding:1px 9px;line-height:22px}   /* pas lue sur un panneau (3.62.0) */
+.fr-pan.deduit.bleu{background:none;color:var(--ink);border-color:var(--dir-bleu-t)}.fr-pan.deduit.vert{background:none;color:var(--ink);border-color:var(--dir-vert-t)}.fr-pan.deduit.blanc{background:none;color:var(--ink);border-color:var(--bord)}
+.fr-note{display:flex;align-items:center;gap:8px;margin:0;padding:0 4px;font-size:var(--t-s);color:var(--mut)}.fr-note .fr-pan{flex:none;width:28px;height:16px;padding:0}
 .fr small{font-size:var(--t-s);color:var(--mut)}.fr small svg{vertical-align:-3px}
 .fr-pe{padding:2px 10px;border-radius:var(--r-s);background:var(--peage);color:var(--sur-clair);font:600 var(--t-s)/1.4 var(--police)}
 .fr-km{font:600 var(--t-m)/28px var(--chiffres);color:var(--mut);white-space:nowrap}

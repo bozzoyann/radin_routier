@@ -5,6 +5,19 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Heure de départ, directions en pointillés : **3.62.0 (24 décembre 2026)**
+**Demandes de l'auteur** : des pointillés pour les directions devinées, et chercher la veille pour le lendemain.
+
+- **Quand** : « Maintenant » (par défaut, à chaque ouverture), ou un jour sur 14 et une heure. Le champ n'apparaît qu'avec une clé TomTom : sans elle, les durées ne changeraient pas.
+- **Heure passée** : « Aujourd'hui » prend la prochaine heure pleine ; une heure ramenée dans le passé vaut pour le lendemain.
+- **Trafic** : `departAt`, le trafic habituel à cette heure, sans les incidents. Un long trajet découpé avance l'heure de chaque morceau.
+- **Vent et prix fixes** : ceux du départ choisi.
+- **Changer l'heure sans changer le trajet** : aucune requête d'itinéraire, seuls le trafic et le vent sont redemandés.
+- **Affichage** : « Départ demain, 9 h 00 », « arrivée vers 14 h 25 » (à 5 min près). Sur un trajet quotidien, une heure choisie donne le prix d'un trajet, comme « Partir maintenant ».
+- **Pointillés** : `feuilleRoute` rend `lu` ; le panneau déduit garde sa couleur, en trait seulement. Essayé aussi : fond plein cerné de pointillés, trop proche du vrai panneau.
+
+Essais à 1031 × 689, 520 × 731 et 360 × 840, clair et sombre, avec un trafic et un vent simulés. Vraie requête TomTom sur 63 km : 54 min le soir même, 57 min deux jours plus tard à 10 h. **Pas vérifié en vrai** : le vent d'un départ futur (quota Open-Meteo du jour épuisé), seulement son format dans la documentation.
+
 ### Feuille de route : **3.61.0 (24 décembre 2026)**
 **Demande de l'auteur, en route** : la carte est trop synthétique pour comprendre ce qu'on propose, et le trajet dans Maps difficile à explorer. Choix sur maquette : le bouton à côté de « Maps » (plutôt que devant), six étapes, un toucher pour zoomer. Puis : « le code couleur des panneaux à suivre (bleu, vert ou blanc) ».
 

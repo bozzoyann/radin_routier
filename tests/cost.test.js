@@ -722,6 +722,22 @@ test('souplesse : 10 % de détour en plus, seulement si ça rapporte le double d
   assert.ok(k.escalier.includes(k.choix)); assert.equal(k.escalier.at(-1), 3);
 });
 
+test('Pressé : le plus rentable, là où l\'escalier casse (3.60.0)', async () => {
+  const { classerCran, plusRentable } = await import('../cost.js'), t = (min, eur) => ({ min, eur });
+  // 28 € pour 2 min, puis 13 € pour 26 min : Pressé prend la première marche, les autres pastilles ne changent pas.
+  const l = [t(262, 148), t(264, 120), t(278, 115), t(290, 107), t(309, 98), t(326, 92)];
+  const k = classerCran(l, 262, 0);
+  assert.equal(k.choix, 1); assert.equal(k.casse, true);
+  assert.deepEqual(k.escalier, classer(l, 30).escalier, 'l\'escalier reste entier');
+  for (const [c, d] of [[1, 60], [2, 120], [3, Infinity]]) assert.equal(classerCran(l, 262, c).choix, classer(l, d).choix);
+  // Des marches qui se valent (12 € pour 10 min, puis 9 € pour 10) : rien ne casse, il va au bout.
+  const m = classerCran([t(262, 100), t(272, 88), t(282, 79)], 262, 0);
+  assert.equal(m.choix, 2); assert.equal(m.casse, false);
+  // Le meilleur est à la fin : au bout aussi. Une seule marche, ou aucune : elle-même.
+  assert.equal(plusRentable([t(0, 100), t(10, 95), t(20, 60)], [0, 1, 2]), 2);
+  assert.equal(classerCran([t(262, 100), t(270, 90)], 262, 0).choix, 1); assert.equal(classerCran([t(262, 100)], 262, 0).choix, 0);
+});
+
 test('détour accepté : en pente de 3 h à 4 h de trajet, sans jamais redescendre', async () => {
   const { detourAuto } = await import('../cost.js');
   assert.deepEqual([180, 210, 225, 240].map(m => detourAuto(m)), [30, 45, 53, 60]);

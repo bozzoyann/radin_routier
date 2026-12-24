@@ -5,6 +5,20 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pressé, le plus rentable : **3.60.0 (24 décembre 2026)**
+**Idée de l'auteur, en route** : la première marche faisait gagner 28 € pour 2 min, les suivantes 13 € pour 26 min. Pressé allait au bout de son détour et proposait la dernière ; à deux dans la voiture, le choix a été la première.
+
+- **Règle** (`plusRentable`) : la marche la plus loin sous la droite qui joint le plus rapide au bout du détour, si chaque minute rapporte ensuite au moins deux fois moins (`CASSURE`). Sinon rien ne change. L'escalier reste entier, la zone bleue s'arrête au choix.
+- **Équilibré, Radin, Max** : inchangés.
+
+| 40 trajets, Pressé | Avant | Après | Essai à 1 € toutes les 2 min (3.55.0) |
+|---|---|---|---|
+| Économie moyenne | 16,1 € | 13,7 € | 13,7 € |
+| Détour moyen | 14,0 min | 9,1 min | 7,4 min |
+| Reste au plus rapide | 5 | 5 | 13 |
+
+14 choix changés. Sans la règle du double, deux de plus, où l'escalier descend presque droit (25 € pour 21 min ramenés à 21 € pour 16) : écarté. Perte la plus forte : 51 € pour 28 min devient 38 € pour 11 min.
+
 ### La commune dans le nom, les limites en tableau : **3.59.0 (24 décembre 2026)**
 **Constat, sur un vrai trajet** : l'arrivée choisie était un homonyme, dans une autre commune du même département. L'appli affichait « Lieu-dit (56) », rien ne le signalait.
 

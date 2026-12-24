@@ -1002,6 +1002,32 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   };
 }
 
+/** Pressé prend le plus rentable (3.60.0, idée de l'auteur) : la marche où l'escalier casse, si chaque minute de plus rapporte
+ *  ensuite au moins CASSURE fois moins. Avant, il allait au bout de son détour : 13 € pour 26 min, après 28 € pour 2 min. */
+export const CASSURE = 2;
+/** `marches` : indices de `items`, du plus rapide au choix du détour accepté. La cassure est la marche la plus loin sous la
+ *  droite qui joint ces deux bouts. Renvoie l'indice choisi : le dernier si rien ne casse nettement. */
+export function plusRentable(items, marches) {
+  const a = items[marches[0]], fin = marches.at(-1), z = items[fin];
+  let b = -1, creux = 1e-9;
+  for (const i of marches.slice(1, -1)) {
+    const c = (a.eur - items[i].eur) / (a.eur - z.eur) - (items[i].min - a.min) / (z.min - a.min);
+    if (c > creux) { creux = c; b = i; }
+  }
+  if (b < 0) return fin;
+  const parMin = (x, y) => (x.eur - y.eur) / (y.min - x.min);
+  return parMin(a, items[b]) >= CASSURE * parMin(items[b], z) ? b : fin;
+}
+
+/** Le classement pour une pastille (indice de CRANS) : le détour accepté selon la durée du plus rapide (`minRapide`), et pour
+ *  Pressé, le plus rentable dans ce détour. Mêmes champs que classer, plus `casse` : le choix s'arrête avant la fin du détour. */
+export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO, nMax = undefined) {
+  const k = classer(items, detourAuto(minRapide, cran), n, nMax);
+  if (cran !== 0) return k;
+  const choix = plusRentable(items, k.escalier.slice(0, k.escalier.indexOf(k.choix) + 1));
+  return { ...k, choix, casse: choix !== k.choix };
+}
+
 /** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */
 export const LIGNES_MAX = 10, ECART_LIGNES = 0.02;
 /**

@@ -15,11 +15,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
 - **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
 - **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
+- **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-- **« Le plus rentable »** (idée de l'auteur, 24 décembre 2026, en route) : la première marche rapporte presque tout, les suivantes grattent. Règle essayée : la marche la plus loin au-dessous de la droite qui joint le plus rapide au choix de Pressé ; sans coude, le choix de Pressé. Sur 40 trajets, face à Pressé : 13,1 € au lieu de 16,1 pour 8 min de détour au lieu de 14 ; 20 choix changés, jamais « rien » là où Pressé trouvait. Reste à choisir : en faire Pressé, ou une étiquette sur la marche.
+- **Feuille de route** (idée de l'auteur, 24 décembre 2026) : les grandes lignes du trajet à déplier avant « Ouvrir dans Maps » (direction, autoroute, limiteur, sortie), sans les ronds-points. La carte est trop synthétique, et le trajet dans Maps difficile à lire. Maquette d'abord.
 
 ## Pistes ouvertes
 

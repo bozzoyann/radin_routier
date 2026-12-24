@@ -81,6 +81,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Pressé plus exigeant, 1 € toutes les 2 min (3.55.0, retiré en 3.58.1) | Il ne proposait presque plus rien : le plus rapide sur 13 trajets sur 40 |
 | Limites de détour qui grandissent au-delà de 6 h de route | L'auteur garde 30 min, 1 h et 2 h, même sur un très long trajet ; seule une très bonne affaire les dépasse (3.64.0) |
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
+| Grande route à même prix : jusqu'à 10 min de plus sur un long trajet | L'auteur garde 5 min partout : simple à retenir (24 décembre 2026) |
 | Feuille de route : taire la direction suivante quand la ligne d'en dessous la redit | L'auteur la garde : chaque ligne se lit seule (24 décembre 2026) |
 | Feuille de route sans le petit texte gris (routes suivantes, entrée, péage) | L'auteur le garde : il tient sur la ligne (24 décembre 2026) |
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |

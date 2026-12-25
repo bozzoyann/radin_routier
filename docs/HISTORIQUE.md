@@ -5,6 +5,17 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Contrôle général : relancer donne le même conseil : **3.77.1 (25 décembre 2026)**
+- **La demande** : prendre du recul ; bugs, performance, interface, code mort.
+- **Le bug** : la même recherche, relancée dans la même page, changeait de conseil (Équilibré : 100 €, puis 108 € par une autre route). L'exploration recolle les morceaux reçus toutes les douze réponses ; chaque jet retirait les trajets du précédent, sauf ceux dont les péages étaient déjà lus. La première fois, la lecture arrivait trop tard et un bon trajet se perdait ; la seconde, tout était en mémoire et il restait.
+- **La règle** (`recherche.js` `recollage`) : les trajets de chaque jet restent. Le tri datait d'avant la 3.67.0, quand un premier jet pouvait bloquer sa version améliorée ; ce n'est plus le cas. `garder`, `choisi` et `provisoire` disparaissent avec lui.
+- **Le palier du milieu ne tient plus à 55 centimes** : Radin trouvait un trajet à peine moins cher, et Équilibré sautait de 106 à 84 €. À moins d'une marche (2 €) de Radin, c'est le même palier. La limite notée en 3.77.0 est levée.
+- **Les aires, à l'échelle du trajet** : attendre 95 min au lieu de 99 faisait payer 1 € et 4 min. Il faut maintenant un dixième d'attente en moins, en plus des 3 min.
+- **Mesuré** : le long trajet de l'auteur, relancé trois fois dans chaque sens avec le trafic, garde ses quatre pastilles (à 0,60 € et 2 min près). Son Pressé gagne au passage un trajet à +8 min pour −22 €, au lieu de +14 min pour −24 €. Banc : 0 à 48 trajets de plus, jusqu'à −2,90 € (Montpellier → Grenoble), jamais plus de 0,20 € perdu, même temps de calcul.
+- **Performance** : rien n'a ralenti depuis la 3.72.1 (téléphone ralenti quatre fois : 33 s pour rejouer une longue recherche, avant comme après). Au doigt : 60 images par seconde sur la carte et la liste, 0,1 à 0,4 s pour une pastille ou la feuille de route. Mémoire stable après quatre recherches.
+- **Interface** : contraste, textes coupés et taille des boutons contrôlés à la machine, sept écrans, clair et sombre : aucun défaut de contraste. Corrigés : une virgule en début de ligne dans la feuille de route, « Carburant » coupé et le total sans son signe égal dans la méthode sur téléphone, « 1 h » coupé en deux dans le tableau des détours, une phrase en double sous la clé TomTom.
+- **Code mort** : un import, trois règles CSS, trois réglages de la recherche. Les fonctions jamais appelées pendant 900 gestes au hasard ont toutes un usage vérifié.
+
 ### Équilibré, le palier du milieu : **3.77.0 (25 décembre 2026)**
 - **La demande** : l'auteur est déçu quand Équilibré, Radin et Max ne font qu'une pastille.
 - **La règle** (`cost.js` `entreDeux`) : quand Équilibré tombe sur le trajet de Radin, il prend la marche entre Pressé et Radin qui passe le plus loin sous la droite qui les joint. Aucune sous cette droite : les pastilles restent ensemble.

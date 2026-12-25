@@ -69,10 +69,10 @@ for (const n of numeros) {
   const [de, a] = TRAJETS[n - 1], etats = {};
   let requetes = 0;
   const m = recherche(lieu(de), lieu(a), (...x) => { requetes++; return route(...x, demander); });
-  // Même ordre que l'appli (app.js run) : on recolle après chaque étape ; `tot` et `tot2`, premiers jets provisoires.
-  const RECOLLE = { tot: true, tot2: true, recollage: false, final: false };
+  // Même ordre que l'appli (app.js run) : on recolle après chaque étape.
+  const RECOLLE = ['tot', 'tot2', 'recollage', 'final'];
   for (const cle of ['itineraires', 'tot', 'combinaisons', 'tot2', 'etapes', 'recollage', 'exploration', 'final']) {
-    for await (const x of cle in RECOLLE ? m.recollage(RECOLLE[cle]) : m[cle]()) if (cle === 'itineraires' && x.n === 4 && !x.fini && m.trouves.length) etats.debut = { ...photo(m.trouves), requetes };
+    for await (const x of RECOLLE.includes(cle) ? m.recollage() : m[cle]()) if (cle === 'itineraires' && x.n === 4 && !x.fini && m.trouves.length) etats.debut = { ...photo(m.trouves), requetes };
     if (!m.trouves.length) break;
     etats[cle] = { ...photo(m.trouves), requetes };
   }

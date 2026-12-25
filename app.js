@@ -25,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.77.0';
+export const VERSION = '3.77.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -813,7 +813,7 @@ const EXEMPLE = [[180, 74], [196, 61], [228, 44], [214, 58], [270, 41], [189, 73
 // Les limites de détour, tirées de la règle elle-même (cost.js TRANCHES) : une ligne par durée du plus rapide, une colonne par
 // pastille. `min` : durée du plus rapide de la recherche en cours, sa ligne est surlignée et dit la limite exacte (3.59.0).
 function tableauDetour(min) {
-  const t = m => (m < 60 ? `${m} min` : m % 60 ? fmtT(m) : `${m / 60} h`);
+  const t = m => (m < 60 ? `${m}\u00a0min` : m % 60 ? fmtT(m) : `${m / 60}\u00a0h`);   // le nombre et son unité ne se séparent pas
   const plage = (a, b) => (a === b ? t(a) : `${(a < 60) === (b < 60) ? parseInt(t(a)) : t(a)} à ${t(b)}`);   // « 1 à 2 h », « 30 min à 1 h »
   $('detours').innerHTML = `<thead><tr><th scope="col">Le plus rapide</th>${[0, 1, 2].map(c => `<th scope="col" style="--trait:var(--cran-${c})">${CRANS[c]}</th>`).join('')}</tr></thead><tbody>`
     + lignesDetour().map(({ de, a, max }) => {
@@ -865,8 +865,8 @@ function feuille({ id, r, c }) {
       + `<span class="fr-km">${Math.max(1, Math.round(e.km))} km${e.peages.length ? `<span class="fr-pe">${fmtEur(e.peages.reduce((s, x) => s + x.prix, 0))}</span>` : ''}</span></button></li>`;
     const total = e.peages.reduce((s, x) => s + x.prix, 0), gros = e.peages.filter(x => x.prix >= 1), paye = total >= 1;
     const ou = !paye ? '' : gros.length > 1 ? `${gros.length} péages` : gros.length ? gros[0].texte.replace(/^Péage (à|au|aux) /, (_, a) => `péage ${{ au: 'Le ', aux: 'Les ' }[a] || ''}`).replace(/^Péage/, 'péage') : 'péage';
-    const detail = [e.sortie ? `sortie ${e.sortie}` : '', e.entree ? `entrée ${e.entree}` : '', ...(suite => (e.payeAvant ? [ou, suite] : [suite, ou]))(e.suite ? `puis ${e.suite}` : '')].filter(Boolean).map((x, i) => `<span>${esc(i ? x : x[0].toUpperCase() + x.slice(1))}</span>`)
-      .concat(e.coupes.map(n => `<span>${CISEAUX(14)} sortie-rentrée ${esc(n)}</span>`)).join(', ');
+    const detail = [e.sortie ? `sortie ${e.sortie}` : '', e.entree ? `entrée ${e.entree}` : '', ...(suite => (e.payeAvant ? [ou, suite] : [suite, ou]))(e.suite ? `puis ${e.suite}` : '')].filter(Boolean).map((x, i) => esc(i ? x : x[0].toUpperCase() + x.slice(1)))
+      .concat(e.coupes.map(n => `${CISEAUX(14)} sortie-rentrée ${esc(n)}`)).map((x, i, l) => `<span>${x}${i < l.length - 1 ? ',' : ''}</span>`).join(' ');   // la virgule reste avec le mot d'avant
     const panneau = e.panneau ? `<span class="fr-pan ${e.panneau}${e.lu ? '' : ' deduit'}"${e.lu ? '' : ` role="img" aria-label="${esc(e.vers)}, direction déduite"`}>${esc(e.vers)}</span>` : `<b>${e.auBac ? "Jusqu'au bac" : "Jusqu'à l'arrivée"}</b>`;
     return `<li class="${e.auto ? 'auto' : ''}"><button type="button" data-etape="${j}" aria-pressed="${etapeVue === j}"><span class="fr-q">${e.ref ? `<span class="c c${e.ref[0]}">${e.ref}</span>` : '<i class="fr-pt"></i>'}</span>`
       + `<span class="fr-c"><span class="fr-t">${panneau}${r.jumeau && e.auto ? `<span role="img" aria-label="Limiteur à 110">${PANNEAU(24)}</span>` : ''}</span>${detail ? `<small class="fr-d">${detail}</small>` : ''}</span>`
@@ -1741,7 +1741,7 @@ async function run(e) {
       const jauge = rech.etat === 'encours' ? rech : expl;
       try { return await morceau(...args); } finally { jauge.fait++; avancer(); }
     };
-    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0), garder: r => r.exact || r.lu, choisi: r => choixMain >= 0 && choixMain % J110 === r.id }), actif = () => ends === lieux && !rech.stop;
+    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0) }), actif = () => ends === lieux && !rech.stop;
     let vus = 0;
     const montrer = () => {   // affichage au fil de l'eau : la liste se remplit dès la première réponse
       vus = m.maj; routes = ranger(m.trouves);
@@ -1758,8 +1758,7 @@ async function run(e) {
     };
     // Quatre étapes (recherche.js) : [clé, étape, requêtes par pas, requêtes prévues ensuite]. On recolle après chacune, sans
     // une requête de plus : le bon prix arrive souvent dès les dix réglages (3.45.0).
-    const tot = () => m.recollage(true);
-    for (const [cle, etape, parPas, suite] of [['iti', m.itineraires, 1, 14], ['iti', tot, 0, 14], ['comb', m.combinaisons, 2, 6], ['comb', tot, 0, 6],
+    for (const [cle, etape, parPas, suite] of [['iti', m.itineraires, 1, 14], ['iti', m.recollage, 0, 14], ['comb', m.combinaisons, 2, 6], ['comb', m.recollage, 0, 6],
       ['etap', m.etapes, 3, 0], ['colle', m.recollage, 0, 0]]) {
       moi.cle = cle; moi.compte = '';
       for await (const { n, sur, fini } of etape()) {

@@ -989,11 +989,11 @@ function versAffaire(items, cl, limite, n) {
 }
 
 /** Match nul : le trajet où l'on croise une aire le plus souvent (3.75.0, demande de l'auteur ; avant, le nombre d'aires, et avant
- *  encore la part d'autoroute). Il prend la place du recommandé si l'on y attend une aire au moins MOINS_ATTENTE min de moins en
- *  moyenne (aires.js attente : voies express comprises, premier quart du trajet non compté), et s'il coûte au plus `pres` € de plus, aux prix affichés
+ *  encore la part d'autoroute). Il prend la place du recommandé si l'on y attend une aire au moins MOINS_ATTENTE min et un dixième de moins
+ *  en moyenne (3.77.1 : 95 min au lieu de 99 ne changent rien au voyage ; aires.js attente : voies express comprises, premier quart du trajet non compté), et s'il coûte au plus `pres` € de plus, aux prix affichés
  *  (réglage « Favoriser l'autoroute », 0 pour s'en passer, 3.75.0 ; avant, 3 % et 5 € au plus), pour GRANDE_MIN min de plus au maximum.
  *  Jamais au prix de GRANDE_KM km de petites routes de plus : elles n'ont pas d'aires, et ce sont les plus dangereuses. */
-export const PRES = [0, 1, 2, 3, 4, 5], PRES_DEF = 3, MOINS_ATTENTE = 3;
+export const PRES = [0, 1, 2, 3, 4, 5], PRES_DEF = 3, MOINS_ATTENTE = 3, MOINS_PART = 0.1;
 
 // Le trajet qui prend la place de `choix`, ou `choix`. `avant(i)` : la marche d'avant, après laquelle `i` doit rester rentable.
 // `attente` : lue seulement pour les trajets du match ; sans elle, rien ne change.
@@ -1003,7 +1003,7 @@ function versAires(items, choix, avant, n, pres) {
   const match = items.map((_, i) => i).filter(i => i !== choix && Math.round(items[i].eur) <= prix && items[i].min <= c.min + GRANDE_MIN && (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM
     && avant(i) !== undefined && rentable(items[avant(i)], items[i], n));
   if (!match.length) return choix;
-  const seuil = (c.attente || 0) - MOINS_ATTENTE, t = new Map(match.map(i => [i, items[i].attente || 0])), min = Math.min(...t.values());
+  const la = c.attente || 0, seuil = la - Math.max(MOINS_ATTENTE, MOINS_PART * la), t = new Map(match.map(i => [i, items[i].attente || 0])), min = Math.min(...t.values());
   if (min > seuil) return choix;
   return match.filter(i => t.get(i) < min + MOINS_ATTENTE && t.get(i) <= seuil).reduce((a, b) => (score(b) < score(a) ? b : a));   // à moins de 3 min près, le meilleur prix
 }
@@ -1130,11 +1130,11 @@ export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefine
   const inutile = (a, b) => ecartT(a.min, b.min) >= 0 && Math.round(b.eur) >= Math.round(a.eur);   // ni plus rapide, ni moins cher
   return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax, pres))
     .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && inutile(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], [])
-    .map((k, c, l) => (c === 1 && k.choix === l[2].choix ? entreDeux(items, l[0].choix, k, n) : k));
+    .map((k, c, l) => (c === 1 && items[k.choix].eur - items[l[2].choix].eur < PAS_EUR ? entreDeux(items, l[0].choix, k, n) : k));
 }
 
-/** Équilibré au même trajet que Radin prend la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire
- *  qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Radin. Les aires n'y changent rien : c'est le meilleur palier.
+/** Équilibré au même trajet que Radin, ou à moins d'une marche de lui (3.77.1 : pour 55 centimes d'écart, il sautait de 106 à 84 €), prend
+ *  la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Radin. Les aires n'y changent rien : c'est le meilleur palier.
  *  Sans marche sous cette droite, il reste avec Radin : un trajet moins intéressant ne sert pas à remplir une pastille. */
 function entreDeux(items, p, k, n) {
   const a = items[p], z = items[k.choix], loin = x => (a.eur - x.eur) / (a.eur - z.eur) - (x.min - a.min) / (z.min - a.min);

@@ -1,7 +1,7 @@
 // Moteur de recherche : dans quel ordre demander les morceaux de trajet au serveur, et comment les assembler. Sans DOM ni
 // réseau (`demander` est fourni) : l'appli (app.js) et le banc d'essai (outils/banc.mjs) font exactement la même recherche.
 // Testé sous Node (tests/recherche.test.js).
-import { analyse, cost, decode, dedupe, memeTrajet, DEF } from './cost.js';
+import { analyse, cost, dedupe, memeTrajet, DEF } from './cost.js';
 import { candidats, reglagesMixte, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';
 import { PROFILES, SANS_BAC, RAPIDE, LIBRE, MODERE } from './routing.js';
@@ -20,10 +20,9 @@ const lieu = p => ({ lat: p[0], lon: p[1] });
  * ses variantes) ou échoue. Les trajets analysés s'ajoutent à `trouves` ; chaque étape est un générateur, qui rend la
  * main avant chaque pas ({n, sur} : numéro du pas, nombre de pas) et une dernière fois à la fin ({fini: true}) : c'est
  * là que l'appelant affiche, lit les péages du trajet recommandé, ou s'arrête. `reglages()` : la voiture (cost.js DEF),
- * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul ; `garder(trajet)` et `choisi(trajet)` : vrais
- * pour un trajet recollé que l'appelant tient déjà (péages lus, ou choisi à la main). Il reste, sa version moins chère s'ajoute.
+ * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul.
  */
-export function recherche(a, b, demander, { reglages, pause, garder = () => false, choisi = () => false } = {}) {
+export function recherche(a, b, demander, { reglages, pause } = {}) {
   const trouves = [], analyses = new Map(), recus = [];   // recus : réponses du serveur, tracé décodé (recoller.js)
   // Les trajets du serveur seuls, sans les recollés : la suite de la recherche se décide sur eux. Recoller tôt ne change
   // donc aucune des pistes demandées ensuite (3.45.0).
@@ -127,30 +126,15 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
 
   /** Recollage (3.36.0) : les meilleurs enchaînements de tous les morceaux reçus, sans une requête de plus (recoller.js).
    *  Après chaque étape (3.45.0 ; avant, seulement autour de l'exploration) : le bon prix arrive dès les dix réglages.
-   *  `provisoire` : un premier jet, avec peu de morceaux. Le recollage suivant le refait en entier : sinon un trajet du
-   *  premier jet bloquerait sa version améliorée, à 1 % près (memeTrajet ; jusqu'à 2 € perdus au banc). */
+   *  Les trajets des premiers jets restent (3.77.1). Avant, le jet suivant retirait ceux dont l'appli n'avait pas encore lu les péages :
+   *  selon la vitesse des réponses, un bon trajet restait ou non, et la même recherche relancée ne conseillait pas la même route. */
   let colles = 0, jetA = 0;   // jetA : morceaux connus au dernier jet
-  m.recollage = (provisoire = false) => derouler([async () => {
+  m.recollage = () => derouler([async () => {
     jetA = analyses.size;
-    if (recus.length === colles) {   // rien de neuf : le dernier jet reste, et devient définitif s'il le faut
-      if (!provisoire) for (const r of trouves) if (r.provisoire) r.provisoire = false;
-      return;
-    }
+    if (recus.length === colles) return;   // rien de neuf
     const neufs = await recoller(recus, a, b, { couts: reglages && reglages(), pause });
     colles = recus.length;
-    const jet = trouves.filter(r => r.provisoire), partis = jet.filter(r => !garder(r) && !choisi(r));
-    if (partis.length) {
-      m.maj++;
-      trouves.splice(0, trouves.length, ...trouves.filter(r => !partis.includes(r)));
-      for (const r of serveur) if (!trouves.some(o => memeTrajet(o, r))) trouves.push(r);   // celui qu'un premier jet cachait
-    }
-    // Un trajet tenu par l'appli (péages déjà lus) reste ; sa version améliorée, s'il y en a une, s'ajoute à côté.
-    for (const r of jet) if (!partis.includes(r)) r.provisoire = provisoire;
-    for (const r of neufs) {
-      const x = partis.find(o => memeTrajet(o, r, 1e-9)) || r;   // retrouvé tel quel : le même objet, son numéro ne bouge pas
-      x.provisoire = provisoire;
-      ajouter([[x]], ([y]) => y, true);
-    }
+    for (const r of neufs) ajouter([[r]], ([x]) => x, true);
   }]);
 
   /** Plan de l'exploration, calculé une fois, à partir des trajets du serveur trouvés jusque-là. */
@@ -165,7 +149,7 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
     for (const x of comb.morceaux) listes.push(await etudier(...x));
     ajouter(listes, parts => assembler(parts, comb));
     // Un premier jet de temps en temps (3.67.0) : le bon prix sortait souvent du tout dernier recollage.
-    if (analyses.size - jetA >= PAS_JET) for await (const _ of m.recollage(true)) ;
+    if (analyses.size - jetA >= PAS_JET) for await (const _ of m.recollage()) ;
   }));
   return m;
 }

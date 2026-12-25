@@ -95,7 +95,7 @@ test('recoller tôt ne change ni les requêtes suivantes ni le plan d\'explorati
     const m = recherche(a, b, async (...x) => { demandes.push(JSON.stringify(x)); return [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])]; }, { reglages: () => ({ ...DEF, prix: 2 }) });
     for (const e of ['itineraires', 'combinaisons', 'etapes']) {
       for await (const x of m[e]());
-      if (tot) for await (const x of m.recollage(e !== 'etapes'));
+      if (tot) for await (const x of m.recollage());
     }
     return { demandes, plan: JSON.stringify(m.plan()), pistes: m.trouves.length };
   };
@@ -108,55 +108,51 @@ test('rien de neuf depuis le dernier recollage : rien à refaire', async () => {
   let n = 0;
   const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }) });
   for await (const x of m.itineraires());
-  const jets = async p => { for await (const x of m.recollage(p)); return m.trouves.filter(r => r.coutures).map(r => r.provisoire); };
-  for await (const x of m.recollage(true));
+  for await (const x of m.recollage());
   const maj = m.maj, avant = [...m.trouves];
-  assert.ok((await jets(true)).every(p => p === true)); assert.ok((await jets(false)).every(p => p === false), 'le premier jet devient définitif');
+  for await (const x of m.recollage());
   assert.equal(m.maj, maj); assert.deepEqual(m.trouves, avant);
 });
 
-test('un premier jet recollé cède la place au suivant, sauf s\'il est déjà tenu par l\'appli', async () => {
-  for (const tenu of [false, true]) {
-    let n = 0;
-    const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }), garder: r => tenu && r.marque });
-    for await (const x of m.itineraires());
-    for await (const x of m.recollage(true));
-    const jet = m.trouves.filter(r => r.coutures); assert.ok(jet.length); assert.ok(jet.every(r => r.provisoire));
-    // Un premier jet qu'aucun recollage ne retrouve : 3 % plus court que le vrai.
-    const faux = { ...jet[0], km: jet[0].km * 0.97, marque: true }; m.trouves.push(faux);
-    const maj = m.maj;
-    for await (const x of m.exploration());   // de nouveaux morceaux
-    for await (const x of m.recollage());
-    assert.equal(m.trouves.includes(faux), tenu);
-    assert.ok(m.trouves.includes(jet[0]), 'retrouvé à l\'identique : le même objet'); assert.equal(jet[0].provisoire, false);
-    if (!tenu) assert.ok(m.maj > maj, 'l\'appli voit le changement');
-  }
-});
-
-test('un trajet tenu reste, sa version moins chère s\'ajoute ; le trafic ne trompe pas les doublons', async () => {
-  for (const main of [false, true]) {
-    let n = 0;
-    const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }), garder: r => r.lu, choisi: r => main && r.marque });
-    for await (const x of m.itineraires());
-    for await (const x of m.recollage(true));
-    // Le premier jet, plus cher de 0,9 % de route en plus, a déjà ses péages lus et son temps avec trafic.
-    const bon = m.trouves.find(r => r.coutures), i = m.trouves.indexOf(bon), autres = m.trouves.length;
-    const gonfle = o => ({ ...o, km: o.km * 1.009, villeKm: o.villeKm + 60 });
-    const vieux = { ...gonfle(bon), brut: gonfle(bon.brut), min0: bon.min, min: bon.min * 1.05, lu: true, marque: true }; m.trouves[i] = vieux;
-    for await (const x of m.exploration());
-    for await (const x of m.recollage());
-    assert.ok(m.trouves.includes(vieux)); assert.ok(m.trouves.length > autres);
-    const mieux = m.trouves.find(r => r !== vieux && r.coutures && Math.abs(r.km - bon.km) < 1e-6);
-    assert.ok(mieux, 'la version moins chère est là');
-    // À l'écran, au vrai prix, il n'en reste qu'une.
-    assert.deepEqual(sansJumeaux([vieux, mieux], r => cost(r, { ...DEF, prix: 2 }).eur), [mieux]);
-  }
-  // Repris du premier jet avec son temps estimé (min), il se compare aux autres sur son temps de départ (min0).
+test('un premier jet recollé reste, que l\'appli l\'ait déjà lu ou non : la même recherche donne toujours le même résultat', async () => {
   let n = 0;
   const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }) });
   for await (const x of m.itineraires());
-  for await (const x of m.recollage(true));
-  const r = m.trouves.find(x => x.coutures), autre = { ...r, coutures: undefined, provisoire: false, min: r.min * 1.05 };
+  for await (const x of m.recollage());
+  const jet = m.trouves.filter(r => r.coutures); assert.ok(jet.length);
+  // Un premier jet qu'aucun recollage ne retrouve : 3 % plus court que le vrai, péages pas encore lus.
+  const seul = { ...jet[0], km: jet[0].km * 0.97 }; m.trouves.push(seul);
+  for await (const x of m.exploration());   // de nouveaux morceaux
+  for await (const x of m.recollage());
+  assert.ok(m.trouves.includes(seul));
+  assert.ok(m.trouves.includes(jet[0]), 'retrouvé à l\'identique : le même objet');
+  assert.equal(m.trouves.filter(r => Math.abs(r.km - jet[0].km) < 1e-6 && r.tollKm === jet[0].tollKm).length, 1, 'pas de copie');
+});
+
+test('un premier jet reste, sa version moins chère s\'ajoute ', async () => {
+  let n = 0;
+  const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }) });
+  for await (const x of m.itineraires());
+  for await (const x of m.recollage());
+  // Le premier jet, plus cher de 0,9 % de route en plus, a déjà ses péages lus et son temps avec trafic.
+  const bon = m.trouves.find(r => r.coutures), i = m.trouves.indexOf(bon), autres = m.trouves.length;
+  const gonfle = o => ({ ...o, km: o.km * 1.009, villeKm: o.villeKm + 60 });
+  const vieux = { ...gonfle(bon), brut: gonfle(bon.brut), min0: bon.min, min: bon.min * 1.05, lu: true }; m.trouves[i] = vieux;
+  for await (const x of m.exploration());
+  for await (const x of m.recollage());
+  assert.ok(m.trouves.includes(vieux)); assert.ok(m.trouves.length > autres);
+  const mieux = m.trouves.find(r => r !== vieux && r.coutures && Math.abs(r.km - bon.km) < 1e-6 && r.tollKm === bon.tollKm);
+  assert.ok(mieux, 'la version moins chère est là');
+  // À l'écran, au vrai prix, il n'en reste qu'une.
+  assert.deepEqual(sansJumeaux([vieux, mieux], r => cost(r, { ...DEF, prix: 2 }).eur), [mieux]);
+});
+
+test('un trajet au temps estimé avec trafic (min) se compare aux autres sur son temps de départ (min0)', async () => {
+  let n = 0;
+  const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }) });
+  for await (const x of m.itineraires());
+  for await (const x of m.recollage());
+  const r = m.trouves.find(x => x.coutures), autre = { ...r, coutures: undefined, min: r.min * 1.05 };
   r.min0 = r.min; r.min *= 1.05; m.trouves.push(autre);   // même route, 5 % plus lente au départ : pas un doublon
   for await (const x of m.exploration());
   for await (const x of m.recollage());

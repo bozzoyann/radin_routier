@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, USURE_FOURGON, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, detourPar, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
 import { pointsDePassage, plusProche, dkm, cumul } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -12,7 +12,7 @@ import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
 import { reseau, ticketsTrajet, coupesTrajet, choisirCoupes, appuis, lireBoucle, jumeauCoupe } from './tickets.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour, prixSaisis } from './carburant.js';
-import { vehiculeMoyen, estMoyen, ramener, consoMoyenne, cout100, ordreVehicules, raccourcis, nomPropose, CONSOS } from './garage.js';
+import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
 import { lireCarnet, noterDepart, aConfirmer, repondre, noterReel, gain, tirelire, comparer, calage } from './carnet.js';
 import { chercherStations, stationsUtiles, passagesAvec, valentLeDetour, autour, PLEIN_L } from './stations.js';
@@ -22,7 +22,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.67.7';
+export const VERSION = '3.68.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -57,7 +57,7 @@ const KEYS = Object.keys(DEF).filter(k => k !== 'peage' && k !== 'prix');
 const PROF_KEYS = ['usure', 'cville', 'croute', 'cauto'];   // propres à chaque voiture
 const CRIT_KEYS = ['ik'];                                 // propres à l'utilisateur
 let prices = {};               // prix saisis à la main, par carburant ; les autres suivent le prix du jour (3.67.7)
-let profils = null;            // {list: [{id, nom, carbu, usure, cville, croute, cauto, wiz}], actif}
+let profils = null, provisoire = null;   // {list: [{id, nom, carbu, usure, cville, croute, cauto, wiz}], actif} ; garage encore vide : une compacte essence, le temps de choisir
 let choix = { from: null, to: null };   // lieux choisis dans les suggestions
 const suggTimer = {};                   // délais de frappe en cours, par champ
 let routes = [], ends = null, hot = -1, voirDomines = false;
@@ -129,9 +129,8 @@ const pluriel = (n, s = 's') => (n > 1 ? s : '');
  *  garde tous (trouves) : une voiture ou un péage remboursé changés, et le tri est refait (render). Jugés sur l'estimation d'arrivée
  *  (`brut`, sans trafic ni vrais péages), la même pour tous. Un trajet choisi à la main reste. */
 let triVu = '';   // réglages du dernier tri
-function ranger(liste, autres = null) {   // `autres` : réglages d'un autre véhicule (prixAvec)
-  const s = autres || settings(), cle = JSON.stringify(s);
-  if (!autres) triVu = cle;
+function ranger(liste) {
+  const s = settings(), cle = triVu = JSON.stringify(s);
   if (sansBac && !liste.every(r => r.bacKm)) liste = liste.filter(r => !r.bacKm);
   const items = liste.map(r => {
     r.brut ??= { ...r };
@@ -196,7 +195,7 @@ function settings() { const s = { rembourse: pro, carbu: $('carbu').value, gabar
 // La vignette suisse déjà au pare-brise (3.67.2), retenue jusqu'à la fin de sa validité, le 31 janvier ; les bacs à éviter, le temps d'une recherche.
 const VKEY = 'rr-vignette', vignetteAJour = () => +(depart || Date.now()) < vignetteFin;
 let vignetteFin = +store.get(VKEY) || 0, sansBac = false;
-const actif = () => profils.list.find(p => p.id === profils.actif) || profils.list[0];
+const actif = () => profils.list.find(p => p.id === profils.actif) || profils.list[0] || provisoire;
 
 /** Recopie les champs dans le profil actif et les critères, puis mémorise. */
 function save() {
@@ -204,13 +203,11 @@ function save() {
   for (const k of PROF_KEYS) p[k] = s[k];
   p.carbu = $('carbu').value; p.gabarit = $('gabarit').value;
   store.set(PKEY, profils);
-  majTuiles();   // un véhicule du catalogue qu'on règle passe dans « Mes véhicules »
+  majGarage();
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
   store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, cran, arrivee, jours, prix: prices, a110: $('a110').checked, coupe: $('coupe').checked });
   if (document.activeElement !== $('cmoy')) $('cmoy').value = nb1(consoMoyenne(s)).replace(',', '.');
-  const fr = n => String(n).replace('.', ',');
-  $('sum').textContent = `${fr(consoMoyenne(p).toFixed(1))} ${unite(p.carbu)}/100 · usure ${fr(versChamp('usure', s.usure))} €/100`;
   majPrix();
 }
 
@@ -309,9 +306,8 @@ function couleurs() {
   }
   return panneaux;
 }
-/** Les trajets en lice et leurs prix, pour des réglages `s` : une seule façon de compter, pour le véhicule choisi (render) et pour
- *  comparer les autres (prixAvec, `essai` : rien n'est changé à l'écran). */
-function chiffrer(s, liste, essai = false) {
+/** Les trajets en lice et leurs prix, pour des réglages `s`. */
+function chiffrer(s, liste) {
   // Trajet quotidien (sous 30 min) : ni « à 110 » ni ticket coupé, même cochés (3.29.1, décision de l'auteur : sans
   // intérêt sur un court trajet, et du calcul en moins).
   const minRapide = Math.min(...liste.map(r => r.min0 ?? r.min)), court = estQuotidien(minRapide);   // durée de l'appli, sans trafic
@@ -339,25 +335,20 @@ function chiffrer(s, liste, essai = false) {
   const champ = vent ? lireVent(vent.json, minRapide, vent.t0) : null;
   const cleVent = champ ? `${ventN} ${champ.cle} ${s.gabarit}` : 0;   // le gabarit change la part de l'air
   const effet = r => (champ ? ventKm(r, champ, r.jumeau ? V_110 : Infinity, (GABARITS[s.gabarit] || GABARITS.compacte).aSurB) : null);
-  if (!essai) for (const r of tous) if (r.ventVu !== cleVent) { r.vent = effet(r); r.ventVu = cleVent; }
-  const cout = r => { const c = cost(essai && r.ventVu !== cleVent ? Object.create(r, { vent: { value: effet(r) } }) : r, s); return mois ? auMois(c, trajetsMois()) : c; };
+  for (const r of tous) if (r.ventVu !== cleVent) { r.vent = effet(r); r.ventVu = cleVent; }
+  const cout = r => { const c = cost(r, s); return mois ? auMois(c, trajetsMois()) : c; };
   const lignes = new Map(tous.map(r => [r, { r, id: r.id, c: cout(r) }]));
   // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne montre que ce qui est en lice.
   // Deux presque jumeaux, départagés au vrai prix, gares de péage comprises (3.67.0) ; un trajet choisi à la main reste.
   const uniques = new Set(sansJumeaux(liste, r => lignes.get(r).c.eur));
-  if (!essai && choixMain >= 0) for (const r of liste) if (r.id === choixMain % J110) uniques.add(r);
+  if (choixMain >= 0) for (const r of liste) if (r.id === choixMain % J110) uniques.add(r);
   const trajets = (a, c) => tous.filter(r => uniques.has(r.src || r) && (a || !r.jumeau) && (c || !r.coupe));   // avec ou sans les deux ruses
   const montrables = trajets(a110, coupe), la = court ? null : new Set(enLice(montrables.map(r => ({ min: r.min, eur: lignes.get(r).c.eur }))));
-  const rows = montrables.filter((r, i) => !la || la.has(i) || (!essai && r.id === choixMain)).map(r => lignes.get(r));
+  const rows = montrables.filter((r, i) => !la || la.has(i) || r.id === choixMain).map(r => lignes.get(r));
   const seuilVu = mois ? SEUIL_QUOTIDIEN : seuil, nMax = mois ? seuilVu : undefined;   // quotidien : 4 €/mois pour 3 min de plus par trajet ; Max garde ce seuil
   const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur, hw: mois ? 0 : x.r.hwKm, petites: mois ? 0 : petitesKm(x.r.src || x.r) }));
   const ranges = l => classerCran(points(l), minRapide, cran, seuilVu, nMax);
   return { minRapide, court, mois, trajets, montrables, cout, lignes, rows, seuilVu, nMax, points, ranges };
-}
-/** Le trajet recommandé avec un autre véhicule, parmi les mêmes pistes : {r, c}. Le prix montré avant de choisir est celui d'après. */
-function prixAvec(p) {
-  const s = { ...settings(), ...reglagesDe(p) }, x = chiffrer(s, ranger(trouves(), s), true);
-  return x.rows[x.ranges(x.rows).choix];
 }
 // Rien n'est refait sous un doigt ou une souris posés : l'élément visé disparaissait, et le clic avec lui (3.67.1 : 22 % des clics
 // de souris perdus pendant une recherche). Une seconde et demie au plus : un relâchement hors de la fenêtre ne se voit pas.
@@ -1647,7 +1638,7 @@ async function couperTickets(actif, avance = () => {}) {
 // Dernières étapes, communes à la recherche et à l'exploration : péages exacts, puis tickets coupés (qui en dépendent).
 const FINITIONS = [lireTraces, couperTickets];
 
-const HORS_LIGNE = 'hors ligne', ARRET = 'arrêt', SANS_POSITION = 'sans position', MEME_LIEU = 'même lieu';
+const HORS_LIGNE = 'hors ligne', ARRET = 'arrêt', SANS_POSITION = 'sans position', MEME_LIEU = 'même lieu', SANS_VEHICULE = 'Choisir un véhicule pour comparer.';
 
 // Vent prévu à l'heure de passage, en parallèle des itinéraires ; sans lui, le calcul se fait sans vent.
 function demanderVent(a, b) {
@@ -1685,6 +1676,12 @@ function autreHeure() {
 
 async function run(e) {
   e.preventDefault();
+  if (!profils.list.length) {   // garage vide : la question se montre, le reste de la saisie est gardé
+    const g = $('garage'); g.classList.remove('appel'); void g.offsetWidth; g.classList.add('appel');
+    g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); $('st').textContent = SANS_VEHICULE;
+    return;
+  }
+  fiche = ajoute = tousVus = false; majGarage();
   if (!$('fermer').hidden && !$('f').classList.contains('replie') && routes.length && rech.etat === 'fini' && +departChoisi($('jour').value, $('heure').value) !== +depart
     && $('from').value === avantModif.from && $('to').value === avantModif.to && !datee(ends.a) && !datee(ends.b)) { autreHeure(); avantModif = lireModif(); fermerModif(); return; }
   const st = $('st'), go = $('go'); st.className = ''; go.disabled = true; $('fermer').hidden = true;
@@ -1965,14 +1962,15 @@ function chargerReglages() {
   const c = store.get(CKEY) || {};
   profils = store.get(PKEY);
   if (!profils || !Array.isArray(profils.list)) profils = { list: [], actif: null };
-  // Profils types (cost.js) : tous à la première visite ; ensuite, seulement ceux d'un catalogue plus récent, sans doublon.
-  const vu = profils.types || 0, ajouts = profilsAAjouter(profils.list.map(p => p.nom), vu);
-  for (const t of ajouts) profils.list.push(nouveauProfil(t.nom, { ...t }));
+  // Le garage ne garde que les véhicules de l'utilisateur (3.68.0) : à lui, choisi, ou déjà utilisé. Avant, huit profils types s'y ajoutaient seuls.
+  const vu = profils.types || 0, nb = profils.list.length;
+  if (vu < 5) profils.list = profils.list.filter(p => vehiculePerso(p) || p.id === profils.actif || (profils.recents || []).includes(p.id));
+  profils.list.sort((a, b) => (b.id === profils.actif) - (a.id === profils.actif));   // celui qui sert en tête, à l'ouverture seulement : choisir ne déplace rien
   // Profils types dont le catalogue a changé : les valeurs que l'utilisateur n'a pas modifiées suivent.
   const majs = majProfilsTypes(profils.list, vu) + majAssistants(profils.list, vu);
   profils.types = PROFILS_TYPES_VERSION;
-  if (ajouts.length || majs || vu !== PROFILS_TYPES_VERSION) store.set(PKEY, profils);
-  if (!profils.list.some(p => p.id === profils.actif)) profils.actif = (profils.list.find(p => p.nom === 'Compacte essence') || profils.list[0]).id;
+  if (majs || nb !== profils.list.length || vu !== PROFILS_TYPES_VERSION) store.set(PKEY, profils);
+  provisoire = nouveauProfil('Compacte essence', { ...TYPES[1] });
   // Taux d'IK resté sur l'ancien défaut (0,636, 5 CV) sans avoir été touché : il passe au nouveau défaut.
   if (c.ik != null && c.ik === (c.ikDef ?? 0.636) && c.ikDef !== DEF.ik) c.ik = DEF.ik;
   prices = prixSaisis(c);
@@ -2036,31 +2034,39 @@ $('prixjour').addEventListener('click', () => { prices = prixSaisis({ prices });
 function afficherProfil() {
   const p = actif();
   profils.actif = p.id;
-  majTuiles();
+  majGarage();
   $('pnom').value = p.nom;
   $('carbu').value = p.carbu;
   $('gabarit').value = gabaritDe(p);
   majLibelles(p.carbu);
   majPrixDuJour();   // autour du départ, comme pour la recherche (3.67.0 ; avant, la moyenne nationale)
   for (const k of PROF_KEYS) $(k).value = versChamp(k, p[k] != null ? p[k] : DEF[k]);
-  $('pdel').disabled = profils.list.length < 2;
   afficherAssistant();
   render();
 }
 
-// ---------- Véhicules (3.67.0) : trois en tuiles, tous dans une fenêtre, avec le prix de ce trajet pour chacun ----------
+// ---------- Mon garage (3.68.0) : ses véhicules, un toucher pour choisir, le crayon pour régler sur place ----------
 const dessin = p => silhouette(gabaritDe(p), p.carbu === ELEC), CRAYON = $('edit').innerHTML;
 /** Remplace le contenu s'il a changé, sans perdre le bouton visé au clavier. */
 function refaire(el, h) {
   if (el.vu === h) return;
-  const a = document.activeElement, cle = el.contains(a) && a.dataset.v;
+  const a = document.activeElement, d = el.contains(a) && ['v', 'r'].find(k => a.dataset[k]), cle = d && a.dataset[d];
   el.innerHTML = el.vu = h;
-  if (cle) el.querySelector(`[data-v="${CSS.escape(cle)}"]`)?.focus();
+  if (cle) el.querySelector(`[data-${d}="${CSS.escape(cle)}"]`)?.focus();
 }
-function majTuiles() {
-  const l = raccourcis(profils.list, actif().id, profils.recents);
-  refaire($('vehs'), l.map(p => `<button type="button" class="tuile-v" data-v="${esc(p.id)}" aria-pressed="${p === actif()}">${dessin(p)}<span>${esc(p.nom)}</span></button>`).join(''));
-  $('vehtous').textContent = `Tous (${profils.list.length})`;
+let ajoute = false, fiche = false, tousVus = false;   // le choix d'un véhicule type, la fiche d'un véhicule, la liste entière
+refaire($('vehtypes'), TYPES.map((t, i) => { const [n, ...c] = t.nom.split(' '); return `<button type="button" class="tuile-v" data-v="${i}">${dessin(t)}<b>${n}</b><small>${c.join(' ').replace(/[()]/g, '')}</small></button>`; }).join('')
+  + `<button type="button" class="tuile-v" data-v="autre"><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b>Autre</b><small>à régler</small></button>`);
+function majGarage() {
+  const vide = !profils.list.length, choisir = vide || ajoute, l = fiche ? [actif()] : tousVus ? profils.list : raccourcis(profils.list, actif().id, profils.recents), reste = profils.list.length - l.length;
+  $('garage').classList.toggle('choisir', choisir);
+  $('veh-t').textContent = choisir ? 'Quel véhicule ?' : 'Mon garage';
+  $('vehplus').textContent = ajoute ? 'Annuler' : 'Ajouter'; $('vehplus').hidden = vide || fiche;
+  $('vehtypes').hidden = !choisir; $('vehs').hidden = choisir; $('fiche').hidden = choisir || !fiche;
+  if (choisir) return;
+  refaire($('vehs'), l.map(p => `<div class="rang"><button type="button" class="tuile-v" data-v="${esc(p.id)}" aria-pressed="${p === actif()}">${dessin(p)}<span><b>${esc(p.nom)}</b><small>${nb1(consoMoyenne(p))} ${unite(p.carbu)}/100 · usure ${String(versChamp('usure', p.usure ?? DEF.usure)).replace('.', ',')} €/100</small></span></button>`
+    + `<button type="button" class="icone" data-r="${esc(p.id)}" aria-label="Régler ${esc(p.nom)}" aria-controls="fiche" aria-expanded="${fiche}">${CRAYON}</button></div>`).join('')
+    + (reste && !fiche ? `<button type="button" class="lien" id="vehtous">${reste > 1 ? `Voir les ${reste} autres` : 'Voir l\'autre'}</button>` : ''));
 }
 function prendreVehicule(id) {
   if (!profils.list.some(p => p.id === id)) return;
@@ -2069,103 +2075,23 @@ function prendreVehicule(id) {
   afficherProfil();
 }
 $('vehs').addEventListener('click', e => {
+  const v = e.target.closest('[data-v]'), r = e.target.closest('[data-r]');
+  if (v) prendreVehicule(v.dataset.v);
+  if (r) { fiche = !fiche; if (r.dataset.r === actif().id) majGarage(); else prendreVehicule(r.dataset.r); }   // régler : le véhicule devient celui du calcul
+  if (e.target.closest('#vehtous')) { tousVus = true; majGarage(); }
+});
+$('vehplus').addEventListener('click', () => { ajoute = !ajoute; majGarage(); });
+// Un véhicule type entre au garage, avec ses chiffres moyens ; « Autre » ouvre tout de suite la fiche.
+$('vehtypes').addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if (!b) return;
-  prendreVehicule(b.dataset.v);
-  // Sur les résultats, choisir un véhicule dans les réglages simples les referme : le nouveau prix est aussitôt sous les
-  // yeux. « Régler le véhicule » ouvert : on règle, on reste.
-  if ($('f').classList.contains('replie') && !$('plusregl').open) $('regl').open = false;
-});
-/** Les réglages d'un véhicule de la liste, au format de settings() : ce que le calcul lirait s'il était choisi. */
-const reglagesDe = p => ({ carbu: p.carbu, gabarit: gabaritDe(p), prix: prixPour(p.carbu), ...Object.fromEntries(PROF_KEYS.map(k => [k, depuisChamp(k, versChamp(k, p[k] ?? DEF[k]))])) });
-const surResultats = () => routes.length > 0 && $('f').classList.contains('replie');
-
-const garage = $('garage');
-let garageN = 0, garageT = 0, garagePrix = new Map();   // véhicule → {eur, dt} : le trajet recommandé avec lui, sinon le coût de 100 km
-function majGarage() {
-  const ici = actif(), vu = garagePrix.get(ici.id), max = Math.max(1, ...[...garagePrix.values()].map(x => x.eur)), trajet = surResultats();
-  const ligne = p => `<li><button type="button" class="g-v" data-v="${esc(p.id)}" aria-pressed="${p === ici}">${dessin(p)}<b>${esc(p.nom)}</b><b class="g-p"></b>`
-    + `<span class="g-l2"><small>${esc(p.carbu)} · ${nb1(consoMoyenne(p))} ${unite(p.carbu)}/100</small><small class="g-e"></small></span><i></i></button><button type="button" class="icone" data-r="${esc(p.id)}" aria-label="Régler ${esc(p.nom)}">${CRAYON}</button></li>`;
-  const siens = profils.list.filter(vehiculePerso), autres = profils.list.filter(p => !vehiculePerso(p)), quoi = !trajet ? '100 km, usure comprise' : mois ? 'ce trajet, par mois' : 'ce trajet';
-  refaire($('g-liste'), [['Mes véhicules', siens], ['Véhicules types', autres]].filter(([, l]) => l.length).map(([t, l], i) => `<div class="g-t"><span>${t}</span>${i ? '' : `<span>${quoi}</span>`}</div><ul>${l.map(ligne).join('')}</ul>`).join(''));
-  // Les prix arrivent l'un après l'autre : écrits dans la liste, sans la refaire (un clic en cours se perdait).
-  for (const b of $('g-liste').querySelectorAll('.g-v')) {
-    const x = garagePrix.get(b.dataset.v), de = x && vu ? ecartE(vu.eur, x.eur) : 0, dt = x && vu ? ecartT(vu.min, x.min) : 0;
-    const e = b.dataset.v === ici.id ? 'choisi' : [de > 0 ? `<em>−${de} €</em>` : de < 0 ? `+${-de} €` : x ? 'même prix' : '', Math.abs(dt) >= 1 ? `${dt > 0 ? '+' : '−'}${fmtT(Math.abs(dt))}` : ''].filter(Boolean).join(' · ');
-    b.querySelector('.g-p').textContent = x ? `${Math.round(x.eur)} €` : '…';
-    b.querySelector('.g-e').innerHTML = e || '&nbsp;';
-    b.querySelector('i').style.setProperty('--p', x ? (x.eur / max).toFixed(3) : 0);
-  }
-  const n = manquants().length;
-  $('ptypes').hidden = !n;
-  $('ptypes').textContent = n > 1 ? `Remettre ${n} véhicules types` : 'Remettre 1 véhicule type';
-}
-/** Le prix pour chaque véhicule, l'un après l'autre : la fenêtre s'ouvre tout de suite et se remplit. */
-async function chiffrerGarage() {
-  const moi = ++garageN, actuel = () => moi === garageN && garage.open;
-  const passe = async () => {
-    const trajet = surResultats();
-    for (const p of [actif(), ...profils.list.filter(p => p !== actif())]) {
-      if (!actuel()) return;
-      const x = trajet ? prixAvec(p) : null;
-      garagePrix.set(p.id, x ? { eur: x.c.eur, min: x.r.min } : { eur: cout100(reglagesDe(p), prixPour(p.carbu)), min: 0 });
-      if (trajet) { majGarage(); await sleep(0); }
-    }
-    if (actuel()) majGarage();
-  };
-  await passe();
-  const avant = JSON.stringify([...prixVus]);
-  for (const c of new Set(profils.list.map(p => p.carbu))) { if (!actuel()) return; await lirePrixDuJour(c); }
-  if (JSON.stringify([...prixVus]) !== avant) await passe();
-}
-function vueGarage(ajout) {
-  $('g-voir').hidden = ajout; $('g-ajout').hidden = $('g-retour').hidden = !ajout;
-  $('g-titre').textContent = ajout ? 'Ajouter un véhicule' : 'Véhicule';
-  garage.scrollTop = 0;
-}
-function ouvrirGarage() {
-  garagePrix = new Map(); vueGarage(false);
-  garage.showModal();
-  majGarage(); chiffrerGarage();
-  garage.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
-}
-$('vehtous').addEventListener('click', ouvrirGarage);
-garage.addEventListener('click', e => {
-  const v = e.target.closest('.g-v'), r = e.target.closest('[data-r]');
-  if (v) { garage.close(); prendreVehicule(v.dataset.v); if (surResultats() && !$('plusregl').open) $('regl').open = false; }
-  if (r) {   // régler : le véhicule devient celui du calcul, ses réglages s'ouvrent
-    garage.close(); prendreVehicule(r.dataset.r);
-    if (surResultats()) $('regl').open = true;   // après une recherche, la carte du véhicule s'ouvre avec les réglages
-    $('plusregl').open = true;
-    requestAnimationFrame(() => $('plusregl').scrollIntoView({ block: 'start', behavior: 'smooth' }));
-  }
-});
-garage.addEventListener('close', () => { garageN++; });
-
-// Ajouter : trois questions, le nom si on veut. Le reste (ville, route, autoroute, usure) vient d'un véhicule moyen du même type.
-const neuf = { gabarit: 'compacte', carbu: 'SP95-E10', main: false };
-const GAB_COURT = { citadine: 'Citadine', compacte: 'Compacte', suv: 'SUV', ludospace: 'Ludospace', fourgon: 'Fourgon' };
-function majAjout() {
-  const m = vehiculeMoyen(neuf.gabarit, neuf.carbu), choix = (cle, l) => l.map(([v, h]) => `<button type="button" data-v="${v}" aria-pressed="${neuf[cle] === v}">${h}</button>`).join('');
-  refaire($('g-gab'), choix('gabarit', Object.entries(GAB_COURT).map(([k, n]) => [k, `${silhouette(k, neuf.carbu === ELEC)}<span>${n}</span>`])));
-  refaire($('g-carbu'), choix('carbu', [...$('carbu').options].map(o => [o.value, o.value])));
-  if (!neuf.main) $('g-conso').value = nb1(consoMoyenne(m)).replace(',', '.');
-  $('g-unite').textContent = `${unite(neuf.carbu)}/100 km`;
-  $('g-nom').placeholder = nomPropose(neuf.gabarit, neuf.carbu, profils.list.map(p => p.nom));
-  const p = { ...m, ...ramener(m, num('g-conso')) };
-  $('g-cout').textContent = `≈ ${Math.round(cout100(p, prixPour(neuf.carbu)))} € les 100 km, usure comprise`;
-}
-$('g-plus').addEventListener('click', () => { Object.assign(neuf, { gabarit: 'compacte', carbu: 'SP95-E10', main: false }); $('g-nom').value = ''; vueGarage(true); majAjout(); $('g-gab').querySelector('[aria-pressed=true]').focus(); });
-$('g-retour').addEventListener('click', () => { vueGarage(false); $('g-plus').focus(); });
-for (const [id, cle] of [['g-gab', 'gabarit'], ['g-carbu', 'carbu']]) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { neuf[cle] = b.dataset.v; if (cle === 'carbu') lirePrixDuJour(neuf.carbu).then(majAjout); majAjout(); } });
-$('g-conso').addEventListener('input', () => { neuf.main = $('g-conso').value !== ''; majAjout(); });
-function ajouterVehicule() {
-  const m = vehiculeMoyen(neuf.gabarit, neuf.carbu), nom = $('g-nom').value.trim() || $('g-nom').placeholder;
-  const p = nouveauProfil(nom, { gabarit: neuf.gabarit, carbu: neuf.carbu, ...m, ...ramener(m, num('g-conso')), ...(neuf.gabarit === 'fourgon' ? { wiz: USURE_FOURGON } : {}) });
+  const autre = b.dataset.v === 'autre', { nom, ...t } = TYPES[autre ? 1 : +b.dataset.v];
+  const p = nouveauProfil(nomLibre(autre ? 'Mon véhicule' : nom.replace(/ \(.*/, ''), profils.list.map(x => x.nom)), { ...t, wiz: assistantPour(nom) });
   profils.list.push(p);
-  garage.close(); prendreVehicule(p.id);
-}
-$('g-ok').addEventListener('click', ajouterVehicule);
-$('g-ajout').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); ajouterVehicule(); } });
+  ajoute = false; fiche = autre;
+  if ($('st').textContent === SANS_VEHICULE) $('st').textContent = '';
+  prendreVehicule(p.id);
+  if (autre) $('pnom').select(); else $('vehs').querySelector(`[data-v="${CSS.escape(p.id)}"]`)?.focus({ preventScroll: true });
+});
 
 // « Voyage pro » : changer de mode recalcule tout de suite les trajets déjà trouvés (sans nouvelle recherche).
 // Interrupteur dans les réglages simples, sous le véhicule (2.16.0 ; avant : pilule en haut de l'accueil, et mallette
@@ -2175,17 +2101,12 @@ $('pnom').addEventListener('input', () => {
   actif().nom = $('pnom').value.trim() || 'Sans nom';
   save();
 });
-// « Remettre les véhicules types » : ceux supprimés (ou renommés) reviennent, aux valeurs du catalogue. Seulement s'il en manque.
-const manquants = () => profilsManquants(profils.list.map(p => p.nom));
-$('ptypes').addEventListener('click', () => {
-  for (const t of manquants()) profils.list.push(nouveauProfil(t.nom, { ...t }));
-  afficherProfil(); majGarage(); chiffrerGarage();   // garde le véhicule choisi ; la liste s'allonge
-});
 $('pdel').addEventListener('click', () => {
-  if (profils.list.length < 2 || !confirm(`Supprimer « ${actif().nom} » ?`)) return;
+  if (!confirm(`Supprimer « ${actif().nom} » ?`)) return;
   profils.list = profils.list.filter(p => p.id !== profils.actif);
-  const l = raccourcis(profils.list, null, profils.recents, 1)[0] || profils.list[0];   // le dernier utilisé avant lui
-  profils.actif = l.id; afficherProfil();
+  profils.recents = (profils.recents || []).filter(x => x !== profils.actif);
+  profils.actif = raccourcis(profils.list, null, profils.recents, 1)[0]?.id;   // le dernier utilisé avant lui ; plus aucun : à choisir
+  fiche = false; afficherProfil();
 });
 /** Gabarit ou carburant changé : les chiffres restés à ceux d'un véhicule moyen prennent ceux du nouveau type ; les autres ne bougent pas. */
 function suivreType(g0, c0, g, c) {
@@ -2430,8 +2351,8 @@ $('c-ok').addEventListener('click', () => {
   ouvrirCarnet();
 });
 $('c-suppr').addEventListener('click', () => { garderCarnet(repondre(carnet, trajetVu.id, false)); if (carnet.some(x => x.fait)) ouvrirCarnet(); else livre.close(); });
-for (const d of [livre, garage]) d.addEventListener('click', e => {
-  const c = d.getBoundingClientRect(), dehors = e.target === d && (e.clientX < c.left || e.clientX > c.right || e.clientY < c.top || e.clientY > c.bottom);
+livre.addEventListener('click', e => {
+  const d = livre, c = d.getBoundingClientRect(), dehors = e.target === d && (e.clientX < c.left || e.clientX > c.right || e.clientY < c.top || e.clientY > c.bottom);
   if (dehors || e.target.closest('[data-fermer]')) d.close();   // le fond, ou la croix
 });
 

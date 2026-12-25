@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.68.0', '2026-12-25', 'Mon garage : à la première ouverture, choisir un véhicule type ; ensuite, seulement les siens, réglés sur place avec le crayon. SUV diesel ajouté.'],
   ['3.67.7', '2026-12-25', "Prix des carburants dans les réglages, un par énergie : celui du jour, ou celui qu'on saisit. Le véhicule ne garde que son énergie."],
   ['3.67.6', '2026-12-25', 'Consommation du véhicule : seulement les litres aux 100 km, sans leur traduction en euros. La pompe redemande une mesure refusée par le serveur.'],
   ['3.67.5', '2026-12-25', 'Pompe : seulement les arrêts qui valent leur détour, mesuré et affiché. Astuces à part ; conso, prix et usure rangés avec le véhicule. Réseau faible : nouvel essai automatique. Décor de Noël retiré.'],

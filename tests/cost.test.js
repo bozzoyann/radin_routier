@@ -455,8 +455,8 @@ test('cost : voiture électrique (prototype), même calcul en kWh', () => {
   near(c.fuel, 16.6 * 0.25); near(c.eur, 16.6 * 0.25 + 100 * 0.05);
 });
 
-test('profils types : valeurs plausibles, ajout sans doublon et une seule fois', async () => {
-  const { PROFILS_TYPES, PROFILS_TYPES_VERSION, profilsAAjouter, DEF } = await import('../cost.js');
+test('profils types : valeurs plausibles, noms uniques', async () => {
+  const { PROFILS_TYPES, DEF } = await import('../cost.js');
   const noms = PROFILS_TYPES.map(t => t.nom);
   assert.equal(new Set(noms).size, noms.length);
   for (const t of PROFILS_TYPES) {
@@ -467,14 +467,6 @@ test('profils types : valeurs plausibles, ajout sans doublon et une seule fois',
   // « Compacte essence » reste le défaut du modèle.
   const compacte = PROFILS_TYPES.find(t => t.nom === 'Compacte essence');
   assert.deepEqual([compacte.cville, compacte.croute, compacte.cauto, compacte.usure], [DEF.cville, DEF.croute, DEF.cauto, DEF.usure]);
-  // Première visite : tout ; liste existante : seulement les absents (sans tenir compte de la casse) ; catalogue déjà vu : rien.
-  assert.equal(profilsAAjouter([]).length, PROFILS_TYPES.length);
-  assert.deepEqual(profilsAAjouter(['Ma voiture', 'compacte essence']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
-  assert.deepEqual(profilsAAjouter(['Ma voiture'], PROFILS_TYPES_VERSION), []);
-  // Catalogue v1 déjà vu : un profil type supprimé depuis ne revient pas ; seuls arrivent les profils nouveaux (v4 : fourgon).
-  assert.deepEqual(profilsAAjouter(['Ma voiture'], 1).map(t => t.nom), ['Fourgon diesel']);
-  assert.deepEqual(profilsAAjouter(['Ma voiture'], 3).map(t => t.nom), ['Fourgon diesel']);
-  assert.deepEqual(profilsAAjouter(['Ma voiture', 'Fourgon diesel'], 3), []);
 });
 
 test('profils types : les copies enregistrées suivent le catalogue, sauf les champs modifiés', async () => {
@@ -525,15 +517,6 @@ test('jumeau « à 110 » : rien sur une autoroute déjà à 110, en proportion 
   near(mi.a110.eco, 200 * 0.2 * 0.5, 1e-9); near(mi.a110.s, 200 / 115 * 3600 * (130 / 110 - 1) * 0.5, 1e-6);
   assert.equal(jumeau110(auto(25, 125)), null);    // moins de 30 km d'autoroute ralentie
   assert.ok(jumeau110(auto(35, 125)));
-});
-
-test('profils types manquants : ceux absents de la liste, même supprimés après coup (bouton « Remettre »)', async () => {
-  const { PROFILS_TYPES, profilsManquants } = await import('../cost.js');
-  const noms = PROFILS_TYPES.map(t => t.nom);
-  assert.deepEqual(profilsManquants(noms), []);
-  assert.deepEqual(profilsManquants(['Ma voiture', ' COMPACTE ESSENCE ']).map(t => t.nom), noms.filter(n => n !== 'Compacte essence'));
-  const turbo = profilsManquants(noms.filter(n => !n.startsWith('Compacte turbo')));
-  assert.equal(turbo.length, 1); assert.equal(turbo[0].cauto, 7.6);   // revient avec les valeurs du catalogue
 });
 
 import { readFileSync } from 'node:fs';

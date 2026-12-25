@@ -1,7 +1,8 @@
 // Démarrer quand le réseau est faible (3.67.5) : le service worker réessaie, la page se relance ou le dit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 /** Ce que le service worker répond quand le serveur donne, dans l'ordre, ces réponses (un nombre : le code ; null : coupure). */
@@ -22,4 +23,10 @@ test('chaque fichier dont l\'appli a besoin pour démarrer prévient quand il ma
   const page = lire('index.html');
   for (const [b] of page.matchAll(/<(?:script[^>]* src|link rel="stylesheet")[^>]*>/g)) assert.ok(b.includes('onerror="manque()"'), b);
   assert.ok(page.indexOf('function manque()') < page.indexOf('onerror="manque()"'));
+});
+test('chaque module se lit sans faute : une erreur de syntaxe laisserait une page muette', () => {
+  for (const f of readdirSync(new URL('..', import.meta.url)).filter(f => f.endsWith('.js') && !/data\.js$/.test(f))) {
+    const r = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: lire(f), encoding: 'utf8' });
+    assert.equal(r.status, 0, `${f} : ${r.stderr}`);
+  }
 });

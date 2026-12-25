@@ -721,19 +721,20 @@ export const USURE_FOURGON = {
  *  ramenée à un temps sans vent à 10 °C ; ville entre départ à froid (≈ 7,5) et moteur chaud (≈ 6,5). Son usure a son
  *  propre détail (`wiz`). Les autres usures suivent l'écart de la compacte (+1,5 c€/km en v1.45.0 : distribution,
  *  appoint d'huile, bougies, géométrie, amortisseurs au prix garage), un peu moins pour l'électrique (ni distribution,
- *  ni huile, ni embrayage). `depuis` : version du catalogue qui a introduit le profil. */
+ *  ni huile, ni embrayage). */
 export const PROFILS_TYPES = [
-  { nom: 'Citadine essence', gabarit: 'citadine', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.07, depuis: 1 },
-  { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure, depuis: 1 },
-  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.09, wiz: USURE_TURBO, depuis: 1 },
-  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.09, depuis: 1 },
-  { nom: 'SUV essence', gabarit: 'suv', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105, depuis: 1 },
-  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.075, depuis: 1 },
-  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055, depuis: 1 },
+  { nom: 'Citadine essence', gabarit: 'citadine', carbu: 'SP95-E10', cville: 6.5, croute: 4.8, cauto: 6.2, usure: 0.07 },
+  { nom: 'Compacte essence', carbu: 'SP95-E10', cville: DEF.cville, croute: DEF.croute, cauto: DEF.cauto, usure: DEF.usure },
+  { nom: 'Compacte turbo 115 ch', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.09, wiz: USURE_TURBO },
+  { nom: 'Compacte diesel', carbu: 'Gazole', cville: 6, croute: 4.3, cauto: 5.5, usure: 0.09 },
+  { nom: 'SUV essence', gabarit: 'suv', carbu: 'SP95-E10', cville: 9, croute: 6.3, cauto: 8, usure: 0.105 },
+  { nom: 'SUV diesel', gabarit: 'suv', carbu: 'Gazole', cville: 7.2, croute: 4.9, cauto: 6.8, usure: 0.11 },   // le SUV essence, au rapport des deux compactes
+  { nom: 'Hybride essence', carbu: 'SP95-E10', cville: 4.6, croute: 4.8, cauto: 6.3, usure: 0.075 },
+  { nom: 'Électrique (essai)', carbu: 'Électrique', cville: 15, croute: 14, cauto: 19, usure: 0.055 },
   // Fourgon (v2.3.0) : utilitaire 2.0 diesel, consommations réelles moyennes ; classe 2 au péage (gabarit).
-  { nom: 'Fourgon diesel', gabarit: 'fourgon', carbu: 'Gazole', cville: 10, croute: 7.5, cauto: 10.5, usure: 0.11, wiz: USURE_FOURGON, depuis: 4 }
+  { nom: 'Fourgon diesel', gabarit: 'fourgon', carbu: 'Gazole', cville: 10, croute: 7.5, cauto: 10.5, usure: 0.11, wiz: USURE_FOURGON }
 ];
-export const PROFILS_TYPES_VERSION = 4;
+export const PROFILS_TYPES_VERSION = 5;
 
 /** Valeurs remplacées dans le catalogue : `version` est celle qui les a changées. Sert à mettre à jour les copies
  *  enregistrées dans le navigateur, champ par champ, tant que l'utilisateur ne les a pas modifiées. */
@@ -773,21 +774,8 @@ export function majAssistants(profils, vu = 0) {
   return n;
 }
 
-/** Profils types à ajouter à une liste existante : ceux introduits par un catalogue plus récent que celui déjà vu
- *  (`vu`), sans doublon de nom. Un profil type supprimé ne revient donc pas. */
-export function profilsAAjouter(noms, vu = 0) {
-  if (vu >= PROFILS_TYPES_VERSION) return [];
-  return profilsManquants(noms).filter(t => (t.depuis || 1) > vu);
-}
-
-/** Profils types absents de la liste `noms` (casse et espaces ignorés) : bouton « Remettre les profils types ». */
-export function profilsManquants(noms) {
-  const pris = new Set(noms.map(n => String(n).trim().toLowerCase()));
-  return PROFILS_TYPES.filter(t => !pris.has(t.nom.toLowerCase()));
-}
-
 /** Un véhicule à soi (3.37.0) : créé ou renommé par l'utilisateur, ou profil type dont un réglage a été changé. Sert à
- *  ranger la liste en deux groupes, « Mes véhicules » et « Véhicules par défaut ». */
+ *  ne garder que les siens au passage au garage (3.68.0). */
 export function vehiculePerso(p) {
   const t = PROFILS_TYPES.find(x => x.nom.toLowerCase() === String(p.nom).trim().toLowerCase());
   if (!t) return true;

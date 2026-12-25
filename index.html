@@ -69,14 +69,12 @@ function manque() {
 <div class="pro" id="pro" hidden><label>Indemnités km<span class="u court"><input id="ik" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <p class="hint">Barème 2026, 6 CV 0,665 €/km.</p></div>
 </div>
-<div class="vite">
-<!-- Véhicule (3.67.0) : trois en tuiles, tous dans la fenêtre #garage -->
-<div class="tuiles-t"><span id="veh-t">Véhicule</span><button type="button" class="lien" id="vehtous" aria-haspopup="dialog">Tous</button></div>
-<div class="ruses" id="vehs" role="group" aria-labelledby="veh-t"></div>
-<!-- Conso et usure : au véhicule (3.67.5) ; le prix du carburant n'en dépend pas : aux réglages (3.67.7) -->
-<details class="plus-regl" id="plusregl">
-<summary aria-label="Régler le véhicule"><span>Régler</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<div class="plus-corps">
+<!-- Mon garage (3.68.0) : à la première ouverture, choisir un véhicule type ; ensuite, seulement les siens, réglés sur place -->
+<div class="vite" id="garage">
+<div class="tuiles-t"><span id="veh-t">Mon garage</span><button type="button" class="lien" id="vehplus">Ajouter</button></div>
+<div class="rangs" id="vehs" role="group" aria-labelledby="veh-t"></div>
+<div class="types" id="vehtypes" role="group" aria-labelledby="veh-t" hidden></div>
+<div class="plus-corps" id="fiche" hidden>
 <fieldset>
 <div class="prof"><label>Nom<input id="pnom" maxlength="40" autocomplete="off"></label>
 <button type="button" class="icone" id="pdel" aria-label="Supprimer le véhicule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
@@ -113,7 +111,6 @@ function manque() {
 <p class="wtot">Total : <b id="wtot"></b> <button type="button" class="secondaire" id="wapp">Appliquer au profil</button></p>
 </details>
 </div>
-</details>
 </div>
 <button class="go" id="go">Comparer les itinéraires</button>
 <details class="regl" id="regl">
@@ -222,25 +219,6 @@ function manque() {
 <label class="chk ligne" id="c-cale-l" hidden><input type="checkbox" id="c-cale"><span id="c-cale-t"></span></label>
 <button type="button" class="go" id="c-ok">Enregistrer</button>
 <button type="button" class="lien" id="c-suppr">Retirer ce trajet</button>
-</div>
-</dialog>
-<!-- Tous les véhicules : un toucher pour en changer, avec ce que le trajet coûterait avec chacun (3.67.0) -->
-<dialog class="garage" id="garage" aria-labelledby="g-titre">
-<div class="g-tete"><button type="button" class="icone" id="g-retour" aria-label="Revenir à la liste" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="g-titre">Véhicule</h2><button type="button" class="icone" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<div id="g-voir">
-<div id="g-liste"></div>
-<button type="button" class="secondaire" id="g-plus">Ajouter un véhicule</button>
-<button type="button" class="lien" id="ptypes" hidden></button>
-</div>
-<div class="g-ajout" id="g-ajout" hidden>
-<div class="g-gab" id="g-gab" role="group" aria-label="Gabarit"></div>
-<div class="g-carbu" id="g-carbu" role="group" aria-label="Carburant"></div>
-<div class="deux">
-<label>Conso moyenne<span class="u"><input id="g-conso" type="number" step="any" min="0" inputmode="decimal"><span id="g-unite"></span></span></label>
-<label>Nom<input id="g-nom" maxlength="40" autocomplete="off"></label>
-</div>
-<p class="hint">Moyenne de l'ordinateur de bord ou des pleins. <b id="g-cout" aria-live="polite"></b></p>
-<button type="button" class="go" id="g-ok">Ajouter</button>
 </div>
 </dialog>
 </body>

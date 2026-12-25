@@ -4,9 +4,18 @@
 import { fetchDelai } from './routing.js';
 import { garde } from './garde.js';
 
-const fetchPrix = garde(fetchDelai());   // prix gardés le temps de l'onglet (garde.js)
+const fetchPrix = garde(fetchDelai(), { vie: 3 * 3600e3 });   // prix gardés le temps de l'onglet, trois heures au plus (garde.js)
 
 export const API_CARBU = 'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records';
+
+/**
+ * Prix saisis à la main (3.67.7) : carburant → €/L (ou €/kWh). Un carburant absent suit le prix du jour. Avant, un seul interrupteur
+ * valait pour tous : prix saisis gardés s'il était sur « manuel », sinon seulement celui du kWh, qui n'a pas de prix du jour.
+ */
+export function prixSaisis({ prix, prices, prixAuto } = {}, elec = 'Électrique') {
+  const l = prix || (prixAuto === false ? prices : prices && { [elec]: prices[elec] }) || {};
+  return Object.fromEntries(Object.entries(l).filter(([, v]) => Number.isFinite(v) && v > 0));
+}
 
 /** Carburant de l'appli → champ du flux officiel. */
 export const CHAMPS = { 'SP95-E10': 'e10', 'SP98': 'sp98', 'Gazole': 'gazole', 'E85': 'e85', 'GPL': 'gplc' };

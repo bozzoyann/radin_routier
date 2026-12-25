@@ -15,7 +15,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { recherche } from '../recherche.js';
 import { route, DELAI_VALHALLA } from '../routing.js';
-import { cost, DEF, classer, detourAuto, dedupe } from '../cost.js';
+import { petitesKm, cost, DEF, classer, detourAuto, sansJumeaux } from '../cost.js';
+import { lireAires, attenteDe } from '../aires.js';
+import * as AIRES from '../aires-data.js';
 import { ouvragesTraverses } from '../ouvrages.js';
 import { reseau, ticketsTrajet } from '../tickets.js';
 import { GARES, TICKETS, BARRIERES, RAMPES, TRANSITS } from '../gares-data.js';
@@ -49,7 +51,7 @@ async function demander(url) {
   return new Response(corps, { status: r.status });
 }
 
-const s = { ...DEF, carbu: 'SP95-E10', gabarit: 'compacte' };
+const lesAires = lireAires(AIRES), s = { ...DEF, carbu: 'SP95-E10', gabarit: 'compacte' };
 const prix = r => {
   r.ouvrages ??= ouvragesTraverses(r, new Date());
   r.tickets ??= r.tollKm >= 1 ? ticketsTrajet(r, res, new Set(r.ouvrages.map(o => o.i))) : [];
@@ -57,7 +59,7 @@ const prix = r => {
 };
 /** État après une étape : pistes, trajet recommandé au détour par défaut, meilleur prix à chaque détour. */
 function photo(trouves) {
-  const l = dedupe(trouves), items = l.map(r => ({ min: r.min, eur: prix(r), hw: r.hwKm })), t0 = Math.min(...items.map(x => x.min));
+  const l = sansJumeaux(trouves, prix), items = l.map(r => ({ min: r.min, eur: prix(r), attente: attenteDe(r, lesAires), petites: petitesKm(r) })), t0 = Math.min(...items.map(x => x.min));
   const k = classer(items, detourAuto(t0)), c = items[k.choix];
   return { pistes: l.length, choix: { eur: c.eur, plus: c.min - t0 }, prix: DETOURS.map(d => Math.min(...items.filter(x => x.min - t0 <= d).map(x => x.eur))) };
 }

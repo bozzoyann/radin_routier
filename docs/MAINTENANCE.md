@@ -21,10 +21,13 @@ Tout le reste est écrit dans le code, et vieillit.
 | **Février** (hausse du 1er février ; données publiées dans les semaines qui suivent) | Tarif au km des autoroutes | `peages-data.js`, généré par `outils/peages.mjs` | data.gouv.fr (APRR, AREA, gares), VINCI Autoroutes, grilles Sanef et SAPN |
 | **Février** | Prix du ticket de gare à gare (2.18.0) | `gares-data.js`, généré par `outils/gares.mjs` | mêmes fichiers que la ligne précédente ; Sanef et SAPN : grilles PDF téléchargées à la main par l'auteur (3.6.0) ; A63, A65 et ATMB (A40) : arrêté tarifaire du Journal officiel, fin janvier (3.7.0, 3.8.0, 3.10.0) |
 | **Février** | Prix des ponts et tunnels | `ouvrages.js` | site de chaque exploitant |
+| **Avril** et **décembre** | Bacs de Gironde et de Barcarin ; vignette suisse (3.67.2) | `ouvrages.js` `BACS`, `VIGNETTE` ; `index.html` (Méthode de calcul, Péage) | Département de la Gironde, SMTDR ; ch.ch |
 | **Février** | Péage classe 2 (fourgons de plus de 2 m) | `cost.js` `PEAGE_CLASSE2` (1,5 en 2026) | grilles des sociétés d'autoroutes : comparer classe 1 et classe 2 sur quelques trajets |
 | **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
 | **Une fois par an**, ou si les prix bougent fort | Prix de repli du carburant | `app.js` `FUEL_DEF`, `cost.js` `DEF.prix` | moyenne nationale du jour (commande plus bas) |
+| **Une fois par an** (avec la mise à jour de février ou de mai) | Aires de repos et de service (3.74.0) | `aires-data.js`, généré par `NODE_USE_ENV_PROXY=1 node outils/aires.mjs` (1 min) | IGN, BD TOPO ; contrôle : 1 321 aires en 2026, dont 149 pour les deux sens (108 haltes de départementale écartées, 3.76.1). Plus de 10 % d'écart : le script refuse d'écrire |
 | **Tous les deux ou trois ans** | Couleur des panneaux de direction (3.61.0) | `panneaux-data.js`, généré par `NODE_USE_ENV_PROXY=1 node outils/panneaux.mjs` (3 min) | IGN, BD TOPO ; villes en vert : data.gouv.fr, d'après le dernier arrêté |
+| **Tous les deux ou trois ans** | Cap des autoroutes (3.67.3) | `caps-data.js`, généré par `node outils/caps.mjs`, après un passage du banc (`outils/banc.mjs`) | panneaux d'OpenStreetMap, dans les réponses gardées en cache |
 | **De temps en temps** | Calage des temps, profils types et usure, villes repères, serveurs, Leaflet | voir plus bas | voir plus bas |
 
 Le skill `.claude/skills/maj-annuelle` suit ce fichier pas à pas ; une tâche programmée le lance le 3 février et le 3 mai (v2.2.0).
@@ -103,6 +106,11 @@ Le script calcule un tarif médian au km par autoroute (voitures, classe 1). Mé
 - `verifier: true` : sources en désaccord, prix affiché « à vérifier ». Le retirer une fois le prix confirmé à la source.
 - Mettre à jour `TARIFS_OUVRAGES` (année) : le test de maintenance vérifie qu'elle suit `TARIFS_ANNEE`.
 
+### Bacs et vignette suisse (3.67.2)
+
+- `BACS` : un aller, voiture et conducteur. Le Verdon – Royan et Blaye – Lamarque (Département de la Gironde : deux saisons, tarifs revus au **1er avril**), Barcarin (syndicat mixte des traversées du delta du Rhône, **janvier**). Seine et Loire : gratuits.
+- `VIGNETTE` : 40 francs suisses, au cours du moment (**décembre** : la nouvelle vignette vaut du 1er décembre au 31 janvier de l'année d'après). Reporter aussi le prix dans « Méthode de calcul ».
+
 ## 3. Indemnités kilométriques (printemps)
 
 - `cost.js` `DEF.ik` : 6 CV jusqu'à 5 000 km par an (0,665 €/km au barème 2026). Son commentaire donne aussi le 5 CV.
@@ -123,7 +131,7 @@ Reporter des valeurs arrondies dans `app.js` `FUEL_DEF` et `cost.js` `DEF.prix` 
 
 - **Calage des temps** (`cost.js` `K_AUTOROUTE`, `K_ROUTE`, `K_VILLE`, `K_VILLAGE`) : le serveur Valhalla évolue. Comparer une vingtaine de trajets variés avec Waze ou Google Maps en circulation normale ; recaler si l'écart moyen dépasse nettement celui du dernier calage (6,8 % sur un trajet laissé hors calage, décembre 2026). Méthode dans le commentaire de `K_AUTOROUTE` ; les relevés ne sont pas dans ce dépôt.
 - **Profils types et usure** (`cost.js` `PROFILS_TYPES`, `USURE_*`) : pour changer une valeur sans perdre les réglages des utilisateurs, ajouter l'ancienne valeur dans `PROFILS_TYPES_ANCIENS` avec `version` = `PROFILS_TYPES_VERSION` + 1, puis augmenter `PROFILS_TYPES_VERSION`. Un nouveau profil prend `depuis` = cette nouvelle version. Les copies enregistrées suivent, sauf les champs modifiés à la main (tests « profils types » dans `tests/cost.test.js`).
-- **Villes repères** (`villes-data.js`, généré par `outils/villes.mjs`, commande en tête du script) : à relancer seulement si l'Insee publie des populations très différentes ou si une ville manque. Versions des paquets à monter dans la commande.
+- **Villes repères et bourgs de la carte** (`villes-data.js`, et `bourgs-data.js` avec `--bourgs`, générés par `outils/villes.mjs`, commande en tête du script) : à relancer seulement si l'Insee publie des populations très différentes ou si une ville manque. Versions des paquets à monter dans la commande.
 - **Serveurs** (`routing.js`) : adresses de Valhalla et de Photon, limite de longueur d'un tracé pour `trace_attributes` (200 km, d'où `cost.js` `TRACE_MAX_KM` à 180). Au moindre doute, une vraie recherche (en saisissant des coordonnées « lat, lon », sans passer par Photon), au moins une seconde entre deux requêtes.
 - **Leaflet** (`vendor/leaflet/`, 1.9.4) : copie locale, sans CDN. Une mise à jour = remplacer les fichiers et la licence, puis vérifier la carte en clair et en sombre.
 
@@ -133,6 +141,7 @@ Ils comparent à des prix réels de l'année : à recaler quand les tarifs chang
 
 - `tests/cost.test.js`, « peagesExacts : Paris → Rouen » : péage par manœuvre (9,77 € en 2026) et tarifs A14 et A13 écrits en clair.
 - `tests/ouvrages.test.js` : prix du viaduc de Millau et du pont de l'île de Ré, avec leurs dates d'été.
+- `tests/bacs.test.js` : prix du bac Le Verdon – Royan, hiver (25 €) et été (44 €).
 - `tests/maintenance.test.js` : années et compteurs affichés dans « Méthode de calcul » ; il échoue pour rappeler les textes à suivre. Il garde aussi des repères de prix à 10 % près : barrières à prix fixe (dont Castets et Saugnacq-et-Muret), A8 fermé, Sanef et SAPN (Paris → Lille, Paris → Metz, Charmont → Metz, portique de Buchelay), A65 (Langon → Pau), Saint-Martin-Bellevue (A41 nord : 8,40 € de plus qu'Allonzier), ATMB (Viry → Eloise, Annemasse → Sallanches).
 
 ## Liste de fin

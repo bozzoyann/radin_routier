@@ -7,30 +7,35 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 - **Le trajet se voit toujours sur une carte** ; seul un geste sur la poignée fait passer le panneau par-dessus (22 décembre 2026).
 - **Un écart dans la liste se lit face à la marche du dessus**, jamais face au plus rapide ; celui de la synthèse et des pastilles, face au plus rapide (22 décembre 2026).
-- **La carte ne montre que les trajets des quatre pastilles**, chacun dans sa couleur, sans prix, et le trajet choisi ; les autres sont sur le graphique (22 décembre 2026).
+- **La carte ne montre que les trajets des quatre pastilles**, chacun dans sa couleur, sans prix, et le trajet choisi ; les autres sont sur le graphique (22 décembre 2026). Le trajet choisi y nomme ses villes, chacune avec sa route dans la couleur du panneau (25 décembre 2026).
 - **Chercher un maximum de pistes, ne montrer que celles en lice** : ce qui est battu de loin, en temps et en prix, sort du graphique (23 décembre 2026).
 - **Le graphique reste**, et l'appli exploite **un maximum de pistes** : ne jamais proposer d'en réduire le nombre pour aller plus vite.
-- Usage privé : l'auteur, quelques proches et collègues. Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
+- Usage privé : l'auteur, quelques proches et collègues (confirmé le 25 décembre 2026). Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
-- **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
+- **À quelques euros près, le trajet où l'on croise une aire le plus souvent**, autoroute et voie express, même pour 5 min de plus. Rien ne compte dans le premier quart du trajet. Le prix se règle, de 0 (désactivé) à 5 € (« Favoriser l'autoroute ») ; seule une vraie aire compte, pas une station de village ni une halte de départementale ; qui ne veut pas d'autoroute a déjà les trajets sans péage (25 décembre 2026 ; remplace « l'autoroute », du 22 décembre).
 - **À même prix, la grande route** plutôt que les départementales, pour 5 min de plus au maximum (24 décembre 2026).
 - **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
-- **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026).
+- **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026). Équilibré tombe au même endroit que Radin : il prend le meilleur palier entre Pressé et lui (25 décembre 2026).
 - **Une très bonne affaire vaut un dépassement** : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, à 1 € la minute au moins. Radin et le quotidien gardent la leur (24 décembre 2026).
 - **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en sept étapes, avec la vraie couleur des panneaux (24 décembre 2026).
+- **Un toucher pour un trajet connu** : favoris et récents à l'accueil (demande de l'auteur, 25 décembre 2026).
+- **Rien de personnel ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
+- **Mesurer l'usage, sans suivre personne** : un compteur anonyme et « Signaler un problème » (choix de l'auteur, 25 décembre 2026). Jamais un lieu ni un trajet ; allumé d'office, toujours refusable, et muet si le navigateur refuse le suivi. Un bloqueur n'est pas contourné.
+- **Trafic gardé 15 min**, puis redemandé (choix confirmé par l'auteur, 25 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-- Rien en ce moment.
+- **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
 
 ## Pistes ouvertes
 
 | Piste | Ce qui manque |
 |---|---|
+| **Compteurs anonymes** (3.70.0) : branchés ([GoatCounter](https://www.goatcounter.com)) | Quelques semaines de chiffres, puis décider : ce qui casse, ce qui ne sert pas (tirelire en tête) |
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |
-| **Feuille de route, directions déduites** : quand la carte ne connaît pas le panneau, l'appli donne la grande ville suivante, en pointillés (3.62.0) | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
+| **Feuille de route, directions déduites** : en pointillés quand la carte ne connaît pas le panneau. Justes deux fois sur trois, trois sur quatre sur autoroute (3.67.3) ; les départementales restent à moins d'une sur deux | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
 | **Voie express comptée en autoroute** : dans une manœuvre de 150 km à numéro européen, 55 km de voie express prennent la conso d'autoroute | Mesurer l'écart de prix ; au plus ≈ 1 € attendu |
 | **Le plus régulier** (quotidien) : même arrivée du lundi au vendredi, écart des temps | Rien : peut démarrer (clé TomTom) |
 | **Le plus confortable** : le moins de feux et de ronds-points. Les ronds-points sont déjà dans chaque réponse du serveur (30 trajets : 8 en moyenne au plus rapide, 35 en Équilibré, 71 en Max) | Vérifier que les comptes reflètent le ressenti |
@@ -45,17 +50,21 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Questions prêtes pour son assistant** (conso, usure) : un texte à copier | Rien : petit chantier |
 | **Ce que vaut une minute au quotidien** : le sujet fait débat entre collègues | Recueillir leurs réponses (minutes acceptées, pour combien par mois, régularité ou durée) |
 | **Seuil de radinerie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
-| Calage personnel des temps, marge d'erreur affichée | Pas urgent |
+| Marge d'erreur affichée | Pas urgent |
 | **Réponse de Valhalla** à l'annonce de l'appli ([discussion 6639](https://github.com/valhalla/valhalla/discussions/6639), postée le 22 décembre 2026) | La charge leur convient-elle ? L'en-tête `Origin` suffit-il pour reconnaître l'appli ? Suivre la limite qu'ils donneraient |
-| Stations-service près des sorties | Après la v4 |
-| Étapes intermédiaires, historique des trajets, coût par personne | Pas demandé pour l'instant |
+| **Plein sur la route** (3.67.0) : 1 à 2 € de gain seulement sur les trajets essayés | Voir s'il sert ; sinon le retirer |
+| **Maps sur iPhone** (3.72.0) : le lien ouvre-t-il l'appli Google Maps, avec toutes ses étapes ? Dans un navigateur mobile, trois seulement | Un essai sur un iPhone ; sinon, le lien propre à iOS (`comgooglemapsurl://`) |
+| **Tirelire et « trajet fait ? »** (3.67.0) : gardées le temps de recaler l'appli avec les durées réelles, à retirer à terme (auteur, 25 décembre 2026) | Une dizaine de trajets notés |
+| **Pays voisins** (3.67.2) : péages italiens et espagnols au tarif moyen français ; vignettes d'Autriche et de Slovénie, billets des ferries non comptés | Quelqu'un qui y va |
+| Étapes intermédiaires, coût par personne | Pas demandé pour l'instant |
 
 ## Écarté, ne pas reproposer
 
 | Idée | Raison |
 |---|---|
 | Guidage dans l'appli | On force les applis GPS avec des points de passage |
-| Favoris, bouton aller-retour | Non |
+| Ouvrir le trajet dans Waze | Son lien n'accepte que la destination : il prendrait sa propre route (25 décembre 2026) |
+| Bouton aller-retour | Non (les favoris, écartés eux aussi au début, sont faits en 3.67.0 à la demande de l'auteur) |
 | Heure d'arrivée affichée | Inutile (hors trajet quotidien) |
 | Thème « luxe » | Doublait le coût de chaque nouveauté |
 | Détour en pourcentage, valeur de l'heure en €/h | Pas parlants |
@@ -64,6 +73,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Interrupteur « prix garage / prix radin » | Prix garage, chaque ligne modifiable |
 | Demander un point de passage | L'appli doit le trouver seule |
 | Temps corrigés par catégorie de route | Aucun gain hors calage, une requête de plus |
+| Recolleur : le temps du trajet le plus proche pour chaque tronçon | Jusqu'à 6 min d'erreur ; deux avis par tronçon font mieux (25 décembre 2026) |
 | Conso et « à 110 » calculés par TomTom | Moins justes que nos mesures |
 | Relance automatique d'une recherche | « Super pénible » |
 | Interdire un tronçon payant pour chercher ailleurs | 1 € de mieux au plus pour 9 requêtes |
@@ -74,6 +84,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Graphique grand d'office sur écran large, sans bouton | Agrandir y prend de la place à la carte : le bouton reste (22 décembre 2026) ; sur téléphone, il est toujours grand |
 | Retirer de l'exploration les sorties et les doubles bascules, même contre d'autres villes | Ensemble, elles évitent jusqu'à 9 € de perte (mesuré sur 30 trajets, 22 décembre 2026) |
 | Tous les trajets d'office dès que Max partage une pastille | Toucher la pastille ouvre le graphique, la retoucher le resserre : gardé (22 décembre 2026) |
+| Séparer autoroute et voie express, par une couleur ou un trait | Les couleurs des panneaux suffisent : c'est ce qu'on voit sur la route (25 décembre 2026) |
+| Quatre pastilles toujours différentes | Quand rien d'intéressant n'existe entre deux, elles restent ensemble : pas de mauvais trajet pour remplir une case (25 décembre 2026) |
+| Radin au palier du milieu quand il rejoint Max | Radin doit rester radin : les deux restent réunis (25 décembre 2026) |
+| Numéro de route seul sur la carte | L'auteur ne le situe pas : la ville d'abord, la route avec (25 décembre 2026) |
+| Pressé moins strict (cassure à 3 au lieu de 2) | Deux trajets changent sur vingt, 3 à 6 € pour 10 min ; et il saute les marches du milieu au lieu de s'y arrêter (25 décembre 2026) |
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
 | Écart avec le plus rapide à côté du prix | En double avec la pastille ; il ne revient que pour un trajet choisi à la main |
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |
@@ -85,6 +100,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Feuille de route : taire la direction suivante quand la ligne d'en dessous la redit | L'auteur la garde : chaque ligne se lit seule (24 décembre 2026) |
 | Feuille de route sans le petit texte gris (routes suivantes, entrée, péage) | L'auteur le garde : il tient sur la ligne (24 décembre 2026) |
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
+| Changer de véhicule à côté du prix (3.67.0, retiré en 3.67.4) | Alourdit le résultat pour rien : la voiture se choisit avant de comparer. Depuis la 3.68.0, plus dans les réglages des résultats non plus : « Modifier » |
+| Prix du trajet avec chaque véhicule (3.67.0, retiré en 3.68.0) | Servait au changement de véhicule en pleine recherche, jugé inutile |
+| Tous les véhicules types d'office dans la liste (retirés en 3.68.0) | Le garage ne montre que les siens |
+| Coût de 100 km sous chaque consommation (retiré en 3.67.6) | Trop chargé, et il change avec le prix du jour |
+| Décor de saison (3.67.0, retiré en 3.67.5) | Du code mort à charger toute l'année |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 
 ## Mise à jour des chiffres

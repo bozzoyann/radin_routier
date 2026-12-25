@@ -1,6 +1,6 @@
 # Routier radin : le brief
 
-Ce que l'appli fait **aujourd'hui** (3.35.0) et ce qui vient. Les raisons et les essais sont dans [`HISTORIQUE.md`](HISTORIQUE.md) ; la version longue d'avant la 3.35.0 est dans l'historique Git de ce fichier.
+Ce que l'appli fait **aujourd'hui** (3.67.1) et ce qui vient. Les raisons et les essais sont dans [`HISTORIQUE.md`](HISTORIQUE.md) ; la version longue d'avant la 3.35.0 est dans l'historique Git de ce fichier.
 
 ## Objectif
 
@@ -29,10 +29,10 @@ flowchart LR
 2. **Trajets mixtes** : sans autoroute là où elle fait un détour, autoroute là où elle est directe.
 3. **Villes étapes** : sur un morceau plus court, le serveur propose des variantes qu'il ignore sur le trajet complet.
 4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés, six villes à l'écart de toutes les routes trouvées, et trois où ne passent que des routes lentes (3.48.0). Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche.
-5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; après chaque étape (3.45.0), pour que le bon prix arrive tôt. L'exploration, elle, se décide sur les seuls trajets du serveur.
+5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; après chaque étape (3.45.0), pour que le bon prix arrive tôt. L'exploration, elle, se décide sur les seuls trajets du serveur. Son réseau est gardé d'un passage à l'autre : seuls les nouveaux trajets s'y ajoutent (3.67.0).
 6. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
 
-Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près).
+Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près), **et** la même route à 3 km près (`memeRoute`). Rien n'est retiré en route : le moins cher des deux reste, au vrai prix (`sansJumeaux`, 3.67.0). La même recherche donne donc toujours le même résultat.
 
 ## Comment l'appli choisit
 
@@ -42,7 +42,8 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 - à 2 min ou 2 € près, on prend le moins cher s'il le vaut ;
 - **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h ou 2 h au-delà de 4 h de trajet, moins sur un trajet plus court, en pente entre 3 h et 4 h ; dépassé de 10 % au plus si ça rapporte le double du seuil ; en Pressé et Équilibré, dépassé de moitié au plus si chaque minute de plus rapporte 1 € et quatre fois le seuil, sauf au quotidien, `AFFAIRE`, 3.64.0 ; Max : sans limite, tant que ça rapporte 1 € toutes les 10 min) ; toucher un point du graphique change ce détour ;
 - **Pressé prend le plus rentable** (`versRentable`, `plusRentable`, `CASSURE`) : dans son détour, la marche où l'escalier casse, si chaque minute rapporte ensuite au moins deux fois moins ; sinon, la dernière marche comme les autres (3.60.0). Les trajets rentables que l'escalier saute comptent aussi (3.62.3) ;
-- à prix presque égal (3 %, 5 € au plus ; 1 % et 2 € en 3.49.0), **l'autoroute** : un trajet plus rapide avec 20 km d'autoroute de plus devient le recommandé, sauf en Max (3.49.0) ;
+- **Équilibré au même trajet que Radin prend la marche du milieu** (`entreDeux`, 3.77.0) : celle qui passe le plus loin sous la droite de Pressé à Radin, sans regarder les aires ; s'il n'y en a pas, les deux pastilles restent ensemble ;
+- à quelques euros près (réglage « Favoriser l'autoroute », de 0, désactivé, à 5 €, 3 par défaut), **une aire le plus souvent possible** (`versAires`, `aires.js`) : le trajet où l'on attend la prochaine aire au moins 3 min de moins, en moyenne, devient le recommandé, pour 5 min de plus au maximum et sans 20 km de petites routes de plus, sauf en Max. Voies express comprises ; le premier quart du trajet, et la première heure, ne comptent pas (3.75.0) ;
 - à même prix (1 € près), **la grande route** (`versGrande`, `GRANDE_KM`, `GRANDE_MIN`) : un trajet avec 20 km de petites routes de moins (ni autoroute, ni nationale) devient le recommandé, pour 5 min de plus au maximum, sauf en Max, au quotidien et pour un détour choisi à la main (3.65.0) ;
 - **retirés** : moins de 1 € de gain sur le plus rapide ; **écartés** (en gris) : un autre trajet est plus rapide et moins cher, ou presque pareil.
 
@@ -62,7 +63,7 @@ C = \\frac{L_v c_v + L_r c_r + L_a c_a}{100} \\, p + L \\, u + \\text{péage}
 |---|---|
 | **Type de route** | Autoroute : champ `highway` ou nom en A ; ville : moins de 50 km/h de moyenne ; route : le reste |
 | **Temps** | Valhalla corrigé : autoroute × 0,90, route × 0,82 (110 km/h au plus ; × 0,74 avant la 3.49.0), ville × 1,20 dans les 10 premiers et derniers km, villages × 0,60 |
-| **Péage** | Ticket officiel de gare à gare (`tickets.js`), sinon tarif au km de l'autoroute, sinon 9 €/100 km ; ponts et tunnels à leur prix (`ouvrages.js`) |
+| **Péage** | Ticket officiel de gare à gare (`tickets.js`), sinon tarif au km de l'autoroute, sinon 9 €/100 km ; ponts, tunnels, bacs et vignette suisse à leur prix (`ouvrages.js`) |
 | **Carburant** | Prix moyen du jour à moins de 30 km du départ |
 | **Relief** | ≈ 0,17 L d'essence par 100 m de montée, la moitié rendue en descente |
 | **Vent** | Prévision à l'heure de passage, sur la part de l'air dans la conso |
@@ -101,14 +102,20 @@ Valeur retenue : **8,5 c€/km** d'usure, affichée **8,5 €/100 km** dans l'ap
 Mobile d'abord ; écran de référence 1031 × 689 (panneau à gauche, carte à droite), puis téléphones 21:9.
 
 - **La carte est toujours là** : en haut de l'écran sur téléphone, la liste défile dessous ; à droite en écran large, dès l'accueil.
-- **Saisie** : départ, arrivée (suggestions pendant la frappe ; le nom dit la commune et le département), véhicule et ruses en tuiles, « Comparer ». Le reste est replié dans « Réglages », sur un seul niveau.
+- **Saisie** : départ, arrivée (lieux déjà utilisés, puis suggestions pendant la frappe ; le nom dit la commune et le département), trois astuces en tuiles, le garage, « Comparer ». Le reste est replié dans « Réglages », sur un seul niveau. Les deux lieux choisis, les premiers itinéraires partent d'avance (`prendreAvance`, 3.67.0).
+- **Favoris et récents** (`trajets.js`, 3.67.0) : des tuiles sous la saisie ; un toucher remplit et lance.
+- **Mon garage** (`garage.js`, 3.68.0) : à la première ouverture, « Quel véhicule ? » propose neuf types courants et « Autre » ; celui qu'on touche entre au garage avec ses chiffres moyens. Ensuite, une ligne par véhicule (conso, usure), le crayon pour le régler sur place (nom, gabarit, énergie, conso, usure), « Ajouter » pour un autre. Pas sur les résultats : on en change par « Modifier ».
+- **Prix des carburants** (`carburant.js`, 3.67.7) : dans les réglages, un par énergie ; celui du jour autour du départ, ou celui qu'on saisit.
 - **Résultat** : en tête, hors de la carte du trajet, les quatre détours et leur gain, ceux qui donnent le même trajet, ou deux trajets au même prix et au même temps (3.66.0 : celui de la première, `classerCrans`), réunis en une pastille, « Équilibré (idem Radin et Max) » ; « Le plus rapide » quand il n'y a pas de détour utile (séparées et en tirets tant que la recherche tourne, 3.50.0 ; leurs noms seuls avant 20 %, 3.51.0 ; le résultat principal attend aussi, 3.52.0, un seul réglage : `MONTANTS_PC` ; la choisie s'ouvre sur la carte du résultat, comme un onglet, 3.53.0) ; puis prix, durée et heure du trafic du trajet recommandé, sur une ligne ; la barre des dépenses (carburant, usure, péage, économie, montants dedans ; sa longueur est le prix du plus rapide), puis le **graphique** (temps en plus, prix ; toucher un point choisit ce trajet ; en Max, tous les trajets y sont), « Ouvrir dans Maps », puis l'escalier : une ligne par trajet, dix au plus (les marches serrées passent dans « Voir N trajets de plus »), son écart avec la ligne du dessus, ses routes, ses villes. Une option qui rapporte affiche son gain.
-- **Feuille de route** (`etapes.js` feuilleRoute, 3.61.0) : un bouton à côté de « Maps » déplie les grandes lignes du trajet choisi, sept étapes au plus ; pour chacune, la route, le panneau à suivre dans sa couleur (bleu, vert, blanc ; en pointillés s'il est déduit), la sortie, le péage, le limiteur à 110, les km. Une ligne de 38 px par étape, les longs détails dessous ; à l'ouverture, l'appli défile juste assez pour la montrer entière (3.64.0). Quand la ville du panneau est passée bien avant la fin de l'étape, le texte gris dit la direction suivante (`suite`, 3.64.1). Une banlieue laisse la place à sa grande ville, et un panneau de carrefour ne sert pas de direction à une longue étape (3.65.1). Toucher une étape la montre sur la carte ; la toucher encore remontre tout.
+- **Feuille de route** (`etapes.js` feuilleRoute, 3.61.0) : un bouton à côté de « Maps » déplie les grandes lignes du trajet choisi, sept étapes au plus ; pour chacune, la route, le panneau à suivre dans sa couleur (bleu, vert, blanc ; en pointillés s'il est déduit), la sortie, le péage, le limiteur à 110, les km. Une ligne de 38 px par étape, les longs détails dessous ; à l'ouverture, l'appli défile juste assez pour la montrer entière (3.64.0). Quand la ville du panneau est passée bien avant la fin de l'étape, le texte gris dit la direction suivante (`suite`, 3.64.1). Une banlieue laisse la place à sa grande ville, et un panneau de carrefour ne sert pas de direction à une longue étape (3.65.1). Sur un panneau qui nomme plusieurs lieux, l'arrivée d'abord, sinon la ville où l'on passe et qui sert le plus longtemps (`nomsPanneau`, 3.67.1) ; sur l'autoroute, une grande ville d'arrivée s'annonce de loin. Sans panneau connu, la direction vient d'un autre trajet qui l'a lu sur la même route, sinon du cap habituel de l'autoroute (`caps-data.js`), sinon de la ville où mène la route (3.67.3). La carte dit la même direction. Toucher une étape la montre sur la carte ; la toucher encore remontre tout.
+- **Le plein sur la route** (`stations.js`, 3.67.0) : la pompe, entre « Feuille de route » et « Maps », montre le litre le moins cher près du trajet ; ouverte, trois stations au plus, ajoutées d'un toucher à Maps. Chacune vaut son détour, mesuré (3.67.5), au seuil de radinerie réglé ; sinon, pas de pompe.
+- **Carnet et tirelire** (`carnet.js`, 3.67.0) : « Maps » note le trajet prévu ; l'heure d'arrivée passée, l'appli demande s'il est fait ; oui, et l'écart avec le plus rapide entre dans la tirelire. Durée, conso et péage réels s'y notent, et peuvent recaler le véhicule. Rien n'est envoyé.
+- **Signaler un problème** (`mesure.js`, 3.69.0), dans les réglages : un message prêt à partager, sans lieu ni trajet. Compteurs anonymes dans le même module (GoatCounter, 3.70.0) : une liste fermée d'événements, refusables dans les réglages.
 - **Graphique, sur écran large** : en vignette sur la carte, à réduire en pilule ou à agrandir (toute la largeur à droite du panneau ; la carte garde une bande au-dessus, recadrée sur le trajet). La courbe relie tous les trajets que rien ne bat ; les marches y sont les points pleins (3.54.0). Une piste battue de loin, en temps et en prix, n'y est pas (`enLice`, 3.58.0).
 - **Graphique, sur téléphone** : toujours grand, sous la barre des dépenses, « Ouvrir dans Maps » et la consigne d'un ticket coupé (« Limiteur à 110 », le 110 dans son panneau, s'écrit en tête, à côté de « Recommandé ») ; il reste en place quand on touche un point.
 - **Panneau, sur téléphone** : trois hauteurs, en glissant la poignée. Rangé (la carte prend l'écran), à mi-hauteur (par défaut, carte visible), monté sous la plaque pour lire la liste.
 - **Recherche en cours** : une voiture roule vers un drapeau, une seule barre pour toutes les étapes ; prix, bouton, graphique et carte bougent, sans un mot. À la fin, une coche et le bouton plein.
-- **Carte** : les trajets des quatre pastilles, chacun dans sa couleur, le choisi en trait épais avec ses étapes ; ni prix ni trajets écartés (3.57.0).
+- **Carte** : les trajets des quatre pastilles, chacun dans sa couleur, le choisi en trait épais avec ses étapes ; ni prix ni trajets écartés (3.57.0). Le fond est repeint aux couleurs de l'appli (`fond.js`, 3.67.0) ; les villes de passage y sont nommées avec leur route, dans sa couleur de panneau (`villesCarte`, 3.76.0) : quatre grandes, puis un bourg dans chaque long trou, sept au plus ; une étiquette ne cache pas plus d'un dixième du trajet, sinon elle ne garde que la ville, ou s'efface. Les noms du départ et de l'arrivée se posent du côté qui montre le plus de trajet (`cadrerNoms`, 3.67.1).
 - **Un trajet se nomme par ses villes**, celles qui le distinguent des autres d'abord ; aux mêmes villes, ses routes font la différence. Tout est écrit en entier, sans rien déplier.
 - **Méthode de calcul** : trois gestes, sur le graphique de la recherche en cours, le prix, le seuil, le tableau des limites de détour (tiré de `TRANCHES`, la ligne de la recherche surlignée), puis des sujets repliés.
 - **Charte** (`styles.css`, en tête) : bleu = la marque et le recommandé, vert = les euros gagnés ; la barre des dépenses reste dans la famille : bleu de la marque, bleu ciel et or (conso, usure, péage) ; six tailles de texte, trois arrondis. Jamais une couleur seule : le chiffre est écrit à côté.
@@ -120,21 +127,26 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | Fichier | Rôle |
 |---|---|
 | `index.html`, `styles.css`, `app.js` | La page, la charte, l'interface |
+| `suivi-maps.js` | Étapes ajoutées au lien Maps là où le GPS quitterait la route |
 | `recherche.js`, `mixtes.js`, `explore.js`, `recoller.js` | Le moteur de recherche, sans DOM ni réseau |
 | `cost.js` | Le coût, les temps, le classement, les profils |
-| `routing.js`, `garde.js` | Adresses et itinéraires ; réponses gardées le temps de l'onglet |
-| `tickets.js`, `ouvrages.js`, `gares-data.js`, `peages-data.js` | Les péages |
+| `routing.js`, `garde.js` | Adresses et itinéraires, gardés sept jours ; trafic, vent et prix, quelques minutes à quelques heures |
+| `trajets.js`, `garage.js`, `carnet.js`, `stations.js` | Favoris et récents ; véhicules ; carnet et tirelire ; plein sur la route |
+| `mesure.js` | Signalement, compteurs anonymes |
+| `tickets.js`, `ouvrages.js`, `suisse.js`, `gares-data.js`, `peages-data.js` | Les péages |
 | `trafic.js`, `meteo.js`, `carburant.js` | Trafic, vent, prix du jour |
-| `villes.js`, `etapes.js`, `villes-data.js`, `panneaux-data.js` | Noms des trajets, repères sur la carte, feuille de route |
-| `etiquettes.js` | Place des prix sur le graphique |
-| `notes.js`, `sw.js` | Notes de version ; installation sur l'écran d'accueil (sans cache) |
+| `aires.js`, `aires-data.js` | Aires de repos et de service du côté du trajet, pour départager un match nul |
+| `villes.js`, `etapes.js`, `villes-data.js`, `bourgs-data.js`, `panneaux-data.js`, `caps-data.js` | Noms des trajets, repères sur la carte, feuille de route |
+| `etiquettes.js`, `fond.js`, `silhouettes.js` | Place des prix sur le graphique ; couleurs du fond de carte ; dessins des véhicules |
+| `vendor/` | Leaflet et les polices, servis par l'appli |
+| `notes.js`, `sw.js` | Notes de version (chargées à la demande) ; installation sur l'écran d'accueil, second essai si le réseau manque (sans cache) |
 | `outils/` | Tarifs annuels et banc d'essai (`banc.mjs`) |
 
 | Service | Usage | Clé | En panne |
 |---|---|---|---|
 | Valhalla (FOSSGIS) | Itinéraires, limitations | non | Message, réessayer |
 | Photon | Adresses | non | Géoplateforme (IGN) prend le relais |
-| data.economie.gouv.fr | Prix du carburant | non | Prix de repli |
+| data.economie.gouv.fr | Prix du carburant, stations sur la route | non | Prix de repli, pas de pompe |
 | Open-Meteo | Vent | non | Sans vent |
 | TomTom | Trafic | celle de l'utilisateur | Temps de l'appli |
 
@@ -155,5 +167,5 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 - **Un seul véhicule mesuré** : conso, relief et trajet à 110 calés sur une compacte essence ; les autres gabarits sont déduits.
 - **Hypothèses, pas des mesures** : bouchons (1 L/h), feux (0,01 L), usure en ville.
 - **Péage** : une gare non reconnue retombe sur le tarif au km (signalé dans le détail).
-- **Google Maps** peut refaire son tracé entre les 3 points de passage du lien.
+- **Google Maps** refait son tracé entre les étapes du lien : trois sans clé TomTom ; avec une clé, le lien du trajet en tête en reçoit d'autres là où le GPS quitterait la route, neuf au plus, aucune à moins de 8 km des deux bouts (`suivi-maps.js`).
 - **Serveur public** : partagé, sans garantie. Au-delà d'un cercle privé, il faudrait un serveur à soi.

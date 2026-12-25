@@ -5,6 +5,304 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Équilibré, le palier du milieu : **3.77.0 (25 décembre 2026)**
+- **La demande** : l'auteur est déçu quand Équilibré, Radin et Max ne font qu'une pastille.
+- **La règle** (`cost.js` `entreDeux`) : quand Équilibré tombe sur le trajet de Radin, il prend la marche entre Pressé et Radin qui passe le plus loin sous la droite qui les joint. Aucune sous cette droite : les pastilles restent ensemble.
+- **Sur un long trajet de l'auteur** : 121 €, 89 €, 89 €, 89 € devient 121 €, 107 €, 89 €, 89 €. Équilibré étant la pastille de départ, le conseil par défaut y coûte 18 € de plus pour 29 min de moins : dit avant, accepté.
+- **Banc** : un trajet change sur vingt (Toulouse → Lyon, Équilibré : 105 → 108 €, 13 min de moins). Trois autres gardent leurs quatre pastilles réunies : rien d'autre à proposer.
+- **Les aires n'y comptent pas** : à 3 € près, elles menaient à 110 € par une autre route, 4 min de plus, au lieu du palier à 107 €, celui que l'auteur a validé.
+- **Limite connue** : dès que Radin trouve un trajet un peu moins cher que celui d'Équilibré, la règle ne joue plus, et Équilibré retourne au bout de son détour.
+
+### Une vraie aire : **3.76.1 (25 décembre 2026)**
+- **La décision** : seule une vraie aire compte comme un arrêt, d'autoroute ou de voie express ; ni station de village, ni halte.
+- **Le défaut** : l'IGN range sous « Aire de repos ou de service » 108 haltes de départementale (un parking au bord d'un rond-point, par exemple). Sur un long trajet de l'auteur, l'une d'elles coupait en deux un trou de 135 km : la route paraissait bien pourvue.
+- **La règle** (`outils/aires.mjs` `vraieAire`) : une aire de service compte partout ; une aire de repos, à 300 m au plus d'une route « Type autoroutier », ou d'une route à deux chaussées d'un bout à l'autre du carré relu. 1 321 aires au lieu de 1 429.
+- **Banc** : aucun conseil ne change sur les 20 trajets.
+
+### Carte : les villes, avec leur route : **3.76.0 (25 décembre 2026)**
+- **La demande** : l'auteur ne situe pas une route à son seul numéro. Il veut les villes et les routes ensemble, dans leur couleur de panneau.
+- **Les étiquettes** : « A13 Vernon », « D93 Die » ; sans place, la ville seule. Quatre grandes villes d'abord, puis un bourg au milieu de chaque trou de plus d'un cinquième du trajet, sept noms au plus (`etapes.js` `villesCarte`). La route est celle qui fait le plus de km à la hauteur de la ville, pas le bout de rocade. En zoomant, les noms qui manquaient de place reviennent.
+- **Les bourgs** : `bourgs-data.js` (1 855 noms, 25 Ko compressés, chargés au premier trajet), généré par `outils/villes.mjs --bourgs` : 1 000 habitants et plus, aucune commune plus peuplée à 8 km. Les banlieues sortent d'elles-mêmes.
+- **Une métropole se contourne de loin** : 10 km de rayon au lieu de 5 à partir de 100 000 habitants. Sinon, la carte nommait la banlieue traversée.
+- **Retirés** : les repères « Sortie 24, D960 → Cholet » et leur code (`etapes`, `libelle`, `grandsTroncons`, `exNationales`, `villesDePassage`). Les sorties et les directions sont dans la feuille de route.
+- **Conseil stable, suite de la 3.75.1** : le trafic arrive en dernier et rebat le classement ; les trajets qui y entraient alors n'avaient ni vrais péages ni sorties-rentrées. Les finitions repassent après lui (`finirApresTrafic`). Le cas de l'auteur : 15 ou 19 sorties-rentrées selon l'essai avant, 19 à chaque essai après.
+- **Ordre des pastilles** : sur Paris → Rouen, Équilibré coûtait 1 € de plus que Pressé pour le même temps (les aires départageaient l'une et pas l'autre). Une pastille ni plus rapide ni moins chère que la précédente prend son trajet. Banc : aucun autre changement.
+- **Pressé moins strict, mesuré, non retenu à ce stade** : avec une cassure à 3 au lieu de 2, deux trajets du banc sur vingt changent (Lille → Marseille : −6 € pour +10 min ; Pau → Perpignan : −3 € pour +9 min, dès 2,5). Sur le cas de l'auteur, il saute la marche du milieu et va jusqu'au bout : deux marches qui rapportent autant par minute se prennent ensemble ou pas du tout.
+
+### Deux routes différentes ne se cachent plus : **3.75.1 (25 décembre 2026)**
+- **Le constat** (captures de l'auteur) : la même recherche, relancée, ne conseille pas la même route. Rejouée ici, la route attendue manquait selon les essais.
+- **La cause** : le dernier tri des doublons (`cost.js` `sansJumeaux`) ne comparait que les km, la durée et les km payants, à 1 % près. Deux routes à des dizaines de km l'une de l'autre, de même longueur, passaient pour la même ; la moins bonne sortait, sans que son temps avec trafic soit demandé. Sans effet tant que seule la meilleure pouvait être conseillée ; gênant depuis que les aires départagent (3.73.0 et suivantes).
+- **La règle** (`memeRoute`) : sept points de l'une passent à 3 km au plus de l'autre, sinon les deux restent. Repères comparés face à face d'abord, le tracé seulement dans le doute : le premier essai bloquait jusqu'à 1,6 s sur 646 trajets, 0,4 s maintenant, avec les mêmes routes gardées sur les 20 trajets du banc. Réponse mémorisée par paire de tracés.
+- **Mesuré** : le cas de l'auteur donne le même conseil à chaque essai. Banc : aucune recommandation ne change, 0 à 9 vraies routes de plus en lice (Nantes → Strasbourg : 79 au lieu de 70).
+- **Prix affichés** : le réglage « Favoriser l'autoroute » compare les euros arrondis, ceux qu'on lit (118 et 121 € : 3 €). Rien ne change au banc à 3 €, un trajet à 2 €, trois à 5 €.
+- **Feuille de route** : le péage se lit avant les routes qui le suivent (« péage X, puis D1 » et non « puis D1, péage X »).
+- **Limite connue** : pendant la recherche (`recherche.js` `ajouter`), deux routes de même longueur aux mêmes gares (ou sans péage) se remplacent encore si l'une fait mieux en prix et en temps.
+
+### Une aire le plus souvent possible, et un réglage : **3.75.0 (25 décembre 2026)**
+- **La demande** (auteur) : dans le premier quart du trajet, l'absence d'aire ne gêne pas ; ensuite, il en faut le plus souvent possible. Et le prix accepté pour cela dépend des gens : un réglage, de 0 (désactivé) à 5 €.
+- **La mesure** (`aires.js` `attente`) : si l'on veut s'arrêter à un moment au hasard, combien de minutes avant la prochaine aire, en moyenne. Elle remplace le nombre d'aires de la 3.74.0, qui comptait autant des aires groupées que des aires régulières. Le début ne compte pas : premier quart du trajet, une heure au moins. Temps sans trafic, pour que la recommandation ne bouge pas avec lui.
+- **La règle** (`cost.js` `versAires`) : au moins 3 min d'attente de moins (`MOINS_ATTENTE`). Le réglage « Favoriser l'autoroute » (`PRES`, 3 € par défaut) remplace « 3 %, 5 € au plus » : ce qui est écrit est ce qui est fait.
+- **Mesuré** : le cas de l'auteur s'inverse encore. Après le premier quart, 14 aires contre 12, mais 25 km d'attente contre 17 : la dernière heure du premier trajet n'en a aucune. Réglé sur 1 €, il garde le premier trajet ; dès 2 €, il passe au second. Banc de 20 trajets, le réglage change la recommandation de 3 trajets au plus : Limoges → Bourges dès 1 € (0,40 €, 32 min d'attente au lieu de 36), Dijon → Nice en Radin dès 3 € (2,20 €, 64 min au lieu de 104, 4 min plus rapide), Brest → Bordeaux en Radin dès 4 €.
+
+### Match nul : le trajet avec le plus d'aires : **3.74.0 (25 décembre 2026)**
+- **La demande** (auteur) : ce qui compte, c'est de pouvoir s'arrêter ; une aire de voie express vaut une aire d'autoroute. La règle de la 3.73.0 (part d'autoroute), en ligne une heure, est **remplacée**, pas complétée.
+- **La règle** (`cost.js` `versAires`) : même match (3 %, 5 € au plus, 5 min de plus au maximum, pas 20 km de petites routes de plus) ; le trajet qui a au moins deux aires de plus gagne. Une aire d'écart ne compte pas : le meilleur prix décide.
+- **Les aires** (`outils/aires.mjs`, `aires-data.js`, 20 Ko, chargé au premier résultat) : BD TOPO de l'IGN, 1 429 en métropole. `aires.js` garde celles à 250 m au plus du tracé (au-delà de 200 m, il n'y en a presque plus) et du côté droit, celui où l'on roule ; deux aires à moins de 1 km font un seul arrêt.
+- **Une aire pour les deux sens** : l'A89 et l'A75 en ont souvent une seule, avec un pont ; à gauche, elle était oubliée. L'outil suit les bretelles à rebours depuis l'intérieur du contour de l'aire : 172 sont dans ce cas. Premier essai trop large (954) : un rayon de 150 m attrapait les voies de l'aire d'en face.
+- **Mesuré** : le cas de l'auteur s'inverse par rapport à la 3.73.0, 19 arrêts contre 15, la voie express et une autoroute bien équipée l'emportent sur la plus grande part d'autoroute. Banc de 20 trajets, par rapport à la 3.72.1 : deux recommandations changent, Lille → Marseille en Pressé (73 aires au lieu de 58, −0,30 €, +3 min) et Bordeaux → Clermont-Ferrand en Équilibré (−1,90 €, +2 min : l'ancienne règle payait un peu plus d'autoroute pour une seule aire).
+
+### Match nul : la plus grande part d'autoroute : **3.73.0 (25 décembre 2026)**
+- **Le constat** (essai de l'auteur) : deux longs trajets à 3 € et 2 min près ; relancée quatre minutes plus tard, la recherche avait changé d'avis. La règle de l'autoroute (3.49.0) ne départageait pas : elle lisait `hwKm`, qui comptait 55 km de voie express comme de l'autoroute, et ne regardait que les trajets plus rapides.
+- **La règle** (choix de l'auteur) : à prix presque égal (3 %, 5 € au plus) et à 5 min de plus au maximum, la plus grande **part** de vraie autoroute l'emporte, avec 5 points d'avance au moins (`PART_AUTOROUTE`, `autorouteKm`). La part ne dépend pas du trafic : la recommandation ne bascule plus pour une minute.
+- **Garde-fou** : jamais au prix de 20 km de petites routes de plus. L'auteur vise deux choses, des aires où s'arrêter et moins d'accidents : la voie express (chaussées séparées) est proche de l'autoroute pour la seconde, pas pour la première ; la petite route perd sur les deux. Mortalité 2025 : 1,3 tué par milliard de km sur autoroute, 7,3 en moyenne ailleurs ([ONISR](https://www.onisr.securite-routiere.gouv.fr/sites/default/files/2026-09/Bilan%20SR%202025_Publication_14.09.2026.pdf), lu dans un extrait).
+- **Mesuré** : le cas de l'auteur, rejoué, choisit le trajet à 50 % d'autoroute au lieu de 37 %, pour 1,60 € et 1 min. Sur les 20 trajets du banc, en Pressé, Équilibré et Radin : aucune recommandation ne change.
+
+### Pas d'étape près de l'arrivée : **3.72.1 (25 décembre 2026)**
+- **Le constat** (captures de l'auteur) : une des étapes du lien Maps tombait à 3 ou 4 km de l'arrivée, dans la ville, pour une rue de différence. Sept trajets sur sept en recevaient une.
+- **La règle** (`mixtes.js` `horsBouts`) : à moins de 8 km du départ ou de l'arrivée (un dixième d'un court trajet), le GPS choisit ses rues. Vaut pour les trois étapes de départ et pour celles ajoutées. À 5 km, il en restait deux.
+- **Station du plein** : les étapes ajoutées se cherchent sans elle ; la choisir l'ajoute au lien tout de suite, sans nouvelle question à TomTom et sans en retirer une.
+
+### Maps suit mieux la route : **3.72.0 (25 décembre 2026)**
+- **Le constat** : Maps refait sa route entre les étapes du lien. Avec trois, un long trajet qui ne prend l'autoroute que par morceaux partait ailleurs sur 76 km (15 % de la route) : « éviter les péages » ne s'applique pas, et trois points ne suffisent pas. Les trajets tout autoroute ou sans péage étaient suivis à 94 % et plus.
+- **La règle** (`suivi-maps.js`) : la recherche finie, l'appli demande à TomTom sa route avec les étapes du lien, repère le plus long morceau non suivi (à plus de 100 m), y pose une étape au milieu, et recommence jusqu'à 3 km d'écart au plus ou neuf étapes. Une étape qui rallonge (demi-tour sur l'autre chaussée) n'est pas gardée. Neuf étapes d'office : écarté, chacune s'annonce en route.
+- **Mesuré** sur quatre trajets d'environ 440 km, km non suivis avant et après :
+
+| Trajet | 3 étapes | Après |
+|---|---|---|
+| Autoroute par morceaux | 63 km | 0 km, 6 étapes |
+| Sans péage | 27 km | 0 km, 5 étapes |
+| Autoroute et départementales | 12 km | 2 km, 4 étapes |
+| Rocade et départementales | 9 km | 0 km, 5 étapes |
+
+- **Ce que ça coûte** : 1 à 4 calculs TomTom et une seconde environ par trajet mis en tête, dans le budget de 40 par recherche. Bouton touché avant la fin, ou sans clé : trois étapes, comme avant.
+- **Vérifié dans Google Maps** par l'auteur : six étapes acceptées dans l'appli Android, à 1 km près. Dans un navigateur mobile, Google n'en promet que trois.
+- **Waze** : écarté par l'auteur, son lien n'accepte que la destination ; il prendrait sa propre route.
+
+### Contrôle dans le moteur de Safari : **3.71.3 (25 décembre 2026)**
+- **Première relecture dans WebKit** (WebKitGTK 2.52, cadre de 393 × 660 px, la taille d'un iPhone courant) : accueil, réglages, lien ouvert ou collé, recherche rejouée, feuille de route, « Modifier ». Aucune erreur, rien ne dépasse, aucun champ sous 16 px (iOS zoomerait), aucun bouton trop petit. Seul défaut : les pictogrammes des astuces n'étaient pas alignés quand « Sortie-rentrée » passe à la ligne, corrigé.
+- **iOS 17.5 au moins** : les couleurs passent par `light-dark()`, sans repli. Un iPhone X ou plus ancien (bloqué à iOS 16) les perdrait.
+- **Données sur iPhone** : Safari efface celles d'un site après sept jours d'usage sans y revenir ; l'appli ajoutée à l'écran d'accueil a les siennes, à part. La clé s'y met en collant le lien (3.71.0).
+- Non vu ici : les barres de Safari, le clavier, le partage et la veille d'un vrai iPhone.
+
+### Un lien pour la clé et la voiture : **3.71.0 (25 décembre 2026)**
+- **« Copier clé et voiture »** (demande de l'auteur, qui efface souvent ses données pour essayer une version), à côté de « Partager la clé » : un lien privé à garder pour soi. Ouvert sur un appareil neuf, il remet la clé et la voiture (nom, gabarit, énergie, consommations, usure). « Partager la clé » reste sans voiture : un proche a la sienne.
+- **Un lien se colle aussi à la place de la clé** : l'appli installée n'a pas de barre d'adresse, et un lien peut s'ouvrir dans un onglet privé.
+- Une voiture du même nom déjà au garage n'est pas modifiée. Tout ce qui arrive par le lien est contrôlé (`voitureDuLien`). Le détail de l'assistant usure n'y est pas, seulement son total.
+- **3.71.2** : un lien `#voiture=…` sans clé est accepté ; la clé déjà sur l'appareil est conservée.
+- **3.71.1** : « Statistiques anonymes » touchait le trait du dessus ; espacé comme les autres lignes.
+- **« Compacte turbo 115 ch » parmi les véhicules proposés** : neuf types, « Autre » sur sa propre ligne. La reprise de la 3.69.1 (type rendu une fois) n'a plus d'objet, retirée.
+
+### Notes en une ligne, tout supprimer : **3.70.1 (25 décembre 2026)**
+- **Notes de version** (demande de l'auteur) : une idée, 46 caractères au plus, une ligne sur téléphone. Elles étaient passées de 53 caractères en moyenne (version 1) à 132 (version 3). 231 notes réécrites, 24 900 → 9 300 caractères ; les textes d'avant restent dans l'historique de git. Un test refuse une note plus longue.
+- **« Supprimer toutes les données »**, sous « Vider le cache » : véhicules, favoris, tirelire, réglages, clé de trafic, réponses gardées, après confirmation ; la page repart comme à la première visite. Seules les clés de l'appli partent : l'adresse du site est commune à d'autres pages.
+
+### Compteurs anonymes branchés : **3.70.0 (25 décembre 2026)**
+- Compte GoatCounter créé par l'auteur ; son nom est dans `COMPTEUR` (`mesure.js`), public par nature. Le reste du code date de la 3.69.0.
+- **Dit et refusable** : une ligne dans les réglages, coupée d'un geste, et une mention dans les sources. Le refus du navigateur vaut refus : l'interrupteur est alors éteint et figé. C'est le cas d'office en navigation privée dans Firefox.
+- **Ce qui part**, relevé dans la page : le nom de l'événement, un détail court, la version. Le navigateur ajoute l'adresse du site, sans le trajet ni la clé de trafic.
+
+### Signaler un problème, et des compteurs prêts mais éteints : **3.69.0 (25 décembre 2026)**
+- **« Signaler un problème »**, dans les réglages : un message tout prêt (version, écran, état de la recherche, véhicule type et énergie, trois dernières erreurs), à envoyer par l'appli de son choix. Ni compte à créer, ni adresse publiée. Sans partage possible, il se copie. Aucun lieu, aucun trajet, aucun nom de véhicule.
+- **Compteurs anonymes** (`mesure.js`) : ouverture, recherche, recherche ratée, « Maps » (avec la pastille), feuille de route, signalement, erreur (son endroit dans le code, jamais son texte). Une liste fermée : un autre nom ne part pas.
+- **Éteints** tant que `COMPTEUR` est vide : rien n'est envoyé, le réglage reste caché. Une fois branchés : « Statistiques anonymes » dans les réglages pour refuser ; le refus du navigateur (GPC, « ne pas me suivre ») compte aussi.
+- Contrôlé sur un faux site : éteint et refusé, aucun envoi ; branché, six événements, aucun lieu.
+- **Documentation lue** ([pixel](https://www.goatcounter.com/help/pixel), [vie privée](https://www.goatcounter.com/help/privacy), [sessions](https://www.goatcounter.com/help/sessions)) : mêmes paramètres et même envoi que le script officiel, sans le charger. Ni cookie, ni adresse IP gardée. Un même événement compte une fois par visiteur et par tranche de 8 h : on lit des personnes, pas des clics. Les essais automatiques ne comptent pas.
+- **3.69.1** : le rangement de la 3.68.0 sortait du garage « Compacte turbo 115 ch », utilisé avant que l'appli ne note les derniers véhicules, et absent des huit types proposés. Un type qu'on ne peut plus ajouter reste désormais ; aux garages déjà rangés, il est rendu une fois (`lesSiens`).
+
+### Mon garage : **3.68.0 (25 décembre 2026)**
+- **Première ouverture : « Quel véhicule ? »** (demande de l'auteur), dans la page, sous le trajet et les astuces. Huit véhicules types, chacun avec sa motorisation courante, et « Autre ». Un toucher, il entre au garage avec ses chiffres moyens. « Comparer » sans véhicule montre la question au lieu de chercher.
+- **Ensuite, seulement les siens** : une ligne par véhicule (conso, usure), trois au plus puis « Voir les autres ». Le crayon ouvre la fiche sur place ; « Ajouter » rouvre les types. Celui qui sert est en tête à l'ouverture.
+- **SUV diesel** ajouté au catalogue : les chiffres du SUV essence, au rapport des deux compactes.
+- **Garages d'avant repris** : véhicules créés ou réglés, celui qui sert, ceux déjà utilisés. Les types jamais touchés s'en vont.
+- **Retirés** : la fenêtre « Tous les véhicules », le prix du trajet avec chacun, « Remettre les véhicules types », et le véhicule dans les réglages des résultats (retour de l'auteur : inutile au milieu d'une recherche). On en change par « Modifier ».
+- **3.68.1** : « Compacte ou berline » coupé dans la fiche, à côté de l'énergie ; corrigé.
+- **Test ajouté** : chaque module se lit sans faute de syntaxe. Une faute dans `app.js` donnait une page muette sans faire échouer un seul test.
+
+### Le prix du carburant quitte le véhicule : **3.67.7 (25 décembre 2026)**
+- **« Prix des carburants » dans les réglages** (demande de l'auteur) : six prix, un par énergie. Celui du jour autour du départ, sauf saisie ; champ vidé ou « Prix du jour », on y revient.
+- Avant, un seul interrupteur valait pour toutes les énergies : saisir le prix du kWh coupait aussi le prix du jour de l'essence. Les prix saisis en mode manuel sont repris.
+- **Prix de repli** : E85 (0,95 €/L) et GPL (1,10) n'en avaient pas, et comptaient au prix de l'essence quand le service ne répondait pas.
+- Le véhicule ne garde que son **énergie**, à côté du gabarit.
+
+### Des litres, pas des euros, sous la consommation : **3.67.6 (25 décembre 2026)**
+- **Le coût de 100 km sous chaque consommation** et sa légende sont retirés (retour de l'auteur : trop d'information, et elle change avec le prix du jour).
+- **Pompe** : une mesure refusée par le serveur (« 429 », vu en l'essayant en ligne) faisait perdre la meilleure station. Elle est redemandée une fois.
+
+### Le détour jusqu'à la pompe, les astuces à part, un démarrage plus solide : **3.67.5 (25 décembre 2026)**
+Question de l'auteur sur le plein : « est-ce que ça indique le détour ? » Non : il était déduit du gain, mais estimé à vol d'oiseau, et les minutes n'étaient pas montrées.
+
+- **Mesure** sur onze stations, le long de sept trajets : les kilomètres estimés tenaient (0,5 km d'écart en moyenne, 2,2 au pire), les minutes n'étaient pas prévisibles, de 0 à 8. Un arrêt proposé coûtait 12 min pour 0,50 €.
+- **Le vrai détour** (`detourPar`) : une requête par station (tableau des temps de Valhalla), entre 3 km avant et 3 km après, moins la route directe. La station se rejoint par une vraie rue : visée sur son parking, le calcul y roulait à 8 km/h (5,8 min au lieu de 1,4).
+- **Une station ne se montre que si elle vaut son détour**, au seuil de radinerie réglé, comme un trajet. Écartée, elle laisse sa place à une voisine ; cinq mesures au plus par trajet. L'écran dit « −3 € pour +5 min », ou « −2 € sur la route ».
+- **Astuces** (À 110, Sortie-rentrée, Pro) dans leur propre carte, au-dessus de « Véhicule » : elles tiennent au trajet (demande de l'auteur).
+- **Conso, prix et usure** avec le véhicule : le résumé et « Régler » quittent « Réglages », qui ne garde que le trafic, le seuil de radinerie, les jours de travail et le cache (demande de l'auteur).
+- **« Comparer » reste à l'écran** : avec une heure de départ, des favoris et un trajet à noter, il passait sous le bord en 1031 × 689.
+- **Réseau faible** : un seul fichier manquant empêchait l'appli de démarrer, sans un mot (vu en l'essayant en ligne : un « 503 » passager). Le service worker réessaie une fois, la page se recharge une fois, puis dit « Réseau trop faible » avec un bouton. Cinq fichiers, première visite et suivantes : 20 cas sur 20 bloqués avant ; après, 10 rattrapés (le fichier manque une fois) et 8 annoncés (il manque pour de bon). Restent les grilles de péage jamais reçues : le tarif au km sert, sans le dire. Piège évité : dans Firefox, quitter la page interrompt aussi ses fichiers, et la relance y ramenait de force.
+- **Grilles de péage** : si elles n'arrivent pas, elles sont redemandées ; avant, le tarif au km restait jusqu'à la fermeture, sans le dire.
+- **Plus léger** : décor de Noël retiré (bonnet, traîneau, neige : demande de l'auteur), notes de version chargées à la demande (12 Ko sur 324).
+
+### Le véhicule quitte le résultat : **3.67.4 (25 décembre 2026)**
+Retour de l'auteur sur la 3.67.0 : changer de véhicule au milieu d'une recherche alourdit l'interface et ne sert pas.
+
+- La puce à droite du prix est retirée. Le véhicule se choisit à l'accueil, ou dans les réglages, comme avant la 3.67.0.
+- L'écart d'un trajet choisi à la main (« −27 € pour +25 min ») retrouve sa place sur la ligne du prix. La puce l'avait repoussé dessous : une ligne de moins.
+
+### Directions déduites, plus souvent justes : **3.67.3 (25 décembre 2026)**
+La carte ne connaît le panneau que d'une étape sur trois. Pour les autres, la feuille de route écrivait la ville suivante, en pointillés, sans qu'on sache si elle tombait juste.
+
+**La mesure.** Sur les 20 trajets du banc, on cache un panneau connu, on laisse l'appli deviner, on compare.
+
+| Où | Avant | Maintenant |
+|---|---|---|
+| Toutes les routes | 54 % | **67 %** |
+| Autoroutes | 59 % | **75 %** |
+
+Trois sources s'ajoutent, dans cet ordre (`etapes.js`) :
+1. **Le panneau qu'un autre trajet a lu** sur la même route, dans le même sens (`routesLues`). Juste à 84 %, et compté comme un vrai panneau. On vérifie qu'on passe devant, puis 1,5 km plus loin : une bretelle porte souvent les deux sens.
+2. **Le cap de l'autoroute** (`capAuto`) : la ville que ses panneaux nomment le plus dans ce sens, ou l'arrivée s'ils l'annoncent. « A6 → Lyon », plus « A6 → Autun ». La table (`caps-data.js`, 103 autoroutes, 6 ko) vient des panneaux déjà reçus par les outils (banc et essais), sans une requête de plus (`outils/caps.mjs`).
+3. **La ville où mène une route ordinaire** au-delà de l'étape (`mene`) : « N88 → Le Puy-en-Velay », plus « N88 → Lyon ». 22 directions gagnées, 3 perdues.
+
+- **Contrôle croisé** : la table est tirée d'une moitié des trajets et jugée sur l'autre. Sinon elle se noterait elle-même.
+- Essayé, sans gain : la règle « où elle mène » sur les autoroutes (14 contre 10). Leurs panneaux annoncent un grand cap, pas la ville d'après.
+- La table s'arrête à la frontière (`enFrance`) : l'A5 italienne n'annonce pas Troyes.
+- « Cimetière », « Passage… », « Voie… », « Espace… », « S 41 » ne sont plus pris pour des villes. Avant un bac, sans panneau : « Jusqu'au bac ».
+- Coût : 4 à 47 ms une fois par recherche, puis moins d'une milliseconde par feuille. Ni les prix ni les trajets ne changent.
+
+### Bacs, Suisse et « Ma position » : **3.67.2 (25 décembre 2026)**
+Suite de la chasse aux bugs de la nuit, sur des trajets que personne n'avait essayés : par un bac, vers une île, par un pays voisin, et des gestes faits au mauvais moment.
+
+**1. Un bac était compté comme une route.** Carburant et usure sur l'eau, et le billet au tarif de l'autoroute (1 € au lieu de 25). `cost.js classe` a une quatrième classe, `bac` : ni carburant, ni usure, ni correction de temps, ni bouchons.
+
+**2. Les autoroutes suisses se payaient au kilomètre**, au tarif français du même numéro (l'A1 suisse au prix de l'A1 de Lille). C'est une vignette : 43 €, entière, une seule fois. `suisse.js` : le contour du pays, et l'espace du numéro (« A1 » en Suisse, « A 1 » en France) pour les autoroutes qui longent la frontière.
+
+| Trajet | Avant | Vrai prix |
+|---|---|---|
+| Médoc → Royan, par le bac | 9 € | **32 €** |
+| Besançon → Annecy, le plus rapide | 67 € | **100 €** |
+| Annecy → Mulhouse, recommandé | 80 €, par la Suisse | **97 €, par la France** (108 € par la Suisse) |
+
+- **Prix des bacs** (`ouvrages.js BACS`) : estuaire de la Gironde selon la saison, Barcarin ; Seine et Loire, gratuits. Ailleurs, le billet n'est pas inventé : « 1 € + bac ».
+- **« Déjà achetée »** retire la vignette, jusqu'au 31 janvier. Au quotidien, elle n'est pas comptée (elle vaut un an).
+- **« Éviter »** (le bac) montre le meilleur trajet par la terre. Deux demandes de plus au serveur, seulement quand un bac est sur la route (`SANS_BAC`).
+- **Un prix fixe ne se répartit pas au kilomètre** : le recollage cherche une seconde fois, sans bac ni autoroute suisse. Sans ça, les bonnes routes françaises étaient battues par des suisses, 43 € trop tôt. Même raison pour le premier tri (`prixFixes` dans `cost`).
+- Carte : un bateau au milieu de la traversée. Feuille de route : le bac est une étape, « Jusqu'au bac » avant lui. Maps : jamais de point de passage en pleine eau.
+- Banc de 20 trajets : 19 inchangés ; le vingtième (Besançon → Annecy) avait le mauvais prix.
+
+**3. « Ma position » restait celle de la dernière fois.** L'appli rouverte ailleurs repartait de l'ancien endroit. La position est relue si elle a plus de 5 min ; à moins de 150 m, les réponses gardées servent encore.
+
+**4. Une recherche en cours bloquait la suivante.** « Comparer » et les favoris restaient grisés 20 à 60 s. Une nouvelle recherche prend maintenant la place de l'ancienne, dès les premiers résultats.
+
+**Et aussi** : départ et arrivée au même endroit, un message clair au lieu d'une erreur ; « Puis Ma position » ne s'écrit plus dans la feuille de route ; en Suisse, la direction vient des panneaux seulement (« A1 → Besançon » à 67 km de Besançon) ; prix d'été ou d'hiver relus quand la date de départ change.
+
+### Tout le panneau, et aucun toucher perdu : **3.67.1 (25 décembre 2026)**
+Quatre défauts trouvés en relisant la 3.67.0 **en ligne**, sur un trajet neuf (Toulouse → Albi, 1 h 05).
+
+**1. L'appli ne lisait que le premier nom d'un panneau.** « Lavaur | Albi | Castres » donnait « A68 → Lavaur » sur la route d'Albi. Or 87 % des panneaux reçus en nomment plusieurs. Le tronçon garde maintenant tous les noms (`lieuxSigne`), et `nomsPanneau` les classe avec le trajet :
+
+| Rang | Le nom choisi sur le panneau |
+|---|---|
+| 1 | L'arrivée : « Lavaur \| **Albi** \| Castres » |
+| 2 | Une ville où l'on passe, et qui sert jusqu'au bout de l'étape ; la plus grande d'abord |
+| 3 | Le premier nom, si c'est une ville plus loin dans ce sens |
+| 4 | Une ville dépassée en chemin |
+| 5 | Une autre ville dans ce sens, près de la route (loin d'elle, seulement si le premier nom est inconnu) |
+| 6 | Le premier nom, même inconnu |
+
+- Sur sept trajets (2 662 lignes de feuille) : **366 directions changées** (14 %), 853 lues sur un panneau au lieu de 714.
+- **Sans panneau lu, sur l'autoroute** : une grande ville d'arrivée s'annonce de loin, au lieu d'une ville plus petite en chemin.
+- **La carte dit comme la feuille.** Une étiquette prenait aussi le panneau de la petite route d'après : « N88 → Castres » en arrivant à Albi.
+- Essayé et rejeté : la plus grande ville du panneau, sans regarder où elle est : elle est souvent au bout d'une autre autoroute.
+- Les villes se cherchent par un index : 9 → 2 ms par feuille.
+
+**2. Des touchers perdus pendant la recherche.** L'écran se redessine à chaque réponse : le bouton visé disparaissait entre l'appui et le relâchement. À la souris : **22 % de clics perdus** en 3.66.0, 8 % en 3.67.0, **0 sur 78** maintenant. Rien n'est redessiné sous un appui (`appuye`), et les prix de la fenêtre des véhicules s'écrivent sans refaire la liste. Au clavier, le bouton visé reste visé (`garderVise`).
+
+**3. Deux étiquettes l'une sur l'autre.** La taille d'une étiquette, mesurée une fois puis gardée, l'était parfois pendant un mouvement de la carte : décalée pour toujours. Elle se mesure maintenant autour de son propre repère.
+
+**4. Les noms du départ et de l'arrivée gênaient la carte.** Celui du nord-est passait sous les boutons de zoom ; posé d'office au-dessus de son point, il cachait la fin du trajet. `cadrerNoms` essaie chaque nom au-dessus, au-dessous ou à l'extérieur, lui donne juste la marge qu'il lui faut, et garde la combinaison qui montre le plus de trajet (un dixième caché vaut une carte d'un cinquième plus petite).
+
+| Sur dix trajets | Avant | Après |
+|---|---|---|
+| Trajet caché par les deux noms, au pire | 8 % | 1 % |
+| Taille du trajet, écran ouvert et plié | | **+9 à +10 %** (de 0 à +15 %) |
+
+Au passage : la largeur d'un nom se calculait en 13 px pour un texte écrit en 14, il dépassait de l'écran de quelques pixels.
+
+**Et aussi** : « Rien sous 40 min » s'affichait alors que Max gagnait 4 € en 30 min ; la pastille dit alors « Aucun détour rentable ». L'A6b a son cartouche rouge sur la carte.
+
+**Contrôles** : 356 tests ; dix trajets relus avec le vrai serveur, puis hors ligne avec la version finale, aucun point suspect ; vrai Firefox ; page en ligne essayée de bout en bout avec les vrais serveurs (ouverte en 1 s, résultat définitif en 20 s, adresses en secours : Photon était en panne).
+
+### La nuit de Noël : **3.67.0 (25 décembre 2026)**
+**Une nuit de travail, sans l'auteur**, sur ses six objectifs : bugs, interface, résultat plus vite, nouvelles fonctions, profil, carte plus lisible.
+
+**1. Nouvelles fonctions**
+
+| Fonction | Règle | Code |
+|---|---|---|
+| **Changer de véhicule** | Trois tuiles à l'accueil, une puce à côté du prix ; la fenêtre donne le prix de **ce trajet** pour chaque véhicule | `garage.js`, `silhouettes.js`, `prixAvec` |
+| **Ajouter un véhicule** | Trois questions : gabarit, carburant, moyenne de l'ordinateur de bord ; ville, route, autoroute et usure viennent d'un véhicule moyen du même type | `vehiculeMoyen`, `ramener` |
+| **Favoris et récents** | Un toucher remplit et lance ; lieux déjà utilisés proposés dès le toucher du champ | `trajets.js` |
+| **Le plein sur la route** | Trois stations au plus, à 1,5 km du trajet, ajoutées d'un toucher à Maps ; gain sur 40 L face au prix moyen, détour déduit | `stations.js` |
+| **Carnet et tirelire** | « Maps » note le trajet ; l'heure d'arrivée passée, « fait ? » ; l'écart avec le plus rapide entre dans la tirelire. Durée, conso, péage réels à côté du prévu, véhicule recalé si on veut. Rien ne quitte le navigateur | `carnet.js` |
+| **Noël** | Du 24 au 26 décembre : un traîneau à la place de la voiture, un bonnet sur la marque | `NOEL` |
+
+- **Le plein rapporte peu** : 1 à 2 € sur les trajets essayés. Il évite surtout la station d'autoroute.
+- **Les favoris étaient écartés** depuis le début ; l'auteur les a demandés le 24 décembre. Toujours pas de bouton aller-retour.
+
+**2. Résultat plus vite**, sans une piste de moins
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Dernière pastille fixée (12 trajets, somme des numéros de requête) | 608 | 416 (−32 %) |
+| Premier résultat, si on a hésité 1,5 s avant « Comparer » (serveur simulé) | 1 062 ms | 187 ms |
+| Recherche déjà en mémoire | 4 957 ms | 3 082 ms |
+| La même, processeur quatre fois plus lent | 23 106 ms | 13 603 ms |
+| Recollages de Lille → Marseille | 3 600 ms | 1 742 ms |
+| Première image quand le serveur de polices ne répond pas | 6,2 s | 0,6 s |
+
+- **Ordre d'exploration** : les morceaux les plus prometteurs d'abord. Un trajet y perd (Avignon → Toulon, 35 → 51).
+- **Avance silencieuse** (`prendreAvance`) : les deux lieux choisis, quatre itinéraires au plus partent sans attendre « Comparer ».
+- **Itinéraires gardés sept jours** (`garde.js`) : un trajet déjà cherché ne redemande rien, même hors ligne. Prix 3 h, vent 1 h.
+- **Trafic** : trois requêtes à la fois, et **15 min de vie** au plus. Avant, un trafic du matin servait encore le soir si l'appli était restée ouverte (choix du 12 décembre : à confirmer par l'auteur).
+- **Affichage** : le classement suit chaque réponse, le dessin quatre fois par seconde au plus ; mises en page 4 313 → 314.
+
+**3. Même recherche, même résultat**. Deux recherches identiques pouvaient différer de 3 à 5 € : de deux presque jumeaux (à 1 % près), le premier arrivé bloquait l'autre, même moins cher à une gare de péage près. Rien n'est plus retiré en route ; `sansJumeaux` les départage à la fin, au vrai prix. Quatre vitesses de réponse, quatre fois les mêmes pastilles.
+
+Le recolleur garde son réseau d'un passage à l'autre, avec un tri plus fin (`PAS_MIN`, `PAS_EUR`) et deux avis sur le temps de chaque tronçon. Banc de 20 trajets, mêmes requêtes, 4 265 → 4 623 pistes. À durée égale (1 min près) :
+
+| Trajet | Pistes | Le mieux | Le pire |
+|---|---|---|---|
+| Dijon → Nice | 373 → 411 | −4,53 € à +86 min | +0,59 € à +113 min |
+| Bordeaux → Clermont | 226 → 239 | −4,49 € à +60 min | = |
+| Toulouse → Lyon | 293 → 316 | −3,69 € à +41 min ; plus rapide de 0,9 min | = |
+| Brest → Bordeaux | 337 → 366 | −2,71 € à +70 min ; plus rapide de 3,1 min | = |
+| Lille → Marseille | 436 → 528 | −2,61 € à +125 min | = |
+| Avignon → Toulon | 175 → 176 | −2,30 € à +19 min | +0,02 € |
+| Montpellier → Grenoble | 122 → 142 | −1,53 € à +105 min | +0,10 € à +59 min |
+| Les 13 autres | | de 0 à −2,82 € | +0,04 € |
+
+Temps des trajets recollés, relus par le serveur (28) : 0,7 min d'écart en moyenne, de −2,0 à +2,0 (avant : jusqu'à +4,4). Essayé et rejeté : prendre le temps du trajet le plus proche de chaque tronçon, jusqu'à 5,9 min d'erreur.
+
+**4. La carte**
+- **Fond repeint** aux couleurs de l'appli (`fond.js`) : terre, eau, forêt et villes pâles, routes discrètes, un jeu pour le sombre. Une fois par image, à son arrivée. Navigateur qui brouille la lecture des images : retour au gris.
+- **Le trajet choisi domine** : plus large, bordé d'une teinte de sa couleur, détaché par un halo ; les autres plus fins.
+- **Étiquettes** : le numéro dans son cartouche ; « A10 par Tours » se pose devant Tours ; aucune ne cache plus d'un dixième du trajet (sinon le numéro seul, sinon rien) ; une ville n'est nommée qu'une fois.
+
+**5. Bugs corrigés**
+
+| Bug | Cause |
+|---|---|
+| Voyage pro : « Usure 6 € » au lieu de 28 (total juste) | L'arrondi de la 3.64.2 retirait de l'usure le péage remboursé, alors qu'il est hors du prix (`parts`, désormais testé) |
+| Fond de carte effacé quand le téléphone passe du clair au sombre | Images redemandées au zoom exact de la carte (« 5.7 »), qui n'existe pas |
+| Écran blanc quand le serveur de polices ne répond pas | Polices chez Google : servies par l'appli, plus aucune requête vers Google |
+| Recherche sans fin quand le navigateur interdit le stockage | `garde.js` levait une erreur à la première lecture |
+| Un lien de la carte quittait l'appli et perdait les résultats | Liens extérieurs ouverts à part (`tests/page.test.js`) |
+| « NaN € » dans l'exemple de la méthode de calcul | Pas de péage dans l'exemple |
+| Prix du carburant à la moyenne nationale après un changement de véhicule | Le lieu de départ n'était pas repris |
+| Feuille de route : une autoroute au numéro de la nationale voisine, une direction à 110 km de la route, un hameau en dernière étape | `numeroVert` ne sert plus aux autoroutes ; une direction doit être approchée à moins de 60 km (`APPROCHE_KM`) |
+| Noms coupés sur petit écran (véhicule, direction, « Sortie-rentrée ») | |
+
+**Contrôles** : 352 tests ; un singe (gestes au hasard, réseau coupé, écran plié et déplié) sur 31 parties ; dix trajets relus, aucun point suspect ; vrai Firefox, clair et sombre ; passage de la 3.66.0 à la 3.67.0 et retour, réglages intacts.
+
 ### Pastilles jumelles, et « Le plus rapide » : **3.66.0 (24 décembre 2026)**
 **Deux restes de la relecture**, tranchés par l'auteur.
 
@@ -1137,5 +1435,5 @@ Constat du 3 décembre 2026 : sur certaines départementales de campagne, Valhal
 
 ## Plus anciennes (voir aussi `docs/BRIEF.md`, « Plus tard, des idées »)
 - Étapes intermédiaires, historique des trajets, « trajet habituel ».
-- Plus de 3 points de passage dans le lien Google Maps (jusqu'à 9 dans l'appli, 3 dans un navigateur mobile).
+- Plus de 3 points de passage dans le lien Google Maps : fait en 3.72.0.
 - Lien de partage qui relance la recherche tout seul : question restée sans réponse.

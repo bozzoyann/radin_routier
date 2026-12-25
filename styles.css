@@ -2,6 +2,11 @@
    Carte plein écran, barre de recherche flottante, panneau arrondi par-dessus la carte
    (sur le côté quand l'écran est large). Bleu roi profond, coins arrondis, ombres douces.
    Pas d'émoji : des pictogrammes dessinés en SVG (classe .pic, .icone). */
+/* Polices servies par l'appli (3.67.0 ; avant, par Google : la page attendait un autre serveur, qui voyait passer chaque visite).
+   Libres (OFL, vendor/polices). Fichiers immuables : pour en changer, changer leur nom (sw.js ne les revérifie pas). */
+@font-face{font-family:Inter;src:url(vendor/polices/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";src:url(vendor/polices/barlow-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";src:url(vendor/polices/barlow-700.woff2) format("woff2");font-weight:700;font-display:swap}
 /* Charte (3.35.0). Couleurs : une par rôle, la même sur la carte, le graphique et la liste.
      bleu roi : le trajet choisi et les boutons · bleu clair : les autres marches · gris : les trajets écartés · carte : la couleur de chaque pastille
      vert : des euros gagnés, rien d'autre · barre des dépenses : bleu de la marque, bleu ciel, or (carburant, usure, péage)
@@ -18,6 +23,7 @@
   --conso:light-dark(#1c3f94,#4a78e0);--usure:light-dark(#8db1ee,#a9c4f5);--peage:light-dark(#f2b233,#f0b845);--eco:light-dark(#c8ead4,#1f4a33);
   --sur-conso:light-dark(#ffffff,#06080d);--sur-clair:light-dark(#111827,#06080d);   /* textes posés sur ces couleurs */
   --cran-0:light-dark(#b9cdf3,#c9d9f8);--cran-1:light-dark(#5b94e3,#7fadf0);--cran-2:light-dark(#1c3f94,#3a5fc0);--cran-3:light-dark(#111827,#eef0f3);   /* détour accepté, de Pressé à Max */
+  --bord-0:light-dark(#5a7fc8,#ffffff);--bord-1:light-dark(#1f56ad,#dbe7ff);--bord-2:light-dark(#0e2460,#a9bdf3);--bord-3:light-dark(#111827,#ffffff);   /* le bord du trajet choisi, sur la carte */
   --bad:light-dark(#b3261e,#ff8a80);--rouge:#d4202a;--jaune:#facc15;--asphalte:#374151;
   --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:20px;--t-xl:24px;--t-xxl:44px;
   --r-s:8px;--r-m:14px;--r-l:22px;
@@ -84,30 +90,80 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 .u{display:flex;align-items:center;gap:6px}.u input{flex:1 1 0;min-width:0}.u span{flex:none;font-size:var(--t-s);white-space:nowrap;color:var(--mut)}.u.court{max-width:200px}
 @media(max-width:420px){.od{grid-template-columns:minmax(0,1fr) 44px}.od .swap+.ac{grid-column:1}.swap{grid-row:1 / span 2;grid-column:2;align-self:center}}
 
+/* Trajets favoris (étoile) et récents (horloge) */
+.lib{display:flex;align-items:center;justify-content:space-between;gap:8px}.lib .fav{display:flex;align-items:center;gap:4px;margin:-12px 0;font-weight:500}.lib .fav[hidden]{display:none}
+.fav[aria-pressed=true]{font-weight:600}.fav[aria-pressed=true] .pic{fill:currentColor}
+.trajets{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tuile-t{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 10px;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:500 var(--t-s)/1.25 var(--police);text-align:left;cursor:pointer}
+.tuile-t span{display:grid}.tuile-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-xs);color:var(--mut)}.tuile-t b{font-weight:600}
+.tuile-t b,.g-v b:not(.g-p){overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}   /* un nom long tient en entier, sur deux lignes */
+
 /* Véhicule et ruses, au-dessus de « Comparer » : une tuile par ruse, avec ce qu'elle rapporte sur la recherche en cours */
 .vite{padding:12px;display:flex;flex-direction:column;gap:10px}
 .ruses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.ruse{position:relative;align-content:center;gap:2px;min-height:60px;padding:8px 10px;border-radius:var(--r-m);background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--bord);cursor:pointer}
-.ruse b{font-size:var(--t-s);font-weight:600;color:var(--ink);padding-right:18px}
+.ruse{position:relative;align-content:start;gap:2px;min-height:72px;padding:8px 9px;border-radius:var(--r-m);background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--bord);cursor:pointer}
+.ruse b{font-size:var(--t-s);font-weight:600;color:var(--ink);white-space:nowrap}
+@media(max-width:399px){.ruse b{white-space:normal;line-height:1.15}}
+/* Un dessin par ruse, comme les véhicules au-dessus (3.67.0) ; éteinte, le panneau perd ses couleurs */
+.ruse>svg{width:22px;height:22px;margin-bottom:1px;color:var(--mut)}.ruse:has(:checked)>svg{color:var(--bleu-txt)}.ruse:not(:has(:checked))>.p110{filter:grayscale(1);opacity:.6}
 .ruse small{font-size:var(--t-xs);line-height:1.25}
 .ruse input{appearance:none;-webkit-appearance:none;position:absolute;top:8px;right:8px;width:18px;height:18px;min-height:0;padding:0;border:1.5px solid var(--bord);border-radius:50%;background:none;cursor:pointer}
 .ruse input:checked{border-color:var(--bleu);background:var(--bleu)}
 .ruse input:checked::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ruse:has(input:checked){background:var(--bleu-pale);box-shadow:inset 0 0 0 1.5px var(--bleu-txt)}
 .ruse:has(input:focus-visible){outline:3px solid var(--jaune);outline-offset:2px}
+/* Véhicules (3.67.0) : trois tuiles, silhouette et nom ; la fenêtre #garage les montre tous, avec leur prix */
+.sil{display:block;width:48px;height:24px;flex:none}
+.tuiles-t{display:flex;align-items:center;justify-content:space-between;font-size:var(--t-s);color:var(--mut)}.tuiles-t .lien{margin:-8px 0}
+.tuile-v{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:72px;padding:8px 6px;border:0;border-radius:var(--r-m);background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--bord);color:var(--ink);font:600 var(--t-s)/1.2 var(--police);cursor:pointer}
+.tuile-v span{margin:auto 0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance;overflow-wrap:anywhere}
+/* Mon garage (3.68.0) : une ligne par véhicule, le crayon à droite ; à l'ajout, les véhicules types en tuiles */
+.rangs{display:grid;gap:8px}.rang{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:center}
+.rang .tuile-v{flex-direction:row;gap:12px;min-height:56px;padding:6px 12px;text-align:left}.rang .tuile-v span{display:grid;margin:0;text-wrap:auto}.rang .icone{background:var(--champ)}.rang .icone[aria-expanded=true]{background:var(--bleu);color:#fff}
+.tuile-v b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.tuile-v small{font-weight:500;font-size:var(--t-xs);color:var(--mut)}.rang b{font-size:var(--t-m);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.types .tuile-v{gap:1px;min-height:68px;padding:7px 2px;justify-content:center}.types .pic{width:20px;height:20px;color:var(--bleu-txt)}
+.types [data-v=autre]{grid-column:1/-1;flex-direction:row;gap:8px;min-height:48px}
+#garage .deux{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}@media(max-width:439px){#garage .deux{grid-template-columns:none}}   /* « Compacte ou berline », « Fourgon de plus de 2 m » en entier */
+.choisir #veh-t{font-size:var(--t-m);font-weight:600;color:var(--ink)}.appel{animation:appel .5s 2}@keyframes appel{50%{box-shadow:0 0 0 3px var(--bleu-txt)}}
+form.replie #garage{display:none}   /* sur les résultats, on ne change plus de véhicule : « Modifier » */
+@media(max-width:399px){.tuile-v{padding:8px 2px}}   /* « familial 1.6 dCi » tient en entier à 360 px */
+.tuile-v[aria-pressed=true]{--sil-fond:var(--bleu-pale);background:var(--bleu-pale);box-shadow:inset 0 0 0 1.5px var(--bleu-txt);color:var(--bleu-txt)}
+.garage{width:min(460px,100vw - 24px);max-height:min(640px,100dvh - 24px);margin:auto;padding:0 14px;border:0;border-radius:var(--r-l);background:var(--surf);color:var(--ink);box-shadow:var(--ombre);overflow-y:auto;overscroll-behavior:contain}.garage>:last-child,.garage>.g-tete+div{padding-bottom:14px}
+.garage::backdrop{background:rgb(17 24 39/.45)}
+.g-tete{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -4px;padding:8px 0;background:var(--surf)}.g-tete h2{flex:1;margin:0 0 0 4px;font:600 var(--t-l) var(--police)}
+.g-tete .icone{background:none}
+.g-ul{list-style:none;margin:0;padding:0}
+.g-v{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:54px;padding:6px 10px 9px;border:0;border-radius:var(--r-m);background:none;color:var(--ink);font:500 var(--t-m)/1.25 var(--police);text-align:left;cursor:pointer}
+.g-v .sil{grid-row:1/3;width:40px;height:20px}.g-v[aria-pressed=true]{background:var(--bleu-pale);--sil-fond:var(--bleu-pale);--piste:var(--surf)}.g-v[aria-pressed=true] .sil{color:var(--bleu-txt)}
+.g-v b{font-weight:600}.g-v small{font-size:var(--t-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-l2{grid-column:2/-1;display:flex;gap:10px}.g-l2 small:first-child{flex:1}.g-l2 .g-e{flex:none}.c-l .g-l2{grid-column:1/-1}   /* sur toute la largeur : un écart long ne coupe plus le nom */
+.g-v .g-p{font:600 var(--t-l)/1.1 var(--chiffres)}.g-v .g-p,.g-v .g-e{text-align:right;font-variant-numeric:tabular-nums}.g-v em{font-style:normal;font-weight:600;color:var(--vert)}
+.g-v i{position:absolute;left:60px;right:10px;bottom:4px;height:4px;border-radius:2px;background:linear-gradient(var(--marche) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat,var(--piste,var(--champ))}
+/* Tirelire : un cochon vert (les euros gagnés), sa pièce ; la question au retour d'un trajet, sous l'en-tête, ou sous la plaque des résultats */
+.cochon{flex:none;width:32px;height:28px;fill:var(--vert)}.cochon .piece{fill:var(--jaune);stroke:var(--sur-clair);stroke-width:.8}.cochon .queue{fill:none;stroke:var(--vert);stroke-width:1.6;stroke-linecap:round}.cochon .fente{fill:none;stroke:var(--surf);stroke-width:1.6;stroke-linecap:round}.cochon .oeil{fill:var(--surf)}
+.cochon.tombe{overflow:visible}.cochon.tombe .piece{animation:piece 1.1s cubic-bezier(.5,0,.8,.4) 2 both}@keyframes piece{0%{transform:translateY(-14px);opacity:0}25%{opacity:1}80%{transform:translateY(5px);opacity:1}100%{transform:translateY(8px);opacity:0}}
+.tirelire{margin-left:auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:var(--r-m);background:var(--vert-pale);color:var(--vert);font:600 var(--t-m) var(--police);font-variant-numeric:tabular-nums;cursor:pointer}.tirelire .cochon{width:26px;height:23px}.tirelire+.installer:not([hidden]){margin-left:0}
+.haut>.tete{order:-2}.haut>.retour{order:-1}body.resultats .haut>.retour{order:1;pointer-events:auto}
+.retour{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre)}.retour span{flex:1;display:grid;line-height:1.25}.retour :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.retour b{font-weight:600}.retour .gagne{font:700 var(--t-l)/1.1 var(--chiffres);color:var(--vert)}.retour small{color:var(--mut);font-size:var(--t-s)}
+.c-tot{display:flex;align-items:center;gap:12px;margin:4px 4px 12px;font-size:var(--t-s);line-height:1.3;color:var(--mut)}.c-tot .cochon{width:48px;height:42px}.c-tot b{flex:none;white-space:nowrap;font:700 var(--t-xxl)/1 var(--chiffres);color:var(--vert);font-variant-numeric:tabular-nums}
+.c-l{width:100%;grid-template-columns:minmax(0,1fr) auto}.c-l .g-p{color:var(--vert)}.c-l i{left:10px;background:linear-gradient(var(--vert) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat,var(--champ)}
+#carnet .hint{margin:12px 4px 0}
+.cmp{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}.cmp :is(th,td){padding:4px;text-align:right;font-weight:500;white-space:nowrap}.cmp thead th{font-size:var(--t-xs);color:var(--mut)}.cmp tbody th{text-align:left;font-size:var(--t-s);color:var(--mut);padding-left:0}.cmp :is(td,th):nth-child(3){width:36%}.cmp input{padding:0 8px;min-height:44px;text-align:right;-moz-appearance:textfield;appearance:textfield}.cmp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.hm input{padding:0 6px}.hm{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3px;font-size:var(--t-s);color:var(--mut)}.cmp-t :is(th,td){border-top:1px solid var(--line);padding-block:10px}.cmp-t td{font:700 var(--t-l) var(--chiffres)}
+#c-cale-t{font-size:var(--t-s)}
+.g-ajout{display:flex;flex-direction:column;gap:14px}
+@media(min-width:720px){.garage{margin:12px auto auto 12px;width:clamp(400px,50vw,460px);max-height:calc(100dvh - 24px)}}   /* sur le panneau, la carte reste à droite */
 
 /* Suggestions d'adresses */
 .sugg{position:absolute;z-index:500;top:100%;left:0;right:0;margin:6px 0 0;padding:6px;list-style:none;background:var(--surf);border-radius:var(--r-m);box-shadow:0 10px 30px rgb(17 24 39/.22)}
-.sugg li{min-height:44px;padding:8px 10px;border-radius:var(--r-s);cursor:pointer;display:flex;flex-direction:column;justify-content:center;line-height:1.25;color:var(--ink)}
+.sugg li{min-height:44px;padding:8px 10px;border-radius:var(--r-s);cursor:pointer;display:flex;align-items:center;gap:8px;line-height:1.25;color:var(--ink)}.sugg li span{display:grid}.sugg .pic{color:var(--mut)}
 .sugg li small{color:var(--mut)}
 .sugg li[aria-selected=true],.sugg li:hover{background:var(--champ)}
 
 /* Réglages */
 .regl>summary{min-height:52px;padding:0 16px;display:flex;align-items:center;gap:10px}
 .regl-titre{font-weight:600;font-size:var(--t-m);flex:none}
-.sum{font-size:var(--t-s);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sum small{font-size:inherit}@media(max-width:399px){.sum small{display:none}}
-.regl[open]>summary .sum{display:none}   /* ouvert, le véhicule est juste dessous */
+.sum{margin-left:auto;font-weight:500;color:var(--mut);white-space:nowrap}@media(max-width:399px){.sum{font-size:var(--t-xs)}}
 .chevron{margin-left:auto;transition:transform .15s}
 details[open]>summary .chevron{transform:rotate(180deg)}
 .regl-corps{padding:4px 16px 16px;display:flex;flex-direction:column;gap:6px}
@@ -116,7 +172,7 @@ details[open]>summary .chevron{transform:rotate(180deg)}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bottom:10px}
 .prof .icone,.od .icone{background:var(--bleu-pale);color:var(--bleu-txt)}
-.prof{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:end}
+.prof{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
 .deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 /* Cases à cocher : des interrupteurs */
 .chk{display:flex;gap:12px;align-items:center;min-height:44px;color:var(--ink);font-size:var(--t-m);cursor:pointer}
@@ -128,7 +184,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .options{gap:0}
 .options legend{margin-bottom:4px}
 .chk.ligne{flex-direction:row-reverse;justify-content:space-between}
-.options>.chk,.options>.tt,.options>.seuil-regl,.options>.ligne-champ{border-top:1px solid var(--line)}
+.options>.chk:not([hidden]),.options>.tt,.options>.seuil-regl,.options>.ligne-champ{border-top:1px solid var(--line)}
 /* Détour accepté (3.37.0) : quatre pastilles, chacune avec ce qu'elle rapporte */
 .crans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .crans button{min-height:76px;padding:8px 2px;border:0;border-top:4px solid transparent;border-radius:var(--r-m);--fond:var(--champ);background:linear-gradient(var(--fond),var(--bas,var(--fond))) padding-box,linear-gradient(90deg,var(--trait)) top/100% 50% no-repeat border-box;color:var(--ink);font:500 var(--t-xs)/1.3 var(--police);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;white-space:nowrap}
@@ -136,33 +192,38 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 /* La pastille choisie est l'onglet de la carte du résultat (3.53.0) : même contour, sans trait entre les deux. Elle descend de
    10 px : l'écart de la liste (8) et le trait de la carte (2). Les congés (::before, ::after) arrondissent les deux jonctions. */
 .crans-li{position:relative;z-index:1}
-.crans button[aria-pressed=true]{--fond:var(--bleu-pale);--bas:var(--surf);position:relative;border:2px solid var(--bleu);border-top:4px solid transparent;border-bottom:0;border-radius:var(--r-m) var(--r-m) 0 0;margin-bottom:-10px;padding:8px 0 18px}
-.crans button[aria-pressed=true]:not(:first-child)::before,.crans button[aria-pressed=true]:not(:last-child)::after{content:"";position:absolute;bottom:0;left:-10px;width:10px;height:10px;background:radial-gradient(circle at 0 0,transparent 7.6px,var(--bleu) 8.2px 9.8px,var(--surf) 10.4px)}
+.crans button[aria-pressed=true]{--fond:var(--bleu-pale);--bas:var(--surf);position:relative;border:2px solid var(--bleu);border-top:4px solid transparent;border-bottom:0;border-radius:var(--r-m) var(--r-m) 0 0;margin-bottom:-11px;padding:8px 0 19px}   /* 1 px de plus que l'écart : aux densités fractionnaires, le bord de la carte dépassait en fin trait (3.67.0) */
+.crans button[aria-pressed=true]:not(:first-child)::before,.crans button[aria-pressed=true]:not(:last-child)::after{content:"";position:absolute;bottom:-1px;left:-10px;width:11px;height:12px;background:radial-gradient(circle at 0 0,transparent 7.6px,var(--bleu) 8.2px 9.8px,var(--surf) 10.4px)}
 .crans button[aria-pressed=true]:not(:last-child)::after{left:auto;right:-10px;transform:scaleX(-1)}
 .crans-li:has([aria-pressed=true]:first-child)+.synth .cadre{border-top-left-radius:0}.crans-li:has([aria-pressed=true]:last-child)+.synth .cadre{border-top-right-radius:0}
 .crans i{font-style:normal;color:var(--mut)}
 /* Jours de travail par mois (3.32.0) : libellé à gauche, champ court à droite */
 .ligne-champ{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:var(--t-m);color:var(--ink)}
 .ligne-champ .u{flex:0 0 110px}
-.seuil-regl{padding:8px 0;margin-top:0;flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}.seuil-regl .temps-tit{font-size:var(--t-m);color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
+.ligne-b{width:100%;padding:0;border:0;background:none;font:inherit;font-size:var(--t-m);text-align:left;cursor:pointer}.ligne-b .pic{width:22px;height:22px;color:var(--bleu-txt)}#signale:empty{display:none}
+.chk.ligne small,.seuil-regl small{display:block;margin-top:2px;font-size:var(--t-xs);color:var(--mut)}#stats-l{padding:9px 0}
+.options>.seuil-regl{padding:10px 0;margin-top:0}:is(.tt-etat,.sum)+.chevron{margin-left:0}.options>:first-child{border-top:0}
+.seuil-regl{flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}#pres{grid-template-columns:repeat(6,minmax(0,1fr))!important}.seuil-regl .temps-tit{font-size:var(--t-m);color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
 .tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:var(--t-m);color:var(--ink)}
 .tt-etat{margin-left:auto;color:var(--mut);font-size:var(--t-s)}
 .tt>summary .chevron{margin-left:0}
-.tt-corps{display:flex;flex-direction:column;gap:8px;padding:2px 0 10px}
+.tt-corps{display:flex;flex-direction:column;gap:8px;padding:2px 0 10px}.liens-cle{display:flex;flex-wrap:wrap;gap:8px}.liens-cle .secondaire{flex:1 1 auto}
 .prix-info{margin-top:-4px}
 .lien{border:0;background:none;padding:0 4px;min-height:44px;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer}
 .cache{margin:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:var(--t-s);color:var(--mut)}
 .conso{display:grid;gap:6px}.conso-titre{font-size:var(--t-s);color:var(--mut)}
-.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trois{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .trois label{background:var(--surf);border:1.5px solid var(--bord);border-radius:var(--r-m);padding:8px 4px 2px;text-align:center;font-size:var(--t-xs)}
+.prixl{grid-template-columns:repeat(3,minmax(0,1fr))}.trois .saisi{border-color:var(--bleu-txt)}
 .trois label:focus-within{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(--bleu-txt)}
-.trois input{background:transparent;border:0;box-shadow:none!important;text-align:center;font:700 var(--t-xl) var(--chiffres);padding:0;min-height:44px}
-.trois output{padding:4px 0 8px;font-size:var(--t-s);font-weight:600;color:var(--bleu-txt);font-variant-numeric:tabular-nums}
+.trois input{background:transparent;border:0;box-shadow:none!important;text-align:center;font:700 var(--t-xl) var(--chiffres);padding:0;min-height:44px;-moz-appearance:textfield;appearance:textfield}
+.trois input::-webkit-inner-spin-button,.trois input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .usure{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
 .secondaire{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:600 var(--t-m) var(--police);cursor:pointer}
 .hint{margin:0;font-size:var(--t-s);color:var(--mut)}
 .go{min-height:54px;border:0;border-radius:var(--r-m);background:var(--bleu);color:#fff;font:700 var(--t-m) var(--police);cursor:pointer;box-shadow:0 6px 18px rgb(28 63 148/.35)}
 .go[disabled]{opacity:.6;cursor:wait}
+@media(min-height:600px){.go{position:sticky;bottom:12px;z-index:2}}   /* favoris, heure de départ, trajet à noter : la page s'allonge, « Comparer » reste à l'écran (pas avec le clavier ouvert) */
 
 /* Assistant usure */
 .wiz{border-top:1px solid var(--line);padding-top:6px}
@@ -227,7 +288,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 @media(min-width:720px){
   main{width:clamp(400px,50vw,460px);max-width:none;margin:12px;padding:0 0 12px;background:var(--surf);border-radius:var(--r-l);box-shadow:0 8px 30px rgb(17 24 39/.18);min-height:calc(100dvh - 24px)}
   .haut{padding:12px 14px 0}
-  .plaque,.od,.vite,.regl{box-shadow:none;background:var(--carte)}
+  .plaque,.od,.vite,.regl,.retour{box-shadow:none;background:var(--carte)}
   .plaque .icone,.od .swap{background:var(--surf)}
   .od input,.od select,.vite select,.vite .pro input,.ruse{background:var(--surf)}
   #st{box-shadow:none;background:var(--champ)}
@@ -238,13 +299,12 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 /* Synthèse : en tête du panneau */
 .synth{display:flex;flex-direction:column;gap:12px;margin-bottom:10px}
 .cadre{scroll-margin-bottom:8px;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:2px solid var(--bleu-pale);border-radius:var(--r-l);background:var(--surf);box-shadow:0 4px 16px rgb(17 24 39/.08)}
-.cadre.lie{border-color:var(--bleu)}.cherche .cadre.lie{border-style:dashed}
+.cadre.lie{border-color:var(--bleu);padding-top:4px}.cherche .cadre.lie{border-style:dashed}
 .synth .ligne{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .synth .prix{font:700 var(--t-xxl)/1 var(--chiffres);font-variant-numeric:tabular-nums}
 .bouchons{font:600 var(--t-xs)/1.2 var(--police);color:var(--mut)}
 .synth .duree{font:600 var(--t-xl)/1 var(--chiffres);font-variant-numeric:tabular-nums;color:var(--mut)}
 .synth .ecart{align-self:center;margin-left:auto;font-size:var(--t-s);font-weight:600;color:var(--vert);background:var(--vert-pale);border-radius:var(--r-s);padding:4px 10px;font-variant-numeric:tabular-nums}
-.synth .ecart.neutre{color:var(--mut);background:var(--champ)}
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer;text-align:left;min-height:44px}
 .trafic-h{font-size:var(--t-s);color:var(--mut)}.dep-arr{display:flex;flex-wrap:wrap;gap:0 14px}.dep-arr span{white-space:nowrap}   /* au quotidien, l'heure de départ, sous la durée */
 .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.synth .dist{gap:6px 8px}
@@ -281,6 +341,13 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .synth .actions{gap:8px}.synth .actions .maps{flex:1;padding:0 8px}
 .feuille-b{flex:1;min-width:max-content;min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:600 var(--t-m) var(--police);white-space:nowrap;cursor:pointer}
 .feuille-b[aria-expanded=true] .pic{transform:rotate(180deg)}
+.plein-b{flex:none;width:56px;min-height:48px;display:grid;place-content:center;justify-items:center;padding:0;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:600 var(--t-xs)/1.2 var(--police);cursor:pointer}
+.plein-b b{font-weight:600;font-variant-numeric:tabular-nums}.plein-b[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--bleu-txt)}.plein-b.pris{background:var(--bleu);color:#fff}
+.pl{list-style:none;margin:0;padding:0}
+.pl button{width:100%;min-height:48px;display:grid;grid-template-columns:52px minmax(0,1fr) auto 18px;gap:0 10px;align-items:center;padding:4px;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:var(--t-m)/1.25 var(--police);text-align:left;cursor:pointer}
+.pl li+li{border-top:1px solid var(--line)}.pl button[aria-pressed=true]{background:var(--bleu-pale)}.pl .pic{color:var(--bleu-txt)}
+.pl-km{white-space:nowrap;font:600 var(--t-m) var(--chiffres);color:var(--mut)}.pl-n{display:grid}.pl-n :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-n b{font-weight:600}.pl small{font-size:var(--t-xs);color:var(--mut)}
+.pl-p{display:grid;justify-items:end;font:600 var(--t-l)/1.1 var(--chiffres);font-variant-numeric:tabular-nums}.pl .pl-p small{font:500 var(--t-xs)/1.3 var(--police)}.pl .pl-p small b{font-weight:600;color:var(--vert)}
 .fr{list-style:none;margin:0;padding:0}
 .fr li{position:relative}
 .fr li:not(:last-child)::before{content:"";position:absolute;z-index:1;pointer-events:none;left:26px;top:50%;height:100%;width:4px;background:var(--pointille)}
@@ -289,7 +356,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr button{position:relative;width:100%;min-height:38px;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:2px 4px 2px 1px;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:var(--t-m)/1.25 var(--police);text-align:left;cursor:pointer}
 .fr button[aria-pressed=true]{background:var(--bleu-pale)}
 .fr-q{position:relative;z-index:2;display:flex;justify-content:center;align-items:center}
-.fr-q .c{min-width:46px;padding:4px 5px;font-size:var(--t-s);line-height:1.2;text-align:center;border-radius:var(--r-s)}.fr-q .cE{background:var(--dir-vert)}
+.fr-q .ciseaux{padding:2px 0;background:var(--surf)}.fr-q .c{min-width:46px;padding:4px 5px;font-size:var(--t-s);line-height:1.2;text-align:center;border-radius:var(--r-s)}
 .fr-pt{width:10px;height:10px;border-radius:50%;background:var(--mut);border:2px solid var(--surf);box-sizing:content-box}
 .fr-c{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}   /* les détails à côté du panneau, ou dessous s'ils n'y tiennent pas */
 .fr-t{display:flex;align-items:center;gap:6px}.fr-t b{font-weight:600}.fr-t svg{display:block}
@@ -299,6 +366,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr-pan.deduit.bleu{background:none;color:var(--ink);border-color:var(--dir-bleu-t)}.fr-pan.deduit.vert{background:none;color:var(--ink);border-color:var(--dir-vert-t)}.fr-pan.deduit.blanc{background:none;color:var(--ink);border-color:var(--bord)}
 .fr-d{font-size:var(--t-xs);line-height:1.25;color:var(--mut)}.fr-d span{display:inline-block}.fr-d svg{vertical-align:-2px}
 .fr-km{display:flex;flex-direction:column;align-items:flex-end;font:600 var(--t-m)/18px var(--chiffres);color:var(--mut);white-space:nowrap}
+@media(max-width:399px){.fr-pan{font-size:var(--t-s)}}   /* le nom entier, plutôt qu'une ligne de plus */
 .fr-pe{padding:0 5px;border-radius:4px;background:var(--peage);color:var(--sur-clair);font-size:var(--t-s);line-height:17px}
 .cadre:has(.fr){padding-bottom:6px}   /* sept étapes entières à l'écran sans défiler, sur l'écran de référence (3.64.2) */
 .fr-note{display:flex;align-items:center;gap:8px;margin:-4px 0 0;padding:0 4px;font-size:var(--t-xs);line-height:16px;color:var(--mut)}.fr-note .fr-pan{flex:none;width:24px;height:14px;padding:0}
@@ -337,7 +405,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .ph.en{background:var(--bleu-pale);color:var(--bleu-txt);font-weight:600}
 .ph.fait{animation:ph-fin 600ms ease-in forwards}
 @keyframes ph-fin{to{opacity:0;transform:scale(.85)}}
-@media(prefers-reduced-motion:reduce){.ph.fait{animation:none;opacity:0}}
+@media(prefers-reduced-motion:reduce){.ph.fait{animation:none;opacity:0}}@media(prefers-reduced-motion:reduce){.cochon.tombe .piece{animation:none}}
 /* Barre épinglée : la même que dans la plaque, en haut de l'écran quand la plaque en est sortie (pendant le calcul) */
 .epingle{display:none}
 body.resultats.plaque-cachee .epingle:not(:empty){display:flex;align-items:center;gap:10px;position:fixed;top:max(8px,env(safe-area-inset-top));left:12px;right:12px;z-index:10;padding:8px 14px 10px;background:var(--surf);border-radius:var(--r-m);box-shadow:var(--ombre-pt)}
@@ -351,8 +419,8 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 .route-barre>*{position:absolute}
 .route-barre .route,.route-barre .fait{left:0;bottom:0;height:10px;border-radius:5px}
 .route-barre .route{right:0;background:repeating-linear-gradient(to right,#fff 0 12px,transparent 12px 24px) 0 50%/24px 2px repeat-x var(--asphalte);animation:route 700ms linear infinite}
-.route-barre .fait{width:calc((100% - 58px)*var(--p) + 12px);background:var(--bleu);transition:width .9s ease-out}
-.route-barre .voiture{bottom:3px;left:calc((100% - 58px)*var(--p));width:40px;height:20px;overflow:visible;transition:left .9s ease-out;animation:cahot 380ms ease-in-out infinite alternate}
+.route-barre .fait{width:calc((100% - var(--v,40px) - 18px)*var(--p) + 12px);background:var(--bleu);transition:width .9s ease-out}
+.route-barre .voiture{bottom:3px;left:calc((100% - var(--v,40px) - 18px)*var(--p));width:var(--v,40px);height:20px;overflow:visible;transition:left .9s ease-out;animation:cahot 380ms ease-in-out infinite alternate}
 .voiture .caisse{fill:var(--jaune)}.voiture .vitre{fill:var(--asphalte)}.voiture .roue{fill:#111827;stroke:#fff;stroke-width:1.4}.voiture .phare{fill:var(--jaune);opacity:.35}
 .route-barre .arrivee{right:0;bottom:6px;width:16px;height:20px}
 .arrivee .mat{stroke:var(--ink);stroke-width:2;stroke-linecap:round}.arrivee .toile{fill:var(--surf);stroke:var(--ink);stroke-width:1}.arrivee .damier{fill:var(--ink)}
@@ -431,7 +499,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .tr .chev{align-self:center;margin-left:auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .15s}
 .tr.on .chev{transform:rotate(180deg)}
 .c{font:700 var(--t-xs) var(--police);padding:2px 6px;border-radius:6px;background:var(--rouge);color:#fff;white-space:nowrap;flex:none}
-.c.cM{background:var(--metropole)}
+.c.cM{background:var(--metropole)}.c.cE{background:var(--dir-vert)}
 .c.cD{background:var(--jaune);color:#111827}
 .tr .act .barre{flex-basis:100%}
 .tr .act{display:none;gap:8px;flex-wrap:wrap;align-items:center}
@@ -459,6 +527,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .sel .p110{margin:-3px 6px 0 0}
 .note110{display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--mut);background:var(--champ);border-radius:var(--r-m);padding:8px 10px}
 .note110 b{color:var(--ink);font-weight:600}
+.note110 button{flex:none;min-height:44px;margin:-4px -6px -4px auto;padding:0 12px;border:0;border-radius:var(--r-s);background:var(--surf);color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer}.note110 button[aria-pressed=true]{background:var(--bleu);color:#fff}
 .panneau110{background:none;border:0}.panneau110 svg{display:block;filter:drop-shadow(0 1px 2px rgb(0 0 0/.35))}
 /* Ticket coupé (2.19.0) : ciseaux devant les routes, dans la synthèse et sur la carte, à chaque coupe. */
 .ciseaux{flex:none;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -591,17 +660,19 @@ body.resultats .tete{display:none}
 .v-graph{padding-left:6px}
 
 /* Carte Leaflet */
-#carte{background:var(--line);font:var(--t-s) var(--police)}
+#carte{background:var(--carte-terre);font:var(--t-s) var(--police)}
 .leaflet-container a{color:var(--bleu-txt)}
-/* Repères des grands changements d'itinéraire (etapes.js) : un point sur le tracé, puis une étiquette courte. */
+/* Villes de passage (etapes.js) et stations : un point sur le tracé, puis une étiquette courte. */
 .etape{pointer-events:none}.etape.muet{visibility:hidden}   /* sans place pour l'étiquette, le point seul ne dirait rien */
 .etape.et-gauche .etape-t{left:auto;right:16px}
 .etape.et-haut .etape-t{top:auto;bottom:16px;left:50%;transform:translateX(-50%)}.etape.et-bas .etape-t{top:16px;left:50%;transform:translateX(-50%)}
-.ville-carte{pointer-events:none}.ville-carte span{position:absolute;transform:translate(-50%,-50%);font:700 var(--t-xs) var(--police);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--ink);text-shadow:0 0 3px var(--surf),0 0 3px var(--surf),0 0 6px var(--surf)}.ville-carte.muet{visibility:hidden}
 .etape-p{display:block;width:10px;height:10px;border-radius:50%;background:var(--bleu);border:2px solid var(--lisere);box-sizing:border-box;box-shadow:var(--ombre-pt)}
-.etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);font:600 var(--t-xs) var(--police);padding:3px 9px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
-/* Prix des autres trajets, sur leur tracé */
-.etiquette{font:600 var(--t-s) var(--police);padding:3px 8px;border-radius:var(--r-s);border:0;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);display:flex;align-items:center;gap:5px;font:600 var(--t-xs) var(--police);padding:3px 8px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
+.pompe .etape-t{cursor:pointer;pointer-events:auto}.pompe .etape-t{gap:3px;padding:3px 8px 3px 5px;color:var(--bleu-txt)}.pompe .pic{width:16px;height:16px}.pompe.pris .etape-t{background:var(--bleu);color:#fff}
+.etape-t:has(>.c){padding-left:3px}.etape.court .etape-t{padding-left:8px}.etape.court .etape-t>.c{display:none}
+/* Départ et arrivée : à l'encre, comme leur point */
+.etiquette{font:600 var(--t-s) var(--police);padding:3px 8px;border-radius:var(--r-s);border:0;background:var(--ink);color:var(--surf);box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.etiquette.leaflet-tooltip-top::before{border-top-color:var(--ink)}.etiquette.leaflet-tooltip-bottom::before{border-bottom-color:var(--ink)}.etiquette.leaflet-tooltip-left::before{border-left-color:var(--ink)}.etiquette.leaflet-tooltip-right::before{border-right-color:var(--ink)}
 .etiquette span{display:block;max-width:calc(min(240px,60vw) - 16px);overflow:hidden;text-overflow:ellipsis}
 .leaflet-bar{border:0!important;border-radius:var(--r-m)!important;overflow:hidden;box-shadow:var(--ombre-pt)!important}
 .leaflet-bar a{width:40px;height:40px;line-height:40px}
@@ -611,7 +682,9 @@ body.resultats .tete{display:none}
 .leaflet-bar a,.leaflet-bar a:hover{background:var(--surf);color:var(--bleu-txt);border-bottom-color:var(--line)}
 .leaflet-container .leaflet-control-attribution{background:color-mix(in srgb,var(--surf) 88%,transparent);color:var(--mut)}
 .touche{cursor:pointer}
-/* Fond OpenStreetMap en gris : sobre en clair, anthracite en sombre (gris puis inversé) */
-:root{--tuiles:grayscale(1) brightness(1.04) contrast(.9)}
+/* Fond de carte (fond.js) : aplats calmes, le trajet garde toute la couleur. Navigateur qui ne laisse pas lire les images : en gris. */
+:root{--carte-terre:light-dark(#f3f4f6,#13161b);--carte-eau:light-dark(#d3e1ee,#0c1624);--carte-foret:light-dark(#e6ece5,#151b1c);
+  --carte-ville:light-dark(#e6e8ec,#1d2128);--carte-route:light-dark(#c9d0da,#363e4b);--carte-texte:light-dark(#707989,#8b94a5);
+  --tuiles:grayscale(1) brightness(1.04) contrast(.9)}
 @media (prefers-color-scheme: dark){:root{--tuiles:grayscale(1) invert(1) brightness(.85) contrast(.85)}}
 .tuiles:not(.cuites){filter:var(--tuiles)}   /* navigateur sans filtre de canevas ; sinon, voir fondDeCarte (app.js) */

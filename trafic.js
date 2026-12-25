@@ -15,7 +15,11 @@ export const ECART_KM = 0.03;      // longueur rendue à ±3 % de la nôtre, sin
 export const MORCEAU_KM = 150;     // découpe d'un long trajet mal suivi d'un seul tenant
 export const BUDGET = 40;          // requêtes au plus par recherche (20 000 par mois dans l'offre gratuite)
 export const MAX_ECARTES = 10;     // trajets écartés recalculés en plus de l'escalier et des variantes
-export const PAUSE_MS = 300;       // entre deux requêtes
+export const PAUSE_MS = 300;       // entre deux départs de requête (cinq par seconde permises)
+export const ENSEMBLE = 3;         // requêtes en même temps (3.67.0) : un long tracé met une seconde à répondre
+/** Âge maximal d'une réponse gardée (garde.js) : le trafic du moment, un quart d'heure ; le trafic habituel d'une heure choisie, la
+ *  demi-journée. Avant la 3.67.0, « Comparer » le soir reprenait le trafic du matin si l'appli était restée ouverte. */
+export const vieTrafic = url => (/[?&](arriveAt|departAt)=/.test(url) ? 12 * 3600e3 : 15 * 60e3);
 
 /** Bouts laissés au choix de TomTom (km) quand il cale : un tracé qui passe, en centre-ville, par une rue qu'il refuse aux
  *  voitures le laisse sans réponse (22 décembre 2026, trois trajets vers une même ville ; 1 km ne suffit pas). */

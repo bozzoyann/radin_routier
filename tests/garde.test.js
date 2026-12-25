@@ -96,3 +96,47 @@ test('compterGarde : nombre de réponses du magasin, null sans magasin', async (
   assert.equal(await compterGarde(mag), 2);
   assert.equal(await compterGarde(null), null);
 });
+
+test('réponse trop vieille : redemandée, en mémoire comme dans le magasin (3.67.0)', async () => {
+  let t = 1000; const mag = magasinMap(), f = faux([[200, 'matin'], [200, 'soir'], [200, 'nuit']]);
+  const ouvrir = () => garde(f, { magasin: mag, vie: 900, maintenant: () => t }), g = ouvrir();
+  assert.equal(await (await g('https://t')).text(), 'matin');
+  t += 900; assert.equal(await (await g('https://t')).text(), 'matin', 'encore bonne');
+  t += 1; assert.equal(await (await g('https://t')).text(), 'soir');
+  t += 901; assert.equal(await (await ouvrir()('https://t')).text(), 'nuit', 'page rechargée : le magasin non plus');
+  assert.equal(f.appels.length, 3);
+});
+
+test('la vie d\'une réponse peut dépendre de l\'adresse', async () => {
+  let t = 0; const f = faux([]), g = garde(f, { magasin: null, vie: u => (u.includes('vif') ? 10 : 1000), maintenant: () => t });
+  await g('https://vif'); await g('https://lent'); t = 500; await g('https://vif'); await g('https://lent');
+  assert.deepEqual(f.appels.map(a => a.url), ['https://vif', 'https://lent', 'https://vif']);
+});
+
+test('réponses communes à toutes les sessions : le magasin le sait', async () => {
+  const vus = [], mag = { lire: async (k, commun) => { vus.push(['lire', commun]); }, ecrire: async (k, v, commun) => { vus.push(['ecrire', commun]); } };
+  await garde(faux([]), { magasin: mag, commun: true })('https://v'); await garde(faux([]), { magasin: mag })('https://t');
+  assert.deepEqual(vus, [['lire', true], ['ecrire', true], ['lire', false], ['ecrire', false]]);
+});
+
+test('espacement : trois requêtes lancées ensemble partent l\'une après l\'autre', async () => {
+  const departs = []; let t = 0, file = [];
+  const g = garde(async u => { departs.push([u, t]); return new Response('ok'); }, { delai: 300, magasin: null, maintenant: () => t, attendre: ms => new Promise(r => { file.push([t + ms, r]); }) });
+  const tout = Promise.all(['a', 'b', 'c'].map(u => g(u)));
+  while (file.length || departs.length < 3) { await new Promise(r => setImmediate(r)); file.sort((x, y) => x[0] - y[0]); const n = file.shift(); if (n) { t = n[0]; n[1](); } }
+  await tout;
+  assert.deepEqual(departs, [['a', 0], ['b', 300], ['c', 600]]);
+});
+
+test('stockage interdit par le navigateur : les réponses arrivent quand même', async () => {
+  const interdit = { configurable: true, get() { throw new Error('SecurityError'); } };
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => null, setItem() {} } });
+  Object.defineProperty(globalThis, 'indexedDB', interdit);
+  try {
+    const neuf = await import('../garde.js?interdit');   // module neuf : son magasin n'est pas encore ouvert
+    let n = 0; const f = neuf.garde(async () => { n++; return new Response('{"ok":1}', { status: 200 }); });
+    assert.deepEqual(await (await f('https://x/1')).json(), { ok: 1 }); assert.deepEqual(await (await f('https://x/1')).json(), { ok: 1 });
+    assert.equal(n, 1, 'gardée en mémoire');
+    await neuf.viderGarde(); assert.equal(await neuf.compterGarde(), null);
+  } finally { delete globalThis.indexedDB; delete globalThis.sessionStorage; }
+});

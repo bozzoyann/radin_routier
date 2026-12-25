@@ -1,5 +1,5 @@
 // Accès aux serveurs publics : Photon (adresses) et Valhalla FOSSGIS (itinéraires).
-import { garde } from './garde.js';
+import { garde, VIE_COMMUNE } from './garde.js';
 
 export const VALHALLA = 'https://valhalla1.openstreetmap.de/route?json=';
 export const PHOTON = 'https://photon.komoot.io/api/?lang=fr&lat=46.6&lon=2.4';
@@ -13,6 +13,7 @@ const DELAI_ADRESSE = 6000;   // au-delà, on passe au secours
  *  la fin de la réponse : un tiers plus lent, sans raison. */
 export const DELAI_VALHALLA = 1100;
 export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
+const VALHALLA_TEMPS = 'https://valhalla1.openstreetmap.de/sources_to_targets?json=';
 
 /**
  * fetch avec un délai maximal (ms), corps de la réponse compris. Sans lui, une requête restée sans réponse (réseau du
@@ -28,9 +29,10 @@ export function fetchDelai(ms = DELAI_MAX) {
     return fetch(url, { ...opts, signal: c.signal });
   };
 }
-// Réponses gardées le temps de l'onglet (garde.js) ; l'espacement des vraies requêtes Valhalla se fait là, pour qu'une
-// réponse gardée revienne sans attente.
-const fetchAdresse = garde(fetchDelai(DELAI_ADRESSE)), fetchValhalla = garde(fetchDelai(), { delai: DELAI_VALHALLA });
+// Réponses gardées sept jours, d'une ouverture à l'autre (garde.js) : les routes ne changent pas d'une semaine à l'autre. L'espacement
+// des vraies requêtes Valhalla se fait là, pour qu'une réponse gardée revienne sans attente.
+const LONGUE = { commun: true, vie: VIE_COMMUNE };
+const fetchAdresse = garde(fetchDelai(DELAI_ADRESSE), LONGUE), fetchValhalla = garde(fetchDelai(), { ...LONGUE, delai: DELAI_VALHALLA });
 
 /** Corps de la requête trace_attributes : limitation de vitesse, péage et noms de chaque arête le long d'un tracé
  *  (polyline encodée, précision 6), et l'arête de chaque point du tracé. */
@@ -66,6 +68,9 @@ export const PROFILES = [
   { auto: { use_tolls: 0.2, use_highways: 0.6 } },
   { auto: { use_tolls: 1, use_highways: 0.2 } }
 ];
+
+/** Un bac sur la route (3.67.2) : les mêmes sans lui, demandés en plus. Il a ses horaires, et son billet dépasse parfois le détour. */
+export const SANS_BAC = [{ auto: { use_tolls: 1, use_highways: 1, use_ferry: 0 } }, { auto: { use_tolls: 0, use_highways: 1, use_ferry: 0 } }];
 
 /** Lit « lat, lon » saisi directement. Renvoie null si ce n'en est pas. */
 export function parseLatLon(q) {
@@ -205,6 +210,19 @@ export async function routeLieux(locations, prof = RAPIDE, fetchFn = fetchValhal
   return (await lireTrip(await fetchFn(lieuxUrl(locations, prof)))).trip;
 }
 
+/** Entre `a` et `b`, points du trajet [lat, lon], passer par `s` : ce que ça ajoute, {km, min}, ou null. Une seule requête (tableau des temps). La
+ *  station se rejoint par une vraie rue : visée sur son parking, le calcul y roulait à 8 km/h (jusqu'à 7 min de trop, 3.67.5). */
+export async function detourPar(a, b, s, fetchFn = fetchValhalla) {
+  const p = ([lat, lon]) => ({ lat: +lat.toFixed(5), lon: +lon.toFixed(5) }), st = { ...p(s), search_filter: { min_road_class: 'residential' } };
+  const q = { sources: [p(a), st], targets: [st, p(b)], costing: 'auto', costing_options: { auto: MODERE.auto }, units: 'kilometers' };
+  try {
+    const r = await fetchFn(VALHALLA_TEMPS + encodeURIComponent(JSON.stringify(q)));
+    if (!r.ok) return null;
+    const [[aller, direct], [, retour]] = (await r.json()).sources_to_targets, plus = k => Math.max(0, aller[k] + retour[k] - direct[k]);
+    return [aller, retour, direct].every(x => x.time >= 0 && x.distance >= 0 && x.time !== null) ? { km: plus('distance'), min: plus('time') / 60 } : null;
+  } catch (e) { return null; }
+}
+
 /** Lit un lien de partage : …?de=…&dep=lat,lon&a=…&arr=lat,lon&temps=… (temps : minutes en plus acceptées, « inf » : peu
  *  importe). Le bouton qui les fabriquait est retiré (2.13.0) ; les liens déjà envoyés marchent toujours. Renvoie
  *  {de, a, limite} ou null ; de, a : {nom, lat, lon} (coordonnées absentes si le lien n'en a pas) ; limite : null si absente. */
@@ -219,15 +237,16 @@ export function lireTrajet(search) {
 
 /**
  * Lien « Ouvrir dans Maps » (doc Google Maps URLs). `de` absent : Maps part de la position du téléphone et
- * propose « Démarrer » tout de suite. 3 points de passage au plus : c'est la limite des navigateurs mobiles
- * (9 dans l'appli). `sansPeage` : le trajet n'a aucun péage, Maps les évite aussi entre deux points.
+ * propose « Démarrer » tout de suite. 9 points de passage au plus, la limite de l'appli Google Maps (3 dans un
+ * navigateur mobile). `sansPeage` : le trajet n'a aucun péage, Maps les évite aussi entre deux points ; `sansBac` : il contourne un bac.
  */
-export function lienMaps({ de, a, passages = [], sansPeage = false }) {
+export function lienMaps({ de, a, passages = [], sansPeage = false, sansBac = false }) {
   const ll = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
   const q = new URLSearchParams({ api: '1', travelmode: 'driving' });
   if (de) q.set('origin', ll(de));
   q.set('destination', ll(a));
-  if (passages.length) q.set('waypoints', passages.slice(0, 3).map(ll).join('|'));
-  if (sansPeage) q.set('avoid', 'tolls');
+  if (passages.length) q.set('waypoints', passages.slice(0, 9).map(ll).join('|'));
+  const eviter = [...(sansPeage ? ['tolls'] : []), ...(sansBac ? ['ferries'] : [])];
+  if (eviter.length) q.set('avoid', eviter.join(','));
   return `https://www.google.com/maps/dir/?${q}`;
 }

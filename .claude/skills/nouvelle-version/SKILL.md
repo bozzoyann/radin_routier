@@ -9,7 +9,7 @@ Le numéro s'affiche en bas de page : c'est ce qui permet à l'auteur de vérifi
 
 1. **Numéro** : `VERSION` en tête de `app.js`.
    - x.y.**Z** : une correction ; x.**Y**.0 : une nouveauté ; **X**.0.0 : une étape de la feuille de route (`docs/BRIEF.md`), décidée par l'auteur.
-2. **Note** : une ligne en tête de `NOTES` dans `notes.js` (version, date, une phrase courte pour l'utilisateur : ce qui change pour lui, pas le code). `tests/notes.test.js` vérifie que la première ligne est `VERSION`.
+2. **Note** : une ligne en tête de `NOTES` dans `notes.js` (version, date, une seule idée en 46 caractères au plus : ce qui change pour l'utilisateur, pas le code ; le reste va dans l'historique). `tests/notes.test.js` vérifie que la première ligne est `VERSION`.
 3. **Contrôles**
    - `node --test` : tout passe.
    - Interface touchée : captures avec le skill `essai-appli` (dépôt privé), en rejeu, sur 1031 × 689, 412 × 960 et 360 × 840, en clair et en sombre. **Regarder les images** : carte visible, graphique visible, rien de coupé.

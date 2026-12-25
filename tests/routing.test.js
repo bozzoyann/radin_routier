@@ -83,7 +83,7 @@ test('liens de partage déjà envoyés : relus', () => {
   assert.equal(lireTrajet(''), null);
 });
 
-test('lienMaps : départ, 3 points de passage au plus, péages évités si le trajet n\'en a pas', async () => {
+test('lienMaps : départ, 9 points de passage au plus, péages évités si le trajet n\'en a pas', async () => {
   const { lienMaps } = await import('../routing.js');
   const de = [43.6045, 1.44463], a = [45.75783, 4.83196], p = [[43.9, 2.1], [44.5, 3.3], [45.3, 4.2], [45.5, 4.5]];
   const u = new URL(lienMaps({ de, a, passages: p }));
@@ -91,7 +91,8 @@ test('lienMaps : départ, 3 points de passage au plus, péages évités si le tr
   assert.equal(u.searchParams.get('api'), '1');
   assert.equal(u.searchParams.get('origin'), '43.60450,1.44463');
   assert.equal(u.searchParams.get('destination'), '45.75783,4.83196');
-  assert.equal(u.searchParams.get('waypoints').split('|').length, 3);
+  assert.equal(u.searchParams.get('waypoints').split('|').length, 4);
+  assert.equal(new URL(lienMaps({ de, a, passages: [...p, ...p, ...p] })).searchParams.get('waypoints').split('|').length, 9);
   assert.equal(u.searchParams.get('avoid'), null);
   // « Ma position » : pas de départ (Maps part du téléphone) ; trajet sans péage : avoid=tolls.
   const v = new URL(lienMaps({ de: null, a, passages: p.slice(0, 1), sansPeage: true }));

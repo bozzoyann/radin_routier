@@ -1000,3 +1000,10 @@ test('parts : les morceaux font le prix affiché ; un péage remboursé est hors
     assert.ok(Math.abs(p.usure - x.wear) <= 1.51, `${rembourse ? 'pro, ' : ''}${km} km : usure ${p.usure} € pour ${x.wear.toFixed(2)}`);
   }
 });
+
+test('classerCrans : une pastille plus loin ne coûte jamais plus cher sans aller plus vite (3.76.0)', () => {
+  // Les aires départagent Équilibré, pas Pressé : seul, Équilibré prenait 27,60 € en 148 min, après Pressé à 25,90 € en 146 min.
+  const t = (min, eur, petites, attente) => ({ min, eur, petites, attente });
+  const l = [t(141.9, 31.3, 30, 50), t(148.5, 35, 30, 10), t(148.2, 27.6, 30, 30), t(146.4, 25.9, 20, 40), t(134.3, 53.5, 30, 50)];
+  assert.deepEqual(quatre(l, 134.3).map(k => k.choix), [3, 3, 3, 3]);
+});

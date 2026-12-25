@@ -662,19 +662,14 @@ body.resultats .tete{display:none}
 /* Carte Leaflet */
 #carte{background:var(--carte-terre);font:var(--t-s) var(--police)}
 .leaflet-container a{color:var(--bleu-txt)}
-/* Repères des grands changements d'itinéraire (etapes.js) : un point sur le tracé, puis une étiquette courte. */
-.etape{pointer-events:none}.etape.court .etape-t>.c+span{display:none}.etape.muet{visibility:hidden}   /* sans place pour l'étiquette, le point seul ne dirait rien */
+/* Villes de passage (etapes.js) et stations : un point sur le tracé, puis une étiquette courte. */
+.etape{pointer-events:none}.etape.muet{visibility:hidden}   /* sans place pour l'étiquette, le point seul ne dirait rien */
 .etape.et-gauche .etape-t{left:auto;right:16px}
 .etape.et-haut .etape-t{top:auto;bottom:16px;left:50%;transform:translateX(-50%)}.etape.et-bas .etape-t{top:16px;left:50%;transform:translateX(-50%)}
-/* Ville de passage : un point, puis son nom comme sur une carte, sans cadre */
-.ville-carte{pointer-events:none}.ville-carte.muet{visibility:hidden}
-.ville-carte i{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--carte-terre)}
-.ville-carte span{position:absolute;bottom:4px;transform:translateX(-50%);font:600 var(--t-xs) var(--police);white-space:nowrap;color:var(--ink);padding:0 4px;border-radius:var(--r-s);background:color-mix(in srgb,var(--carte-terre) 86%,transparent)}
-.ville-carte.et-droite span{bottom:auto;left:5px;transform:translateY(-50%)}.ville-carte.et-gauche span{bottom:auto;right:5px;transform:translateY(-50%)}.ville-carte.et-bas span{bottom:auto;top:4px}
 .etape-p{display:block;width:10px;height:10px;border-radius:50%;background:var(--bleu);border:2px solid var(--lisere);box-sizing:border-box;box-shadow:var(--ombre-pt)}
-.etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);display:flex;align-items:center;gap:5px;font:600 var(--t-xs) var(--police);padding:3px 8px 3px 3px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
-.pompe .etape-t{cursor:pointer;pointer-events:auto}.pompe .etape-t{gap:3px;padding:3px 8px 3px 5px!important;color:var(--bleu-txt)}.pompe .pic{width:16px;height:16px}.pompe.pris .etape-t{background:var(--bleu);color:#fff}
-.etape-t:not(:has(.c:first-child)){padding-left:8px}.etape-t:not(:has(.c+*)){padding-right:3px}
+.etape-t{position:absolute;top:50%;left:16px;transform:translateY(-50%);display:flex;align-items:center;gap:5px;font:600 var(--t-xs) var(--police);padding:3px 8px;border-radius:var(--r-m);background:var(--surf);color:var(--ink);box-shadow:0 2px 8px rgb(0 0 0/.25);white-space:nowrap}
+.pompe .etape-t{cursor:pointer;pointer-events:auto}.pompe .etape-t{gap:3px;padding:3px 8px 3px 5px;color:var(--bleu-txt)}.pompe .pic{width:16px;height:16px}.pompe.pris .etape-t{background:var(--bleu);color:#fff}
+.etape-t:has(>.c){padding-left:3px}.etape.court .etape-t{padding-left:8px}.etape.court .etape-t>.c{display:none}
 /* Départ et arrivée : à l'encre, comme leur point */
 .etiquette{font:600 var(--t-s) var(--police);padding:3px 8px;border-radius:var(--r-s);border:0;background:var(--ink);color:var(--surf);box-shadow:0 2px 8px rgb(0 0 0/.25)}
 .etiquette.leaflet-tooltip-top::before{border-top-color:var(--ink)}.etiquette.leaflet-tooltip-bottom::before{border-bottom-color:var(--ink)}.etiquette.leaflet-tooltip-left::before{border-left-color:var(--ink)}.etiquette.leaflet-tooltip-right::before{border-right-color:var(--ink)}

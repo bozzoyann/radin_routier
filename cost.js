@@ -1124,11 +1124,12 @@ export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO,
 }
 
 /** Les classements des quatre pastilles. Deux pastilles voisines au même prix et au même temps, tels qu'affichés (à l'euro et à la
- *  minute), n'en font qu'une : la suivante prend le trajet de la précédente (3.66.0, décision de l'auteur). */
+ *  minute), n'en font qu'une : la suivante prend le trajet de la précédente (3.66.0, décision de l'auteur). De même si la suivante coûte plus
+ *  sans aller plus vite : les aires pouvaient départager l'une et pas l'autre (3.76.0). */
 export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefined, pres = PRES_DEF) {
-  const pareils = (a, b) => ecartT(a.min, b.min) === 0 && Math.round(a.eur) === Math.round(b.eur);
+  const inutile = (a, b) => ecartT(a.min, b.min) >= 0 && Math.round(b.eur) >= Math.round(a.eur);   // ni plus rapide, ni moins cher
   return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax, pres))
-    .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && pareils(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], []);
+    .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && inutile(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], []);
 }
 
 /** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */

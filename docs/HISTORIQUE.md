@@ -5,6 +5,16 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Carte : les villes, avec leur route : **3.76.0 (25 décembre 2026)**
+- **La demande** : l'auteur ne situe pas une route à son seul numéro. Il veut les villes et les routes ensemble, dans leur couleur de panneau.
+- **Les étiquettes** : « A13 Vernon », « D93 Die » ; sans place, la ville seule. Quatre grandes villes d'abord, puis un bourg au milieu de chaque trou de plus d'un cinquième du trajet, sept noms au plus (`etapes.js` `villesCarte`). La route est celle qui fait le plus de km à la hauteur de la ville, pas le bout de rocade. En zoomant, les noms qui manquaient de place reviennent.
+- **Les bourgs** : `bourgs-data.js` (1 855 noms, 25 Ko compressés, chargés au premier trajet), généré par `outils/villes.mjs --bourgs` : 1 000 habitants et plus, aucune commune plus peuplée à 8 km. Les banlieues sortent d'elles-mêmes.
+- **Une métropole se contourne de loin** : 10 km de rayon au lieu de 5 à partir de 100 000 habitants. Sinon, la carte nommait la banlieue traversée.
+- **Retirés** : les repères « Sortie 24, D960 → Cholet » et leur code (`etapes`, `libelle`, `grandsTroncons`, `exNationales`, `villesDePassage`). Les sorties et les directions sont dans la feuille de route.
+- **Conseil stable, suite de la 3.75.1** : le trafic arrive en dernier et rebat le classement ; les trajets qui y entraient alors n'avaient ni vrais péages ni sorties-rentrées. Les finitions repassent après lui (`finirApresTrafic`). Le cas de l'auteur : 15 ou 19 sorties-rentrées selon l'essai avant, 19 à chaque essai après.
+- **Ordre des pastilles** : sur Paris → Rouen, Équilibré coûtait 1 € de plus que Pressé pour le même temps (les aires départageaient l'une et pas l'autre). Une pastille ni plus rapide ni moins chère que la précédente prend son trajet. Banc : aucun autre changement.
+- **Pressé moins strict, mesuré, non retenu à ce stade** : avec une cassure à 3 au lieu de 2, deux trajets du banc sur vingt changent (Lille → Marseille : −6 € pour +10 min ; Pau → Perpignan : −3 € pour +9 min, dès 2,5). Sur le cas de l'auteur, il saute la marche du milieu et va jusqu'au bout : deux marches qui rapportent autant par minute se prennent ensemble ou pas du tout.
+
 ### Deux routes différentes ne se cachent plus : **3.75.1 (25 décembre 2026)**
 - **Le constat** (captures de l'auteur) : la même recherche, relancée, ne conseille pas la même route. Rejouée ici, la route attendue manquait selon les essais.
 - **La cause** : le dernier tri des doublons (`cost.js` `sansJumeaux`) ne comparait que les km, la durée et les km payants, à 1 % près. Deux routes à des dizaines de km l'une de l'autre, de même longueur, passaient pour la même ; la moins bonne sortait, sans que son temps avec trafic soit demandé. Sans effet tant que seule la meilleure pouvait être conseillée ; gênant depuis que les aires départagent (3.73.0 et suivantes).

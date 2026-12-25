@@ -7,7 +7,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 - **Le trajet se voit toujours sur une carte** ; seul un geste sur la poignée fait passer le panneau par-dessus (22 décembre 2026).
 - **Un écart dans la liste se lit face à la marche du dessus**, jamais face au plus rapide ; celui de la synthèse et des pastilles, face au plus rapide (22 décembre 2026).
-- **La carte ne montre que les trajets des quatre pastilles**, chacun dans sa couleur, sans prix, et le trajet choisi ; les autres sont sur le graphique (22 décembre 2026).
+- **La carte ne montre que les trajets des quatre pastilles**, chacun dans sa couleur, sans prix, et le trajet choisi ; les autres sont sur le graphique (22 décembre 2026). Le trajet choisi y nomme ses villes, chacune avec sa route dans la couleur du panneau (25 décembre 2026).
 - **Chercher un maximum de pistes, ne montrer que celles en lice** : ce qui est battu de loin, en temps et en prix, sort du graphique (23 décembre 2026).
 - **Le graphique reste**, et l'appli exploite **un maximum de pistes** : ne jamais proposer d'en réduire le nombre pour aller plus vite.
 - Usage privé : l'auteur, quelques proches et collègues (confirmé le 25 décembre 2026). Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
@@ -84,6 +84,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Graphique grand d'office sur écran large, sans bouton | Agrandir y prend de la place à la carte : le bouton reste (22 décembre 2026) ; sur téléphone, il est toujours grand |
 | Retirer de l'exploration les sorties et les doubles bascules, même contre d'autres villes | Ensemble, elles évitent jusqu'à 9 € de perte (mesuré sur 30 trajets, 22 décembre 2026) |
 | Tous les trajets d'office dès que Max partage une pastille | Toucher la pastille ouvre le graphique, la retoucher le resserre : gardé (22 décembre 2026) |
+| Numéro de route seul sur la carte | L'auteur ne le situe pas : la ville d'abord, la route avec (25 décembre 2026) |
+| Pressé moins strict (cassure à 3 au lieu de 2) | Deux trajets changent sur vingt, 3 à 6 € pour 10 min ; et il saute les marches du milieu au lieu de s'y arrêter (25 décembre 2026) |
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
 | Écart avec le plus rapide à côté du prix | En double avec la pastille ; il ne revient que pour un trajet choisi à la main |
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |

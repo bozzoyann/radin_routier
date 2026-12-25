@@ -6,7 +6,7 @@ import { lireAires, attenteDe } from './aires.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
 import { placerPrix } from './etiquettes.js';
 import { table, repeindre, composantes } from './fond.js';
-import { etapes, villesDePassage, feuilleRoute, routesLues, peagesPlaces, lirePanneaux } from './etapes.js';
+import { villesCarte, feuilleRoute, routesLues, peagesPlaces, lirePanneaux } from './etapes.js';
 import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
@@ -25,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.75.1';
+export const VERSION = '3.76.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -334,6 +334,18 @@ function attenteAire(r) {
     charger('aires-data.js').then(m => { lesAires = lireAires(m); render(); }).catch(() => { airesDemandees = false; });
   }
   return lesAires ? attenteDe(r, lesAires) : 0;
+}
+// Bourgs (bourgs-data.js), chargés au premier trajet dessiné : ils nomment les longs bouts de carte sans grande ville. Sans eux, les villes seules.
+let lesBourgs = null, bourgsDemandes = false;
+const nommees = new WeakMap();   // tracé → {bourgs : la liste qui a servi, l : villes à nommer sur la carte}
+function villesDe(r) {
+  if (!lesBourgs && !bourgsDemandes) {
+    bourgsDemandes = true;
+    charger('bourgs-data.js').then(m => { lesBourgs = m.BOURGS; render(); }).catch(() => { bourgsDemandes = false; });
+  }
+  let v = nommees.get(r.pts);
+  if (!v || v.bourgs !== lesBourgs) nommees.set(r.pts, v = { bourgs: lesBourgs, l: villesCarte(r, { bourgs: lesBourgs || [] }) });
+  return v.l;
 }
 // Couleur des panneaux de direction et cap des autoroutes (panneaux-data.js, caps-data.js), chargés à la première feuille de route ouverte. Sans eux, bleu ou blanc.
 let panneaux = null, panneauxDemandes = false;
@@ -1145,16 +1157,10 @@ function draw() {
     // Un trait large et invisible par-dessus : toucher un tracé, c'est toucher sa pastille.
     if (!enAvant) L.polyline(pts, { color: '#000', weight: 22, opacity: 0, className: 'touche' }).on('click', () => prendreCran(c)).addTo(calque);
   }
-  // Grands changements d'itinéraire du trajet mis en avant : étiquettes accrochées au tracé par un point (« A10 → Bordeaux », « Sortie 24, D960 »).
-  // Un jumeau (à 110, ticket coupé) suit le même tracé que son trajet : mêmes repères.
-  const suivi = choisi;
-  if (suivi) {
-    suivi.etapes ??= etapes(suivi, { arrivee: commune(ends.b.name) });
-    for (const e of suivi.etapes) {
-      e.m = L.marker(e.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etape', iconSize: [10, 10],
-        html: `<span class="etape-p"></span><span class="etape-t">${cartouche(e.texte)}</span>` }) }).addTo(calque);
-    }
-  }
+  // Villes de passage du trajet mis en avant, avec leur route dans sa couleur de panneau, accrochées au tracé par un point (3.76.0). Un
+  // jumeau (à 110, ticket coupé) suit le même tracé que son trajet : mêmes villes.
+  const suivi = choisi, villes = suivi ? villesDe(suivi) : [];
+  for (const v of villes) v.m = L.marker(v.ps[0], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etape', iconSize: [10, 10], html: `<span class="etape-p"></span><span class="etape-t">${v.ref ? `<span class="c c${v.ref[0]}">${v.ref}</span>` : ''}<span>${esc(v.nom)}</span></span>` }) }).addTo(calque);
   // Stations du plein : toutes tant que leur liste est ouverte, sinon celle ajoutée au trajet.
   const pompes = suivi ? (lusPlein.get(suivi.pts)?.bonnes || []).filter(s => pleinOuvert || s.id === pleinPris) : [];
   for (const s of pompes) {
@@ -1162,15 +1168,7 @@ function draw() {
     s.m = L.marker(s.p, { keyboard: false, icon: L.divIcon({ className: `etape pompe${s.id === pleinPris ? ' pris' : ''}`, iconSize: [10, 10], html: `<span class="etape-p"></span><span class="etape-t">${POMPE}${prixLitre(s.prix)}</span>` }) })
       .on('click', () => { pleinPris = pleinPris === s.id ? null : s.id; render(); }).addTo(calque);
   }
-  // Grandes villes de passage (les 4 plus peuplées), sauf celles qu'une étiquette de route nomme déjà : leur nom, sans cadre.
-  if (suivi) {
-    suivi.villesPassage ??= villesDePassage(suivi, { max: VILLES_CARTE, popMin: POP_VILLE_CARTE, deja: suivi.etapes.map(e => (/ par (.+)$/.exec(e.texte) || [])[1]).filter(Boolean) });
-    for (const v of suivi.villesPassage) {
-      v.m = L.marker(v.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'ville-carte', iconSize: [0, 0], html: `<i></i><span>${esc(v.nom)}</span>` }) }).addTo(calque);
-    }
-  }
-  reperes = suivi ? [...pompes, ...suivi.etapes] : [];
-  villesCarte = suivi ? suivi.villesPassage : [];
+  reperes = [...pompes, ...villes];
   requestAnimationFrame(placerEtapes);
   const A = routes[0].pts[0], B = routes[0].pts.at(-1);
   const [nomA, nomB] = [ends.a.name, ends.b.name].map(surDeuxLignes);
@@ -1191,13 +1189,10 @@ function draw() {
   if (cle !== cadrage) { cadrage = cle; if (etapeVue === null) { cadrageLibre = false; carte.fitBounds(tous, c.marges); } }   // une étape montrée reste à l'écran
 }
 
-// Placement des repères : chacun essaie ses emplacements (etapes.js `ps`, puis `ailleurs`), étiquette à droite,
-// à gauche, au-dessus puis au-dessous du point, et garde le premier qui ne recouvre ni un autre repère, ni le départ
-// et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le repère est caché. Les villes de passage viennent
-// après, là où il reste de la place. Refait à chaque zoom et déplacement.
-let reperes = [];   // repères du trajet mis en avant : {ps, ailleurs, m (marqueur Leaflet)}
-let villesCarte = [];   // grandes villes de passage du trajet mis en avant : {nom, p, m}
-const VILLES_CARTE = 4, POP_VILLE_CARTE = 0;   // essai : les 4 plus grandes ; piste suivante : 50 000 habitants et plus
+// Placement des repères : chacun essaie une étiquette à droite, à gauche, au-dessus puis au-dessous de son point, et garde le premier
+// côté qui ne recouvre ni un autre repère, ni le départ et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le repère est
+// caché : les plus utiles d'abord. Refait à chaque zoom et déplacement.
+let reperes = [];   // repères du trajet mis en avant : {ps : ses points possibles, m (marqueur Leaflet)}
 const COTES = ['droite', 'gauche', 'haut', 'bas'];
 /** Les points des trajets à l'écran, au plus tous les 6 px : [le trajet choisi, les autres]. Pour poser les étiquettes à côté. */
 function pointsVisibles(cadre) {
@@ -1215,8 +1210,6 @@ function pointsVisibles(cadre) {
   };
   return [choisi ? points(choisi) : [], [...new Set(proposes.map(traceDe))].filter(r => r && r !== choisi).flatMap(points)];
 }
-/** « D941 → Limoges » : le numéro de route dans son cartouche, comme sur les panneaux et dans la liste. */
-const cartouche = texte => esc(texte).replace(/(^|[ ,])((?:ex-)?([ANDME])\d+[A-Za-z]?)(?![\w-])/, (_, a, ref, k) => `${a.trim()}<span class="c c${k}">${ref}</span>`).replace(/<\/span>\s*(.+)$/, '</span><span>$1</span>');
 /** La place que prend une étiquette autour de son point, de chaque côté : mesurée une fois par texte, puis calculée (3.67.0). La mesurer à
  *  chaque essai refaisait la mise en page des dizaines de fois par déplacement de la carte. `cle` : ce qui change son allure. Mesurée
  *  autour du repère lui-même : la carte peut bouger encore, et une mesure décalée restait (3.67.1 : deux étiquettes l'une sur l'autre). */
@@ -1255,15 +1248,14 @@ function placerEtapes() {
   for (const e of reperes) {
     const el = e.m.getElement();
     if (!el) continue;
-    // Le premier emplacement qui ne cache aucun trajet ; à défaut, celui qui en cache le moins.
+    // Le premier côté qui ne cache aucun trajet ; à défaut, celui qui en cache le moins. Sans place pour la route et la ville, la ville seule.
     const t = el.querySelector('.etape-t');
     let ok = null;
-    // Le texte entier, devant sa ville ; s'il cache trop le trajet, le seul numéro, n'importe où sur la route ; sinon, rien (3.67.0).
-    for (const court of [false, true]) {
+    for (const court of e.ref ? [false, true] : [false]) {
       if (ok && ok.gene <= trop) break;
       ok = null; el.classList.toggle('court', court);
       const g = gabarit(`${el.classList.contains('pris') ? 'P' : el.classList.contains('pompe') ? 'p' : court ? 'c' : ''}${t.innerHTML}`, el, t);
-      chercher: for (const p of court ? e.ailleurs || e.ps : e.ps) {
+      chercher: for (const p of e.ps) {
         const P = place(p), n = point(P);
         if (!libre(n)) continue;
         for (const cote of COTES) {
@@ -1277,16 +1269,6 @@ function placerEtapes() {
     }
     if (ok && ok.gene > trop) ok = null;
     if (ok) { e.m.setLatLng(ok.p); pris.push(ok.n, ok.r); }
-    tourner(el, ok && ok.cote);
-  }
-  // Puis les villes, un point et leur nom à côté : cachées si elles gênent une étiquette, une autre ville ou le trajet.
-  for (const v of villesCarte) {
-    const el = v.m.getElement();
-    if (!el) continue;
-    const nom = el.querySelector('span'), P = place(v.p), g = gabarit(`v${nom.textContent}`, el, nom);
-    let ok = null;
-    for (const gene of [0, 12]) for (const cote of ['haut', 'droite', 'gauche', 'bas']) if (!ok) { const r = autour(g[cote], P); if (lisible(r) && cache(r) <= gene) ok = { cote, r }; }
-    if (ok) pris.push(ok.r);
     tourner(el, ok && ok.cote);
   }
 }
@@ -1593,8 +1575,8 @@ async function exactifier() {   // trajets dont tous les segments utiles sont co
     const connus = new Map(), at = i => { if (!connus.has(i)) connus.set(i, segs.get(cleSeg(r.pts, i))); return connus.get(i); };   // chaque segment est demandé trois fois
     if (r.hw && r.hw.length) r.a110 = a110Limites(r, i => (at(i) || {}).v || 0);
     if (r.peages && r.peages.length) { r.toll0 ??= r.tollKm; Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; delete r.tickets; delete r.coupes; }
-    const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et étiquettes de la carte
-    if (m.troncons !== r.troncons) { Object.assign(r, m); delete r.etapes; delete r.villesPassage; }
+    const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et feuille de route
+    if (m.troncons !== r.troncons) { Object.assign(r, m); }
     if (court && r.rv) { const v = villeLimites(r, at); Object.assign(r, { villeKm: v.villeKm, routeKm: v.routeKm, arrets: { feux: v.feux, ronds: v.ronds } }); }
     r.exact = true; delete r.j110; n++;   // ponts, tunnels et jumeau refaits au prochain affichage
   }
@@ -1903,6 +1885,16 @@ function appliquerTT(r, t) {
 }
 // Les trajets à recalculer maintenant ; budget épuisé, seulement ceux dont le temps est déjà connu.
 const resteTT = moi => aRecalculer(dernierClassement.rows, dernierClassement.k, faitTT, undefined, MAX_RETIRES).filter(r => moi.requetes < BUDGET || moi.cache.has(cleTrace(r)));
+/** Le trafic rebat le classement en dernier : les trajets qui y entrent ont droit, eux aussi, aux vrais péages et aux sorties-rentrées
+ *  (3.76.0 ; avant, selon l'ordre des réponses, la même recherche ne conseillait pas toujours la même route). Vrai si quelque chose a été
+ *  refait. Pendant la recherche ou l'exploration, leurs propres finitions s'en chargent. */
+async function finirApresTrafic(moi) {
+  const lieux = ends, actif = () => moi === tt && ends === lieux && rech.etat === 'fini' && !rech.arretee && expl.etat === 'fini' && !expl.stop;
+  const { rows, k } = dernierClassement;
+  if (!actif() || !(aRecalculer(rows, k, traceLue).length || aRecalculer(rows, k, coupesVues, 3).length)) return false;
+  for (const f of FINITIONS) await f(actif, () => {});
+  return moi === tt;
+}
 async function majTrafic() {
   if (!cleTT || tt.encours || tt.arret || !(rech.etat === 'fini' || rech.cle === 'coupe') || !dernierClassement) return;
   const moi = tt;
@@ -1912,7 +1904,7 @@ async function majTrafic() {
   if (!resteTT(moi).length && !sansPlusTot(moi)) { suivreMaps(moi); return; }
   moi.encours = true;
   const enVol = new Set(), finis = [];   // tracés en route (ENSEMBLE à la fois), réponses arrivées
-  let reveil = null;
+  let reveil = null, tours = 0;
   const lancer = r => {
     const c = cleTrace(r), fini = x => { enVol.delete(c); finis.push({ c, r, ...x }); if (reveil) reveil(); };
     enVol.add(c); tempsTT(r, moi).then(t => fini({ t }), e => fini({ t: null, e }));
@@ -1925,7 +1917,10 @@ async function majTrafic() {
       const liste = moi.requetes < BUDGET ? resteTT(moi).filter((r, i, l) => !enVol.has(cleTrace(r)) && l.findIndex(o => cleTrace(o) === cleTrace(r)) === i) : [];
       moi.total = moi.fait + enVol.size + liste.length; majAvancement();
       while (liste.length && enVol.size < ENSEMBLE && moi.requetes < BUDGET) lancer(liste.shift());
-      if (!enVol.size && !finis.length) break;
+      if (!enVol.size && !finis.length) {
+        if (tours++ < 3 && await finirApresTrafic(moi) && resteTT(moi).length) continue;
+        break;
+      }
       if (!finis.length) { await new Promise(r => { reveil = r; }); reveil = null; }
       if (moi !== tt) return;
       for (const { c, r, t, e } of finis.splice(0)) {

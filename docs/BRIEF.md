@@ -114,7 +114,7 @@ Mobile d'abord ; écran de référence 1031 × 689 (panneau à gauche, carte à 
 - **Graphique, sur téléphone** : toujours grand, sous la barre des dépenses, « Ouvrir dans Maps » et la consigne d'un ticket coupé (« Limiteur à 110 », le 110 dans son panneau, s'écrit en tête, à côté de « Recommandé ») ; il reste en place quand on touche un point.
 - **Panneau, sur téléphone** : trois hauteurs, en glissant la poignée. Rangé (la carte prend l'écran), à mi-hauteur (par défaut, carte visible), monté sous la plaque pour lire la liste.
 - **Recherche en cours** : une voiture roule vers un drapeau, une seule barre pour toutes les étapes ; prix, bouton, graphique et carte bougent, sans un mot. À la fin, une coche et le bouton plein.
-- **Carte** : les trajets des quatre pastilles, chacun dans sa couleur, le choisi en trait épais avec ses étapes ; ni prix ni trajets écartés (3.57.0). Le fond est repeint aux couleurs de l'appli (`fond.js`, 3.67.0) ; une étiquette se pose devant la ville qu'elle nomme et ne cache pas plus d'un dixième du trajet, sinon elle ne garde que son numéro, ou s'efface. Les noms du départ et de l'arrivée se posent du côté qui montre le plus de trajet (`cadrerNoms`, 3.67.1).
+- **Carte** : les trajets des quatre pastilles, chacun dans sa couleur, le choisi en trait épais avec ses étapes ; ni prix ni trajets écartés (3.57.0). Le fond est repeint aux couleurs de l'appli (`fond.js`, 3.67.0) ; les villes de passage y sont nommées avec leur route, dans sa couleur de panneau (`villesCarte`, 3.76.0) : quatre grandes, puis un bourg dans chaque long trou, sept au plus ; une étiquette ne cache pas plus d'un dixième du trajet, sinon elle ne garde que la ville, ou s'efface. Les noms du départ et de l'arrivée se posent du côté qui montre le plus de trajet (`cadrerNoms`, 3.67.1).
 - **Un trajet se nomme par ses villes**, celles qui le distinguent des autres d'abord ; aux mêmes villes, ses routes font la différence. Tout est écrit en entier, sans rien déplier.
 - **Méthode de calcul** : trois gestes, sur le graphique de la recherche en cours, le prix, le seuil, le tableau des limites de détour (tiré de `TRANCHES`, la ligne de la recherche surlignée), puis des sujets repliés.
 - **Charte** (`styles.css`, en tête) : bleu = la marque et le recommandé, vert = les euros gagnés ; la barre des dépenses reste dans la famille : bleu de la marque, bleu ciel et or (conso, usure, péage) ; six tailles de texte, trois arrondis. Jamais une couleur seule : le chiffre est écrit à côté.
@@ -135,7 +135,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | `tickets.js`, `ouvrages.js`, `suisse.js`, `gares-data.js`, `peages-data.js` | Les péages |
 | `trafic.js`, `meteo.js`, `carburant.js` | Trafic, vent, prix du jour |
 | `aires.js`, `aires-data.js` | Aires de repos et de service du côté du trajet, pour départager un match nul |
-| `villes.js`, `etapes.js`, `villes-data.js`, `panneaux-data.js`, `caps-data.js` | Noms des trajets, repères sur la carte, feuille de route |
+| `villes.js`, `etapes.js`, `villes-data.js`, `bourgs-data.js`, `panneaux-data.js`, `caps-data.js` | Noms des trajets, repères sur la carte, feuille de route |
 | `etiquettes.js`, `fond.js`, `silhouettes.js` | Place des prix sur le graphique ; couleurs du fond de carte ; dessins des véhicules |
 | `vendor/` | Leaflet et les polices, servis par l'appli |
 | `notes.js`, `sw.js` | Notes de version (chargées à la demande) ; installation sur l'écran d'accueil, second essai si le réseau manque (sans cache) |

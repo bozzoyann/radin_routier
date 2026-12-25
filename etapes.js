@@ -1,86 +1,14 @@
-// Grands changements d'itinéraire du trajet sélectionné, en repères sur la carte :
-// « A10 → Bordeaux », « Sortie 24, D960 par Cholet ». Fonctions pures, testées sous Node (tests/etapes.test.js).
+// Villes de passage nommées sur la carte et feuille de route du trajet choisi. Fonctions pures, testées sous Node (tests/etapes.test.js).
 import { villesTraversees } from './villes.js';
 import { VILLES } from './villes-data.js';
-import { dkm, cumul } from './mixtes.js';
+import { dkm, cumul, plusProche } from './mixtes.js';
 import { enSuisse } from './suisse.js';
 
 // La liste des villes est française : en Suisse, elle nommait Besançon sur l'autoroute de Neuchâtel (3.67.2). Là, seuls les panneaux parlent.
 const suisse = (pts, i0, i1) => enSuisse(pts[Math.min(pts.length - 1, (i0 + i1) >> 1)]);
 
-/** Fusionne les tronçons voisins de même numéro et rattache au précédent les tronçons sans numéro. */
-function fusionne(liste) {
-  const out = [];
-  for (const t of liste) {
-    const der = out.at(-1);
-    if (der && (t.ref === null || t.ref === der.ref)) {
-      der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie || (t.ref === null ? der.sortie : null);
-      if (!der.vers && t.ref === der.ref) der.vers = t.vers;   // le panneau d'une petite route avalée n'est pas celui de la grande (3.67.1)
-    } else out.push({ ...t });
-  }
-  return out;
-}
-
 /** Numéro d'origine d'une nationale déclassée : D389, D1089 → 89 (le département a ajouté un chiffre devant). */
 const origine = ref => { const x = /^D(\d)(\d{2,3})$/.exec(ref || ''); return x ? String(+x[2]) : null; };
-
-/**
- * Anciennes nationales : deux départementales voisines de même numéro d'origine (D389 puis D489, D1089, D2089 : l'ex-N89
- * renumérotée par chaque département) forment un seul tronçon, nommé « ex-N89 ».
- */
-export function exNationales(liste) {
-  const out = [];
-  for (const t of liste) {
-    const der = out.at(-1), o = origine(t.ref);
-    if (der && o && !t.auto && !der.auto && (der.ex === o || origine(der.ref) === o)) {
-      der.ref = `ex-N${o}`; der.ex = o; der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; der.vers = der.vers || t.vers;
-    } else out.push({ ...t });
-  }
-  return out;
-}
-
-/**
- * Les `max` grands tronçons d'un trajet, dans l'ordre : on écarte d'abord ceux de moins de `minKm` km (ou de `part` de la
- * longueur du trajet), puis les plus
- * courts, jusqu'à n'en garder que `max` (un tronçon écarté prolonge le précédent, et deux voisins de même numéro se
- * rejoignent). Chaque étape : {ref, km, i0, i1, auto, vers, sortie, avant} (`avant` : l'étape précédente est une autoroute).
- */
-export function grandsTroncons(troncons, { max = 5, minKm = 3, part = 0.06 } = {}) {
-  let s = fusionne(troncons.map(t => ({ ...t, vers: t.vers === t.ref ? null : t.vers })));   // « A711 → A711 » : direction inutile
-  // Seuil : `minKm`, ou `part` du trajet s'il est plus long (sur 200 km, une portion de 8 km n'est pas un grand changement).
-  minKm = Math.max(minKm, part * s.reduce((x, t) => x + t.km, 0));
-  s = fusionne(s.map(t => (t.ref !== null && t.km < minKm && s.length > 1 ? { ...t, ref: null } : t)));
-  // Le premier tronçon sans numéro (rues du départ) ne compte pas.
-  s = exNationales(s.filter(t => t.ref !== null));
-  while (s.length > max) {
-    let k = 0;
-    for (let j = 1; j < s.length; j++) if (s[j].km < s[k].km) k = j;
-    s = fusionne(s.map((t, j) => (j === k ? { ...t, ref: null } : t)));
-    if (s[0]?.ref === null) s.shift();   // le plus court était le premier : on le retire simplement
-  }
-  return s.map((t, j) => ({ ...t, avant: j > 0 && s[j - 1].auto }));
-}
-
-/** Texte d'un repère : route et ville traversée (« A10 par Tours ») ; sans ville, la sortie et la direction des panneaux
- *  (« Sortie 24, D960 → Cholet »), qui peut nommer une ville bien au-delà de l'arrivée. */
-export function libelle(t, ville = null) {
-  if (ville) return `${t.ref} par ${ville}`;   // posé devant la ville, loin de la sortie : elle est dans la feuille de route (3.67.0)
-  const sortie = t.avant && !t.auto && t.sortieAvant ? `Sortie ${t.sortieAvant}, ` : '';
-  const vers = direction(t.vers);   // « A 4 - A 26 » ne nomme pas un lieu
-  return `${sortie}${t.ref}${vers ? ` → ${vers}` : ''}`;
-}
-
-const EAU = '~';   // la « route » d'un bac
-/** Point du tracé `d` km après l'indice `i0` (sans dépasser `i1`) : le repère se pose sur la route qu'il nomme, vers son
- *  milieu (40 % : loin des départ et arrivée, souvent chargés, et à côté du prix, posé au milieu du trajet). */
-export function pointApres(pts, i0, i1, d) {
-  let s = 0;
-  for (let j = i0 + 1; j <= Math.min(i1, pts.length - 1); j++) {
-    s += dkm(pts[j - 1], pts[j]);
-    if (s >= d) return pts[j];
-  }
-  return pts[Math.min(i1, pts.length - 1)] || pts[i0];
-}
 
 const longueur = pts => cumul(pts).at(-1);
 /** Distance aux bouts sous laquelle une ville ne compte pas comme ville de passage : 8 % du trajet, au moins 15 km
@@ -88,52 +16,36 @@ const longueur = pts => cumul(pts).at(-1);
 const margeBouts = pts => Math.max(15, 0.08 * longueur(pts));
 
 /**
- * Repères du trajet `r` (résultat de cost.js analyse ou de mixtes.js joindre) : [{p: [lat, lon], ps, texte, ailleurs}] ;
- * `ps` : emplacements possibles, du meilleur au moins bon (`p` = le premier). Un repère qui nomme une ville se pose devant elle
- * (3.67.0 : « A10 par Tours » se lisait à cent kilomètres de Tours) ; sans place là, il va `ailleurs` sur sa route, sans la ville.
- * Au plus `max`. Aucun repère si le trajet n'a qu'un tronçon de rues sans numéro.
+ * Villes à nommer sur la carte, avec leur route (3.76.0 ; avant, des numéros de route seuls ou presque, que l'auteur ne situait pas) : les `grandes` plus peuplées à
+ * moins de 5 km du tracé (10 pour une métropole), espacées d'un dixième du trajet, loin du départ et de l'arrivée ; puis, tant qu'il reste un trou de plus d'un
+ * cinquième du trajet, la plus grande ville ou le plus gros bourg vers son milieu (`bourgs` : [[nom, lat, lon], …], du plus au moins peuplé).
+ * Renvoie [{nom, ref: la route prise là, ps: [point du tracé]}], la plus utile d'abord : sur la carte, les premières servies gardent leur place.
  */
-export function etapes(r, { max = 5, villes, arrivee = null } = {}) {
-  // Une route sans numéro français porte son numéro européen, comme dans la feuille de route : elle n'allonge plus la précédente.
-  // Un bac coupe la route en deux : sans lui, le repère de l'A8 se posait en pleine mer (3.67.2). Il a son propre dessin (app.js).
-  const s = grandsTroncons((r.troncons || []).map(t => (t.ref || !(t.e || t.bac) ? t : { ...t, ref: t.bac ? EAU : t.e })), { max }).filter(t => t.ref !== EAU);
-  const L = r.pts && r.pts.length > 1 ? longueur(r.pts) : 0, marge = L ? margeBouts(r.pts) : 15, A = r.pts?.[0], B = r.pts?.at(-1);
-  const nommees = new Set(), libre = v => !nommees.has(v.nom) && dkm(v.p, A) >= marge && dkm(v.p, B) >= marge;   // une ville, un repère
-  const caps = s.map(t => (r.pts ? nomsPanneau(t, r.pts, { arrivee, villes: villes || VILLES })[0] : t.vers) || null);
-  return s.map((t, j) => {
-    const sortieAvant = j > 0 ? s[j - 1].sortie : null;
-    t = { ...t, vers: j > 0 && caps[j] === caps[j - 1] ? null : caps[j] };   // même direction que le repère précédent : inutile de la répéter
-    // Ville repère traversée (tronçon d'au moins 15 km, pour ne pas nommer le village voisin) : la plus peuplée,
-    // à 6 km au plus d'une autoroute ou d'une nationale (elles contournent les villes), 3 km d'une départementale,
-    // loin du départ et de l'arrivée.
-    const seg = r.pts.slice(t.i0, t.i1 + 1);
-    const ville = t.km >= 15 && seg.length > 1 && !suisse(r.pts, t.i0, t.i1) ? villesTraversees(seg, { rayon: t.auto || t.ref[0] === 'N' ? 6 : 3, marge: 5, max: 50, ecart: 0, detail: true, ...(villes ? { villes } : {}) })
-      .filter(libre).sort((a, b) => b.pop - a.pop)[0] : null;
-    const route = [0.4, 0.25, 0.6, 0.15, 0.8].map(f => pointApres(r.pts, t.i0, t.i1, f * t.km));
-    if (!ville) return { p: route[0], ps: route, texte: libelle({ ...t, sortieAvant }) };
-    nommees.add(ville.nom);
-    // Au plus près de la ville, sinon un peu avant ou après (5 % du trajet au plus, sans quitter la route).
-    const km = cumul(seg), at = km[seg.reduce((k, p, i) => (dkm(p, ville.p) < dkm(seg[k], ville.p) ? i : k), 0)];
-    const ps = [0, -0.025, 0.025, -0.05, 0.05].map(f => at + f * L).filter(d => d >= 0 && d <= km.at(-1)).map(d => pointApres(seg, 0, seg.length - 1, d));
-    return { p: ps[0], ps, texte: libelle(t, ville.nom), ailleurs: route };
-  });
-}
-
-/**
- * Grandes villes de passage du trajet `r`, à nommer sur la carte : les `max` plus peuplées à moins de `rayon` km du
- * tracé, d'au moins `popMin` habitants, loin du départ et de l'arrivée (voir margeBouts), espacées d'au moins `ecart`
- * du trajet (10 %), sans celles que les étiquettes de route nomment déjà (`deja`, qui comptent pour l'espacement).
- * Renvoie [{nom, p: [lat, lon]}], dans l'ordre du trajet.
- */
-export function villesDePassage(r, { max = 4, popMin = 0, rayon = 5, ecart = 0.1, deja = [], villes } = {}) {
+export const TROU_VILLES = 0.2, METROPOLE = 100000;
+export function villesCarte(r, { villes = VILLES, bourgs = [], grandes = 4, max = 7 } = {}) {
   if (!r.pts || r.pts.length < 2) return [];
-  const L = longueur(r.pts);
-  const toutes = villesTraversees(r.pts, { rayon, marge: margeBouts(r.pts), max: 100, ecart: 0, detail: true, ...(villes ? { villes } : {}) });
-  const prises = toutes.filter(v => deja.includes(v.nom)), gardees = [];
-  for (const v of toutes.filter(v => v.pop >= popMin && !deja.includes(v.nom)).sort((a, b) => b.pop - a.pop)) {
-    if (gardees.length < max && [...prises, ...gardees].every(x => Math.abs(x.at - v.at) >= ecart * L)) gardees.push(v);
+  const L = longueur(r.pts), marge = margeBouts(r.pts), n = r.pts.length - 1, out = [];
+  const rang = v => { const j = plusProche(r.pts, 0, n, v.p)[1], k = Math.min(n, j + 1); return dkm(r.pts[k], v.p) < dkm(r.pts[j], v.p) ? k : j; }, surTrace = v => r.pts[rang(v)];
+  // La route qui fait le plus de km à la hauteur de la ville (un vingtième du trajet, avant et après) : la grande, pas le bout de rocade.
+  const cum = cumul(r.pts), route = i => {
+    const km = {}, autour = Math.max(3, 0.05 * L), a = cum[i] - autour, b = cum[i] + autour;
+    for (const t of r.troncons || []) { const x = Math.min(b, cum[Math.min(n, t.i1)]) - Math.max(a, cum[t.i0]), ref = t.ref || t.e; if (ref && x > 0) km[ref] = (km[ref] || 0) + x; }
+    return Object.keys(km).sort((x, y) => km[y] - km[x])[0] || null;
+  };
+  // Les listes sont françaises : en Suisse, elles nommeraient la ville d'en face, de l'autre côté de la frontière.
+  const lire = (l, rayon) => villesTraversees(r.pts, { rayon, marge, max: l.length, ecart: 0, detail: true, villes: l }).sort((a, b) => b.pop - a.pop).filter(v => !enSuisse(surTrace(v)));
+  // Une métropole se contourne de plus loin : sans ces 10 km, la carte nommait sa banlieue.
+  const V = [...lire(villes.filter(v => v[3] >= METROPOLE), 10), ...lire(villes.filter(v => v[3] < METROPOLE), 5)], B = lire(bourgs.map(([nom, la, lo], i) => [nom, la, lo, -i]), 2.5);
+  for (const v of V) if (out.length < grandes && out.every(x => Math.abs(x.at - v.at) >= 0.1 * L)) out.push(v);
+  while (out.length < max) {
+    const bornes = [0, ...out.map(x => x.at).sort((a, b) => a - b), L];
+    const trous = bornes.slice(1).map((b, i) => [bornes[i], b]).filter(([a, b]) => b - a > TROU_VILLES * L).sort((x, y) => y[1] - y[0] - x[1] + x[0]);
+    const milieu = ([a, b]) => { const dans = x => x.at >= a + (b - a) / 4 && x.at <= b - (b - a) / 4; return V.find(dans) || B.find(dans); };
+    const v = trous.map(milieu).find(Boolean);
+    if (!v) break;
+    out.push(v);
   }
-  return gardees.sort((a, b) => a.at - b.at).map(v => ({ nom: v.nom, p: v.p }));
+  return out.map(v => { const i = rang(v); return { nom: v.nom, ref: route(i), ps: [r.pts[i]] }; });
 }
 
 /* ---------- Feuille de route (3.61.0) ---------- */

@@ -52,7 +52,7 @@ node --test              # les tests, sans dépendance
 - Tarifs APRR et AREA, gares de péage : data.gouv.fr (Licence Ouverte, ODC-BY) ; VINCI Autoroutes et Sanef : tarifs publiés par les sociétés.
 - Couleur des panneaux de direction : villes en vert, arrêté du 16 avril 2025, d'après data.gouv.fr (CC0) ; routes du réseau vert, IGN, BD TOPO (Licence Ouverte 2.0).
 - Aires de repos et de service : IGN, BD TOPO (Licence Ouverte 2.0).
-- Villes : Insee (Licence Ouverte) et GeoNames (CC-BY 4.0). Prix des carburants : ministère de l'Économie (Licence Ouverte).
+- Villes et bourgs : Insee, IGN (Licence Ouverte) et GeoNames (CC-BY 4.0). Prix des carburants : ministère de l'Économie (Licence Ouverte).
 
 ## Licence
 

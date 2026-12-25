@@ -85,7 +85,8 @@ test('libelle : autoroute avec direction, sortie puis route et ville', () => {
   assert.equal(libelle({ ref: 'A10', auto: true, vers: 'Bordeaux' }), 'A10 → Bordeaux');
   assert.equal(libelle({ ref: 'A10', auto: true, vers: null }), 'A10');
   assert.equal(libelle({ ref: 'A10', auto: true, vers: 'Bordeaux' }, 'Poitiers'), 'A10 par Poitiers');   // la ville traversée l'emporte sur le panneau
-  assert.equal(libelle({ ref: 'D960', auto: false, vers: 'Cholet', avant: true, sortieAvant: '24' }, 'Cholet'), 'Sortie 24, D960 par Cholet');
+  assert.equal(libelle({ ref: 'D960', auto: false, vers: 'Cholet', avant: true, sortieAvant: '24' }, 'Cholet'), 'D960 par Cholet');   // posé devant la ville, loin de la sortie (3.67.0)
+  assert.equal(libelle({ ref: 'D960', auto: false, vers: 'Cholet', avant: true, sortieAvant: '24' }), 'Sortie 24, D960 → Cholet');
   assert.equal(libelle({ ref: 'D960', auto: false, vers: 'Cholet', avant: true, sortieAvant: null }), 'D960 → Cholet');
   assert.equal(libelle({ ref: 'N7', auto: false, vers: null, avant: false, sortieAvant: '3' }), 'N7');   // pas de sortie hors autoroute
 });
@@ -102,8 +103,19 @@ test('etapes : repères numérotés, avec la ville traversée', () => {
   const loin = Array.from({ length: 22 }, (_, j) => [0, j * 0.1]);   // un point tous les 11 km
   const villes = [['Bourg', 0.01, 1.65, 30000]];   // sur la D960 (indices 14 à 20)
   const e = etapes({ pts: loin, troncons: troncons(man) }, { villes });
-  assert.deepEqual(e.map(x => x.texte), ['A10 → Bordeaux', 'Sortie 24, D960 par Bourg']);
-  assert.equal(e[0].p.length, 2);
+  assert.deepEqual(e.map(x => x.texte), ['A10 → Bordeaux', 'D960 par Bourg']);
+  assert.equal(e[0].p.length, 2); assert.equal(e[0].ailleurs, undefined);
+});
+
+test('etapes : un repère qui nomme une ville se pose devant elle, et une ville n\'est nommée qu\'une fois (3.67.0)', () => {
+  const r = { pts: est(400), troncons: bouts([['A1', 200], ['A2', 200]]) }, villes = [villeA('Bourg', 190, 90000), villeA('Pont', 300, 20000)], km = p => Math.round(p[1] * 111.2 * Math.cos(47 * Math.PI / 180));
+  const e = etapes(r, { villes });
+  assert.deepEqual(e.map(x => x.texte), ['A1 par Bourg', 'A2 par Pont']);
+  assert.ok(Math.abs(km(e[0].p) - 190) <= 5 && Math.abs(km(e[1].p) - 300) <= 5, `posés à ${e.map(x => km(x.p))} km`);
+  assert.ok(e[0].ps.every(p => Math.abs(km(p) - 190) <= 25 && km(p) <= 205), 'tout près, sans quitter la route');
+  assert.equal(e[0].ailleurs.length, 5); assert.ok(Math.abs(km(e[0].ailleurs[0]) - 80) <= 5, 'sinon ailleurs sur la route');
+  const deux = etapes(r, { villes: [villeA('Bourg', 200, 90000)] }).map(x => x.texte);
+  assert.deepEqual(deux, ['A1', 'A2'], 'une ville au bout de la route (5 km) ne compte pas');
 });
 
 test('etapes : trajet joint (mixtes.js) : indices décalés, tronçons de même numéro réunis', () => {
@@ -240,6 +252,22 @@ test('feuilleRoute : un panneau lu loin dans l\'étape n\'en dit pas la directio
   assert.equal(vers([['A4', 100, { vers: 'Capitale' }], ['N5', 70]]), 'Capitale', 'une autoroute annonce loin');
 });
 
+test('feuilleRoute : la direction de l\'étape suivante, seulement si la route en approche (3.67.0)', () => {
+  const vers = (l, villes) => feuilleRoute(trajet(l), { villes, arrivee: 'Ici' })[0].vers;
+  const loin = ['Capitale', 47.8, 2.6, 900000], pres = villeA('Cap', 150, 5000);   // la capitale : jamais à moins de 90 km
+  assert.equal(vers([['D1', 110], ['N10', 60, { vers: 'Capitale' }], ['D9', 40]], [loin]), 'Ici', 'une ville que la route n\'approche pas : l\'arrivée');
+  assert.equal(vers([['D1', 110], ['N10', 60, { vers: 'Cap' }], ['D9', 40]], [pres]), 'Cap', 'une ville qu\'on approche');
+  assert.equal(vers([['D1', 118], ['N5', 60, { vers: 'Hameau' }], ['D9', 40]], []), 'Ici', 'un lieu inconnu, 118 km avant : l\'arrivée');
+  assert.equal(vers([['D1', 60], ['N5', 60, { vers: 'Hameau' }], ['D9', 40]], []), 'Hameau', '60 km avant, si');
+  assert.equal(vers([['A1', 110], ['A2', 90, { vers: 'Capitale' }], ['D9', 40]], [loin]), 'Capitale', 'une autoroute annonce loin');
+  const dernier = (km, arrivee) => feuilleRoute(trajet([['D1', 60], ['A2', km, { vers: 'Hameau' }]]), { villes: [], arrivee })[1].vers;
+  assert.equal(dernier(118, 'Ici'), 'Ici', 'dernière étape : un hameau pour 118 km ne vaut pas l\'arrivée');
+  assert.equal(dernier(118, null), 'Hameau', 'arrivée sans nom : le panneau');
+  assert.equal(dernier(40, 'Ici'), 'Ici', 'même court : rien ne dit que le hameau est du bon côté');
+  const e = feuilleRoute(trajet([['D1', 60], ['D2', 20, { vers: 'Hameau' }]]), { villes: [], arrivee: 'Hameau' })[1];
+  assert.deepEqual([e.vers, e.lu], ['Hameau', true], 'le panneau qui nomme l\'arrivée est bien lu');
+});
+
 test('feuilleRoute : couleur du panneau, bleu, vert ou blanc', () => {
   const r = trajet([['D1', 60], ['A2', 60], ['N3', 60], ['D4', 60]]), villes = [villeA('Bourg', 50, 9000), villeA('Grande', 110, 90000), villeA('Verte', 170, 60000), villeA('Village', 175, 99000)];
   const pts = r.pts.slice(24, 37).map(p => p.map(x => Math.round(x * 100)).join(',')).join(',');
@@ -278,12 +306,14 @@ test('panneaux-data : villes en vert et routes du réseau vert', async () => {
 test('troncons : une route qui n\'a qu\'un numéro européen n\'allonge pas la précédente', () => {
   const t = troncons([m(60, ['N 3'], 0, 5), m(1, ['Rue du Pont'], 5, 6), m(50, ['E 99'], 6, 9), m(2, [], 9, 10), m(90, ['A 8', 'E 99'], 10, 20, { highway: true })]);
   assert.deepEqual(t.map(x => [x.ref, x.e ?? null, x.km, x.i0, x.i1]), [['N3', null, 61, 0, 6], [null, 'E99', 52, 6, 10], ['A8', null, 90, 10, 20]]);
-  assert.deepEqual(etapes({ pts: est(100), troncons: t }).map(e => e.texte), ['N3', 'A8'], 'la carte ne nomme pas la route sans numéro français');
+  assert.deepEqual(etapes({ pts: est(100), troncons: t }).map(e => e.texte), ['N3', 'E99', 'A8'], 'son numéro européen sur la carte, comme dans la feuille de route');
 });
 
 test('feuilleRoute : numéro français retrouvé sous le numéro européen, petite route du départ rattachée', () => {
   const r = trajet([['D1', 10], ['N3', 40], [null, 50, { e: 'E99' }], ['A8', 90]]), p = km => villeA('', km, 0).slice(1, 3).map(v => Math.round(v * 100)).join();
   const panneaux = lirePanneaux({ POLES: [], VERTES: `\nN3:${p(20)},${p(40)},${p(60)}\nN5:${p(60)},${p(75)},${p(90)}` });
   assert.deepEqual(feuilleRoute(r, { villes: [], panneaux }).map(e => [e.ref, e.km]), [['N3', 50], ['N5', 50], ['A8', 90]]);
+  r.troncons[2].auto = true;   // une autoroute garde son numéro européen, pas celui de la nationale qui la longe (3.67.0)
+  assert.deepEqual(feuilleRoute(r, { villes: [], panneaux }).map(e => e.ref), ['N3', 'E99', 'A8']);
   assert.equal(feuilleRoute(r, { villes: [] })[1].ref, 'E99', 'sans les données : le numéro européen');
 });

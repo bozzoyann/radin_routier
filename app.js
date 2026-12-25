@@ -854,7 +854,7 @@ const lectureFidele = () => {
 // image d'un geste : elle ramait (3.56.0, mesuré dans Firefox : 249 ms par pas, 34 sans filtre).
 function fondDeCarte() {
   const cuit = 'filter' in CanvasRenderingContext2D.prototype, lisible = lectureFidele();
-  const options = { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', className: cuit || lisible ? 'tuiles cuites' : 'tuiles' };
+  const options = { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>', className: cuit || lisible ? 'tuiles cuites' : 'tuiles' };
   if (!cuit && !lisible) return L.tileLayer(TUILES, options);
   const tables = new Map();   // carte d'ensemble, carte zoomée ; refaites quand le thème change
   const couleurs = pres => {
@@ -884,7 +884,8 @@ function fondDeCarte() {
       return t;
     }
   }))(TUILES, options);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tables.clear(); fond.redraw(); });
+  // Retiré puis remis : redraw() demanderait les images au zoom exact de la carte (« 5.7 »), qui n'existe pas, et le fond disparaissait.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tables.clear(); if (carte.hasLayer(fond)) fond.remove().addTo(carte); });
   return fond;
 }
 const ZOOM_RUES = 13;   // à partir de là, le blanc de la carte est celui des rues ; avant, celui qui entoure les noms
@@ -1035,11 +1036,11 @@ function draw() {
   if (cle !== cadrage) { cadrage = cle; if (etapeVue === null) { cadrageLibre = false; carte.fitBounds(tous, marges(etiq)); } }   // une étape montrée reste à l'écran
 }
 
-// Placement des repères : chacun essaie ses emplacements le long de sa route (etapes.js `ps`), étiquette à droite,
+// Placement des repères : chacun essaie ses emplacements (etapes.js `ps`, puis `ailleurs`), étiquette à droite,
 // à gauche, au-dessus puis au-dessous du point, et garde le premier qui ne recouvre ni un autre repère, ni le départ
 // et l'arrivée, sans sortir de la partie visible de la carte. Sinon, le repère est caché. Les villes de passage viennent
 // après, là où il reste de la place. Refait à chaque zoom et déplacement.
-let reperes = [];   // repères du trajet mis en avant : {ps, m (marqueur Leaflet)}
+let reperes = [];   // repères du trajet mis en avant : {ps, ailleurs, m (marqueur Leaflet)}
 let villesCarte = [];   // grandes villes de passage du trajet mis en avant : {nom, p, m}
 const VILLES_CARTE = 4, POP_VILLE_CARTE = 0;   // essai : les 4 plus grandes ; piste suivante : 50 000 habitants et plus
 const COTES = ['droite', 'gauche', 'haut', 'bas'];
@@ -1060,7 +1061,7 @@ function pointsVisibles(cadre) {
   return [choisi ? points(choisi) : [], [...new Set(proposes.map(traceDe))].filter(r => r && r !== choisi).flatMap(points)];
 }
 /** « D941 → Limoges » : le numéro de route dans son cartouche, comme sur les panneaux et dans la liste. */
-const cartouche = texte => esc(texte).replace(/(^|[ ,])((?:ex-)?([ANDM])\d+[A-Z]?)(?![\w-])/, (_, a, ref, k) => `${a.trim()}<span class="c c${k}">${ref}</span>`).replace(/<\/span>\s*(.+)$/, '</span><span>$1</span>');
+const cartouche = texte => esc(texte).replace(/(^|[ ,])((?:ex-)?([ANDME])\d+[A-Z]?)(?![\w-])/, (_, a, ref, k) => `${a.trim()}<span class="c c${k}">${ref}</span>`).replace(/<\/span>\s*(.+)$/, '</span><span>$1</span>');
 /** La place que prend une étiquette autour de son point, de chaque côté : mesurée une fois par texte, puis calculée (3.67.0). La mesurer à
  *  chaque essai refaisait la mise en page des dizaines de fois par déplacement de la carte. `cle` : ce qui change son allure. */
 function gabarit(cle, el, texte, P) {
@@ -1089,7 +1090,7 @@ function placerEtapes() {
   const bouts = [...zone.querySelectorAll('.bout')].map(boite), lisible = r => libre(r) && !bouts.some(p => touche(r, p));   // un texte ne cache ni le départ ni l'arrivée
   // Ce que cache une étiquette : les points des trajets qu'elle recouvre, ceux du trajet choisi comptés trois fois.
   const [chemin, voisins] = pointsVisibles(cadre), sur = (l, r) => l.reduce((n, [x, y]) => n + (x > r.left - 4 && x < r.right + 4 && y > r.top - 4 && y < r.bottom + 4), 0);
-  const cache = r => 3 * sur(chemin, r) + sur(voisins, r);
+  const cache = r => 3 * sur(chemin, r) + sur(voisins, r), trop = Math.max(6, 0.3 * chemin.length);   // un dixième du trajet choisi
   const place = p => { const c = carte.latLngToContainerPoint(p); return { x: c.x + cadre.left, y: c.y + cadre.top }; };
   const autour = (g, P) => ({ left: g.left + P.x, right: g.right + P.x, top: g.top + P.y, bottom: g.bottom + P.y });
   const point = P => ({ left: P.x - 5, right: P.x + 5, top: P.y - 5, bottom: P.y + 5 });   // .etape-p, 10 px
@@ -1099,19 +1100,26 @@ function placerEtapes() {
     const el = e.m.getElement();
     if (!el) continue;
     // Le premier emplacement qui ne cache aucun trajet ; à défaut, celui qui en cache le moins.
-    const t = el.querySelector('.etape-t'), g = gabarit(`${el.classList.contains('pris') ? 'P' : el.classList.contains('pompe') ? 'p' : ''}${t.innerHTML}`, el, t, place(e.m.getLatLng()));
+    const t = el.querySelector('.etape-t');
     let ok = null;
-    chercher: for (const p of e.ps) {
-      const P = place(p), n = point(P);
-      if (!libre(n)) continue;
-      for (const cote of COTES) {
-        const r = autour(g[cote], P);
-        if (!lisible(r)) continue;
-        const gene = cache(r);
-        if (!ok || gene < ok.gene) ok = { p, cote, gene, n, r };
-        if (!gene) break chercher;
+    // Le texte entier, devant sa ville ; s'il cache trop le trajet, le seul numéro, n'importe où sur la route ; sinon, rien (3.67.0).
+    for (const court of [false, true]) {
+      if (ok && ok.gene <= trop) break;
+      ok = null; el.classList.toggle('court', court);
+      const g = gabarit(`${el.classList.contains('pris') ? 'P' : el.classList.contains('pompe') ? 'p' : court ? 'c' : ''}${t.innerHTML}`, el, t, place(e.m.getLatLng()));
+      chercher: for (const p of court ? e.ailleurs || e.ps : e.ps) {
+        const P = place(p), n = point(P);
+        if (!libre(n)) continue;
+        for (const cote of COTES) {
+          const r = autour(g[cote], P);
+          if (!lisible(r)) continue;
+          const gene = cache(r);
+          if (!ok || gene < ok.gene) ok = { p, cote, gene, n, r };
+          if (!gene) break chercher;
+        }
       }
     }
+    if (ok && ok.gene > trop) ok = null;
     if (ok) { e.m.setLatLng(ok.p); pris.push(ok.n, ok.r); }
     tourner(el, ok && ok.cote);
   }

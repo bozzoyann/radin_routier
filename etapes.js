@@ -57,12 +57,13 @@ export function grandsTroncons(troncons, { max = 5, minKm = 3, part = 0.06 } = {
   return s.map((t, j) => ({ ...t, avant: j > 0 && s[j - 1].auto }));
 }
 
-/** Texte d'un repère : route et ville traversée (« A10 par Tours », « Sortie 24, D960 par Cholet ») ; sans ville, la
- *  direction des panneaux (« A10 → Bordeaux »), qui peut nommer une ville bien au-delà de l'arrivée. */
+/** Texte d'un repère : route et ville traversée (« A10 par Tours ») ; sans ville, la sortie et la direction des panneaux
+ *  (« Sortie 24, D960 → Cholet »), qui peut nommer une ville bien au-delà de l'arrivée. */
 export function libelle(t, ville = null) {
+  if (ville) return `${t.ref} par ${ville}`;   // posé devant la ville, loin de la sortie : elle est dans la feuille de route (3.67.0)
   const sortie = t.avant && !t.auto && t.sortieAvant ? `Sortie ${t.sortieAvant}, ` : '';
   const vers = direction(t.vers);   // « A 4 - A 26 » ne nomme pas un lieu
-  return `${sortie}${t.ref}${ville ? ` par ${ville}` : vers ? ` → ${vers}` : ''}`;
+  return `${sortie}${t.ref}${vers ? ` → ${vers}` : ''}`;
 }
 
 /** Point du tracé `d` km après l'indice `i0` (sans dépasser `i1`) : le repère se pose sur la route qu'il nomme, vers son
@@ -76,20 +77,22 @@ export function pointApres(pts, i0, i1, d) {
   return pts[Math.min(i1, pts.length - 1)] || pts[i0];
 }
 
-/**
- * Repères du trajet `r` (résultat de cost.js analyse ou de mixtes.js joindre) : [{p: [lat, lon], ps, texte}] ;
- * `ps` : emplacements possibles le long de la route nommée, du meilleur au moins bon (`p` = le premier).
- * Au plus `max`. Aucun repère si le trajet n'a qu'un tronçon de rues sans numéro.
- */
 const longueur = pts => cumul(pts).at(-1);
 /** Distance aux bouts sous laquelle une ville ne compte pas comme ville de passage : 8 % du trajet, au moins 15 km
  *  (sinon, sur un départ de Paris, les villes de passage seraient Massy, Palaiseau et Versailles). */
 const margeBouts = pts => Math.max(15, 0.08 * longueur(pts));
 
+/**
+ * Repères du trajet `r` (résultat de cost.js analyse ou de mixtes.js joindre) : [{p: [lat, lon], ps, texte, ailleurs}] ;
+ * `ps` : emplacements possibles, du meilleur au moins bon (`p` = le premier). Un repère qui nomme une ville se pose devant elle
+ * (3.67.0 : « A10 par Tours » se lisait à cent kilomètres de Tours) ; sans place là, il va `ailleurs` sur sa route, sans la ville.
+ * Au plus `max`. Aucun repère si le trajet n'a qu'un tronçon de rues sans numéro.
+ */
 export function etapes(r, { max = 5, villes } = {}) {
-  const s = grandsTroncons(r.troncons || [], { max });
-  const marge = r.pts && r.pts.length > 1 ? margeBouts(r.pts) : 15, A = r.pts?.[0], B = r.pts?.at(-1);
-  const loinDesBouts = v => dkm(v.p, A) >= marge && dkm(v.p, B) >= marge;
+  // Une route sans numéro français porte son numéro européen, comme dans la feuille de route : elle n'allonge plus la précédente.
+  const s = grandsTroncons((r.troncons || []).map(t => (t.ref || !t.e ? t : { ...t, ref: t.e })), { max });
+  const L = r.pts && r.pts.length > 1 ? longueur(r.pts) : 0, marge = L ? margeBouts(r.pts) : 15, A = r.pts?.[0], B = r.pts?.at(-1);
+  const nommees = new Set(), libre = v => !nommees.has(v.nom) && dkm(v.p, A) >= marge && dkm(v.p, B) >= marge;   // une ville, un repère
   return s.map((t, j) => {
     const sortieAvant = j > 0 ? s[j - 1].sortie : null;
     if (j > 0 && t.vers === s[j - 1].vers) t = { ...t, vers: null };   // même direction que le repère précédent : inutile de la répéter
@@ -98,9 +101,14 @@ export function etapes(r, { max = 5, villes } = {}) {
     // loin du départ et de l'arrivée.
     const seg = r.pts.slice(t.i0, t.i1 + 1);
     const ville = t.km >= 15 && seg.length > 1 ? villesTraversees(seg, { rayon: t.auto || t.ref[0] === 'N' ? 6 : 3, marge: 5, max: 50, ecart: 0, detail: true, ...(villes ? { villes } : {}) })
-      .filter(loinDesBouts).sort((a, b) => b.pop - a.pop)[0]?.nom ?? null : null;
-    const ps = [0.4, 0.25, 0.6, 0.15, 0.8].map(f => pointApres(r.pts, t.i0, t.i1, f * t.km));
-    return { p: ps[0], ps, texte: libelle({ ...t, sortieAvant }, ville) };
+      .filter(libre).sort((a, b) => b.pop - a.pop)[0] : null;
+    const route = [0.4, 0.25, 0.6, 0.15, 0.8].map(f => pointApres(r.pts, t.i0, t.i1, f * t.km));
+    if (!ville) return { p: route[0], ps: route, texte: libelle({ ...t, sortieAvant }) };
+    nommees.add(ville.nom);
+    // Au plus près de la ville, sinon un peu avant ou après (5 % du trajet au plus, sans quitter la route).
+    const km = cumul(seg), at = km[seg.reduce((k, p, i) => (dkm(p, ville.p) < dkm(seg[k], ville.p) ? i : k), 0)];
+    const ps = [0, -0.025, 0.025, -0.05, 0.05].map(f => at + f * L).filter(d => d >= 0 && d <= km.at(-1)).map(d => pointApres(seg, 0, seg.length - 1, d));
+    return { p: ps[0], ps, texte: libelle(t, ville.nom), ailleurs: route };
   });
 }
 
@@ -214,6 +222,7 @@ function onSenApproche(cap, pts, t, villes) {
 }
 
 const PANNEAU_KM = 80, PANNEAU_LOIN = 30, PANNEAU_AUTO = 250;   // une étape de 80 km et plus (250 sur autoroute) ne garde que le panneau d'une ville connue, à moins de 30 km du trajet hors autoroute
+const APPROCHE_KM = 60;   // direction reprise de l'étape suivante : la route passe au moins à cette distance de la ville
 const PASSEE_KM = 10, RESTE_KM = 40, RESTE = 0.25;   // ville passée à moins de 10 km ; « bien avant la fin » : 40 km et le quart de l'étape
 // L'indice du tracé où les villes de la direction `vers` sont toutes passées, entre i0 et i1 ; -1 si l'une est encore devant,
 // si on la quitte de loin, ou si aucune n'est connue.
@@ -255,7 +264,8 @@ function estVerte(ref, pts, i0, i1, vertes) {
 }
 
 // Le numéro français d'une route que la carte ne connaît que par son numéro européen : la route du réseau vert
-// qui a le plus de points à moins de 2 km du tracé, deux au moins (une route qu'on croise n'en a qu'un).
+// qui a le plus de points à moins de 2 km du tracé, deux au moins (une route qu'on croise n'en a qu'un). Pas pour une
+// autoroute : la nationale qui la longe lui donnait son nom (3.67.0).
 function numeroVert(t, pts, vertes) {
   const seg = vertes && t.e ? pts.slice(t.i0, t.i1 + 1).filter((_, k, l) => k % Math.ceil(l.length / 200) === 0) : [];
   if (!seg.length) return null;
@@ -277,7 +287,7 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
   if (!tous.length || !r.pts || r.pts.length < 2) return [];
   const liste = [];
   for (const t of tous) {
-    const ref = t.ref || numeroVert(t, r.pts, panneaux?.vertes) || t.e || null, der = liste.at(-1);
+    const ref = t.ref || (t.auto ? null : numeroVert(t, r.pts, panneaux?.vertes)) || t.e || null, der = liste.at(-1);
     if (der && der.ref === ref) { if (!der.vers && t.vers) { der.vers = t.vers; der.vu = der.km + (t.vu || 0); } der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; }
     else liste.push({ ...t, ref });
   }
@@ -299,6 +309,13 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
       .map(v => ({ ...v, g: grandeVoisine(v, villes) })).filter(v => !v.g || dkm([v.g[1], v.g[2]], seg[0]) >= autour(v.g))   // pas une banlieue de la ville qu'on quitte
       .filter(v => v.at >= DEBUT * L && dkm(v.p, A) >= marge && dkm(v.p, B) >= (fin ? 15 : marge)).sort((a, b) => sert(b) - sert(a) || (verte ? pole(b.nom) - pole(a.nom) : 0) || b.pop - a.pop).map(v => v.g?.[0] || v.nom)[0] : null;
   };
+  // La direction de l'étape d'après, reprise sur une route ordinaire : seulement si la route en approche. Une ville dont la route reste
+  // à 110 km, ou un hameau inconnu 118 km avant, ne disent rien ; l'arrivée, si (3.67.0).
+  const utile = (n, x, i0) => {
+    if (x.auto || !arrivee || !n || n === arrivee) return true;
+    const l = villes.filter(v => simple(v[0]) === simple(n)).map(v => [v[1], v[2]]);
+    return l.length ? l.some(v => r.pts.some((p, i) => i >= i0 && dkm(p, v) < APPROCHE_KM)) : x.km < PANNEAU_KM;
+  };
   let suivant = arrivee;
   return g.map((x, j) => [x, j]).reverse().map(([x, j]) => {
     const m = x.morceaux, t = m[0], i0 = t.i0, i1 = m.at(-1).i1, fin = j === g.length - 1, avant = g[j - 1];
@@ -306,11 +323,12 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
     // Un panneau lu au début de l'étape : plus loin, c'est celui d'une sortie, ou la direction d'après (3.65.0).
     const tot = y => m.slice(0, m.indexOf(y)).reduce((s, z) => s + z.km, 0) + (y.vu || 0) <= Math.max(10, DEBUT * x.km);
     // Sur une longue route ordinaire, un hameau ou une ville à l'écart : le panneau d'un carrefour, pas la direction (3.65.1).
-    // Une autoroute annonce loin : là, seulement une petite commune pour 250 km et plus.
-    const sert = c => x.km < (x.auto ? PANNEAU_AUTO : PANNEAU_KM) || x.auto && panneaux?.poles.has(simple(c)) || c.split(', ').map(simple).some(n => villes.some(v => simple(v[0]) === n && (x.auto || r.pts.some((p, i) => i >= i0 && dkm(p, [v[1], v[2]]) < PANNEAU_LOIN))));
+    // Une autoroute annonce loin : là, seulement une petite commune pour 250 km et plus. À la dernière étape,
+    // l'arrivée dit mieux qu'un lieu inconnu : un panneau de sortie nomme les deux sens, et rien ne dit que c'est le bon (3.67.0).
+    const sert = c => (fin && arrivee ? c.split(', ').some(n => simple(n) === simple(arrivee)) : x.km < (x.auto ? PANNEAU_AUTO : PANNEAU_KM)) || x.auto && panneaux?.poles.has(simple(c)) || c.split(', ').map(simple).some(n => villes.some(v => simple(v[0]) === n && (x.auto || r.pts.some((p, i) => i >= i0 && dkm(p, [v[1], v[2]]) < PANNEAU_LOIN))));
     const cap = m.filter(y => y.ref === t.ref && tot(y)).map(y => [direction(y.vers), y]).find(([c, y]) => c && sert(c) && onSenApproche(c, r.pts, y, villes))?.[0];
     const prochain = suivant;
-    if (!cap) suivant = devant(i0, i1, x.auto || t.ref?.[0] === 'N' ? 6 : 3, verte) || suivant;
+    if (!cap) suivant = devant(i0, i1, x.auto || t.ref?.[0] === 'N' ? 6 : 3, verte) || (utile(suivant, x, i0) ? suivant : arrivee);
     const vers = cap || suivant;
     if (cap) suivant = cap.split(', ')[0];
     // La ville du panneau passée bien avant la fin : la grande ville suivante, sinon la direction de l'étape d'après.

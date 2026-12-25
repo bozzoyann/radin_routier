@@ -127,3 +127,16 @@ test('espacement : trois requêtes lancées ensemble partent l\'une après l\'au
   await tout;
   assert.deepEqual(departs, [['a', 0], ['b', 300], ['c', 600]]);
 });
+
+test('stockage interdit par le navigateur : les réponses arrivent quand même', async () => {
+  const interdit = { configurable: true, get() { throw new Error('SecurityError'); } };
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => null, setItem() {} } });
+  Object.defineProperty(globalThis, 'indexedDB', interdit);
+  try {
+    const neuf = await import('../garde.js?interdit');   // module neuf : son magasin n'est pas encore ouvert
+    let n = 0; const f = neuf.garde(async () => { n++; return new Response('{"ok":1}', { status: 200 }); });
+    assert.deepEqual(await (await f('https://x/1')).json(), { ok: 1 }); assert.deepEqual(await (await f('https://x/1')).json(), { ok: 1 });
+    assert.equal(n, 1, 'gardée en mémoire');
+    await neuf.viderGarde(); assert.equal(await neuf.compterGarde(), null);
+  } finally { delete globalThis.indexedDB; delete globalThis.sessionStorage; }
+});

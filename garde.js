@@ -87,7 +87,8 @@ function magasinIDB() {
 }
 
 let magasinPartage;
-const magasinDefaut = () => (magasinPartage === undefined ? (magasinPartage = magasinIDB()) : magasinPartage);
+/** Un navigateur qui interdit le stockage lève une erreur dès qu'on y touche : sans magasin, l'appli marche quand même. */
+const magasinDefaut = () => { if (magasinPartage === undefined) try { magasinPartage = magasinIDB(); } catch (e) { magasinPartage = null; } return magasinPartage; };
 const memoires = new Set();   // mémoire de chaque garde, vidée par viderGarde
 
 /** Nombre de réponses dans le magasin (toutes sessions), ou null s'il manque (3.19.0). `magasin` : pour les tests. */

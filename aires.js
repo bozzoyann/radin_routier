@@ -25,9 +25,30 @@ export function arrets(pts, aires) {
   return l.sort((a, b) => a - b).filter((x, i, t) => !i || x - t[i - 1] >= MEME_ARRET);
 }
 
-const vus = new WeakMap();
-/** Nombre d'arrêts d'un tracé, compté une seule fois. */
-export function nbArrets(pts, aires) {
-  if (!vus.has(pts)) vus.set(pts, arrets(pts, aires).length);
-  return vus.get(pts);
+/** L'attente ne compte qu'après le premier quart du trajet, et jamais avant une heure de route (3.75.0, choix de l'auteur). */
+export const QUART = 0.25, PREMIERE_HEURE = 60;
+const V_VILLE = 40;   // km/h, là où l'itinéraire ne donne pas de temps (rues)
+
+/** Minutes depuis le départ à chaque point du tracé, sans le trafic : la recommandation ne bouge pas avec lui. */
+function chrono(r, D) {
+  const v = new Float64Array(r.pts.length).fill(V_VILLE), T = [0];
+  for (const p of r.air || []) if (p.tc > 0 && p.L > 0) v.fill(p.L / p.tc * 3600, p.i0, p.i1);
+  for (let i = 1; i < D.length; i++) T.push(T[i - 1] + (D[i] - D[i - 1]) / v[i - 1] * 60);
+  return T;
+}
+/** Si l'on veut s'arrêter à un moment au hasard, minutes avant la prochaine aire (ou l'arrivée), en moyenne. Des aires régulières
+ *  battent des aires groupées : un trou de 60 min pèse quatre fois plus que deux trous de 30. */
+export function attente(r, aires) {
+  const D = cumul(r.pts), T = chrono(r, D), fin = T.at(-1), debut = Math.max(QUART * fin, PREMIERE_HEURE);
+  if (!(fin > debut)) return 0;
+  const minute = km => { let a = 0, b = D.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (D[m] <= km) a = m; else b = m; } return T[a] + (T[b] - T[a]) * Math.min(1, (km - D[a]) / (D[b] - D[a] || 1)); };
+  const t = [debut, ...arrets(r.pts, aires).map(minute).filter(x => x > debut), fin];
+  return t.slice(1).reduce((s, x, i) => s + (x - t[i]) ** 2, 0) / 2 / (fin - debut);
+}
+
+const vues = new WeakMap();
+/** L'attente d'un trajet, calculée une seule fois par tracé. */
+export function attenteDe(r, aires) {
+  if (!vues.has(r.pts)) vues.set(r.pts, attente(r, aires));
+  return vues.get(r.pts);
 }

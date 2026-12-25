@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Une aire le plus souvent possible, et un réglage : **3.75.0 (25 décembre 2026)**
+- **La demande** (auteur) : dans le premier quart du trajet, l'absence d'aire ne gêne pas ; ensuite, il en faut le plus souvent possible. Et le prix accepté pour cela dépend des gens : un réglage, de 0 (désactivé) à 5 €.
+- **La mesure** (`aires.js` `attente`) : si l'on veut s'arrêter à un moment au hasard, combien de minutes avant la prochaine aire, en moyenne. Elle remplace le nombre d'aires de la 3.74.0, qui comptait autant des aires groupées que des aires régulières. Le début ne compte pas : premier quart du trajet, une heure au moins. Temps sans trafic, pour que la recommandation ne bouge pas avec lui.
+- **La règle** (`cost.js` `versAires`) : au moins 3 min d'attente de moins (`MOINS_ATTENTE`). Le réglage « Favoriser l'autoroute » (`PRES`, 3 € par défaut) remplace « 3 %, 5 € au plus » : ce qui est écrit est ce qui est fait.
+- **Mesuré** : le cas de l'auteur s'inverse encore. Après le premier quart, 14 aires contre 12, mais 25 km d'attente contre 17 : la dernière heure du premier trajet n'en a aucune. Réglé sur 1 €, il garde le premier trajet ; dès 2 €, il passe au second. Banc de 20 trajets, le réglage change la recommandation de 3 trajets au plus : Limoges → Bourges dès 1 € (0,40 €, 32 min d'attente au lieu de 36), Dijon → Nice en Radin dès 3 € (2,20 €, 64 min au lieu de 104, 4 min plus rapide), Brest → Bordeaux en Radin dès 4 €.
+
 ### Match nul : le trajet avec le plus d'aires : **3.74.0 (25 décembre 2026)**
 - **La demande** (auteur) : ce qui compte, c'est de pouvoir s'arrêter ; une aire de voie express vaut une aire d'autoroute. La règle de la 3.73.0 (part d'autoroute), en ligne une heure, est **remplacée**, pas complétée.
 - **La règle** (`cost.js` `versAires`) : même match (3 %, 5 € au plus, 5 min de plus au maximum, pas 20 km de petites routes de plus) ; le trajet qui a au moins deux aires de plus gagne. Une aire d'écart ne compte pas : le meilleur prix décide.

@@ -972,22 +972,24 @@ function versAffaire(items, cl, limite, n) {
   return { choix: suite.at(-1), marches: [...cl.marches.slice(0, cl.marches.indexOf(cl.choix) + 1), ...suite, ...chemin(items, suite.at(-1), Infinity, n)] };
 }
 
-/** Match nul : le trajet où l'on peut le plus s'arrêter (3.74.0, demande de l'auteur ; avant, la part d'autoroute). Il prend la place
- *  du recommandé s'il a au moins PLUS_AIRES aires de plus de son côté, voies express comprises (aires.js), et coûte au plus 3 % de
- *  plus, 5 € au plus (seuils choisis par l'auteur), pour GRANDE_MIN min de plus au maximum.
+/** Match nul : le trajet où l'on croise une aire le plus souvent (3.75.0, demande de l'auteur ; avant, le nombre d'aires, et avant
+ *  encore la part d'autoroute). Il prend la place du recommandé si l'on y attend une aire au moins MOINS_ATTENTE min de moins en
+ *  moyenne (aires.js attente : voies express comprises, premier quart du trajet non compté), et s'il coûte au plus `pres` € de plus
+ *  (réglage « Favoriser l'autoroute », 0 pour s'en passer, 3.75.0 ; avant, 3 % et 5 € au plus), pour GRANDE_MIN min de plus au maximum.
  *  Jamais au prix de GRANDE_KM km de petites routes de plus : elles n'ont pas d'aires, et ce sont les plus dangereuses. */
-export const PRES_PRIX = 0.03, PRES_MAX = 5, PLUS_AIRES = 2;
+export const PRES = [0, 1, 2, 3, 4, 5], PRES_DEF = 3, MOINS_ATTENTE = 3;
 
 // Le trajet qui prend la place de `choix`, ou `choix`. `avant(i)` : la marche d'avant, après laquelle `i` doit rester rentable.
-// `aires` : nombre d'arrêts, lu seulement pour les trajets du match ; sans lui, rien ne change.
-function versAires(items, choix, avant, n) {
-  const c = items[choix], prix = c.eur + Math.min(PRES_MAX, PRES_PRIX * c.eur), score = i => items[i].eur + items[i].min / n;
+// `attente` : lue seulement pour les trajets du match ; sans elle, rien ne change.
+function versAires(items, choix, avant, n, pres) {
+  if (!pres) return choix;
+  const c = items[choix], prix = c.eur + pres + 1e-9, score = i => items[i].eur + items[i].min / n;
   const match = items.map((_, i) => i).filter(i => i !== choix && items[i].eur <= prix && items[i].min <= c.min + GRANDE_MIN && (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM
     && avant(i) !== undefined && rentable(items[avant(i)], items[i], n));
   if (!match.length) return choix;
-  const mien = c.aires || 0, nb = new Map(match.map(i => [i, items[i].aires || 0])), max = Math.max(...nb.values());
-  if (max < mien + PLUS_AIRES) return choix;
-  return match.filter(i => nb.get(i) > max - PLUS_AIRES && nb.get(i) >= mien + PLUS_AIRES).reduce((a, b) => (score(b) < score(a) ? b : a));   // une aire d'écart ne compte pas
+  const seuil = (c.attente || 0) - MOINS_ATTENTE, t = new Map(match.map(i => [i, items[i].attente || 0])), min = Math.min(...t.values());
+  if (min > seuil) return choix;
+  return match.filter(i => t.get(i) < min + MOINS_ATTENTE && t.get(i) <= seuil).reduce((a, b) => (score(b) < score(a) ? b : a));   // à moins de 3 min près, le meilleur prix
 }
 
 /** À même prix, la grande route (3.65.0, choix de l'auteur) : un trajet qui a au moins GRANDE_KM km de petites routes de moins
@@ -1008,7 +1010,7 @@ function versGrande(items, choix, avant, n) {
 }
 
 /**
- * Range les trajets pour l'affichage. `items` : [{min, eur, aires, petites}] (facultatifs : `aires`, nombre d'arrêts possibles, voir PLUS_AIRES ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
+ * Range les trajets pour l'affichage. `items` : [{min, eur, attente, petites}] (facultatifs : `attente`, min avant une aire, voir MOINS_ATTENTE ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
@@ -1030,7 +1032,7 @@ function versGrande(items, choix, avant, n) {
  * Les numéros des trajets (`numeros` : indice → n°) ne dépendent pas de la limite : changer de détour
  * ne renumérote rien. Tous les indices renvoyés sont ceux de `items`.
  */
-export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE, { presse = false, affaire = false } = {}) {
+export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Math.max(n, SEUIL_MAX), souplesse = SOUPLESSE, { presse = false, affaire = false, pres = PRES_DEF } = {}) {
   const parTemps = (a, b) => items[a].min - items[b].min || items[a].eur - items[b].eur;
   const dom = domines(items);
   const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
@@ -1040,7 +1042,7 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   let esc = cl.marches.map(j => front[j]), choisi = front[cl.choix];
   if (souplesse && limite !== Infinity) {
     const debut = esc.slice(0, esc.indexOf(choisi)), avant = i => debut.filter(j => j !== i && items[j].min < items[i].min);
-    const g = versAires(items, versGrande(items, choisi, debut.at(-1), n), i => avant(i).at(-1), n);
+    const g = versAires(items, versGrande(items, choisi, debut.at(-1), n), i => avant(i).at(-1), n, pres);
     if (g !== choisi) {   // il peut être dominé, de peu : il devient quand même une marche
       const l = [...new Set([...front, g])].sort(parTemps);
       esc = [...avant(g), g, ...chemin(l.map(i => items[i]), l.indexOf(g), Infinity, n).map(j => l[j])]; choisi = g;
@@ -1101,15 +1103,15 @@ function versRentable(items, cl, n) {
 /** Le classement pour une pastille (indice de CRANS) : le détour accepté selon la durée du plus rapide (`minRapide`), et pour
  *  Pressé, le plus rentable dans ce détour. Une très bonne affaire juste après la limite compte pour Pressé et Équilibré, pas au
  *  quotidien (une minute y coûte cher chaque jour). Mêmes champs que classer, plus `casse` : le choix s'arrête avant la fin du détour. */
-export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO, nMax = undefined) {
-  return classer(items, detourAuto(minRapide, cran), n, nMax, SOUPLESSE, { presse: cran === 0, affaire: cran < 2 && !estQuotidien(minRapide) });
+export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO, nMax = undefined, pres = PRES_DEF) {
+  return classer(items, detourAuto(minRapide, cran), n, nMax, SOUPLESSE, { presse: cran === 0, affaire: cran < 2 && !estQuotidien(minRapide), pres });
 }
 
 /** Les classements des quatre pastilles. Deux pastilles voisines au même prix et au même temps, tels qu'affichés (à l'euro et à la
  *  minute), n'en font qu'une : la suivante prend le trajet de la précédente (3.66.0, décision de l'auteur). */
-export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefined) {
+export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefined, pres = PRES_DEF) {
   const pareils = (a, b) => ecartT(a.min, b.min) === 0 && Math.round(a.eur) === Math.round(b.eur);
-  return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax))
+  return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax, pres))
     .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && pareils(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], []);
 }
 

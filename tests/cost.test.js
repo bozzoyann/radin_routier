@@ -919,38 +919,42 @@ test('classer : la courbe du graphique passe par tous les meilleurs, aucun traje
   }
 });
 
-test("classer : à prix presque égal, le trajet où l'on peut le plus s'arrêter (3.74.0, seuils de la 3.51.0)", () => {
-  const t = (min, eur, aires) => ({ min, eur, aires }), choix = (l, ...x) => classer(l, ...x).choix;
-  const l = [t(300, 180, 20), t(330, 154.4, 14), t(336, 150, 10)];
-  assert.equal(choix(l, 60), 1, '4,40 € de plus, 6 min de moins, 14 aires au lieu de 10');
-  assert.deepEqual(classer(l, 60).escalier.slice(0, 2), [0, 1], 'le recommandé reste une marche');
-  assert.equal(choix(l.map(({ min, eur }) => ({ min, eur })), 60), 2, 'sans les aires, le moins cher');
-  assert.equal(choix([l[0], t(330, 154.6, 14), l[2]], 60), 2, 'plus de 3 % : ce n\'est plus une égalité');
-  assert.equal(choix([t(300, 340, 20), t(330, 305.5, 14), t(338, 300, 10)], 60), 2, 'moins de 3 %, mais plus de 5 €');
-  assert.equal(choix([l[0], t(330, 154.4, 11), l[2]], 60), 2, 'une aire de plus : pas assez pour changer');
-  assert.equal(choix([t(300, 151, 20), t(303, 150.3, 14), t(306, 149, 10)], 60), 2, 'la marche doit rester rentable : 0,70 € ne suffit pas');
-  assert.equal(choix(l, 60, 4, 10, 0), 2, 'détour choisi à la main : rien ne bouge');
+test("classer : à quelques euros près, le trajet où l'on croise une aire le plus souvent (3.75.0)", () => {
+  const t = (min, eur, attente) => ({ min, eur, attente }), choix = (l, limite = 60, souplesse = undefined, pres = 5) => classer(l, limite, 4, 10, souplesse, { pres }).choix;
+  const l = [t(300, 180, 8), t(330, 154.4, 12), t(336, 150, 20)];
+  assert.equal(choix(l), 1, '4,40 € de plus, 6 min de moins, 12 min d\'attente au lieu de 20');
+  assert.deepEqual(classer(l, 60, 4, 10, undefined, { pres: 5 }).escalier.slice(0, 2), [0, 1], 'le recommandé reste une marche');
+  assert.equal(choix(l, 60, undefined, 4), 2, 'réglé sur 4 € : trop cher');
+  assert.equal(classer(l, 60).choix, 2, `sans réglage : ${PRES_DEF} €`);
+  assert.equal(choix(l.map(({ min, eur }) => ({ min, eur }))), 2, 'sans les aires, le moins cher');
+  assert.equal(choix([l[0], t(330, 154.4, 18), l[2]]), 2, '2 min de moins : pas assez pour changer');
+  assert.equal(choix([t(300, 151, 8), t(303, 150.3, 12), t(306, 149, 20)]), 2, 'la marche doit rester rentable : 0,70 € ne suffit pas');
+  assert.equal(choix(l, 60, 0), 2, 'détour choisi à la main : rien ne bouge');
   assert.equal(choix(l, Infinity), 2, 'Max : le moins cher');
-  // Entre deux trajets à une aire près, le meilleur prix ; un trajet hors du match n'est pas compté.
-  assert.equal(choix([l[0], t(330, 154.4, 14), t(331, 151, 13), l[2]], 60), 2, '13 aires pour 3,40 € de moins');
-  const loin = { min: 380, eur: 149, petites: 0, get aires() { throw new Error('compté pour rien'); } };
-  assert.equal(choix([l[0], l[1], l[2], loin], 60), 1);
+  // Entre deux trajets à moins de 3 min d'attente, le meilleur prix ; l'attente d'un trajet hors du match n'est pas calculée.
+  assert.equal(choix([l[0], l[1], t(331, 151, 14), l[2]]), 2, '14 min d\'attente pour 3,40 € de moins');
+  const loin = { min: 380, eur: 149, petites: 0, get attente() { throw new Error('calculée pour rien'); } };
+  assert.equal(choix([l[0], l[1], l[2], loin]), 1);
 });
 
-test("classer : match nul, le plus d'aires, même un peu plus lent (3.73.0, 3.74.0, demande de l'auteur)", () => {
-  const t = (min, eur, aires) => ({ min, eur, aires }), presse = { presse: true, affaire: true };
-  const rapide = t(257, 144, 18), route = t(272, 118, 15);
+test("classer : match nul, une aire plus souvent, même un peu plus lent (3.73.0 à 3.75.0, demande de l'auteur)", () => {
+  const t = (min, eur, attente) => ({ min, eur, attente }), regle = { presse: true, affaire: true, pres: 3 };
+  const rapide = t(257, 144, 9), route = t(272, 118, 17);
   for (const min of [270, 272, 274, 277]) {   // le trafic bouge de quelques minutes : la recommandation, non
-    const l = [rapide, route, t(min, 121, 19)], k = classer(l, 30, 4, 10, undefined, presse);
+    const l = [rapide, route, t(min, 121, 11)], k = classer(l, 30, 4, 10, undefined, regle);
     assert.equal(k.choix, 2, `à ${min} min`); assert.deepEqual(k.escalier.slice(0, 2), [0, 2]); assert.ok(!k.escalier.slice(2).some(i => l[i].min <= min));
   }
-  assert.equal(classer([rapide, route, t(278, 121, 19)], 30, 4, 10, undefined, presse).choix, 1, '6 min de plus : ce n\'est plus un match');
-  assert.equal(classer([rapide, route, t(270, 122, 19)], 30, 4, 10, undefined, presse).choix, 1, '3,4 % de plus : non plus');
-  const petites = (a, b) => classer([rapide, { ...route, petites: a }, { ...t(272, 121, 19), petites: b }], 30, 4, 10, undefined, presse).choix;
+  assert.equal(classer([rapide, route, t(278, 121, 11)], 30, 4, 10, undefined, regle).choix, 1, '6 min de plus : ce n\'est plus un match');
+  assert.equal(classer([rapide, route, t(270, 121.2, 11)], 30, 4, 10, undefined, regle).choix, 1, '3,20 € de plus : non plus');
+  const petites = (a, b) => classer([rapide, { ...route, petites: a }, { ...t(272, 121, 11), petites: b }], 30, 4, 10, undefined, regle).choix;
   assert.equal(petites(92, 101), 2, 'à peine plus de petites routes'); assert.equal(petites(92, 115), 1, '23 km de petites routes de plus : non');
+  // Les quatre pastilles suivent le même réglage, sauf Max.
+  const l = [rapide, route, t(272, 121, 11)], par = p => quatre(l, 257, 4, undefined, p).map(k => k.choix);
+  assert.deepEqual(par(3), [2, 2, 2, 1]); assert.deepEqual(par(1), [1, 1, 1, 1]); assert.deepEqual(par(0), [1, 1, 1, 1]);
+  assert.equal(classer([rapide, route, t(272, 118, 11)], 30, 4, 10, undefined, { ...regle, pres: 0 }).choix, 1, '0 : désactivé, même au même prix');
 });
 
-import { petitesKm } from '../cost.js';
+import { petitesKm, PRES_DEF, classerCrans as quatre } from '../cost.js';
 test('classer : à même prix, la grande route est préférée (3.65.0)', () => {
   const t = (min, eur, petites) => ({ min, eur, petites }), choix = (l, ...x) => classer(l, ...x).choix;
   const l = [t(220, 98, 0), t(235, 76.7, 100), t(240, 76.3, 60)];

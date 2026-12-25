@@ -32,7 +32,7 @@ flowchart LR
 5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; après chaque étape (3.45.0), pour que le bon prix arrive tôt. L'exploration, elle, se décide sur les seuls trajets du serveur. Son réseau est gardé d'un passage à l'autre : seuls les nouveaux trajets s'y ajoutent (3.67.0).
 6. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
 
-Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près). Rien n'est retiré en route : le moins cher des deux reste, au vrai prix (`sansJumeaux`, 3.67.0). La même recherche donne donc toujours le même résultat.
+Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près), **et** la même route à 3 km près (`memeRoute`). Rien n'est retiré en route : le moins cher des deux reste, au vrai prix (`sansJumeaux`, 3.67.0). La même recherche donne donc toujours le même résultat.
 
 ## Comment l'appli choisit
 

@@ -327,6 +327,11 @@ test('peagesPlaces : chaque péage à sa place, le total juste', () => {
   assert.deepEqual(f.map(e => e.peages.map(p => p.prix)), [[], [21], [], [6, 4]]);
 });
 
+test('feuilleRoute : le péage avant les routes qui le suivent (3.75.1)', () => {
+  const r = trajet([[null, 5], ['D1', 75], ['A3', 70], ['A4', 150], ['N5', 60, { vers: 'Cap' }], ['N6', 40, { vers: 'Cap' }], ['N7', 25, { vers: 'Phare' }], ['D8', 5], ['D9', 5]]), f = i => feuilleRoute(r, { peages: [{ i, texte: 'Péage à Ville', prix: 9 }], villes: [] }).at(-1);
+  assert.deepEqual(f(85).puis, ['D8', 'D9']); assert.equal(f(85).payeAvant, true); assert.equal(f(87).payeAvant, false, 'payé plus loin');
+});
+
 test('troncons : numéro européen d\'une route sans numéro français', () => {
   const t = troncons([m(40, ['E 60'], 0, 9), m(60, ['N 12', 'E 60'], 9, 20)]);
   assert.equal(t[0].ref, null); assert.equal(t[0].e, 'E60'); assert.equal(t[1].e, undefined);

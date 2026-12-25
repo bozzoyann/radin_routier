@@ -105,6 +105,10 @@ test('sansJumeaux : entre deux presque jumeaux, celui qui coûte moins ou va plu
   for (const o of ordres) assert.deepEqual(sansJumeaux(o.map(i => l[i]), r => r.eur).map(r => r.n).sort(), ['ailleurs', 'moins cher', 'plus rapide']);
   // Au même prix et au même temps affichés, un seul.
   assert.equal(sansJumeaux([{ km: 500, min: 300, eur: 60 }, { km: 502, min: 300.4, eur: 60.2 }], r => r.eur).length, 1);
+  // Mêmes km, mêmes minutes, mais une autre route (3.75.1) : les deux restent, dans un ordre comme dans l'autre.
+  const tr = (ecart, x) => ({ pts: Array.from({ length: 101 }, (_, i) => [45 + ecart * Math.sin(i / 100 * Math.PI), 2 + i / 20]), ...x });
+  const nord = tr(0.5, { km: 445, min: 277, eur: 119 }), sud = tr(-0.5, { km: 448, min: 280, eur: 121 }), presque = tr(0.51, { km: 446, min: 278, eur: 119.5 });
+  for (const o of [[nord, sud, presque], [presque, sud, nord]]) assert.deepEqual(sansJumeaux(o, r => r.eur), [nord, sud]);
   assert.deepEqual(sansJumeaux([], r => r.eur), []);
 });
 
@@ -921,8 +925,8 @@ test('classer : la courbe du graphique passe par tous les meilleurs, aucun traje
 
 test("classer : à quelques euros près, le trajet où l'on croise une aire le plus souvent (3.75.0)", () => {
   const t = (min, eur, attente) => ({ min, eur, attente }), choix = (l, limite = 60, souplesse = undefined, pres = 5) => classer(l, limite, 4, 10, souplesse, { pres }).choix;
-  const l = [t(300, 180, 8), t(330, 154.4, 12), t(336, 150, 20)];
-  assert.equal(choix(l), 1, '4,40 € de plus, 6 min de moins, 12 min d\'attente au lieu de 20');
+  const l = [t(300, 180, 8), t(330, 154.6, 12), t(336, 150, 20)];
+  assert.equal(choix(l), 1, '5 € de plus à l\'écran, 6 min de moins, 12 min d\'attente au lieu de 20');
   assert.deepEqual(classer(l, 60, 4, 10, undefined, { pres: 5 }).escalier.slice(0, 2), [0, 1], 'le recommandé reste une marche');
   assert.equal(choix(l, 60, undefined, 4), 2, 'réglé sur 4 € : trop cher');
   assert.equal(classer(l, 60).choix, 2, `sans réglage : ${PRES_DEF} €`);
@@ -945,7 +949,8 @@ test("classer : match nul, une aire plus souvent, même un peu plus lent (3.73.0
     assert.equal(k.choix, 2, `à ${min} min`); assert.deepEqual(k.escalier.slice(0, 2), [0, 2]); assert.ok(!k.escalier.slice(2).some(i => l[i].min <= min));
   }
   assert.equal(classer([rapide, route, t(278, 121, 11)], 30, 4, 10, undefined, regle).choix, 1, '6 min de plus : ce n\'est plus un match');
-  assert.equal(classer([rapide, route, t(270, 121.2, 11)], 30, 4, 10, undefined, regle).choix, 1, '3,20 € de plus : non plus');
+  assert.equal(classer([rapide, route, t(270, 121.6, 11)], 30, 4, 10, undefined, regle).choix, 1, '118 et 122 € à l\'écran : non plus');
+  assert.equal(classer([rapide, route, t(270, 121.4, 11)], 30, 4, 10, undefined, regle).choix, 2, '118 et 121 € à l\'écran : 3 €');
   const petites = (a, b) => classer([rapide, { ...route, petites: a }, { ...t(272, 121, 11), petites: b }], 30, 4, 10, undefined, regle).choix;
   assert.equal(petites(92, 101), 2, 'à peine plus de petites routes'); assert.equal(petites(92, 115), 1, '23 km de petites routes de plus : non');
   // Les quatre pastilles suivent le même réglage, sauf Max.

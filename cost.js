@@ -1,6 +1,6 @@
 // Modèle de coût : fonctions pures, sans DOM, testées sous Node (tests/cost.test.js).
 import { TARIFS_KM } from './peages-data.js';
-import { dkm, cumul, capDeg } from './mixtes.js';
+import { dkm, cumul, capDeg, plusProche } from './mixtes.js';
 import { autorouteSuisse } from './suisse.js';
 import { prixFixes } from './ouvrages.js';
 
@@ -433,11 +433,27 @@ export function memeTrajet(o, r, tol = 0.01) {
 }
 /** Supprime les doublons, garde le premier vu. */
 export const dedupe = (list, tol) => list.reduce((out, r) => { if (!out.some(o => memeTrajet(o, r, tol))) out.push(r); return out; }, []);
+/** Même route ? Sept points de `o`, à intervalles réguliers, passent à MEME_ROUTE_KM km au plus de `r` (3.75.1 : deux routes à des dizaines
+ *  de km l'une de l'autre, de même longueur à 1 % près, passaient pour un doublon ; l'une des deux disparaissait selon l'ordre des réponses).
+ *  D'abord les repères face à face : proches, c'est bon ; à plus de MEME_ROUTE_KM et 5 % du trajet, non. On ne cherche le long du tracé
+ *  que dans le doute. */
+export const MEME_ROUTE_KM = 3;
+const reperes = new WeakMap(), compares = new WeakMap();   // par tracé : ses sept points ; par paire de tracés : la réponse
+const reperesDe = pts => reperes.get(pts) || reperes.set(pts, along(pts, [1, 2, 3, 4, 5, 6, 7].map(i => i / 8))).get(pts);
+export function memeRoute(o, r) {
+  if (!o.pts || !r.pts || o.pts === r.pts) return true;
+  const vus = compares.get(o.pts) || compares.set(o.pts, new WeakMap()).get(o.pts);
+  if (!vus.has(r.pts)) {
+    const b = reperesDe(r.pts), l = reperesDe(o.pts).map((p, i) => [p, dkm(p, b[i])]), loin = MEME_ROUTE_KM + 0.05 * r.km;
+    vus.set(r.pts, !l.some(([, d]) => d > loin) && l.every(([p, d]) => d <= MEME_ROUTE_KM || plusProche(r.pts, 0, r.pts.length - 1, p, MEME_ROUTE_KM)[0] <= MEME_ROUTE_KM));
+  }
+  return vus.get(r.pts);
+}
 /** Les trajets une fois leurs prix connus (3.67.0) : un presque jumeau ne sort que si l'autre le vaut en prix et en temps, à ce que
  *  l'écran sait montrer (un demi-euro, une minute). Le plus avantageux passe d'abord : aucun ne sort à cause d'un trajet lui-même sorti. */
 export function sansJumeaux(liste, prix) {
   const l = liste.map(r => ({ r, eur: prix(r) })).sort((x, y) => x.eur + x.r.min / 2 - y.eur - y.r.min / 2), garde = [];
-  for (const x of l) if (!garde.some(o => o.eur <= x.eur + 0.5 && o.r.min <= x.r.min + 1 && memeTrajet(o.r, x.r))) garde.push(x);
+  for (const x of l) if (!garde.some(o => o.eur <= x.eur + 0.5 && o.r.min <= x.r.min + 1 && memeTrajet(o.r, x.r) && memeRoute(o.r, x.r))) garde.push(x);
   return garde.map(x => x.r);
 }
 
@@ -974,7 +990,7 @@ function versAffaire(items, cl, limite, n) {
 
 /** Match nul : le trajet où l'on croise une aire le plus souvent (3.75.0, demande de l'auteur ; avant, le nombre d'aires, et avant
  *  encore la part d'autoroute). Il prend la place du recommandé si l'on y attend une aire au moins MOINS_ATTENTE min de moins en
- *  moyenne (aires.js attente : voies express comprises, premier quart du trajet non compté), et s'il coûte au plus `pres` € de plus
+ *  moyenne (aires.js attente : voies express comprises, premier quart du trajet non compté), et s'il coûte au plus `pres` € de plus, aux prix affichés
  *  (réglage « Favoriser l'autoroute », 0 pour s'en passer, 3.75.0 ; avant, 3 % et 5 € au plus), pour GRANDE_MIN min de plus au maximum.
  *  Jamais au prix de GRANDE_KM km de petites routes de plus : elles n'ont pas d'aires, et ce sont les plus dangereuses. */
 export const PRES = [0, 1, 2, 3, 4, 5], PRES_DEF = 3, MOINS_ATTENTE = 3;
@@ -983,8 +999,8 @@ export const PRES = [0, 1, 2, 3, 4, 5], PRES_DEF = 3, MOINS_ATTENTE = 3;
 // `attente` : lue seulement pour les trajets du match ; sans elle, rien ne change.
 function versAires(items, choix, avant, n, pres) {
   if (!pres) return choix;
-  const c = items[choix], prix = c.eur + pres + 1e-9, score = i => items[i].eur + items[i].min / n;
-  const match = items.map((_, i) => i).filter(i => i !== choix && items[i].eur <= prix && items[i].min <= c.min + GRANDE_MIN && (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM
+  const c = items[choix], prix = Math.round(c.eur) + pres, score = i => items[i].eur + items[i].min / n;
+  const match = items.map((_, i) => i).filter(i => i !== choix && Math.round(items[i].eur) <= prix && items[i].min <= c.min + GRANDE_MIN && (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM
     && avant(i) !== undefined && rentable(items[avant(i)], items[i], n));
   if (!match.length) return choix;
   const seuil = (c.attente || 0) - MOINS_ATTENTE, t = new Map(match.map(i => [i, items[i].attente || 0])), min = Math.min(...t.values());

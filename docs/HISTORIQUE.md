@@ -5,6 +5,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Deux routes différentes ne se cachent plus : **3.75.1 (25 décembre 2026)**
+- **Le constat** (captures de l'auteur) : la même recherche, relancée, ne conseille pas la même route. Rejouée ici, la route attendue manquait selon les essais.
+- **La cause** : le dernier tri des doublons (`cost.js` `sansJumeaux`) ne comparait que les km, la durée et les km payants, à 1 % près. Deux routes à des dizaines de km l'une de l'autre, de même longueur, passaient pour la même ; la moins bonne sortait, sans que son temps avec trafic soit demandé. Sans effet tant que seule la meilleure pouvait être conseillée ; gênant depuis que les aires départagent (3.73.0 et suivantes).
+- **La règle** (`memeRoute`) : sept points de l'une passent à 3 km au plus de l'autre, sinon les deux restent. Repères comparés face à face d'abord, le tracé seulement dans le doute : le premier essai bloquait jusqu'à 1,6 s sur 646 trajets, 0,4 s maintenant, avec les mêmes routes gardées sur les 20 trajets du banc. Réponse mémorisée par paire de tracés.
+- **Mesuré** : le cas de l'auteur donne le même conseil à chaque essai. Banc : aucune recommandation ne change, 0 à 9 vraies routes de plus en lice (Nantes → Strasbourg : 79 au lieu de 70).
+- **Prix affichés** : le réglage « Favoriser l'autoroute » compare les euros arrondis, ceux qu'on lit (118 et 121 € : 3 €). Rien ne change au banc à 3 €, un trajet à 2 €, trois à 5 €.
+- **Feuille de route** : le péage se lit avant les routes qui le suivent (« péage X, puis D1 » et non « puis D1, péage X »).
+- **Limite connue** : pendant la recherche (`recherche.js` `ajouter`), deux routes de même longueur aux mêmes gares (ou sans péage) se remplacent encore si l'une fait mieux en prix et en temps.
+
 ### Une aire le plus souvent possible, et un réglage : **3.75.0 (25 décembre 2026)**
 - **La demande** (auteur) : dans le premier quart du trajet, l'absence d'aire ne gêne pas ; ensuite, il en faut le plus souvent possible. Et le prix accepté pour cela dépend des gens : un réglage, de 0 (désactivé) à 5 €.
 - **La mesure** (`aires.js` `attente`) : si l'on veut s'arrêter à un moment au hasard, combien de minutes avant la prochaine aire, en moyenne. Elle remplace le nombre d'aires de la 3.74.0, qui comptait autant des aires groupées que des aires régulières. Le début ne compte pas : premier quart du trajet, une heure au moins. Temps sans trafic, pour que la recommandation ne bouge pas avec lui.

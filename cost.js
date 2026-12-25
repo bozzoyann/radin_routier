@@ -310,10 +310,14 @@ export function refDe(m) {
   return ['A', 'N', 'M', 'D'].map(l => refs.find(r => r[0] === l)).find(Boolean) || null;
 }
 
-// Premier texte utile d'un panneau, numéros de route resserrés (« A 75 » → A75). Les mentions qui ne nomment aucun
+// Textes utiles d'un panneau, numéros de route resserrés (« A 75 » → A75). Les mentions qui ne nomment aucun
 // lieu (« Toutes directions », « Centre-ville », « Gare »…) sont sautées : « D960 → Toutes Directions » n'apprend rien.
 const GENERIQUE = /^(toutes|autres) directions?$|^centre([ -]ville)?$|^gare( sncf)?$|^h[ôo]pital$|^(z\.? ?(ac|[aic])\.?|zone (industrielle|artisanale|commerciale|d'activit[ée]s?))( .*)?$/i;
-export const texteSigne = l => (l || []).map(e => (e.text || '').trim().replace(/^([ANMD]) (\d)/, '$1$2')).find(s => s && !GENERIQUE.test(s)) || null;
+const textes = l => (l || []).map(e => (e.text || '').trim().replace(/^([ANMD]) (\d)/, '$1$2')).filter(s => s && !GENERIQUE.test(s));
+/** Le premier texte utile (numéro de sortie, route). */
+export const texteSigne = l => textes(l)[0] || null;
+/** Tous les lieux du panneau, dans l'ordre : « Lavaur | Albi | Castres ». Le bon se choisit avec le trajet (etapes.js nomsPanneau, 3.67.1). */
+export const lieuxSigne = l => textes(l).join(' | ') || null;
 
 // Numéro européen (« E 60 » → E60), pour une route que la carte ne nomme pas autrement (feuille de route, 3.61.0).
 const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).filter(Boolean).map(x => `E${x[1]}`)[0] || null;
@@ -321,8 +325,8 @@ const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).
 /**
  * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :
  * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
- * rues) prolongent le tronçon en cours. `vers` : première direction des panneaux à l'entrée du tronçon
- * (« Bordeaux »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
+ * rues) prolongent le tronçon en cours. `vers` : les directions du panneau à l'entrée du tronçon
+ * (« Bordeaux », « Lavaur | Albi | Castres »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
  * tronçon sans numéro : une route qui n'a que lui fait son propre tronçon (3.62.1 ; avant, elle allongeait la route d'avant).
  */
 export function troncons(man) {
@@ -330,7 +334,7 @@ export function troncons(man) {
   let vers = null, num = null;   // panneaux vus sur les bretelles, en attente du tronçon suivant
   for (const m of man) {
     const ref = refDe(m), L = m.length || 0, s = m.sign || {};
-    const v = texteSigne(s.exit_toward_elements) || texteSigne(s.exit_branch_elements), n = texteSigne(s.exit_number_elements);
+    const v = lieuxSigne(s.exit_toward_elements) || texteSigne(s.exit_branch_elements), n = texteSigne(s.exit_number_elements);
     const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0, e = ref === null ? euro(m) : null;
     if (der && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);

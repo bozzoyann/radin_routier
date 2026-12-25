@@ -5,6 +5,43 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Tout le panneau, et aucun toucher perdu : **3.67.1 (25 décembre 2026)**
+Quatre défauts trouvés en relisant la 3.67.0 **en ligne**, sur un trajet neuf (Toulouse → Albi, 1 h 05).
+
+**1. L'appli ne lisait que le premier nom d'un panneau.** « Lavaur | Albi | Castres » donnait « A68 → Lavaur » sur la route d'Albi. Or 87 % des panneaux reçus en nomment plusieurs. Le tronçon garde maintenant tous les noms (`lieuxSigne`), et `nomsPanneau` les classe avec le trajet :
+
+| Rang | Le nom choisi sur le panneau |
+|---|---|
+| 1 | L'arrivée : « Lavaur \| **Albi** \| Castres » |
+| 2 | Une ville où l'on passe, et qui sert jusqu'au bout de l'étape ; la plus grande d'abord |
+| 3 | Le premier nom, si c'est une ville plus loin dans ce sens |
+| 4 | Une ville dépassée en chemin |
+| 5 | Une autre ville dans ce sens, près de la route (loin d'elle, seulement si le premier nom est inconnu) |
+| 6 | Le premier nom, même inconnu |
+
+- Sur sept trajets (2 662 lignes de feuille) : **366 directions changées** (14 %), 853 lues sur un panneau au lieu de 714.
+- **Sans panneau lu, sur l'autoroute** : une grande ville d'arrivée s'annonce de loin, au lieu d'une ville plus petite en chemin.
+- **La carte dit comme la feuille.** Une étiquette prenait aussi le panneau de la petite route d'après : « N88 → Castres » en arrivant à Albi.
+- Essayé et rejeté : la plus grande ville du panneau, sans regarder où elle est : elle est souvent au bout d'une autre autoroute.
+- Les villes se cherchent par un index : 9 → 2 ms par feuille.
+
+**2. Des touchers perdus pendant la recherche.** L'écran se redessine à chaque réponse : le bouton visé disparaissait entre l'appui et le relâchement. À la souris : **22 % de clics perdus** en 3.66.0, 8 % en 3.67.0, **0 sur 78** maintenant. Rien n'est redessiné sous un appui (`appuye`), et les prix de la fenêtre des véhicules s'écrivent sans refaire la liste. Au clavier, le bouton visé reste visé (`garderVise`).
+
+**3. Deux étiquettes l'une sur l'autre.** La taille d'une étiquette, mesurée une fois puis gardée, l'était parfois pendant un mouvement de la carte : décalée pour toujours. Elle se mesure maintenant autour de son propre repère.
+
+**4. Les noms du départ et de l'arrivée gênaient la carte.** Celui du nord-est passait sous les boutons de zoom ; posé d'office au-dessus de son point, il cachait la fin du trajet. `cadrerNoms` essaie chaque nom au-dessus, au-dessous ou à l'extérieur, lui donne juste la marge qu'il lui faut, et garde la combinaison qui montre le plus de trajet (un dixième caché vaut une carte d'un cinquième plus petite).
+
+| Sur dix trajets | Avant | Après |
+|---|---|---|
+| Trajet caché par les deux noms, au pire | 8 % | 1 % |
+| Taille du trajet, écran ouvert et plié | | **+9 à +10 %** (de 0 à +15 %) |
+
+Au passage : la largeur d'un nom se calculait en 13 px pour un texte écrit en 14, il dépassait de l'écran de quelques pixels.
+
+**Et aussi** : « Rien sous 40 min » s'affichait alors que Max gagnait 4 € en 30 min ; la pastille dit alors « Aucun détour rentable ». L'A6b a son cartouche rouge sur la carte.
+
+**Contrôles** : 356 tests ; dix trajets relus avec le vrai serveur, puis hors ligne avec la version finale, aucun point suspect ; vrai Firefox ; page en ligne essayée de bout en bout avec les vrais serveurs (ouverte en 1 s, résultat définitif en 20 s, adresses en secours : Photon était en panne).
+
 ### La nuit de Noël : **3.67.0 (25 décembre 2026)**
 **Une nuit de travail, sans l'auteur**, sur ses six objectifs : bugs, interface, résultat plus vite, nouvelles fonctions, profil, carte plus lisible.
 

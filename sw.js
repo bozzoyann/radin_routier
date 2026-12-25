@@ -11,7 +11,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   // « no-cache » : le navigateur revérifie chaque fichier auprès du serveur (réponse 304 rapide si rien n'a changé),
   // au lieu de garder sa copie jusqu'à 10 minutes comme GitHub Pages l'autorise. Toujours la dernière version.
-  if (e.request.method === 'GET' && new URL(e.request.url).origin === self.location.origin) {
-    e.respondWith(fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })));
+  // Les polices, elles, ne changent jamais sous le même nom : la copie du navigateur suffit (3.67.0).
+  const u = new URL(e.request.url);
+  if (e.request.method === 'GET' && u.origin === self.location.origin) {
+    e.respondWith(fetch(new Request(e.request.url, { cache: u.pathname.includes('/vendor/polices/') ? 'force-cache' : 'no-cache', credentials: 'same-origin' })));
   }
 });

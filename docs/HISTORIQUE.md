@@ -10,6 +10,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Compteurs anonymes** (`mesure.js`) : ouverture, recherche, recherche ratée, « Maps » (avec la pastille), feuille de route, signalement, erreur (son endroit dans le code, jamais son texte). Une liste fermée : un autre nom ne part pas.
 - **Éteints** tant que `COMPTEUR` est vide : rien n'est envoyé, le réglage reste caché. Une fois branchés : « Statistiques anonymes » dans les réglages pour refuser ; le refus du navigateur (GPC, « ne pas me suivre ») compte aussi.
 - Contrôlé sur un faux site : éteint et refusé, aucun envoi ; branché, six événements, aucun lieu.
+- **Documentation lue** ([pixel](https://www.goatcounter.com/help/pixel), [vie privée](https://www.goatcounter.com/help/privacy), [sessions](https://www.goatcounter.com/help/sessions)) : mêmes paramètres et même envoi que le script officiel, sans le charger. Ni cookie, ni adresse IP gardée. Un même événement compte une fois par visiteur et par tranche de 8 h : on lit des personnes, pas des clics. Les essais automatiques ne comptent pas.
+- **3.69.1** : le rangement de la 3.68.0 sortait du garage « Compacte turbo 115 ch », utilisé avant que l'appli ne note les derniers véhicules, et absent des huit types proposés. Un type qu'on ne peut plus ajouter reste désormais ; aux garages déjà rangés, il est rendu une fois (`lesSiens`).
 
 ### Mon garage : **3.68.0 (25 décembre 2026)**
 - **Première ouverture : « Quel véhicule ? »** (demande de l'auteur), dans la page, sous le trajet et les astuces. Huit véhicules types, chacun avec sa motorisation courante, et « Autre ». Un toucher, il entre au garage avec ses chiffres moyens. « Comparer » sans véhicule montre la question au lieu de chercher.

@@ -1,7 +1,7 @@
 // Véhicules (garage.js) : conso d'après le type ou la moyenne, ordre de la liste, raccourcis.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, MELANGE, CONSOS } from '../garage.js';
+import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lesSiens, MELANGE, CONSOS } from '../garage.js';
 import { PROFILS_TYPES, DEF } from '../cost.js';
 
 const T = Object.fromEntries(PROFILS_TYPES.map(t => [t.nom, t]));
@@ -36,4 +36,14 @@ test('raccourcis : celui qui sert, les derniers utilisés, puis les autres ; cho
 });
 test('nom libre : jamais celui d\'un autre véhicule', () => {
   assert.equal(nomLibre('SUV diesel'), 'SUV diesel'); assert.equal(nomLibre('Compacte essence', ['compacte essence ', 'Compacte essence 2']), 'Compacte essence 3');
+});
+test('garage d\'avant la 3.68.0 : les siens, et ce que les types proposés ne rendraient pas', () => {
+  const p = (id, nom) => ({ id, ...PROFILS_TYPES.find(t => t.nom === nom) }), avant = Date.UTC(2026, 11, 20).toString(36), apres = Date.UTC(2026, 11, 26).toString(36);
+  const list = [p('a', 'Citadine essence'), p('b', 'Compacte turbo 115 ch'), p('c', 'SUV essence'), p('d', 'Compacte diesel'), { id: 'e', nom: 'Le mien' }], noms = l => l.map(x => x.nom);
+  assert.deepEqual(noms(lesSiens({ list, actif: 'a', recents: ['d'] }, 4).list), ['Citadine essence', 'Compacte turbo 115 ch', 'Compacte diesel', 'Le mien']);
+  const g = id => ({ list: [p(id, 'Citadine essence')], actif: id });
+  assert.equal(lesSiens(g(avant + 'abcd'), 5).rendu.nom, 'Compacte turbo 115 ch');   // retiré par la 3.68.0 : rendu
+  assert.equal(lesSiens({ list: [], actif: null, recents: [avant + 'abcd'] }, 5).rendu.nom, 'Compacte turbo 115 ch');
+  assert.equal(lesSiens(g(avant + 'abcd'), 6).rendu, null);   // une seule fois : le supprimer reste possible
+  assert.equal(lesSiens(g(apres + 'abcd'), 5).rendu, null); assert.equal(lesSiens({ list: [], actif: null }, 0).rendu, null);   // garage neuf
 });

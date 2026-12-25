@@ -1,5 +1,5 @@
 // Mon garage : les véhicules types à y faire entrer, la conso d'une voiture dont on ne connaît que le type ou la moyenne. Fonctions pures.
-import { PROFILS_TYPES } from './cost.js';
+import { PROFILS_TYPES, vehiculePerso } from './cost.js';
 
 export const CONSOS = ['cville', 'croute', 'cauto'];
 const type = nom => PROFILS_TYPES.find(t => t.nom === nom), arrondi = x => Math.round(x * 10) / 10;
@@ -29,6 +29,16 @@ export const estMoyen = (p, gabarit, carbu, cles = CONSOS) => { const m = vehicu
 export function ramener(p, moyenne) {
   const m = consoMoyenne(p);
   return moyenne > 0 && m > 0 ? Object.fromEntries(CONSOS.map(k => [k, arrondi(p[k] * moyenne / m)])) : Object.fromEntries(CONSOS.map(k => [k, p[k]]));
+}
+
+/** Un garage d'avant la 3.68.0 (`vu` : version de son catalogue) ne garde que les véhicules de l'utilisateur : à lui, choisi, déjà utilisé,
+ *  ou introuvable parmi les types proposés. La 3.68.0 oubliait ce dernier cas : le type retiré par erreur est rendu une fois (3.69.1), et
+ *  `rendu` le montre à côté de celui qui sert. */
+export function lesSiens({ list, actif, recents = [] }, vu) {
+  const proposes = new Set(TYPES.map(t => t.nom)), hors = PROFILS_TYPES.filter(t => !proposes.has(t.nom));
+  if (vu < 5) return { list: list.filter(p => vehiculePerso(p) || p.id === actif || recents.includes(p.id) || !proposes.has(p.nom)), rendu: null };
+  const ancien = [...list.map(p => p.id), ...recents].some(id => parseInt(String(id).slice(0, 8), 36) < Date.UTC(2026, 11, 25, 10, 40));   // l'identifiant commence par sa date
+  return { list, rendu: (vu === 5 && ancien && hors.find(t => !list.some(p => p.nom === t.nom))) || null };
 }
 
 /** Les `n` véhicules montrés sur l'accueil : celui qui sert, les derniers utilisés, puis les autres. Dans l'ordre du garage : en choisir

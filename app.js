@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, detourPar, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
 import { pointsDePassage, plusProche, dkm, cumul } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -12,7 +12,7 @@ import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
 import { reseau, ticketsTrajet, coupesTrajet, choisirCoupes, appuis, lireBoucle, jumeauCoupe } from './tickets.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour, prixSaisis } from './carburant.js';
-import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, CONSOS } from './garage.js';
+import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lesSiens, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
 import { lireCarnet, noterDepart, aConfirmer, repondre, noterReel, gain, tirelire, comparer, calage } from './carnet.js';
 import { chercherStations, stationsUtiles, passagesAvec, valentLeDetour, autour, PLEIN_L } from './stations.js';
@@ -23,7 +23,7 @@ import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.69.0';
+export const VERSION = '3.69.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1957,7 +1957,7 @@ async function partagerCle() {
 // ---------- Compteurs anonymes et signalement (3.69.0, mesure.js) ----------
 const SKEY = 'rr-stats', erreurs = [];
 // Refusé dans les réglages, ou par le navigateur (« ne pas me suivre ») : rien ne part.
-const compteurOuvert = () => COMPTEUR && store.get(SKEY) !== false && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+const compteurOuvert = () => COMPTEUR && store.get(SKEY) !== false && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' && !navigator.webdriver;   // ni les essais automatiques
 function compter(nom, detail) {
   const url = compteurOuvert() && adresseCompte(COMPTEUR, nom, { detail, version: VERSION, hasard: Math.random().toString(36).slice(2, 7) });
   if (url) try { navigator.sendBeacon(url); } catch { /* compteur bloqué : l'appli n'en dépend pas */ }
@@ -1993,7 +1993,11 @@ function chargerReglages() {
   if (!profils || !Array.isArray(profils.list)) profils = { list: [], actif: null };
   // Le garage ne garde que les véhicules de l'utilisateur (3.68.0) : à lui, choisi, ou déjà utilisé. Avant, huit profils types s'y ajoutaient seuls.
   const vu = profils.types || 0, nb = profils.list.length;
-  if (vu < 5) profils.list = profils.list.filter(p => vehiculePerso(p) || p.id === profils.actif || (profils.recents || []).includes(p.id));
+  const siens = lesSiens(profils, vu); profils.list = siens.list;
+  if (siens.rendu) {
+    const p = nouveauProfil(siens.rendu.nom, { ...siens.rendu }); profils.list.push(p);
+    profils.recents = [profils.actif, p.id, ...(profils.recents || []).filter(x => x !== profils.actif)].filter(Boolean).slice(0, 6);
+  }
   profils.list.sort((a, b) => (b.id === profils.actif) - (a.id === profils.actif));   // celui qui sert en tête, à l'ouverture seulement : choisir ne déplace rien
   // Profils types dont le catalogue a changé : les valeurs que l'utilisateur n'a pas modifiées suivent.
   const majs = majProfilsTypes(profils.list, vu) + majAssistants(profils.list, vu);

@@ -1,7 +1,8 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { autorouteKm, DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, detourPar, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
 import { pointsDePassage, plusProche, dkm, cumul } from './mixtes.js';
+import { lireAires, nbArrets } from './aires.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
 import { placerPrix } from './etiquettes.js';
 import { table, repeindre, composantes } from './fond.js';
@@ -24,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.73.0';
+export const VERSION = '3.74.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -324,6 +325,15 @@ function grilles() {
   }
   return reseauGares;
 }
+// Aires de repos et de service (aires-data.js), chargées au premier résultat : elles départagent un match nul. Sans elles, rien ne change.
+let lesAires = null, airesDemandees = false;
+function arretsPossibles(r) {
+  if (!lesAires && !airesDemandees) {
+    airesDemandees = true;
+    charger('aires-data.js').then(m => { lesAires = lireAires(m); render(); }).catch(() => { airesDemandees = false; });
+  }
+  return lesAires ? nbArrets(r.pts, lesAires) : 0;
+}
 // Couleur des panneaux de direction et cap des autoroutes (panneaux-data.js, caps-data.js), chargés à la première feuille de route ouverte. Sans eux, bleu ou blanc.
 let panneaux = null, panneauxDemandes = false;
 function couleurs() {
@@ -373,7 +383,7 @@ function chiffrer(s, liste) {
   const montrables = trajets(a110, coupe), la = court ? null : new Set(enLice(montrables.map(r => ({ min: r.min, eur: lignes.get(r).c.eur }))));
   const rows = montrables.filter((r, i) => !la || la.has(i) || r.id === choixMain).map(r => lignes.get(r));
   const seuilVu = mois ? SEUIL_QUOTIDIEN : seuil, nMax = mois ? seuilVu : undefined;   // quotidien : 4 €/mois pour 3 min de plus par trajet ; Max garde ce seuil
-  const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur, hw: mois ? 0 : autorouteKm(x.r.src || x.r), km: x.r.km, petites: mois ? 0 : petitesKm(x.r.src || x.r) }));
+  const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur, get aires() { return mois ? 0 : arretsPossibles(x.r.src || x.r); }, petites: mois ? 0 : petitesKm(x.r.src || x.r) }));
   const ranges = l => classerCran(points(l), minRapide, cran, seuilVu, nMax);
   return { minRapide, court, mois, trajets, montrables, cout, lignes, rows, seuilVu, nMax, points, ranges };
 }

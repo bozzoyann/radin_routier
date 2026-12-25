@@ -1,6 +1,6 @@
 ---
 name: maj-annuelle
-description: Mise à jour annuelle des chiffres de Routier radin (péages au 1er février : tarif au km et tickets de gare à gare, dont les grilles PDF Sanef et SAPN et l'arrêté tarifaire du Journal officiel pour l'A63, l'A65 et l'A40 d'ATMB ; ponts et tunnels, indemnités km, prix de repli du carburant, classe 2), en suivant docs/MAINTENANCE.md, contrôle des tickets sur de grands axes (outils/axes.mjs), puis demande de fusion ouverte pour relecture. À utiliser quand on demande « mise à jour annuelle », « mettre à jour les tarifs », ou à la tâche programmée de février et de mai.
+description: Mise à jour annuelle des chiffres de Routier radin (péages au 1er février : tarif au km et tickets de gare à gare, dont les grilles PDF Sanef et SAPN et l'arrêté tarifaire du Journal officiel pour l'A63, l'A65 et l'A40 d'ATMB ; ponts et tunnels, indemnités km, prix de repli du carburant, classe 2 ; aires de repos et de service), en suivant docs/MAINTENANCE.md, contrôle des tickets sur de grands axes (outils/axes.mjs), puis demande de fusion ouverte pour relecture. À utiliser quand on demande « mise à jour annuelle », « mettre à jour les tarifs », ou à la tâche programmée de février et de mai.
 ---
 
 # Mise à jour annuelle des chiffres
@@ -30,6 +30,7 @@ Faire chaque étape seulement si sa source est publiée ; sinon la noter « en a
 | Classe 2 (`cost.js` `PEAGE_CLASSE2`, 1,5 en 2026) | février : comparer 3 ou 4 trajets classe 1 et classe 2 sur les grilles publiées | 1 |
 | Indemnités km (`cost.js` `DEF.ik`, aide du réglage) | printemps (barème fiscal) | 3 |
 | Prix de repli du carburant (`FUEL_DEF`, `DEF.prix`) | toujours | 4 |
+| Aires de repos et de service (`NODE_USE_ENV_PROXY=1 node outils/aires.mjs` → `aires-data.js`, 1 min) | toujours | calendrier |
 
 Garde-fous :
 - Générer `peages-data.js` dans un fichier à part, puis le déplacer seulement si le script a réussi. En session cloud, préfixer les commandes réseau par `NODE_USE_ENV_PROXY=1`.
@@ -45,6 +46,7 @@ Garde-fous :
 - A41 nord (3.9.0) : rien à saisir, son prix est dans le ticket AREA « ST MARTIN BELLEVUE A41 N ». Contrôle : vers une gare d'AREA (Annecy Nord), ce ticket dépasse celui d'« ALLONZIER » du prix de la barrière de Villy-le-Pelloux dans l'arrêté (annexe VI ; 8,40 € et 15,60 € en 2026). Vérifier que les deux noms de Saint-Martin-Bellevue (A41 N, A410) existent encore dans la grille AREA (placés à la main, `POSITIONS`).
 - Repères à 10 % près dans `tests/maintenance.test.js` (barrières à prix fixe, bretelles, Sanef et SAPN, A8 fermé, A65, Saint-Martin-Bellevue, ATMB, A28 et A88) : les mettre à jour avec la hausse de l'année, après vérification sur la grille ou un itinéraire publié.
 - Recaler les tests qui suivent les tarifs (liste dans `docs/MAINTENANCE.md`) seulement après avoir vérifié que l'écart vient bien des nouveaux tarifs.
+- Aires (3.74.0) : `outils/aires.mjs` affiche le nombre d'aires (1 429 en 2026, dont 515 de service et 172 pour les deux sens). Un nombre d'aires « deux sens » qui double ou s'effondre : l'IGN a changé ses natures de route, relire `deuxSens`. Repère : l'aire du Chavanon (A89) sert les deux sens (`tests/aires.test.js`).
 - Serveur Valhalla public : au moins une seconde entre deux requêtes.
 
 ## Pour finir

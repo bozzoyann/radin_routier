@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Match nul : le trajet avec le plus d'aires : **3.74.0 (25 décembre 2026)**
+- **La demande** (auteur) : ce qui compte, c'est de pouvoir s'arrêter ; une aire de voie express vaut une aire d'autoroute. La règle de la 3.73.0 (part d'autoroute), en ligne une heure, est **remplacée**, pas complétée.
+- **La règle** (`cost.js` `versAires`) : même match (3 %, 5 € au plus, 5 min de plus au maximum, pas 20 km de petites routes de plus) ; le trajet qui a au moins deux aires de plus gagne. Une aire d'écart ne compte pas : le meilleur prix décide.
+- **Les aires** (`outils/aires.mjs`, `aires-data.js`, 20 Ko, chargé au premier résultat) : BD TOPO de l'IGN, 1 429 en métropole. `aires.js` garde celles à 250 m au plus du tracé (au-delà de 200 m, il n'y en a presque plus) et du côté droit, celui où l'on roule ; deux aires à moins de 1 km font un seul arrêt.
+- **Une aire pour les deux sens** : l'A89 et l'A75 en ont souvent une seule, avec un pont ; à gauche, elle était oubliée. L'outil suit les bretelles à rebours depuis l'intérieur du contour de l'aire : 172 sont dans ce cas. Premier essai trop large (954) : un rayon de 150 m attrapait les voies de l'aire d'en face.
+- **Mesuré** : le cas de l'auteur s'inverse par rapport à la 3.73.0, 19 arrêts contre 15, la voie express et une autoroute bien équipée l'emportent sur la plus grande part d'autoroute. Banc de 20 trajets, par rapport à la 3.72.1 : deux recommandations changent, Lille → Marseille en Pressé (73 aires au lieu de 58, −0,30 €, +3 min) et Bordeaux → Clermont-Ferrand en Équilibré (−1,90 €, +2 min : l'ancienne règle payait un peu plus d'autoroute pour une seule aire).
+
 ### Match nul : la plus grande part d'autoroute : **3.73.0 (25 décembre 2026)**
 - **Le constat** (essai de l'auteur) : deux longs trajets à 3 € et 2 min près ; relancée quatre minutes plus tard, la recherche avait changé d'avis. La règle de l'autoroute (3.49.0) ne départageait pas : elle lisait `hwKm`, qui comptait 55 km de voie express comme de l'autoroute, et ne regardait que les trajets plus rapides.
 - **La règle** (choix de l'auteur) : à prix presque égal (3 %, 5 € au plus) et à 5 min de plus au maximum, la plus grande **part** de vraie autoroute l'emporte, avec 5 points d'avance au moins (`PART_AUTOROUTE`, `autorouteKm`). La part ne dépend pas du trafic : la recommandation ne bascule plus pour une minute.

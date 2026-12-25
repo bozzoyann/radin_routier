@@ -972,23 +972,22 @@ function versAffaire(items, cl, limite, n) {
   return { choix: suite.at(-1), marches: [...cl.marches.slice(0, cl.marches.indexOf(cl.choix) + 1), ...suite, ...chemin(items, suite.at(-1), Infinity, n)] };
 }
 
-/** À prix presque égal, l'autoroute (3.49.0, demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre) : le trajet
- *  qui a la plus grande part d'autoroute, d'au moins PART_AUTOROUTE de plus, prend la place du recommandé s'il coûte au plus 3 % de
- *  plus, 5 € au plus (seuils choisis par l'auteur), et GRANDE_MIN min de plus au maximum (3.73.0 ; avant, il devait être plus rapide).
- *  Jamais au prix de GRANDE_KM km de petites routes de plus : ce sont elles, le danger ; une voie express est presque aussi sûre. */
-export const PRES_PRIX = 0.03, PRES_MAX = 5, PART_AUTOROUTE = 0.05;
-/** Km de vraie autoroute d'un trajet, sans les voies express (r.hwKm les compte parfois : une manœuvre à numéro européen). */
-export const autorouteKm = r => (r.troncons && r.troncons.length ? r.troncons.reduce((s, t) => s + (t.auto ? t.km : 0), 0) : r.hwKm || 0);
+/** Match nul : le trajet où l'on peut le plus s'arrêter (3.74.0, demande de l'auteur ; avant, la part d'autoroute). Il prend la place
+ *  du recommandé s'il a au moins PLUS_AIRES aires de plus de son côté, voies express comprises (aires.js), et coûte au plus 3 % de
+ *  plus, 5 € au plus (seuils choisis par l'auteur), pour GRANDE_MIN min de plus au maximum.
+ *  Jamais au prix de GRANDE_KM km de petites routes de plus : elles n'ont pas d'aires, et ce sont les plus dangereuses. */
+export const PRES_PRIX = 0.03, PRES_MAX = 5, PLUS_AIRES = 2;
 
 // Le trajet qui prend la place de `choix`, ou `choix`. `avant(i)` : la marche d'avant, après laquelle `i` doit rester rentable.
-// `hw` et `km` : km d'autoroute, km en tout ; sans eux, rien ne change.
-function versAutoroute(items, choix, avant, n) {
-  const c = items[choix], sures = i => (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM, part = i => (items[i].hw || 0) / (items[i].km || Infinity), prix = c.eur + Math.min(PRES_MAX, PRES_PRIX * c.eur), score = i => items[i].eur + items[i].min / n;
-  const ok = items.map((_, i) => i).filter(i => part(i) >= part(choix) + PART_AUTOROUTE && items[i].eur <= prix && items[i].min <= c.min + GRANDE_MIN && sures(i)
+// `aires` : nombre d'arrêts, lu seulement pour les trajets du match ; sans lui, rien ne change.
+function versAires(items, choix, avant, n) {
+  const c = items[choix], prix = c.eur + Math.min(PRES_MAX, PRES_PRIX * c.eur), score = i => items[i].eur + items[i].min / n;
+  const match = items.map((_, i) => i).filter(i => i !== choix && items[i].eur <= prix && items[i].min <= c.min + GRANDE_MIN && (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM
     && avant(i) !== undefined && rentable(items[avant(i)], items[i], n));
-  if (!ok.length) return choix;
-  const max = Math.max(...ok.map(part));
-  return ok.filter(i => part(i) >= max - 0.01).reduce((a, b) => (score(b) < score(a) ? b : a));
+  if (!match.length) return choix;
+  const mien = c.aires || 0, nb = new Map(match.map(i => [i, items[i].aires || 0])), max = Math.max(...nb.values());
+  if (max < mien + PLUS_AIRES) return choix;
+  return match.filter(i => nb.get(i) > max - PLUS_AIRES && nb.get(i) >= mien + PLUS_AIRES).reduce((a, b) => (score(b) < score(a) ? b : a));   // une aire d'écart ne compte pas
 }
 
 /** À même prix, la grande route (3.65.0, choix de l'auteur) : un trajet qui a au moins GRANDE_KM km de petites routes de moins
@@ -1009,7 +1008,7 @@ function versGrande(items, choix, avant, n) {
 }
 
 /**
- * Range les trajets pour l'affichage. `items` : [{min, eur, hw, km, petites}] (facultatifs : `hw` et `km`, km d'autoroute et km en tout, voir PRES_PRIX ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
+ * Range les trajets pour l'affichage. `items` : [{min, eur, aires, petites}] (facultatifs : `aires`, nombre d'arrêts possibles, voir PLUS_AIRES ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
@@ -1041,7 +1040,7 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   let esc = cl.marches.map(j => front[j]), choisi = front[cl.choix];
   if (souplesse && limite !== Infinity) {
     const debut = esc.slice(0, esc.indexOf(choisi)), avant = i => debut.filter(j => j !== i && items[j].min < items[i].min);
-    const g = versAutoroute(items, versGrande(items, choisi, debut.at(-1), n), i => avant(i).at(-1), n);
+    const g = versAires(items, versGrande(items, choisi, debut.at(-1), n), i => avant(i).at(-1), n);
     if (g !== choisi) {   // il peut être dominé, de peu : il devient quand même une marche
       const l = [...new Set([...front, g])].sort(parTemps);
       esc = [...avant(g), g, ...chemin(l.map(i => items[i]), l.indexOf(g), Infinity, n).map(j => l[j])]; choisi = g;

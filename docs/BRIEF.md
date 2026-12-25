@@ -42,7 +42,7 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 - à 2 min ou 2 € près, on prend le moins cher s'il le vaut ;
 - **recommandé** : la dernière marche dans le détour accepté (Pressé, **Équilibré**, Radin ou Max, au choix : 30 min, 1 h ou 2 h au-delà de 4 h de trajet, moins sur un trajet plus court, en pente entre 3 h et 4 h ; dépassé de 10 % au plus si ça rapporte le double du seuil ; en Pressé et Équilibré, dépassé de moitié au plus si chaque minute de plus rapporte 1 € et quatre fois le seuil, sauf au quotidien, `AFFAIRE`, 3.64.0 ; Max : sans limite, tant que ça rapporte 1 € toutes les 10 min) ; toucher un point du graphique change ce détour ;
 - **Pressé prend le plus rentable** (`versRentable`, `plusRentable`, `CASSURE`) : dans son détour, la marche où l'escalier casse, si chaque minute rapporte ensuite au moins deux fois moins ; sinon, la dernière marche comme les autres (3.60.0). Les trajets rentables que l'escalier saute comptent aussi (3.62.3) ;
-- à prix presque égal (3 %, 5 € au plus), **l'autoroute** (`versAutoroute`) : le trajet avec la plus grande part de vraie autoroute (5 points de plus au moins, voies express non comprises) devient le recommandé, pour 5 min de plus au maximum et sans 20 km de petites routes de plus, sauf en Max (3.49.0, 3.73.0) ;
+- à prix presque égal (3 %, 5 € au plus), **le plus d'arrêts possibles** (`versAires`, `aires.js`) : le trajet qui a au moins deux aires de plus de son côté, voies express comprises, devient le recommandé, pour 5 min de plus au maximum et sans 20 km de petites routes de plus, sauf en Max (3.74.0 ; avant, l'autoroute : 3.49.0, 3.73.0) ;
 - à même prix (1 € près), **la grande route** (`versGrande`, `GRANDE_KM`, `GRANDE_MIN`) : un trajet avec 20 km de petites routes de moins (ni autoroute, ni nationale) devient le recommandé, pour 5 min de plus au maximum, sauf en Max, au quotidien et pour un détour choisi à la main (3.65.0) ;
 - **retirés** : moins de 1 € de gain sur le plus rapide ; **écartés** (en gris) : un autre trajet est plus rapide et moins cher, ou presque pareil.
 
@@ -134,6 +134,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | `mesure.js` | Signalement, compteurs anonymes |
 | `tickets.js`, `ouvrages.js`, `suisse.js`, `gares-data.js`, `peages-data.js` | Les péages |
 | `trafic.js`, `meteo.js`, `carburant.js` | Trafic, vent, prix du jour |
+| `aires.js`, `aires-data.js` | Aires de repos et de service du côté du trajet, pour départager un match nul |
 | `villes.js`, `etapes.js`, `villes-data.js`, `panneaux-data.js`, `caps-data.js` | Noms des trajets, repères sur la carte, feuille de route |
 | `etiquettes.js`, `fond.js`, `silhouettes.js` | Place des prix sur le graphique ; couleurs du fond de carte ; dessins des véhicules |
 | `vendor/` | Leaflet et les polices, servis par l'appli |

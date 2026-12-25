@@ -1,4 +1,5 @@
-// Ouvrages à péage (ponts, tunnels, viaducs) : un prix fixe au lieu du péage estimé au kilomètre.
+// Ouvrages à péage (ponts, tunnels, viaducs) : un prix fixe au lieu du péage estimé au kilomètre. Et, depuis la 3.67.2, les bacs et la
+// vignette suisse.
 // Fonctions pures, testées sous Node (tests/ouvrages.test.js).
 import { dkm, plusProche } from './mixtes.js';
 
@@ -28,12 +29,45 @@ export const OUVRAGES = [
   { nom: 'Duplex A86', p: [48.8274, 2.157], prix: () => 8, verifier: true }   // de 2 à 15 € selon l'heure : prix moyen
 ];
 
+/** Bacs qui passent les voitures : prix d'un aller en 2026, voiture et conducteur, le même jusqu'à 3,5 t. `p` : au milieu de l'eau, `km` autour. */
+const ete = d => entre(d, [4, 1], [10, 31]);   // haute saison des bacs de Gironde
+export const BACS = [
+  { nom: 'Bac Le Verdon – Royan', p: [45.592, -1.047], km: 6, prix: d => (ete(d) ? 44 : 25) },
+  { nom: 'Bac Blaye – Lamarque', p: [45.111, -0.68], km: 6, prix: d => (ete(d) ? 31 : 17) },
+  { nom: 'Bac de Barcarin', p: [43.419, 4.746], km: 3, prix: () => 7, verifier: true },
+  { nom: 'Bac de Seine', p: [49.43, 0.78], km: 27, prix: () => 0 },   // huit passages, gratuits
+  { nom: 'Bac de Loire', p: [47.204, -1.713], km: 8, prix: () => 0 }   // deux passages, gratuits
+];
+/** Le bac connu à cet endroit, ou undefined. */
+export const bacConnu = p => BACS.find(b => dkm(b.p, p) < b.km);
+
+/** Vignette des autoroutes suisses : 40 francs en 2027, environ 43 €, valable du 1er décembre au 31 janvier de l'année d'après. En
+ *  dessous de `VIGNETTE_KM`, le tracé longe la frontière plus qu'il ne la passe. */
+export const VIGNETTE = 43, VIGNETTE_KM = 1;
+
+/**
+ * Prix fixes d'un trajet, sans tronçon à remplacer (`i` : −1) et les mêmes pour un fourgon (`fixe`) : ses bacs (`bac` : la traversée,
+ * `inconnu` : le billet n'est pas dans la liste), puis la vignette suisse (`deja` : déjà achetée). Connus dès l'arrivée du trajet :
+ * le premier tri (cost.js enLice) écartait sinon ce qui contourne la Suisse, 43 € trop tôt.
+ */
+export function prixFixes(r, date, deja = false) {
+  const bacs = r.bacs || [], suisse = r.suisse || [];
+  if (!bacs.length && !suisse.length) return [];
+  const out = bacs.map(bac => {
+    const b = bacConnu(r.pts[(bac.i0 + bac.i1) >> 1]), prix = b ? b.prix(date || new Date()) : 0;
+    return { nom: b ? b.nom : bac.nom, prix, i: -1, verifier: !!b?.verifier, gratuit: !!b && !prix, fixe: true, bac, inconnu: !b };
+  });
+  if (suisse.reduce((t, x) => t + x.km, 0) >= VIGNETTE_KM) out.push({ nom: 'Vignette suisse', prix: deja ? 0 : VIGNETTE, i: -1, verifier: false, gratuit: deja, fixe: true, vignette: true });
+  return out;
+}
+
 /**
  * Ouvrages traversés par un trajet analysé (voir cost.js analyse : `pts` et `peages`, les tronçons payants).
  * Un ouvrage compte s'il est à moins de `tol` km d'un tronçon payant ; ce tronçon est alors facturé
  * au prix de l'ouvrage au lieu du prix au kilomètre. Renvoie [{nom, prix, i (indice du tronçon), verifier, gratuit}].
+ * Ses prix fixes suivent (prixFixes ; `vignette` : déjà achetée).
  */
-export function ouvragesTraverses(r, date = new Date(), { tol = 1, ouvrages = OUVRAGES } = {}) {
+export function ouvragesTraverses(r, date = new Date(), { tol = 1, ouvrages = OUVRAGES, vignette = false } = {}) {
   const out = [];
   for (const o of ouvrages) {
     for (const [i, seg] of (r.peages || []).entries()) {
@@ -45,5 +79,5 @@ export function ouvragesTraverses(r, date = new Date(), { tol = 1, ouvrages = OU
       break;
     }
   }
-  return out;
+  return [...out, ...prixFixes(r, date, vignette)];
 }

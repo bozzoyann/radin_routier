@@ -31,6 +31,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
   une ligne d'information et un interrupteur pour refuser ([CNIL](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience)).
   Sans rien mesurer : un bouton « Signaler un problème » suffit à recevoir les bugs.
 - **Âge du trafic gardé** : 15 min depuis la 3.67.0 ; avant, tout le temps de l'onglet (choix du 12 décembre 2026).
+- **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
 
 ## Pistes ouvertes
 
@@ -56,6 +57,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Réponse de Valhalla** à l'annonce de l'appli ([discussion 6639](https://github.com/valhalla/valhalla/discussions/6639), postée le 22 décembre 2026) | La charge leur convient-elle ? L'en-tête `Origin` suffit-il pour reconnaître l'appli ? Suivre la limite qu'ils donneraient |
 | **Plein sur la route** (3.67.0) : 1 à 2 € de gain seulement sur les trajets essayés | Voir s'il sert ; sinon le retirer |
 | **Tirelire** (3.67.0) : les durées réelles notées pourraient recaler les temps, comme la conso recale le véhicule | Une dizaine de trajets notés |
+| **Pays voisins** (3.67.2) : péages italiens et espagnols au tarif moyen français ; vignettes d'Autriche et de Slovénie, billets des ferries non comptés | Quelqu'un qui y va |
 | Étapes intermédiaires, coût par personne | Pas demandé pour l'instant |
 
 ## Écarté, ne pas reproposer

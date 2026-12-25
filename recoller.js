@@ -7,6 +7,8 @@
 import { analyse, classe, DEF, K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from './cost.js';
 import { dkm } from './mixtes.js';
 import { TARIFS_KM } from './peages-data.js';
+import { bacConnu } from './ouvrages.js';
+import { autorouteSuisse } from './suisse.js';
 
 /** Écarts en dessous desquels deux trajets entiers se valent (min, €), et temps au-delà du plus rapide (min). */
 export const PAS_MIN = 0.5, PAS_EUR = 0.3, PLUS_MAX = 130;
@@ -87,10 +89,10 @@ async function reseauDe(recus, a, b, couts, pause) {
     // Arêtes en listes parallèles : temps, euros, péage, première arête suivante (−1 : aucune) ; `suivs` : les autres suivantes, aux carrefours.
     // Une manœuvre ne donne que sa moyenne : 40 km de nationale et ses dix villages au même rythme. Deux avis sur chaque arête, donc
     // deux recherches de chemins (3.67.0) : le premier reçu, et celui de la manœuvre la plus courte (`…2`, `long` : sa longueur).
-    R = { cle, sommets: numeroteur(), rang: numeroteur(), min: [], eur: [], peage: [], min2: [], eur2: [], peage2: [], long: [], suiv: [], suivs: new Map(), lieux: new Map(), T: [] };
+    R = { cle, sommets: numeroteur(), rang: numeroteur(), min: [], eur: [], peage: [], min2: [], eur2: [], peage2: [], long: [], fixe: [], suiv: [], suivs: new Map(), lieux: new Map(), T: [] };
     reseaux.set(recus, R);
   }
-  const { sommets, rang, min, eur, peage, min2, eur2, peage2, long, suiv, suivs, lieux, T } = R;
+  const { sommets, rang, min, eur, peage, min2, eur2, peage2, long, fixe, suiv, suivs, lieux, T } = R;
   const sommet = p => sommets(Math.round(p[0] * 1e6), Math.round(p[1] * 1e6));
   const bout = p => {
     const x = Math.round(p[0] * 1e6), y = Math.round(p[1] * 1e6);
@@ -118,8 +120,11 @@ async function reseauDe(recus, a, b, couts, pause) {
       if (!(i1 > i0) || !(d > 0)) continue;
       // Temps, conso, usure et péage au km de tracé, comme dans analyse et cost (sans relief ni vent).
       const c = classe(m), f = (m.length || 0) / d, t = (m.time || 0) / 60 / d, ref = m.toll ? refAutoroute(m) : null;
-      const km = ((c === 'ville' ? couts.cville : c === 'route' ? couts.croute : couts.cauto) / 100 * couts.prix + couts.usure) * f;
-      const auKm = m.toll && !couts.rembourse ? (ref && TARIFS_KM[ref] ? TARIFS_KM[ref][0] : couts.peage) * f : 0;
+      const eau = c === 'bac', km = eau ? 0 : ((c === 'ville' ? couts.cville : c === 'route' ? couts.croute : couts.cauto) / 100 * couts.prix + couts.usure) * f;
+      // `fixe` : un bac, une autoroute suisse. Leur prix ne se compte pas au km : des chemins sans eux sont cherchés à part (recoller).
+      const milieu = pts[(i0 + i1) >> 1], ch = c === 'autoroute' && autorouteSuisse(m.street_names, milieu), evitable = eau || (ch && !couts.vignette);
+      const billet = eau && !couts.rembourse ? bacConnu(milieu)?.prix(couts.jour ? new Date(couts.jour * 864e5) : new Date()) || 0 : 0;
+      const auKm = eau ? billet / d : m.toll && !ch && !couts.rembourse ? (ref && TARIFS_KM[ref] ? TARIFS_KM[ref][0] : couts.peage) * f : 0;
       let u = (i0 ? sommet : bout)(pts[i0]);
       for (let i = i0; i < i1; i++) {
         const w = (i + 2 < pts.length ? sommet : bout)(pts[i + 1]);
@@ -127,10 +132,10 @@ async function reseauDe(recus, a, b, couts, pause) {
         const e = rang(u, w), neuve = e === min.length;
         if (neuve || d < long[e]) {
           const l = L[i + 1] - L[i];
-          let duree = l * t * K_AUTOROUTE;
+          let duree = l * t * (eau ? 1 : K_AUTOROUTE);
           if (c === 'route') duree = Math.max(l * t * K_ROUTE, l * f / V_MAX_ROUTE * 60);
           if (c === 'ville') duree = l * t * (dkm(pts[i], A) < BOUT_KM * 0.8 || dkm(pts[i], B) < BOUT_KM * 0.8 ? K_VILLE : K_VILLAGE);
-          if (neuve) { min.push(duree); eur.push(l * km); peage.push(l * auKm); suiv.push(-1); }
+          if (neuve) { min.push(duree); eur.push(l * km); peage.push(l * auKm); fixe.push(evitable); suiv.push(-1); }
           min2[e] = duree; eur2[e] = l * km; peage2[e] = l * auKm; long[e] = d;
         }
         suite[i] = e;
@@ -158,11 +163,11 @@ async function reseauDe(recus, a, b, couts, pause) {
   for (let x = 0; x < n; x++) { if (prec[x] !== 1) tete(x); if (aPart[x]) { const s = suites(x); if (s.length > 1 || arrivees.has(x)) for (const y of s) tete(y); } }
   const chaineDe = new Int32Array(n).fill(-1), chaines = [];
   for (const debut of tetes) {
-    const c = { tete: debut, bout: debut, min: 0, eur: 0, peage: 0, min2: 0, eur2: 0, peage2: 0, fin: false, trajets: [] };
+    const c = { tete: debut, bout: debut, min: 0, eur: 0, peage: 0, min2: 0, eur2: 0, peage2: 0, fixe: false, fin: false, trajets: [] };
     for (let x = debut; ;) {
       chaineDe[x] = chaines.length; c.bout = x;
       c.min += min[x]; c.eur += eur[x]; c.peage += peage[x];
-      c.min2 += min2[x]; c.eur2 += eur2[x]; c.peage2 += peage2[x];
+      c.min2 += min2[x]; c.eur2 += eur2[x]; c.peage2 += peage2[x]; c.fixe ||= fixe[x];
       if (arrivees.has(x)) { c.fin = true; break; }
       const s = aPart[x] ? suites(x) : null, y = s ? (s.length === 1 ? s[0] : -1) : suiv[x];
       if (y < 0 || estTete[y]) break;
@@ -185,12 +190,14 @@ async function reseauDe(recus, a, b, couts, pause) {
 }
 
 /** Le front (temps, prix) des enchaînements de chaînes, du départ à l'arrivée : à chaque carrefour, on garde tous les
- *  débuts de trajet qu'aucun autre ne bat à la fois en temps et en prix. `court` : d'après la manœuvre la plus courte. */
-function front({ chaines, departs }, poids, plusMax, court) {
+ *  débuts de trajet qu'aucun autre ne bat à la fois en temps et en prix. `court` : d'après la manœuvre la plus courte ;
+ *  `sansFixe` : sans bac ni autoroute suisse. */
+function front({ chaines, departs }, poids, plusMax, court, sansFixe) {
   const vus = chaines.map(() => []), file = tas(), fins = [];
   let plafond = Infinity;
   const ouvrir = (c, min, eur, av) => {
     const k = chaines[c];
+    if (sansFixe && k.fixe) return;
     if (court) { min += k.min2; eur += k.eur2 + poids * k.peage2; } else { min += k.min; eur += k.eur + poids * k.peage; }
     if (min > plafond || vus[c].some(l => l.min <= min + FIN_MIN && l.eur <= eur + FIN_EUR)) return;
     const l = { c, min, eur, av };
@@ -260,7 +267,10 @@ function assemblerMorceaux(morceaux, T) {
 export async function recoller(recus, a, b, { couts = DEF, poids = POIDS_PEAGE, plusMax = PLUS_MAX, pause = async () => {} } = {}) {
   if (recus.length < 2) return [];
   const R = await reseauDe(recus, a, b, couts, pause), chemins = new Map();
-  for (const p of couts.rembourse ? [0] : poids) for (const court of [false, true]) { await pause(); for (const ch of front(R, p, plusMax, court)) chemins.set(ch.join(), ch); }
+  for (const sansFixe of R.chaines.some(c => c.fixe) ? [false, true] : [false]) for (const p of couts.rembourse ? [0] : poids) for (const court of [false, true]) {
+    await pause();
+    for (const ch of front(R, p, plusMax, court, sansFixe)) chemins.set(ch.join(), ch);
+  }
   await pause();
   const out = [], vus = new Set();
   for (const ch of chemins.values()) {

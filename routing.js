@@ -68,6 +68,9 @@ export const PROFILES = [
   { auto: { use_tolls: 1, use_highways: 0.2 } }
 ];
 
+/** Un bac sur la route (3.67.2) : les mêmes sans lui, demandés en plus. Il a ses horaires, et son billet dépasse parfois le détour. */
+export const SANS_BAC = [{ auto: { use_tolls: 1, use_highways: 1, use_ferry: 0 } }, { auto: { use_tolls: 0, use_highways: 1, use_ferry: 0 } }];
+
 /** Lit « lat, lon » saisi directement. Renvoie null si ce n'en est pas. */
 export function parseLatLon(q) {
   const ll = /^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(q);
@@ -221,14 +224,15 @@ export function lireTrajet(search) {
 /**
  * Lien « Ouvrir dans Maps » (doc Google Maps URLs). `de` absent : Maps part de la position du téléphone et
  * propose « Démarrer » tout de suite. 3 points de passage au plus : c'est la limite des navigateurs mobiles
- * (9 dans l'appli). `sansPeage` : le trajet n'a aucun péage, Maps les évite aussi entre deux points.
+ * (9 dans l'appli). `sansPeage` : le trajet n'a aucun péage, Maps les évite aussi entre deux points ; `sansBac` : il contourne un bac.
  */
-export function lienMaps({ de, a, passages = [], sansPeage = false }) {
+export function lienMaps({ de, a, passages = [], sansPeage = false, sansBac = false }) {
   const ll = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
   const q = new URLSearchParams({ api: '1', travelmode: 'driving' });
   if (de) q.set('origin', ll(de));
   q.set('destination', ll(a));
   if (passages.length) q.set('waypoints', passages.slice(0, 3).map(ll).join('|'));
-  if (sansPeage) q.set('avoid', 'tolls');
+  const eviter = [...(sansPeage ? ['tolls'] : []), ...(sansBac ? ['ferries'] : [])];
+  if (eviter.length) q.set('avoid', eviter.join(','));
   return `https://www.google.com/maps/dir/?${q}`;
 }

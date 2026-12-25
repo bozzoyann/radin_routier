@@ -137,6 +137,7 @@ export function joindre(a, b, c) {
   return {
     km: a.km + b.km, min: a.min + b.min,
     hwKm: a.hwKm + b.hwKm, routeKm: a.routeKm + b.routeKm, villeKm: a.villeKm + b.villeKm, tollKm: a.tollKm + b.tollKm,
+    bacKm: (a.bacKm || 0) + (b.bacKm || 0), bacs: suite('bacs'), suisse: suite('suisse'),
     refs: [...new Set([...a.refs, ...b.refs])].slice(0, 6), refsKm,
     pts: [...a.pts, ...b.pts],
     troncons: suite('troncons'), peages: suite('peages'),

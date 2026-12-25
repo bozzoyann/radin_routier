@@ -3,6 +3,10 @@
 import { villesTraversees } from './villes.js';
 import { VILLES } from './villes-data.js';
 import { dkm, cumul } from './mixtes.js';
+import { enSuisse } from './suisse.js';
+
+// La liste des villes est française : en Suisse, elle nommait Besançon sur l'autoroute de Neuchâtel (3.67.2). Là, seuls les panneaux parlent.
+const suisse = (pts, i0, i1) => enSuisse(pts[Math.min(pts.length - 1, (i0 + i1) >> 1)]);
 
 /** Fusionne les tronçons voisins de même numéro et rattache au précédent les tronçons sans numéro. */
 function fusionne(liste) {
@@ -66,6 +70,7 @@ export function libelle(t, ville = null) {
   return `${sortie}${t.ref}${vers ? ` → ${vers}` : ''}`;
 }
 
+const EAU = '~';   // la « route » d'un bac
 /** Point du tracé `d` km après l'indice `i0` (sans dépasser `i1`) : le repère se pose sur la route qu'il nomme, vers son
  *  milieu (40 % : loin des départ et arrivée, souvent chargés, et à côté du prix, posé au milieu du trajet). */
 export function pointApres(pts, i0, i1, d) {
@@ -90,7 +95,8 @@ const margeBouts = pts => Math.max(15, 0.08 * longueur(pts));
  */
 export function etapes(r, { max = 5, villes, arrivee = null } = {}) {
   // Une route sans numéro français porte son numéro européen, comme dans la feuille de route : elle n'allonge plus la précédente.
-  const s = grandsTroncons((r.troncons || []).map(t => (t.ref || !t.e ? t : { ...t, ref: t.e })), { max });
+  // Un bac coupe la route en deux : sans lui, le repère de l'A8 se posait en pleine mer (3.67.2). Il a son propre dessin (app.js).
+  const s = grandsTroncons((r.troncons || []).map(t => (t.ref || !(t.e || t.bac) ? t : { ...t, ref: t.bac ? EAU : t.e })), { max }).filter(t => t.ref !== EAU);
   const L = r.pts && r.pts.length > 1 ? longueur(r.pts) : 0, marge = L ? margeBouts(r.pts) : 15, A = r.pts?.[0], B = r.pts?.at(-1);
   const nommees = new Set(), libre = v => !nommees.has(v.nom) && dkm(v.p, A) >= marge && dkm(v.p, B) >= marge;   // une ville, un repère
   const caps = s.map(t => (r.pts ? nomsPanneau(t, r.pts, { arrivee, villes: villes || VILLES })[0] : t.vers) || null);
@@ -101,7 +107,7 @@ export function etapes(r, { max = 5, villes, arrivee = null } = {}) {
     // à 6 km au plus d'une autoroute ou d'une nationale (elles contournent les villes), 3 km d'une départementale,
     // loin du départ et de l'arrivée.
     const seg = r.pts.slice(t.i0, t.i1 + 1);
-    const ville = t.km >= 15 && seg.length > 1 ? villesTraversees(seg, { rayon: t.auto || t.ref[0] === 'N' ? 6 : 3, marge: 5, max: 50, ecart: 0, detail: true, ...(villes ? { villes } : {}) })
+    const ville = t.km >= 15 && seg.length > 1 && !suisse(r.pts, t.i0, t.i1) ? villesTraversees(seg, { rayon: t.auto || t.ref[0] === 'N' ? 6 : 3, marge: 5, max: 50, ecart: 0, detail: true, ...(villes ? { villes } : {}) })
       .filter(libre).sort((a, b) => b.pop - a.pop)[0] : null;
     const route = [0.4, 0.25, 0.6, 0.15, 0.8].map(f => pointApres(r.pts, t.i0, t.i1, f * t.km));
     if (!ville) return { p: route[0], ps: route, texte: libelle({ ...t, sortieAvant }) };
@@ -172,7 +178,8 @@ const aGare = n => (/^Les /.test(n) ? `aux ${n.slice(4)}` : /^Le /.test(n) ? `au
  */
 export function peagesPlaces(r, { toll = 0, classe = 1, facteur = 1, gares = [] } = {}) {
   const seg = r.peages || [], pris = new Set(), peages = [], entrees = [];
-  for (const o of r.ouvrages || []) if (seg[o.i]) { pris.add(o.i); if (o.prix > 0) peages.push({ i: seg[o.i].i1, texte: o.nom, prix: o.prix * facteur, environ: false }); }
+  const place = o => (o.bac ? o.bac.i1 : r.suisse[0].i0 + 1);   // la vignette, à la première autoroute suisse
+  for (const o of r.ouvrages || []) if (o.fixe && o.prix > 0) peages.push({ i: place(o), texte: o.nom, prix: o.prix, environ: false }); else if (seg[o.i]) { pris.add(o.i); if (o.prix > 0) peages.push({ i: seg[o.i].i1, texte: o.nom, prix: o.prix * facteur, environ: false }); }
   for (const t of r.tickets || []) {
     for (const k of t.troncons) pris.add(k);
     const a = seg[t.troncons[0]], z = seg[t.troncons.at(-1)];
@@ -198,6 +205,7 @@ function regroupe(liste, max, petit) {
   const g = liste.map(t => ({ km: t.km, auto: t.auto, morceaux: [t] }));
   const cout = j => {
     const a = g[j - 1], b = g[j], ta = a.morceaux.at(-1), tb = b.morceaux[0];
+    if (ta.bac || tb.bac) return Infinity;   // un bac est toujours une étape
     if (ta.ref === tb.ref || a.morceaux[0].ref === tb.ref) return 0;   // on revient sur la même route
     const cap = premier(ta.vers) && premier(ta.vers) === premier(tb.vers);
     return b.km * (a.auto !== b.auto ? 2 : cap ? 0.3 : 1) * (j === g.length - 1 ? 1.5 : 1) * (a.km < b.km / 3 ? 3 : 1);
@@ -205,7 +213,7 @@ function regroupe(liste, max, petit) {
   while (g.length > 1) {
     let k = 1;
     for (let j = 2; j < g.length; j++) if (cout(j) < cout(k)) k = j;
-    if (g.length <= max && cout(k) >= petit) break;
+    if (g.length <= max && cout(k) >= petit || cout(k) === Infinity) break;
     const [b] = g.splice(k, 1), a = g[k - 1];
     a.auto = a.km >= b.km ? a.auto : b.auto; a.km += b.km; a.morceaux.push(...b.morceaux);
   }
@@ -231,6 +239,7 @@ const premier = vers => direction(vers && vers.split(' | ')[0]);
  */
 function nomsPanneau(t, pts, { arrivee, villes, i1 = t.i1, km = t.km }) {
   const l = (t.vers || '').split(' | ').map(direction), sur = c => c.split(', ').map(simple), but = arrivee && simple(arrivee);
+  if (l[0] && suisse(pts, t.i0, t.i1) && !(but && l.some(c => c && sur(c).includes(but)))) return [l[0]];
   const inconnu = l[0] && !sur(l[0]).some(n => parNom(villes, n).length), fin = Math.min(i1, pts.length - 1), pas = Math.max(1, Math.floor((pts.length - t.i0) / 500));
   const vus = [...new Set(l)].filter(c => c && onSenApproche(c, pts, t, villes)).map(c => {
     if (but && sur(c).includes(but)) return { c, rang: 5 };
@@ -306,8 +315,8 @@ function numeroVert(t, pts, vertes) {
 
 /**
  * Feuille de route du trajet `r` : ses grandes lignes, en `max` étapes au plus, sans les ronds-points ni les rues du départ.
- * [{ref, auto, km, i0, i1, vers, lu, panneau, puis: [refs], suite, sortie, entree, peages: [{texte, prix, environ}], coupes: [noms]}] (`i0`, `i1` : indices
- * dans le tracé, pour la carte ; `ref` null : route sans numéro). `vers` : la direction des panneaux, sinon la grande ville
+ * [{ref, auto, km, i0, i1, vers, lu, panneau, puis: [refs], suite, sortie, entree, peages: [{texte, prix, environ}], coupes: [noms], bac, auBac}] (`i0`, `i1` : indices
+ * dans le tracé, pour la carte ; `ref` null : route sans numéro ; `bac` : le nom de la traversée, étape à elle seule ; `auBac` : elle suit, et aucun panneau n'est lu d'ici là). `vers` : la direction des panneaux, sinon la grande ville
  * devant soi, sinon celle de l'étape suivante, sinon l'arrivée (`arrivee` ; null si elle n'a pas de nom) ;
  * `lu` : c'est bien le panneau (faux : une déduction). `suite` : les autres routes, et la direction suivante si `vers` est passée bien avant la fin de l'étape (« N3, N4 vers Metz », « Metz, N3 », ''). `panneau`, sa couleur :
  * 'bleu' sur autoroute, 'vert' vers une grande ville par une route du réseau vert (`panneaux` : lirePanneaux), 'blanc' sinon. `peages`, `entrees` (peagesPlaces) et `coupes` :
@@ -318,13 +327,13 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
   if (!tous.length || !r.pts || r.pts.length < 2) return [];
   const liste = [];
   for (const t of tous) {
-    const ref = t.ref || (t.auto ? null : numeroVert(t, r.pts, panneaux?.vertes)) || t.e || null, der = liste.at(-1);
-    if (der && der.ref === ref) { if (!der.vers && t.vers) { der.vers = t.vers; der.vu = der.km + (t.vu || 0); } der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; }
+    const ref = t.ref || (t.auto || t.bac ? null : numeroVert(t, r.pts, panneaux?.vertes)) || t.e || null, der = liste.at(-1);
+    if (der && !der.bac && !t.bac && der.ref === ref) { if (!der.vers && t.vers) { der.vers = t.vers; der.vu = der.km + (t.vu || 0); } der.km += t.km; der.i1 = Math.max(der.i1, t.i1); der.sortie = t.sortie; }
     else liste.push({ ...t, ref });
   }
   // Un bout trop court compte dans la route qui suit : les rues du départ (et la petite route qui mène à une bien plus longue),
   // et trois km d'une autoroute avant la bonne.
-  const court = (t, j) => (j === 0 ? t.km < (t.ref && t.km * 2 > liste[1].km ? petit : Math.max(petit, RUES_KM)) : t.km < petit && t.auto && liste[j + 1].auto && !liste[j - 1].auto);
+  const court = (t, j) => !t.bac && !liste[j + 1].bac && (j === 0 ? t.km < (t.ref && t.km * 2 > liste[1].km ? petit : Math.max(petit, RUES_KM)) : t.km < petit && t.auto && liste[j + 1].auto && !liste[j - 1].auto);
   for (let j = 0; j < liste.length - 1;) {
     if (!court(liste[j], j)) { j++; continue; }
     const [a] = liste.splice(j, 1); liste[j] = { ...liste[j], km: liste[j].km + a.km, i0: a.i0, vers: liste[j].vers || a.vers, vu: liste[j].vers ? a.km + (liste[j].vu || 0) : 0 };
@@ -334,7 +343,7 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
   // La plus grande ville devant soi ; avec `fin`, de préférence une ville de 10 000 habitants à moins de `fin` km du bout de
   // l'étape, pour qu'elle serve jusque-là (et l'on peut approcher de l'arrivée : seuls ses 15 derniers km ne comptent pas).
   const devant = (i0, i1, rayon, verte, fin = 0) => {
-    const seg = r.pts.slice(i0, i1 + 1), L = seg.length > 1 ? longueur(seg) : 0;
+    const seg = r.pts.slice(i0, i1 + 1), L = seg.length > 1 && !suisse(r.pts, i0, i1) ? longueur(seg) : 0;
     const sert = v => +(fin > 0 && v.pop >= 10000 && L - v.at < fin);
     return L ? villesTraversees(seg, { rayon, marge: 0, max: 50, ecart: 0, detail: true, villes })
       .map(v => ({ ...v, g: grandeVoisine(v, villes) })).filter(v => !v.g || dkm([v.g[1], v.g[2]], seg[0]) >= autour(v.g))   // pas une banlieue de la ville qu'on quitte
@@ -351,6 +360,8 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
   let suivant = arrivee;
   return g.map((x, j) => [x, j]).reverse().map(([x, j]) => {
     const m = x.morceaux, t = m[0], i0 = t.i0, i1 = m.at(-1).i1, fin = j === g.length - 1, avant = g[j - 1];
+    const ici = p => (p.i > i0 || j === 0) && (p.i <= i1 || fin), payes = peages.filter(ici).map(({ texte, prix, environ }) => ({ texte, prix, environ }));
+    if (t.bac) return { ref: null, auto: false, km: x.km, i0, i1, vers: null, lu: false, panneau: null, bac: t.bac, puis: [], suite: '', sortie: null, entree: null, peages: payes, coupes: [] };
     const der = m.findLast(y => y.ref === t.ref), verte = !x.auto && estVerte(t.ref, r.pts, i0, der.i1, panneaux?.vertes);
     // Un panneau lu au début de l'étape : plus loin, c'est celui d'une sortie, ou la direction d'après (3.65.0).
     const tot = y => m.slice(0, m.indexOf(y)).reduce((s, z) => s + z.km, 0) + (y.vu || 0) <= Math.max(10, DEBUT * x.km);
@@ -365,7 +376,7 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
       const v = devant(i0, i1, x.auto || t.ref?.[0] === 'N' ? 6 : 3, verte), annoncee = x.auto && arrivee && pole(arrivee) && dkm(r.pts[i1], B) < APPROCHE_KM;
       suivant = annoncee && habitants(arrivee) >= habitants(v) ? arrivee : v || (utile(suivant, x, i0) ? suivant : arrivee);
     }
-    const vers = cap || suivant;
+    const auBac = !cap && !!g[j + 1]?.morceaux[0].bac, vers = auBac ? null : cap || suivant;   // aucun panneau lu avant un bac : « Jusqu'au bac »
     if (cap) suivant = cap.split(', ')[0];
     // La ville du panneau passée bien avant la fin : la grande ville suivante, sinon la direction de l'étape d'après.
     const p = vers ? villePassee(vers, r.pts, i0, i1, villes) : -1, km = p < 0 || p >= i1 ? 0 : longueur(r.pts.slice(p, i1 + 1));
@@ -374,16 +385,16 @@ export function feuilleRoute(r, { max = 7, arrivee = null, peages = [], entrees 
     // Les autres routes de l'étape, les deux plus longues, dans l'ordre ; pas celles d'où l'on revient à la première.
     const reste = m.slice(m.findLastIndex(y => y.ref === t.ref) + 1).filter(y => y.ref && y.km >= 3);
     const longues = [...reste].sort((a, b) => b.km - a.km).slice(0, 2), sortie = avant?.morceaux.at(-1).sortie;
-    const ici = p => (p.i > i0 || j === 0) && (p.i <= i1 || fin), puis = reste.filter(y => longues.includes(y)), noms = [...new Set(puis.map(y => y.ref))];
+    const puis = reste.filter(y => longues.includes(y)), noms = [...new Set(puis.map(y => y.ref))];
     // Dans l'ordre de la route : la ville suivante avant les autres routes si on y passe avant de les prendre, « vers » elle sinon.
     const vue = ensuite && puis.length ? villePassee(ensuite, r.pts, i0, i1, villes) : -1, avantElles = vue >= 0 && vue < puis[0].i0;
     const suite = [...(ensuite && (avantElles || !puis.length) ? [ensuite] : []), ...noms].join(', ') + (ensuite && puis.length && !avantElles ? ` vers ${ensuite}` : '');
     return {
       ref: t.ref, auto: x.auto, km: x.km, i0, i1, vers, lu: !!cap, panneau: !vers ? null : x.auto ? 'bleu' : verte && pole(vers) ? 'vert' : 'blanc',
-      puis: noms, suite,
+      puis: noms, suite, ...(auBac ? { auBac } : {}),
       sortie: /^\d/.test(sortie || '') ? sortie : null,
       entree: x.auto && avant && !avant.auto ? entrees.find(p => dkm(r.pts[p.i], r.pts[i0]) < 2)?.nom ?? null : null,
-      peages: peages.filter(ici).map(({ texte, prix, environ }) => ({ texte, prix, environ })), coupes: coupes.filter(ici).map(c => c.nom)
+      peages: payes, coupes: coupes.filter(ici).map(c => c.nom)
     };
   }).reverse();
 }

@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.67.2', '2026-12-25', 'Bacs et autoroutes suisses à leur vrai prix : le billet, la vignette, et rien au kilomètre sur l\'eau. « Ma position » est relue avant chaque départ. Une recherche peut en remplacer une autre en cours.'],
   ['3.67.1', '2026-12-25', 'Directions plus justes : tout le panneau est lu, plus seulement son premier nom. Un toucher pendant la recherche n\'est plus jamais perdu. Carte plus grande, noms des villes à côté du trajet.'],
   ['3.67.0', '2026-12-25', 'Véhicules, favoris et plein le moins cher en un toucher, tirelire des euros gagnés. Résultat plus rapide et toujours le même, carte plus lisible. Voyage pro : l\'usure affichée est juste.'],
   ['3.66.0', '2026-12-24', 'Deux pastilles au même prix et au même temps n\'en font plus qu\'une. Sans détour utile, la pastille dit « Le plus rapide » au lieu de « 0 €, +0 min ».'],

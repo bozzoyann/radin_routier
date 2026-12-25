@@ -62,7 +62,7 @@ C = \\frac{L_v c_v + L_r c_r + L_a c_a}{100} \\, p + L \\, u + \\text{péage}
 |---|---|
 | **Type de route** | Autoroute : champ `highway` ou nom en A ; ville : moins de 50 km/h de moyenne ; route : le reste |
 | **Temps** | Valhalla corrigé : autoroute × 0,90, route × 0,82 (110 km/h au plus ; × 0,74 avant la 3.49.0), ville × 1,20 dans les 10 premiers et derniers km, villages × 0,60 |
-| **Péage** | Ticket officiel de gare à gare (`tickets.js`), sinon tarif au km de l'autoroute, sinon 9 €/100 km ; ponts et tunnels à leur prix (`ouvrages.js`) |
+| **Péage** | Ticket officiel de gare à gare (`tickets.js`), sinon tarif au km de l'autoroute, sinon 9 €/100 km ; ponts, tunnels, bacs et vignette suisse à leur prix (`ouvrages.js`) |
 | **Carburant** | Prix moyen du jour à moins de 30 km du départ |
 | **Relief** | ≈ 0,17 L d'essence par 100 m de montée, la moitié rendue en descente |
 | **Vent** | Prévision à l'heure de passage, sur la part de l'air dans la conso |
@@ -128,7 +128,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | `cost.js` | Le coût, les temps, le classement, les profils |
 | `routing.js`, `garde.js` | Adresses et itinéraires, gardés sept jours ; trafic, vent et prix, quelques minutes à quelques heures |
 | `trajets.js`, `garage.js`, `carnet.js`, `stations.js` | Favoris et récents ; véhicules ; carnet et tirelire ; plein sur la route |
-| `tickets.js`, `ouvrages.js`, `gares-data.js`, `peages-data.js` | Les péages |
+| `tickets.js`, `ouvrages.js`, `suisse.js`, `gares-data.js`, `peages-data.js` | Les péages |
 | `trafic.js`, `meteo.js`, `carburant.js` | Trafic, vent, prix du jour |
 | `villes.js`, `etapes.js`, `villes-data.js`, `panneaux-data.js` | Noms des trajets, repères sur la carte, feuille de route |
 | `etiquettes.js`, `fond.js`, `silhouettes.js` | Place des prix sur le graphique ; couleurs du fond de carte ; dessins des véhicules |

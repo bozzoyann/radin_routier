@@ -4,7 +4,7 @@
 import { analyse, cost, decode, dedupe, memeTrajet, DEF } from './cost.js';
 import { candidats, reglagesMixte, joindre } from './mixtes.js';
 import { villesEtapes } from './villes.js';
-import { PROFILES, RAPIDE, LIBRE, MODERE } from './routing.js';
+import { PROFILES, SANS_BAC, RAPIDE, LIBRE, MODERE } from './routing.js';
 import { planExploration, coutPlan, produit, assembler, cleMorceau } from './explore.js';
 import { recoller, PAS_EUR, PAS_MIN } from './recoller.js';
 
@@ -44,9 +44,9 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
   /** Réponse connue d'avance (3.67.0) : au même réglage d'autoroute, moins tolérant au péage, une route qui n'en paie aucun reste la
    *  meilleure (les autres ne font que renchérir). Vérifié sur 27 réponses du banc : mêmes routes, variantes comprises. */
   function dejaSu(de, vers, { auto }) {
-    if (auto.shortest) return null;
+    if (auto.shortest || 'use_ferry' in auto) return null;
     const connu = PROFILES.find(({ auto: o }) => !o.shortest && o.use_highways === auto.use_highways && o.use_tolls > auto.use_tolls
-      && (analyses.get(cleMorceau(de, vers, { auto: o })) || [{ tollKm: 1 }]).every(r => (r.toll0 ?? r.tollKm) === 0));
+      && (analyses.get(cleMorceau(de, vers, { auto: o })) || [{ tollKm: 1 }]).every(r => (r.toll0 ?? r.tollKm) === 0 && !r.bacKm && !(r.suisse || []).length));   // un bac, la Suisse : payants pour le serveur
     return connu ? analyses.get(cleMorceau(de, vers, connu)) : null;
   }
   /** Prix estimés des trajets, tels que reçus (`brut` : sans trafic ni vrais péages), pour la voiture en cours. */
@@ -99,12 +99,16 @@ export function recherche(a, b, demander, { reglages, pause, garder = () => fals
     yield { n: pas.length, sur: pas.length, fini: true };
   }
 
-  /** 1. Dix réglages contrastés sur le trajet complet. Deux échecs d'affilée sans aucun trajet : inutile d'insister. */
+  /** 1. Dix réglages contrastés sur le trajet complet ; deux de plus, sans bateau, si l'un d'eux prend un bac. Deux échecs d'affilée
+   *  sans aucun trajet : inutile d'insister. */
   m.itineraires = async function* () {
-    for await (const x of derouler(PROFILES.map(p => async () => ajouter([await etudier(a, b, p)], ([r]) => r)))) {
+    const demandes = l => derouler(l.map(p => async () => ajouter([await etudier(a, b, p)], ([r]) => r))), bac = () => serveur.some(r => r.bacKm > 0), n = PROFILES.length;
+    for await (const x of demandes(PROFILES)) {
+      if (x.fini && bac()) break;
       yield x;
       if (!trouves.length && m.echecs >= 2) return;
     }
+    if (bac()) for await (const x of demandes(SANS_BAC)) yield { ...x, n: n + x.n, sur: n + x.sur };
   };
 
   /** 2. Trajets mixtes, là où un trajet sans autoroute rejoint (ou quitte) un trajet par autoroute. */

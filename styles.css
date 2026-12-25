@@ -357,7 +357,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr button{position:relative;width:100%;min-height:38px;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:2px 4px 2px 1px;border:0;border-radius:var(--r-s);background:none;color:var(--ink);font:var(--t-m)/1.25 var(--police);text-align:left;cursor:pointer}
 .fr button[aria-pressed=true]{background:var(--bleu-pale)}
 .fr-q{position:relative;z-index:2;display:flex;justify-content:center;align-items:center}
-.fr-q .c{min-width:46px;padding:4px 5px;font-size:var(--t-s);line-height:1.2;text-align:center;border-radius:var(--r-s)}
+.fr-q .ciseaux{padding:2px 0;background:var(--surf)}.fr-q .c{min-width:46px;padding:4px 5px;font-size:var(--t-s);line-height:1.2;text-align:center;border-radius:var(--r-s)}
 .fr-pt{width:10px;height:10px;border-radius:50%;background:var(--mut);border:2px solid var(--surf);box-sizing:content-box}
 .fr-c{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}   /* les détails à côté du panneau, ou dessous s'ils n'y tiennent pas */
 .fr-t{display:flex;align-items:center;gap:6px}.fr-t b{font-weight:600}.fr-t svg{display:block}
@@ -533,6 +533,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .sel .p110{margin:-3px 6px 0 0}
 .note110{display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--mut);background:var(--champ);border-radius:var(--r-m);padding:8px 10px}
 .note110 b{color:var(--ink);font-weight:600}
+.note110 button{flex:none;min-height:44px;margin:-4px -6px -4px auto;padding:0 12px;border:0;border-radius:var(--r-s);background:var(--surf);color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer}.note110 button[aria-pressed=true]{background:var(--bleu);color:#fff}
 .panneau110{background:none;border:0}.panneau110 svg{display:block;filter:drop-shadow(0 1px 2px rgb(0 0 0/.35))}
 /* Ticket coupé (2.19.0) : ciseaux devant les routes, dans la synthèse et sur la carte, à chaque coupe. */
 .ciseaux{flex:none;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}

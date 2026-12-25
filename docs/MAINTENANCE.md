@@ -21,6 +21,7 @@ Tout le reste est écrit dans le code, et vieillit.
 | **Février** (hausse du 1er février ; données publiées dans les semaines qui suivent) | Tarif au km des autoroutes | `peages-data.js`, généré par `outils/peages.mjs` | data.gouv.fr (APRR, AREA, gares), VINCI Autoroutes, grilles Sanef et SAPN |
 | **Février** | Prix du ticket de gare à gare (2.18.0) | `gares-data.js`, généré par `outils/gares.mjs` | mêmes fichiers que la ligne précédente ; Sanef et SAPN : grilles PDF téléchargées à la main par l'auteur (3.6.0) ; A63, A65 et ATMB (A40) : arrêté tarifaire du Journal officiel, fin janvier (3.7.0, 3.8.0, 3.10.0) |
 | **Février** | Prix des ponts et tunnels | `ouvrages.js` | site de chaque exploitant |
+| **Avril** et **décembre** | Bacs de Gironde et de Barcarin ; vignette suisse (3.67.2) | `ouvrages.js` `BACS`, `VIGNETTE` ; `index.html` (Méthode de calcul, Péage) | Département de la Gironde, SMTDR ; ch.ch |
 | **Février** | Péage classe 2 (fourgons de plus de 2 m) | `cost.js` `PEAGE_CLASSE2` (1,5 en 2026) | grilles des sociétés d'autoroutes : comparer classe 1 et classe 2 sur quelques trajets |
 | **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
 | **Une fois par an**, ou si les prix bougent fort | Prix de repli du carburant | `app.js` `FUEL_DEF`, `cost.js` `DEF.prix` | moyenne nationale du jour (commande plus bas) |
@@ -103,6 +104,11 @@ Le script calcule un tarif médian au km par autoroute (voitures, classe 1). Mé
 - `verifier: true` : sources en désaccord, prix affiché « à vérifier ». Le retirer une fois le prix confirmé à la source.
 - Mettre à jour `TARIFS_OUVRAGES` (année) : le test de maintenance vérifie qu'elle suit `TARIFS_ANNEE`.
 
+### Bacs et vignette suisse (3.67.2)
+
+- `BACS` : un aller, voiture et conducteur. Le Verdon – Royan et Blaye – Lamarque (Département de la Gironde : deux saisons, tarifs revus au **1er avril**), Barcarin (syndicat mixte des traversées du delta du Rhône, **janvier**). Seine et Loire : gratuits.
+- `VIGNETTE` : 40 francs suisses, au cours du moment (**décembre** : la nouvelle vignette vaut du 1er décembre au 31 janvier de l'année d'après). Reporter aussi le prix dans « Méthode de calcul ».
+
 ## 3. Indemnités kilométriques (printemps)
 
 - `cost.js` `DEF.ik` : 6 CV jusqu'à 5 000 km par an (0,665 €/km au barème 2026). Son commentaire donne aussi le 5 CV.
@@ -133,6 +139,7 @@ Ils comparent à des prix réels de l'année : à recaler quand les tarifs chang
 
 - `tests/cost.test.js`, « peagesExacts : Paris → Rouen » : péage par manœuvre (9,77 € en 2026) et tarifs A14 et A13 écrits en clair.
 - `tests/ouvrages.test.js` : prix du viaduc de Millau et du pont de l'île de Ré, avec leurs dates d'été.
+- `tests/bacs.test.js` : prix du bac Le Verdon – Royan, hiver (25 €) et été (44 €).
 - `tests/maintenance.test.js` : années et compteurs affichés dans « Méthode de calcul » ; il échoue pour rappeler les textes à suivre. Il garde aussi des repères de prix à 10 % près : barrières à prix fixe (dont Castets et Saugnacq-et-Muret), A8 fermé, Sanef et SAPN (Paris → Lille, Paris → Metz, Charmont → Metz, portique de Buchelay), A65 (Langon → Pau), Saint-Martin-Bellevue (A41 nord : 8,40 € de plus qu'Allonzier), ATMB (Viry → Eloise, Annemasse → Sallanches).
 
 ## Liste de fin

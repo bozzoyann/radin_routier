@@ -5,6 +5,32 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Bacs, Suisse et « Ma position » : **3.67.2 (25 décembre 2026)**
+Suite de la chasse aux bugs de la nuit, sur des trajets que personne n'avait essayés : par un bac, vers une île, par un pays voisin, et des gestes faits au mauvais moment.
+
+**1. Un bac était compté comme une route.** Carburant et usure sur l'eau, et le billet au tarif de l'autoroute (1 € au lieu de 25). `cost.js classe` a une quatrième classe, `bac` : ni carburant, ni usure, ni correction de temps, ni bouchons.
+
+**2. Les autoroutes suisses se payaient au kilomètre**, au tarif français du même numéro (l'A1 suisse au prix de l'A1 de Lille). C'est une vignette : 43 €, entière, une seule fois. `suisse.js` : le contour du pays, et l'espace du numéro (« A1 » en Suisse, « A 1 » en France) pour les autoroutes qui longent la frontière.
+
+| Trajet | Avant | Vrai prix |
+|---|---|---|
+| Médoc → Royan, par le bac | 9 € | **32 €** |
+| Besançon → Annecy, le plus rapide | 67 € | **100 €** |
+| Annecy → Mulhouse, recommandé | 80 €, par la Suisse | **97 €, par la France** (108 € par la Suisse) |
+
+- **Prix des bacs** (`ouvrages.js BACS`) : estuaire de la Gironde selon la saison, Barcarin ; Seine et Loire, gratuits. Ailleurs, le billet n'est pas inventé : « 1 € + bac ».
+- **« Déjà achetée »** retire la vignette, jusqu'au 31 janvier. Au quotidien, elle n'est pas comptée (elle vaut un an).
+- **« Éviter »** (le bac) montre le meilleur trajet par la terre. Deux demandes de plus au serveur, seulement quand un bac est sur la route (`SANS_BAC`).
+- **Un prix fixe ne se répartit pas au kilomètre** : le recollage cherche une seconde fois, sans bac ni autoroute suisse. Sans ça, les bonnes routes françaises étaient battues par des suisses, 43 € trop tôt. Même raison pour le premier tri (`prixFixes` dans `cost`).
+- Carte : un bateau au milieu de la traversée. Feuille de route : le bac est une étape, « Jusqu'au bac » avant lui. Maps : jamais de point de passage en pleine eau.
+- Banc de 20 trajets : 19 inchangés ; le vingtième (Besançon → Annecy) avait le mauvais prix.
+
+**3. « Ma position » restait celle de la dernière fois.** L'appli rouverte ailleurs repartait de l'ancien endroit. La position est relue si elle a plus de 5 min ; à moins de 150 m, les réponses gardées servent encore.
+
+**4. Une recherche en cours bloquait la suivante.** « Comparer » et les favoris restaient grisés 20 à 60 s. Une nouvelle recherche prend maintenant la place de l'ancienne, dès les premiers résultats.
+
+**Et aussi** : départ et arrivée au même endroit, un message clair au lieu d'une erreur ; « Puis Ma position » ne s'écrit plus dans la feuille de route ; en Suisse, la direction vient des panneaux seulement (« A1 → Besançon » à 67 km de Besançon) ; prix d'été ou d'hiver relus quand la date de départ change.
+
 ### Tout le panneau, et aucun toucher perdu : **3.67.1 (25 décembre 2026)**
 Quatre défauts trouvés en relisant la 3.67.0 **en ligne**, sur un trajet neuf (Toulouse → Albi, 1 h 05).
 

@@ -1,6 +1,8 @@
 // Modèle de coût : fonctions pures, sans DOM, testées sous Node (tests/cost.test.js).
 import { TARIFS_KM } from './peages-data.js';
 import { dkm, cumul, capDeg } from './mixtes.js';
+import { autorouteSuisse } from './suisse.js';
+import { prixFixes } from './ouvrages.js';
 
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
 export const DEF = {prix: 1.95, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
@@ -230,13 +232,17 @@ export function jumeau110(r) {
   return { ...base, min: r.min + a.s / 60, jumeau: true, src: r };
 }
 
-/** Classe une manœuvre (temps brut de Valhalla) : 'autoroute', 'ville' (moins de 50 km/h) ou 'route'. */
+/** Classe une manœuvre (temps brut de Valhalla) : 'bac' (moteur coupé), 'autoroute', 'ville' (moins de 50 km/h) ou 'route'. */
 export function classe(m) {
+  if (m.ferry || m.type === 28) return 'bac';   // (3.67.2 : avant, 250 km de mer coûtaient du carburant et de l'usure)
   if (estAutoroute(m)) return 'autoroute';
   const L = m.length || 0, t = m.time || 0;
   const vitesse = t > 0 ? L / (t / 3600) : Infinity;
   return vitesse < SEUIL_VILLE ? 'ville' : 'route';
 }
+
+/** Le nom d'une traversée : « Nice - Ajaccio » plutôt que « Dover (UK) », quand il y en a plusieurs. */
+const nomBac = m => (m.street_names || []).find(n => /\s[-–]\s/.test(n)) || (m.street_names || [])[0] || 'Bac';
 
 /** Km parcourus sur chaque numéro de route A, N, M et D (A81, N157, M6, D924… ; les numéros européens E sont ignorés). */
 export function refsKm(man) {
@@ -267,6 +273,7 @@ export function refsExactes(r, seg) {
   let change = false;
   const troncons = [];
   for (const t of r.troncons || []) {
+    if (t.bac) { troncons.push(t); continue; }
     let m = [], L = 0;
     for (let i = t.i0; i < t.i1; i++) {
       const d = dkm(r.pts[i], r.pts[i + 1]), s = seg(i) || {}, a = s.a || null, der = m.at(-1);
@@ -336,7 +343,8 @@ export function troncons(man) {
     const ref = refDe(m), L = m.length || 0, s = m.sign || {};
     const v = lieuxSigne(s.exit_toward_elements) || texteSigne(s.exit_branch_elements), n = texteSigne(s.exit_number_elements);
     const der = out.at(-1), i1 = m.end_shape_index ?? m.begin_shape_index ?? 0, e = ref === null ? euro(m) : null;
-    if (der && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
+    if (classe(m) === 'bac') { out.push({ ref: null, km: L, i0: m.begin_shape_index || 0, i1, auto: false, vers: null, sortie: null, bac: nomBac(m) }); vers = null; num = null; continue; }
+    if (der && !der.bac && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);
       if (ref === null) { vers = v || vers; num = n || num; der.e ||= e; } else if (!der.vers && v) { der.vers = v; der.vu = der.km - L; }
       continue;
@@ -357,8 +365,9 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
   boutKm = BOUT_KM, debut = true, fin = true } = {}) {
   const leg = trip.legs[0], man = leg.maneuvers || [], pts = leg.pts || decode(leg.shape);   // pts : trajet recollé (recoller.js)
   const long = man.reduce((s, m) => s + (m.length || 0), 0);
-  const km = { autoroute: 0, ville: 0, route: 0 };
+  const km = { autoroute: 0, ville: 0, route: 0, bac: 0 };
   let tollKm = 0, sum = 0, avant = null;
+  const bacs = [], suisse = [];   // traversées en bateau : {nom, km, min, i0, i1}, sans carburant, ni usure, ni correction de temps ; autoroutes suisses, à vignette (3.67.2)
   const ech = [];   // entrées et sorties d'autoroute : {p: [lat, lon], type: 'entree'|'sortie', at: km}
   const peages = [];   // tronçons payants : {km, i0, i1, ref} (indices dans pts, numéro d'autoroute)
   let gain = 0;   // secondes retirées par la correction (négatif si les villes ralentissent plus qu'on ne gagne)
@@ -379,7 +388,8 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
       gain += t - tc;
       air.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, tc, auto: false });
     }
-    if (!hw) rv.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, c });
+    if (c === 'bac') bacs.push({ nom: nomBac(m), km: L, min: t / 60, i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0 });
+    else if (!hw) rv.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, c });
     if (c === 'ville') {
       // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
       const bout = (debut && sum < boutKm) || (fin && long - sum - L < boutKm);
@@ -388,20 +398,21 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     if (avant !== null && hw !== avant && pts[m.begin_shape_index]) ech.push({ p: pts[m.begin_shape_index], type: hw ? 'entree' : 'sortie', at: sum });
     avant = hw; sum += L;
     km[c] += L;
-    if (m.toll) {
+    if (hw && autorouteSuisse(m.street_names, pts[((m.begin_shape_index || 0) + (m.end_shape_index || 0)) >> 1])) suisse.push({ km: L, i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0 });
+    else if (m.toll && c !== 'bac') {
       // Numéro d'autoroute du tronçon payant (« A 75 » → A75), pour lui appliquer son tarif réel (peages-data.js).
       tollKm += L; peages.push({ km: L, i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, ref: (m.street_names || []).map(numAutoroute).find(Boolean) || null });
     }
   }
   const total = trip.summary.length;
   if (sum === 0) km.route = total;
-  if (trip.summary.has_toll && tollKm === 0) tollKm = km.autoroute;
+  if (trip.summary.has_toll && !man.some(m => m.toll)) tollKm = km.autoroute;
   // Les longueurs des manœuvres sont arrondies : on les recale sur la distance totale du résumé.
   const f = sum > 0 ? total / sum : 1;
   const hw = hwm.map(h => ({ ...h, L: h.L * f }));
   return {
     km: total, min: (trip.summary.time - gain) / 60,
-    hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f,
+    hwKm: km.autoroute * f, villeKm: km.ville * f, routeKm: km.route * f, tollKm: tollKm * f, bacKm: km.bac * f, bacs, suisse,
     refs: refsOf(man), refsKm: refsKm(man), pts, ech, troncons: troncons(man).map(t => ({ ...t, km: t.km * f })), peages: peages.map(p => ({ ...p, km: p.km * f })),
     // Jumeau « à 110 » (jumeau110) estimé d'après la vitesse moyenne ; revu avec les limitations réelles quand elles arrivent.
     a110: a110Limites({ pts, hw }, () => 0), hw,
@@ -448,7 +459,8 @@ export function enLice(items) {
 }
 
 /** Coût d'un trajet analysé avec les réglages `s` (voir DEF), en euros, poste par poste.
- *  `s.rembourse` (déplacement pro) : le péage est remboursé, il reste calculé (`toll`) mais sort du prix (`eur`). */
+ *  `s.rembourse` (déplacement pro) : le péage est remboursé, il reste calculé (`toll`) mais sort du prix (`eur`).
+ *  `s.jour` (jours depuis 1970) et `s.vignette` (déjà achetée) : pour les prix fixes d'un trajet dont les ouvrages ne sont pas encore lus. */
 export function cost(r, s, tarifs = TARIFS_KM) {
   // Jumeau « à 110 » : une partie de l'autoroute consomme 20 % de moins (a110.eco : km d'autoroute « économisés »).
   const hwConso = r.jumeau ? r.hwKm - r.a110.eco : r.hwKm;
@@ -460,7 +472,7 @@ export function cost(r, s, tarifs = TARIFS_KM) {
   // Péage (2.18.0) : d'abord les tickets de gare à gare (grilles officielles, tickets.js), classe 1 ou 2 exacte ;
   // puis chaque tronçon restant au tarif médian au km de son autoroute s'il est connu (peages-data.js), sinon au tarif
   // estimé s.peage ; un tronçon qui porte un ouvrage (ouvrages.js) est remplacé par le prix de l'ouvrage.
-  const ouv = r.ouvrages || [], surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();
+  const ouv = r.ouvrages || prixFixes(r, s.jour && new Date(s.jour * 864e5), s.vignette), surOuvrage = new Set(ouv.map(o => o.i)), reels = new Set();
   const tickets = r.tickets || [], parTicket = new Set(tickets.flatMap(t => t.troncons));
   const prixTickets = tickets.reduce((t, x) => t + (g.classe === 2 ? x.p2 : x.p1), 0);
   let peageTroncons = 0, kmTroncons = 0, kmMoyen = 0;
@@ -472,13 +484,13 @@ export function cost(r, s, tarifs = TARIFS_KM) {
     peageTroncons += seg.km * (t ? t[0] : s.peage);
     kmMoyen += seg.km;
   });
-  const prixOuv = ouv.reduce((t, o) => t + o.prix, 0);
+  const somme = l => l.reduce((t, o) => t + o.prix, 0), prixOuv = somme(ouv.filter(o => !o.fixe)), fixes = somme(ouv.filter(o => o.fixe));   // fixe : bac ou vignette, le même prix pour un fourgon
   // Kilomètres payants sans tronçon identifié (résumé « péage » sans manœuvre marquée) : tarif estimé.
   const sansTroncon = Math.max(0, r.tollKm - kmTroncons);
   kmMoyen += sansTroncon;
-  const fuel = litres * s.prix, wear = r.km * s.usure + usureArrets(r);
+  const fuel = litres * s.prix, wear = (r.km - (r.bacKm || 0)) * s.usure + usureArrets(r);
   // Fourgon de plus de 2 m : classe 2. Tickets : prix de la classe 2 ; le reste : classe 1 × PEAGE_CLASSE2 (estimé).
-  const toll = prixTickets + (peageTroncons + sansTroncon * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1);
+  const toll = prixTickets + (peageTroncons + sansTroncon * s.peage + prixOuv) * (g.classe === 2 ? PEAGE_CLASSE2 : 1) + fixes;
   const eur = fuel + wear + (s.rembourse ? 0 : toll);
   return { litres, relief, vent, bouchon, arrets, fuel, wear, toll, eur, classe: g.classe, rembourse: !!s.rembourse, tarifsReels: [...reels],
     tickets: tickets.length, kmMoyen };
@@ -993,7 +1005,7 @@ function versAutoroute(items, cl, n) {
  *  prend la place du recommandé, à 1 € près (MEME_PRIX), pour GRANDE_MIN min de plus au maximum. */
 export const GRANDE_KM = 20, GRANDE_MIN = 5;
 /** Km de petites routes d'un trajet : ni autoroute, ni nationale (départementales, rues ; une route au seul numéro européen est grande). */
-export const petitesKm = r => (r.troncons || []).reduce((s, t) => s + (t.auto || t.e || /^[AN]/.test(t.ref || '') ? 0 : t.km), 0);
+export const petitesKm = r => (r.troncons || []).reduce((s, t) => s + (t.auto || t.e || t.bac || /^[AN]/.test(t.ref || '') ? 0 : t.km), 0);
 
 // Le trajet qui prend la place de `choix`, ou `choix`. `avant` : la marche d'avant, après laquelle il doit rester rentable.
 // `petites` : km de petites routes ; sans eux, rien ne change.

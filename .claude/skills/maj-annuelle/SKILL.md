@@ -26,6 +26,7 @@ Faire chaque étape seulement si sa source est publiée ; sinon la noter « en a
 | Arrêté tarifaire des petites sociétés (Journal officiel, fin janvier) : A65 (`node outils/jo.mjs arrete.pdf A65 > outils/grilles/alienor.csv`), ATMB (`node outils/jo.mjs arrete.pdf B41 A40 > outils/grilles/atmb.csv`), A28 (`… A28 > outils/grilles/alis.csv`), A88 (`… A88 > outils/grilles/alicorne.csv`), Atlandes (prix de l'A63 à recopier dans `A_LA_MAIN` d'`outils/gares.mjs`) | fin janvier ; PDF sur legifrance.gouv.fr (accès ouvert dans l'environnement « Routier radin », comme www.a63-atlandes.fr, qui le reprend) | 1 bis, point 3 |
 | Tickets de gare à gare (`outils/gares.mjs` → `gares-data.js`, après les deux lignes du dessus), puis contrôle des grands axes (`outils/axes.mjs --coupes`) | février, mêmes fichiers que les péages au km | 1 bis |
 | Ponts et tunnels (`ouvrages.js`) | février | 2 |
+| Bacs de Gironde et de Barcarin (`BACS`), vignette suisse (`VIGNETTE`, et son prix dans « Méthode de calcul ») | avril ; décembre | 2 |
 | Classe 2 (`cost.js` `PEAGE_CLASSE2`, 1,5 en 2026) | février : comparer 3 ou 4 trajets classe 1 et classe 2 sur les grilles publiées | 1 |
 | Indemnités km (`cost.js` `DEF.ik`, aide du réglage) | printemps (barème fiscal) | 3 |
 | Prix de repli du carburant (`FUEL_DEF`, `DEF.prix`) | toujours | 4 |

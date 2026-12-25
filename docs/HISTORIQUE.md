@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Contrôle dans le moteur de Safari : **3.71.3 (25 décembre 2026)**
+- **Première relecture dans WebKit** (WebKitGTK 2.52, cadre de 393 × 660 px, la taille d'un iPhone courant) : accueil, réglages, lien ouvert ou collé, recherche rejouée, feuille de route, « Modifier ». Aucune erreur, rien ne dépasse, aucun champ sous 16 px (iOS zoomerait), aucun bouton trop petit. Seul défaut : les pictogrammes des astuces n'étaient pas alignés quand « Sortie-rentrée » passe à la ligne, corrigé.
+- **iOS 17.5 au moins** : les couleurs passent par `light-dark()`, sans repli. Un iPhone X ou plus ancien (bloqué à iOS 16) les perdrait.
+- **Données sur iPhone** : Safari efface celles d'un site après sept jours d'usage sans y revenir ; l'appli ajoutée à l'écran d'accueil a les siennes, à part. La clé s'y met en collant le lien (3.71.0).
+- Non vu ici : les barres de Safari, le clavier, le partage et la veille d'un vrai iPhone.
+
 ### Un lien pour la clé et la voiture : **3.71.0 (25 décembre 2026)**
 - **« Copier clé et voiture »** (demande de l'auteur, qui efface souvent ses données pour essayer une version), à côté de « Partager la clé » : un lien privé à garder pour soi. Ouvert sur un appareil neuf, il remet la clé et la voiture (nom, gabarit, énergie, consommations, usure). « Partager la clé » reste sans voiture : un proche a la sienne.
 - **Un lien se colle aussi à la place de la clé** : l'appli installée n'a pas de barre d'adresse, et un lien peut s'ouvrir dans un onglet privé.

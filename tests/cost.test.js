@@ -919,21 +919,41 @@ test('classer : la courbe du graphique passe par tous les meilleurs, aucun traje
   }
 });
 
-test("classer : à prix presque égal, l'autoroute est préférée (3.49.0, seuils de la 3.51.0)", () => {
-  const t = (min, eur, hw) => ({ min, eur, hw }), choix = (l, ...x) => classer(l, ...x).choix;
+test("classer : à prix presque égal, l'autoroute est préférée (3.49.0, seuils de la 3.51.0, part d'autoroute en 3.73.0)", () => {
+  const t = (min, eur, hw, km = 500) => ({ min, eur, hw, km }), choix = (l, ...x) => classer(l, ...x).choix;
   const l = [t(300, 180, 400), t(330, 154.4, 250), t(336, 150, 200)];
-  assert.equal(choix(l, 60), 1, '4,40 € de plus, 6 min de moins, 50 km d\'autoroute de plus');
+  assert.equal(choix(l, 60), 1, '4,40 € de plus, 6 min de moins, la moitié d\'autoroute au lieu de 40 %');
   assert.deepEqual(classer(l, 60).escalier.slice(0, 2), [0, 1], 'le recommandé reste une marche');
   assert.equal(choix(l.map(({ min, eur }) => ({ min, eur })), 60), 2, 'sans les km d\'autoroute, le moins cher');
   assert.equal(choix([l[0], t(330, 154.6, 250), l[2]], 60), 2, 'plus de 3 % : ce n\'est plus une égalité');
   assert.equal(choix([t(300, 340, 400), t(330, 305.5, 250), t(338, 300, 200)], 60), 2, 'moins de 3 %, mais plus de 5 €');
-  assert.equal(choix([l[0], t(330, 154.4, 215), l[2]], 60), 2, '15 km de plus : pas assez pour changer');
+  assert.equal(choix([l[0], t(330, 154.4, 215), l[2]], 60), 2, '3 % de plus : pas assez pour changer');
   assert.equal(choix([t(300, 151, 400), t(303, 150.3, 300), t(306, 149, 200)], 60), 2, 'la marche doit rester rentable : 0,70 € ne suffit pas');
   assert.equal(choix(l, 60, 4, 10, 0), 2, 'détour choisi à la main : rien ne bouge');
   assert.equal(choix(l, Infinity), 2, 'Max : le moins cher');
+  // La part, pas les km : un trajet plus long n'y gagne rien.
+  assert.equal(choix([l[0], t(330, 154.4, 250, 600), l[2]], 60), 2, '250 km sur 600 : 42 %, pas mieux que 200 sur 500');
 });
 
-import { petitesKm } from '../cost.js';
+test("classer : match nul entre deux trajets, l'autoroute, même un peu plus lente (3.73.0, demande de l'auteur)", () => {
+  const t = (min, eur, hw, km = 440) => ({ min, eur, hw, km }), presse = { presse: true, affaire: true };
+  const rapide = t(257, 144, 330), route = t(272, 118, 166);
+  for (const min of [270, 272, 274, 277]) {   // le trafic bouge de quelques minutes : la recommandation, non
+    const l = [rapide, route, t(min, 121, 228)], k = classer(l, 30, 4, 10, undefined, presse);
+    assert.equal(k.choix, 2, `à ${min} min`); assert.deepEqual(k.escalier.slice(0, 2), [0, 2]); assert.ok(!k.escalier.slice(2).some(i => l[i].min <= min));
+  }
+  assert.equal(classer([rapide, route, t(278, 121, 228)], 30, 4, 10, undefined, presse).choix, 1, '6 min de plus : ce n\'est plus un match');
+  assert.equal(classer([rapide, route, t(270, 122, 228)], 30, 4, 10, undefined, presse).choix, 1, '3,4 % de plus : non plus');
+  const petites = (a, b) => classer([rapide, { ...route, petites: a }, { ...t(272, 121, 228), petites: b }], 30, 4, 10, undefined, presse).choix;
+  assert.equal(petites(92, 101), 2, 'à peine plus de petites routes'); assert.equal(petites(92, 115), 1, '23 km de petites routes de plus : non');
+});
+
+test('autorouteKm : la vraie autoroute, sans la voie express comptée dans hwKm', () => {
+  assert.equal(autorouteKm({ hwKm: 220, troncons: [{ ref: 'A1', km: 95, auto: true }, { ref: 'N2', km: 55, auto: false }, { ref: 'A3', km: 71, auto: true }] }), 166);
+  assert.equal(autorouteKm({ hwKm: 220 }), 220); assert.equal(autorouteKm({}), 0);
+});
+
+import { petitesKm, autorouteKm } from '../cost.js';
 test('classer : à même prix, la grande route est préférée (3.65.0)', () => {
   const t = (min, eur, petites) => ({ min, eur, petites }), choix = (l, ...x) => classer(l, ...x).choix;
   const l = [t(220, 98, 0), t(235, 76.7, 100), t(240, 76.3, 60)];

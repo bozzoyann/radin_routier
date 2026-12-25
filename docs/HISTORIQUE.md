@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Match nul : la plus grande part d'autoroute : **3.73.0 (25 décembre 2026)**
+- **Le constat** (essai de l'auteur) : deux longs trajets à 3 € et 2 min près ; relancée quatre minutes plus tard, la recherche avait changé d'avis. La règle de l'autoroute (3.49.0) ne départageait pas : elle lisait `hwKm`, qui comptait 55 km de voie express comme de l'autoroute, et ne regardait que les trajets plus rapides.
+- **La règle** (choix de l'auteur) : à prix presque égal (3 %, 5 € au plus) et à 5 min de plus au maximum, la plus grande **part** de vraie autoroute l'emporte, avec 5 points d'avance au moins (`PART_AUTOROUTE`, `autorouteKm`). La part ne dépend pas du trafic : la recommandation ne bascule plus pour une minute.
+- **Garde-fou** : jamais au prix de 20 km de petites routes de plus. L'auteur vise deux choses, des aires où s'arrêter et moins d'accidents : la voie express (chaussées séparées) est proche de l'autoroute pour la seconde, pas pour la première ; la petite route perd sur les deux. Mortalité 2025 : 1,3 tué par milliard de km sur autoroute, 7,3 en moyenne ailleurs ([ONISR](https://www.onisr.securite-routiere.gouv.fr/sites/default/files/2026-09/Bilan%20SR%202025_Publication_14.09.2026.pdf), lu dans un extrait).
+- **Mesuré** : le cas de l'auteur, rejoué, choisit le trajet à 50 % d'autoroute au lieu de 37 %, pour 1,60 € et 1 min. Sur les 20 trajets du banc, en Pressé, Équilibré et Radin : aucune recommandation ne change.
+
 ### Pas d'étape près de l'arrivée : **3.72.1 (25 décembre 2026)**
 - **Le constat** (captures de l'auteur) : une des étapes du lien Maps tombait à 3 ou 4 km de l'arrivée, dans la ville, pour une rue de différence. Sept trajets sur sept en recevaient une.
 - **La règle** (`mixtes.js` `horsBouts`) : à moins de 8 km du départ ou de l'arrivée (un dixième d'un court trajet), le GPS choisit ses rues. Vaut pour les trois étapes de départ et pour celles ajoutées. À 5 km, il en restait deux.

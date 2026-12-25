@@ -13,7 +13,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - Usage privé : l'auteur, quelques proches et collègues (confirmé le 25 décembre 2026). Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
-- **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
+- **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026). En cas de match, la plus grande part d'autoroute, même pour 5 min de plus (25 décembre 2026).
 - **À même prix, la grande route** plutôt que les départementales, pour 5 min de plus au maximum (24 décembre 2026).
 - **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
 - **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026).

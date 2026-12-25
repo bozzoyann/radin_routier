@@ -972,21 +972,23 @@ function versAffaire(items, cl, limite, n) {
   return { choix: suite.at(-1), marches: [...cl.marches.slice(0, cl.marches.indexOf(cl.choix) + 1), ...suite, ...chemin(items, suite.at(-1), Infinity, n)] };
 }
 
-/** À prix presque égal, l'autoroute (3.49.0, demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre) : un
- *  trajet plus rapide, avec au moins AUTOROUTE_KM km d'autoroute de plus, prend la place du recommandé s'il coûte au plus 3 % de
- *  plus, et 5 € au plus (seuils choisis par l'auteur ; 1 % et 2 € en 3.49.0, elle ne jouait presque jamais). */
-export const PRES_PRIX = 0.03, PRES_MAX = 5, AUTOROUTE_KM = 20;
+/** À prix presque égal, l'autoroute (3.49.0, demande de l'auteur : on s'y arrête plus facilement, et elle est plus sûre) : le trajet
+ *  qui a la plus grande part d'autoroute, d'au moins PART_AUTOROUTE de plus, prend la place du recommandé s'il coûte au plus 3 % de
+ *  plus, 5 € au plus (seuils choisis par l'auteur), et GRANDE_MIN min de plus au maximum (3.73.0 ; avant, il devait être plus rapide).
+ *  Jamais au prix de GRANDE_KM km de petites routes de plus : ce sont elles, le danger ; une voie express est presque aussi sûre. */
+export const PRES_PRIX = 0.03, PRES_MAX = 5, PART_AUTOROUTE = 0.05;
+/** Km de vraie autoroute d'un trajet, sans les voies express (r.hwKm les compte parfois : une manœuvre à numéro européen). */
+export const autorouteKm = r => (r.troncons && r.troncons.length ? r.troncons.reduce((s, t) => s + (t.auto ? t.km : 0), 0) : r.hwKm || 0);
 
-// Le recommandé et ses marches, l'autoroute préférée à prix presque égal ; il reste une marche rentable après la précédente.
-// `items` : trajets non dominés, avec leurs km d'autoroute (`hw`) ; sans eux, rien ne change.
-function versAutoroute(items, cl, n) {
-  const c = items[cl.choix], prix = c ? c.eur + Math.min(PRES_MAX, PRES_PRIX * c.eur) : 0;
-  const avant = i => cl.marches.filter(j => j < i);
-  const ok = items.map((_, i) => i).filter(i => i > 0 && i < cl.choix && items[i].hw >= c.hw + AUTOROUTE_KM && items[i].eur <= prix
-    && rentable(items[avant(i).at(-1)], items[i], n));
-  if (!ok.length) return cl;
-  const choix = ok.reduce((a, b) => (items[b].hw > items[a].hw ? b : a));
-  return { choix, marches: [...avant(choix), choix, ...chemin(items, choix, Infinity, n)] };
+// Le trajet qui prend la place de `choix`, ou `choix`. `avant(i)` : la marche d'avant, après laquelle `i` doit rester rentable.
+// `hw` et `km` : km d'autoroute, km en tout ; sans eux, rien ne change.
+function versAutoroute(items, choix, avant, n) {
+  const c = items[choix], sures = i => (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM, part = i => (items[i].hw || 0) / (items[i].km || Infinity), prix = c.eur + Math.min(PRES_MAX, PRES_PRIX * c.eur), score = i => items[i].eur + items[i].min / n;
+  const ok = items.map((_, i) => i).filter(i => part(i) >= part(choix) + PART_AUTOROUTE && items[i].eur <= prix && items[i].min <= c.min + GRANDE_MIN && sures(i)
+    && avant(i) !== undefined && rentable(items[avant(i)], items[i], n));
+  if (!ok.length) return choix;
+  const max = Math.max(...ok.map(part));
+  return ok.filter(i => part(i) >= max - 0.01).reduce((a, b) => (score(b) < score(a) ? b : a));
 }
 
 /** À même prix, la grande route (3.65.0, choix de l'auteur) : un trajet qui a au moins GRANDE_KM km de petites routes de moins
@@ -1007,7 +1009,7 @@ function versGrande(items, choix, avant, n) {
 }
 
 /**
- * Range les trajets pour l'affichage. `items` : [{min, eur, hw, petites}] (facultatifs : `hw`, km d'autoroute, voir PRES_PRIX ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
+ * Range les trajets pour l'affichage. `items` : [{min, eur, hw, km, petites}] (facultatifs : `hw` et `km`, km d'autoroute et km en tout, voir PRES_PRIX ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
  * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
@@ -1035,14 +1037,14 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   const front = items.map((_, i) => i).filter(i => !dom.has(i)).sort(parTemps);
   const pts = front.map(i => items[i]);
   const souple0 = choixSouple(pts, limite, n, souplesse), souple = affaire ? versAffaire(pts, souple0, limite, n) : souple0;
-  const large = souplesse && limite !== Infinity ? versAutoroute(pts, souple, n) : souple;
-  const cl = presse ? versRentable(pts, large, n) : large;
+  const cl = presse ? versRentable(pts, souple, n) : souple;
   let esc = cl.marches.map(j => front[j]), choisi = front[cl.choix];
   if (souplesse && limite !== Infinity) {
-    const avant = esc.slice(0, esc.indexOf(choisi)), g = versGrande(items, choisi, avant.at(-1), n);
-    if (g !== choisi) {   // il peut être dominé, de moins de 1 € : il devient quand même une marche
+    const debut = esc.slice(0, esc.indexOf(choisi)), avant = i => debut.filter(j => j !== i && items[j].min < items[i].min);
+    const g = versAutoroute(items, versGrande(items, choisi, debut.at(-1), n), i => avant(i).at(-1), n);
+    if (g !== choisi) {   // il peut être dominé, de peu : il devient quand même une marche
       const l = [...new Set([...front, g])].sort(parTemps);
-      esc = [...avant, g, ...chemin(l.map(i => items[i]), l.indexOf(g), Infinity, n).map(j => l[j])]; choisi = g;
+      esc = [...avant(g), g, ...chemin(l.map(i => items[i]), l.indexOf(g), Infinity, n).map(j => l[j])]; choisi = g;
     }
   }
   const sansLimite = choixLimite(pts, Infinity, n).marches, marchesMax = sansLimite.map(j => front[j]);
@@ -1067,7 +1069,7 @@ export function classer(items, limite = LIMITE_DEF, n = MIN_PAR_EURO, nMax = Mat
   const numeros = new Map([...fixes, ...items.map((_, i) => i).filter(i => dom.has(i)).sort(parTemps)].map((i, k) => [i, k + 1]));
   return {
     rapide: esc[0], escalier: esc, variantes, masques, retires, marchesMax, front: front.includes(choisi) ? front : [...front, choisi].sort(parTemps), ligne: front.filter(i => !retires.includes(i)), max,
-    choix: limite === Infinity ? max : choisi, numeros, casse: cl.choix !== large.choix
+    choix: limite === Infinity ? max : choisi, numeros, casse: cl.choix !== souple.choix
   };
 }
 

@@ -9,6 +9,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **« Copier clé et voiture »** (demande de l'auteur, qui efface souvent ses données pour essayer une version), à côté de « Partager la clé » : un lien privé à garder pour soi. Ouvert sur un appareil neuf, il remet la clé et la voiture (nom, gabarit, énergie, consommations, usure). « Partager la clé » reste sans voiture : un proche a la sienne.
 - **Un lien se colle aussi à la place de la clé** : l'appli installée n'a pas de barre d'adresse, et un lien peut s'ouvrir dans un onglet privé.
 - Une voiture du même nom déjà au garage n'est pas modifiée. Tout ce qui arrive par le lien est contrôlé (`voitureDuLien`). Le détail de l'assistant usure n'y est pas, seulement son total.
+- **3.71.2** : un lien `#voiture=…` sans clé est accepté ; la clé déjà sur l'appareil est conservée.
 - **3.71.1** : « Statistiques anonymes » touchait le trait du dessus ; espacé comme les autres lignes.
 - **« Compacte turbo 115 ch » parmi les véhicules proposés** : neuf types, « Autre » sur sa propre ligne. La reprise de la 3.69.1 (type rendu une fois) n'a plus d'objet, retirée.
 

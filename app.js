@@ -23,7 +23,7 @@ import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.71.1';
+export const VERSION = '3.71.2';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1961,15 +1961,15 @@ async function copierLienPerso() {
   catch (e) { prompt('Lien privé, à garder pour soi :', url); }
 }
 /** Lien privé ouvert, ou collé à la place de la clé (l'appli installée n'a pas de barre d'adresse). Une voiture du même nom ne bouge pas. */
-function recevoirLien(lien) {
-  const voiture = voitureDuLien(lien, ENERGIES);
+function recevoirLien(lien, gardee = cleTT) {   // `gardee` : la clé de l'appareil, conservée si le lien n'en porte pas
+  const voiture = voitureDuLien(lien, ENERGIES), cle = cleDuLien(lien.slice(lien.indexOf('#')));
   if (voiture) {
     let p = profils.list.find(x => x.nom === voiture.nom);
     if (!p) profils.list.push(p = nouveauProfil(voiture.nom, voiture));
     prendreVehicule(p.id); store.set(PKEY, profils);
   }
-  majCleTT(cleDuLien(lien.slice(lien.indexOf('#'))), { annoncer: true });
-  if (voiture && cleTT) $('st').textContent = $('cle-etat').textContent = 'Clé et voiture en place.';
+  majCleTT(cle || gardee, { annoncer: !!cle });
+  if (voiture) $('st').textContent = $('cle-etat').textContent = cle ? 'Clé et voiture en place.' : 'Voiture en place.';
 }
 
 // ---------- Compteurs anonymes et signalement (3.69.0, mesure.js) ----------
@@ -2513,10 +2513,10 @@ carteAccueil();
 {
   const lien = location.hash;
   let gardee = null; try { gardee = localStorage.getItem('vpt-tomtom'); } catch (e) { /* stockage indisponible */ }
-  if (lien.includes('cle=')) history.replaceState(null, '', location.pathname + location.search);   // la clé quitte l'adresse
-  if (cleDuLien(lien)) recevoirLien(lien); else majCleTT(gardee);
+  if (/[#&](cle|voiture)=/.test(lien)) history.replaceState(null, '', location.pathname + location.search);   // la clé quitte l'adresse
+  if (cleDuLien(lien) || voitureDuLien(lien, ENERGIES)) recevoirLien(lien, gardee); else majCleTT(gardee);
 }
-$('cletomtom').addEventListener('change', e => { const v = e.target.value.trim(); cleDuLien(v.slice(v.indexOf('#'))) ? recevoirLien(v) : majCleTT(v); });
+$('cletomtom').addEventListener('change', e => { const v = e.target.value.trim(); cleDuLien(v.slice(v.indexOf('#'))) || voitureDuLien(v, ENERGIES) ? recevoirLien(v) : majCleTT(v); });
 $('lienperso').addEventListener('click', copierLienPerso);
 $('partcle').addEventListener('click', partagerCle);
 // Cache des réponses (garde.js) : nombre de réponses gardées, lu à l'ouverture des réglages (3.19.0). Sept jours pour les itinéraires.

@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.67.6', '2026-12-25', 'Consommation du véhicule : seulement les litres aux 100 km, sans leur traduction en euros. La pompe redemande une mesure refusée par le serveur.'],
   ['3.67.5', '2026-12-25', 'Pompe : seulement les arrêts qui valent leur détour, mesuré et affiché. Astuces à part ; conso, prix et usure rangés avec le véhicule. Réseau faible : nouvel essai automatique. Décor de Noël retiré.'],
   ['3.67.4', '2026-12-25', 'Résultat plus léger : le véhicule n\'est plus affiché à côté du prix. Il se choisit avant de comparer, ou dans les réglages. L\'écart d\'un trajet choisi à la main revient à côté de son prix.'],
   ['3.67.3', '2026-12-25', 'Feuille de route : trois directions en pointillés sur quatre sont justes sur autoroute, contre trois sur cinq. Elles viennent des panneaux lus sur la même route, et du cap habituel de l\'autoroute.'],

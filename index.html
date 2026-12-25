@@ -88,13 +88,12 @@ function manque() {
 </div>
 <p class="hint prix-info"><span id="prixinfo"></span> <button type="button" class="lien" id="prixjour" hidden>Prix du jour</button></p>
 <div class="conso"><span class="conso-titre" id="consot">Consommation (L/100 km)</span>
-<!-- Sous chaque conso : ce que coûtent 100 km, usure comprise -->
 <div class="trois">
-<label>Moyenne<input id="cmoy" type="number" step="any" min="0" inputmode="decimal"><output id="k-cmoy"></output></label>
-<label>Ville<input id="cville" type="number" step="any" min="0" inputmode="decimal"><output id="k-cville"></output></label>
-<label>Route<input id="croute" type="number" step="any" min="0" inputmode="decimal"><output id="k-croute"></output></label>
-<label>Autoroute<input id="cauto" type="number" step="any" min="0" inputmode="decimal"><output id="k-cauto"></output></label>
-</div><span class="conso-titre">En bleu : le coût de 100 km, usure comprise</span></div>
+<label>Moyenne<input id="cmoy" type="number" step="any" min="0" inputmode="decimal"></label>
+<label>Ville<input id="cville" type="number" step="any" min="0" inputmode="decimal"></label>
+<label>Route<input id="croute" type="number" step="any" min="0" inputmode="decimal"></label>
+<label>Autoroute<input id="cauto" type="number" step="any" min="0" inputmode="decimal"></label>
+</div></div>
 <div class="usure"><label>Usure et entretien<span class="u"><input id="usure" type="number" step="any" min="0" inputmode="decimal"><span>€/100 km</span></span></label><button type="button" class="secondaire" id="wizbtn" aria-controls="wiz">Affiner</button></div>
 </fieldset>
 <details class="wiz" id="wiz">

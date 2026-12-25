@@ -22,7 +22,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.67.5';
+export const VERSION = '3.67.6';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -212,9 +212,7 @@ function save() {
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
   store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, cran, arrivee, jours, prices, prixAuto, a110: $('a110').checked, coupe: $('coupe').checked });
-  for (const k of CONSOS) $(`k-${k}`).textContent = fmtEur(s[k] * s.prix + s.usure * 100);
   if (document.activeElement !== $('cmoy')) $('cmoy').value = nb1(consoMoyenne(s)).replace(',', '.');
-  $('k-cmoy').textContent = fmtEur(cout100(s, s.prix));
   const fr = n => String(n).replace('.', ',');
   $('sum').textContent = `${fr(consoMoyenne(p).toFixed(1))} ${unite(p.carbu)}/100 · ${prixLitre(s.prix)}/${unite(p.carbu)} · usure ${fr(versChamp('usure', s.usure))} €/100`;
 }
@@ -872,8 +870,11 @@ async function mesurerDetours(r, v) {
   v.mesure = true;
   for (const x of v.utiles) {
     if (v.detours.has(x.id) || v.detours.size >= MESURES) continue;
-    if (pleinVu !== r.pts || enCours()) break;
-    v.detours.set(x.id, await detourPar(...autour((r.src || r).pts, x.km), x.p));
+    const parti = () => pleinVu !== r.pts || enCours(), mesurer = () => detourPar(...autour((r.src || r).pts, x.km), x.p);
+    if (parti()) break;
+    let d = await mesurer();
+    if (!d) { if (parti()) break; d = await mesurer(); }   // serveur occupé : une seconde chance, la bonne station se perdait (3.67.6)
+    v.detours.set(x.id, d);
   }
   v.mesure = false;
   if (pleinVu === r.pts) render();

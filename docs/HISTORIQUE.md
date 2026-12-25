@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Des litres, pas des euros, sous la consommation : **3.67.6 (25 décembre 2026)**
+- **Le coût de 100 km sous chaque consommation** et sa légende sont retirés (retour de l'auteur : trop d'information, et elle change avec le prix du jour).
+- **Pompe** : une mesure refusée par le serveur (« 429 », vu en l'essayant en ligne) faisait perdre la meilleure station. Elle est redemandée une fois.
+
 ### Le détour jusqu'à la pompe, les astuces à part, un démarrage plus solide : **3.67.5 (25 décembre 2026)**
 Question de l'auteur sur le plein : « est-ce que ça indique le détour ? » Non : il était déduit du gain, mais estimé à vol d'oiseau, et les minutes n'étaient pas montrées.
 

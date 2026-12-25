@@ -97,6 +97,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Feuille de route sans le petit texte gris (routes suivantes, entrée, péage) | L'auteur le garde : il tient sur la ligne (24 décembre 2026) |
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
 | Changer de véhicule à côté du prix (3.67.0, retiré en 3.67.4) | Alourdit le résultat pour rien : la voiture se choisit avant de comparer. Reste possible dans les réglages |
+| Coût de 100 km sous chaque consommation (retiré en 3.67.6) | Trop chargé, et il change avec le prix du jour |
 | Décor de saison (3.67.0, retiré en 3.67.5) | Du code mort à charger toute l'année |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 

@@ -215,7 +215,6 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .trois label:focus-within{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(--bleu-txt)}
 .trois input{background:transparent;border:0;box-shadow:none!important;text-align:center;font:700 var(--t-xl) var(--chiffres);padding:0;min-height:44px;-moz-appearance:textfield;appearance:textfield}
 .trois input::-webkit-inner-spin-button,.trois input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.trois output{padding:4px 0 8px;font-size:var(--t-s);font-weight:600;color:var(--bleu-txt);font-variant-numeric:tabular-nums}
 .usure{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
 .secondaire{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:600 var(--t-m) var(--police);cursor:pointer}
 .hint{margin:0;font-size:var(--t-s);color:var(--mut)}

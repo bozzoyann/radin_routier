@@ -1,7 +1,7 @@
 // Savoir si l'appli sert, et ce qui casse (3.69.0) : des compteurs anonymes, et le message de « Signaler un problème ». Fonctions pures.
 
 /** Nom du site chez GoatCounter : public, il se lit dans chaque envoi. Vide : rien n'est compté, et le réglage ne se montre pas. */
-export const COMPTEUR = '';
+export const COMPTEUR = 'radin-routier';
 
 /** Tout ce qui peut être compté. Un nom hors de cette liste ne part pas : ni lieu, ni trajet, ni prix, ni véhicule. */
 export const COMPTES = ['ouverture', 'recherche', 'recherche ratée', 'maps', 'feuille de route', 'signalement', 'erreur'];

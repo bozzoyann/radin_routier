@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Compteurs anonymes branchés : **3.70.0 (25 décembre 2026)**
+- Compte GoatCounter créé par l'auteur ; son nom est dans `COMPTEUR` (`mesure.js`), public par nature. Le reste du code date de la 3.69.0.
+- **Dit et refusable** : une ligne dans les réglages, coupée d'un geste, et une mention dans les sources. Le refus du navigateur vaut refus : l'interrupteur est alors éteint et figé. C'est le cas d'office en navigation privée dans Firefox.
+- **Ce qui part**, relevé dans la page : le nom de l'événement, un détail court, la version. Le navigateur ajoute l'adresse du site, sans le trajet ni la clé de trafic.
+
 ### Signaler un problème, et des compteurs prêts mais éteints : **3.69.0 (25 décembre 2026)**
 - **« Signaler un problème »**, dans les réglages : un message tout prêt (version, écran, état de la recherche, véhicule type et énergie, trois dernières erreurs), à envoyer par l'appli de son choix. Ni compte à créer, ni adresse publiée. Sans partage possible, il se copie. Aucun lieu, aucun trajet, aucun nom de véhicule.
 - **Compteurs anonymes** (`mesure.js`) : ouverture, recherche, recherche ratée, « Maps » (avec la pastille), feuille de route, signalement, erreur (son endroit dans le code, jamais son texte). Une liste fermée : un autre nom ne part pas.

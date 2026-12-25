@@ -23,7 +23,7 @@ import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.69.1';
+export const VERSION = '3.70.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1956,8 +1956,9 @@ async function partagerCle() {
 
 // ---------- Compteurs anonymes et signalement (3.69.0, mesure.js) ----------
 const SKEY = 'rr-stats', erreurs = [];
-// Refusé dans les réglages, ou par le navigateur (« ne pas me suivre ») : rien ne part.
-const compteurOuvert = () => COMPTEUR && store.get(SKEY) !== false && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1' && !navigator.webdriver;   // ni les essais automatiques
+// Refusé dans les réglages, ou par le navigateur (« ne pas me suivre », d'office en navigation privée dans Firefox) : rien ne part.
+const refusNavigateur = !!navigator.globalPrivacyControl || navigator.doNotTrack === '1' || navigator.webdriver;   // ni les essais automatiques
+const compteurOuvert = () => COMPTEUR && !refusNavigateur && store.get(SKEY) !== false;
 function compter(nom, detail) {
   const url = compteurOuvert() && adresseCompte(COMPTEUR, nom, { detail, version: VERSION, hasard: Math.random().toString(36).slice(2, 7) });
   if (url) try { navigator.sendBeacon(url); } catch { /* compteur bloqué : l'appli n'en dépend pas */ }
@@ -1967,7 +1968,7 @@ for (const t of ['error', 'unhandledrejection']) addEventListener(t, e => {
   if (erreurs.includes(ou)) return;   // une fois chacune : une erreur en boucle ne compte pas mille fois
   erreurs.push(ou); compter('erreur', ou);
 });
-$('stats-l').hidden = !COMPTEUR; $('stats').checked = store.get(SKEY) !== false;
+$('stats-l').hidden = !COMPTEUR; $('stats').checked = compteurOuvert(); $('stats').disabled = refusNavigateur;
 $('stats').addEventListener('change', () => store.set(SKEY, $('stats').checked));
 /** Un message prêt à envoyer, par l'appli de son choix : ni compte à créer, ni adresse publiée. */
 $('signaler').addEventListener('click', async () => {

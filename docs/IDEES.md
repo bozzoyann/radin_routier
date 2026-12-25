@@ -33,7 +33,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 | Piste | Ce qui manque |
 |---|---|
-| **Compteurs anonymes** (3.69.0) : prêts, éteints ([GoatCounter](https://www.goatcounter.com), sans cookie, gratuit). Documentation lue | Le nom du compte, à créer par l'auteur, à écrire dans `COMPTEUR` (`mesure.js`) ; couper les lieux, langues et tailles d'écran dans ses réglages |
+| **Compteurs anonymes** (3.70.0) : branchés ([GoatCounter](https://www.goatcounter.com)) | Quelques semaines de chiffres, puis décider : ce qui casse, ce qui ne sert pas (tirelire en tête) |
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |
 | **Feuille de route, directions déduites** : en pointillés quand la carte ne connaît pas le panneau. Justes deux fois sur trois, trois sur quatre sur autoroute (3.67.3) ; les départementales restent à moins d'une sur deux | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
 | **Voie express comptée en autoroute** : dans une manœuvre de 150 km à numéro européen, 55 km de voie express prennent la conso d'autoroute | Mesurer l'écart de prix ; au plus ≈ 1 € attendu |

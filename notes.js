@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.70.0', '2026-12-25', "Statistiques anonymes, sans cookie : ouvertures, recherches, erreurs. Ni adresse, ni trajet. Se coupent dans les réglages."],
   ['3.69.1', '2026-12-25', "« Compacte turbo 115 ch » revient au garage : le rangement de la 3.68.0 pouvait l'en sortir."],
   ['3.69.0', '2026-12-25', "« Signaler un problème », dans les réglages : un message tout prêt, sans lieu ni trajet, à envoyer par l'appli de son choix."],
   ['3.68.1', '2026-12-25', 'Fiche du véhicule : le gabarit se lit en entier.'],

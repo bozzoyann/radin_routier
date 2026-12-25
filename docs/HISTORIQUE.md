@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Un lien pour la clé et la voiture : **3.71.0 (25 décembre 2026)**
+- **« Copier clé et voiture »** (demande de l'auteur, qui efface souvent ses données pour essayer une version), à côté de « Partager la clé » : un lien privé à garder pour soi. Ouvert sur un appareil neuf, il remet la clé et la voiture (nom, gabarit, énergie, consommations, usure). « Partager la clé » reste sans voiture : un proche a la sienne.
+- **Un lien se colle aussi à la place de la clé** : l'appli installée n'a pas de barre d'adresse, et un lien peut s'ouvrir dans un onglet privé.
+- Une voiture du même nom déjà au garage n'est pas modifiée. Tout ce qui arrive par le lien est contrôlé (`voitureDuLien`). Le détail de l'assistant usure n'y est pas, seulement son total.
+- **« Compacte turbo 115 ch » parmi les véhicules proposés** : neuf types, « Autre » sur sa propre ligne. La reprise de la 3.69.1 (type rendu une fois) n'a plus d'objet, retirée.
+
 ### Notes en une ligne, tout supprimer : **3.70.1 (25 décembre 2026)**
 - **Notes de version** (demande de l'auteur) : une idée, 46 caractères au plus, une ligne sur téléphone. Elles étaient passées de 53 caractères en moyenne (version 1) à 132 (version 3). 231 notes réécrites, 24 900 → 9 300 caractères ; les textes d'avant restent dans l'historique de git. Un test refuse une note plus longue.
 - **« Supprimer toutes les données »**, sous « Vider le cache » : véhicules, favoris, tirelire, réglages, clé de trafic, réponses gardées, après confirmation ; la page repart comme à la première visite. Seules les clés de l'appli partent : l'adresse du site est commune à d'autres pages.

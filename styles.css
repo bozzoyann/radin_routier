@@ -122,6 +122,7 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 .rang .tuile-v{flex-direction:row;gap:12px;min-height:56px;padding:6px 12px;text-align:left}.rang .tuile-v span{display:grid;margin:0;text-wrap:auto}.rang .icone{background:var(--champ)}.rang .icone[aria-expanded=true]{background:var(--bleu);color:#fff}
 .tuile-v b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.tuile-v small{font-weight:500;font-size:var(--t-xs);color:var(--mut)}.rang b{font-size:var(--t-m);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.types .tuile-v{gap:1px;min-height:68px;padding:7px 2px;justify-content:center}.types .pic{width:20px;height:20px;color:var(--bleu-txt)}
+.types [data-v=autre]{grid-column:1/-1;flex-direction:row;gap:8px;min-height:48px}
 #garage .deux{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}@media(max-width:439px){#garage .deux{grid-template-columns:none}}   /* « Compacte ou berline », « Fourgon de plus de 2 m » en entier */
 .choisir #veh-t{font-size:var(--t-m);font-weight:600;color:var(--ink)}.appel{animation:appel .5s 2}@keyframes appel{50%{box-shadow:0 0 0 3px var(--bleu-txt)}}
 form.replie #garage{display:none}   /* sur les résultats, on ne change plus de véhicule : « Modifier » */
@@ -206,7 +207,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:var(--t-m);color:var(--ink)}
 .tt-etat{margin-left:auto;color:var(--mut);font-size:var(--t-s)}
 .tt>summary .chevron{margin-left:0}
-.tt-corps{display:flex;flex-direction:column;gap:8px;padding:2px 0 10px}
+.tt-corps{display:flex;flex-direction:column;gap:8px;padding:2px 0 10px}.liens-cle{display:flex;flex-wrap:wrap;gap:8px}.liens-cle .secondaire{flex:1 1 auto}
 .prix-info{margin-top:-4px}
 .lien{border:0;background:none;padding:0 4px;min-height:44px;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer}
 .cache{margin:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:var(--t-s);color:var(--mut)}

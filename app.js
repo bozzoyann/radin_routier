@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, detourPar, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
 import { pointsDePassage, plusProche, dkm, cumul } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -12,7 +12,7 @@ import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
 import { reseau, ticketsTrajet, coupesTrajet, choisirCoupes, appuis, lireBoucle, jumeauCoupe } from './tickets.js';
 import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour, prixSaisis } from './carburant.js';
-import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lesSiens, CONSOS } from './garage.js';
+import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lienVoiture, voitureDuLien, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
 import { lireCarnet, noterDepart, aConfirmer, repondre, noterReel, gain, tirelire, comparer, calage } from './carnet.js';
 import { chercherStations, stationsUtiles, passagesAvec, valentLeDetour, autour, PLEIN_L } from './stations.js';
@@ -23,7 +23,7 @@ import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.70.1';
+export const VERSION = '3.71.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1936,7 +1936,7 @@ function majCleTT(c, { annoncer = false } = {}) {
   if (cleTT) tt.arret = '';   // nouvelle clé (ou la même, de nouveau) : nouvel essai
   try { cleTT ? localStorage.setItem('vpt-tomtom', cleTT) : localStorage.removeItem('vpt-tomtom'); } catch (e) { /* stockage indisponible */ }
   $('cletomtom').value = cleTT || '';
-  $('partcle').hidden = !cleTT; majQuand();
+  $('partcle').hidden = $('lienperso').hidden = !cleTT; majQuand();
   etatCle(c);
   $('src-tt').hidden = !cleTT;
   if (annoncer && cleTT) { $('st').className = ''; $('st').textContent = 'Clé TomTom reçue : temps avec trafic.'; }
@@ -1952,6 +1952,24 @@ async function partagerCle() {
   catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); st.textContent = 'Lien privé copié : il donne la clé, à n\'envoyer qu\'à des proches.'; }
   catch (e) { prompt('Lien privé (il donne la clé) :', url); }
+}
+
+/** Pour soi (3.71.0) : la clé et la voiture dans un seul lien, copié ; il remet tout en place sur un appareil neuf. */
+async function copierLienPerso() {
+  const url = lienCle(location.href, cleTT) + (profils.list.length ? lienVoiture(actif()) : '');
+  try { await navigator.clipboard.writeText(url); $('cle-etat').textContent = 'Lien copié : clé et voiture. À garder pour soi.'; }
+  catch (e) { prompt('Lien privé, à garder pour soi :', url); }
+}
+/** Lien privé ouvert, ou collé à la place de la clé (l'appli installée n'a pas de barre d'adresse). Une voiture du même nom ne bouge pas. */
+function recevoirLien(lien) {
+  const voiture = voitureDuLien(lien, ENERGIES);
+  if (voiture) {
+    let p = profils.list.find(x => x.nom === voiture.nom);
+    if (!p) profils.list.push(p = nouveauProfil(voiture.nom, voiture));
+    prendreVehicule(p.id); store.set(PKEY, profils);
+  }
+  majCleTT(cleDuLien(lien.slice(lien.indexOf('#'))), { annoncer: true });
+  if (voiture && cleTT) $('st').textContent = $('cle-etat').textContent = 'Clé et voiture en place.';
 }
 
 // ---------- Compteurs anonymes et signalement (3.69.0, mesure.js) ----------
@@ -1994,11 +2012,7 @@ function chargerReglages() {
   if (!profils || !Array.isArray(profils.list)) profils = { list: [], actif: null };
   // Le garage ne garde que les véhicules de l'utilisateur (3.68.0) : à lui, choisi, ou déjà utilisé. Avant, huit profils types s'y ajoutaient seuls.
   const vu = profils.types || 0, nb = profils.list.length;
-  const siens = lesSiens(profils, vu); profils.list = siens.list;
-  if (siens.rendu) {
-    const p = nouveauProfil(siens.rendu.nom, { ...siens.rendu }); profils.list.push(p);
-    profils.recents = [profils.actif, p.id, ...(profils.recents || []).filter(x => x !== profils.actif)].filter(Boolean).slice(0, 6);
-  }
+  if (vu < 5) profils.list = profils.list.filter(p => vehiculePerso(p) || p.id === profils.actif || (profils.recents || []).includes(p.id));
   profils.list.sort((a, b) => (b.id === profils.actif) - (a.id === profils.actif));   // celui qui sert en tête, à l'ouverture seulement : choisir ne déplace rien
   // Profils types dont le catalogue a changé : les valeurs que l'utilisateur n'a pas modifiées suivent.
   const majs = majProfilsTypes(profils.list, vu) + majAssistants(profils.list, vu);
@@ -2497,12 +2511,13 @@ carteAccueil();
 
 // Clé TomTom : reçue par lien privé (`#cle=…`, jamais envoyé au serveur de la page), sinon celle du navigateur.
 {
-  const recue = cleDuLien(location.hash);
+  const lien = location.hash;
   let gardee = null; try { gardee = localStorage.getItem('vpt-tomtom'); } catch (e) { /* stockage indisponible */ }
-  if (location.hash.includes('cle=')) history.replaceState(null, '', location.pathname + location.search);   // la clé quitte l'adresse
-  majCleTT(recue || gardee, { annoncer: !!recue });
+  if (lien.includes('cle=')) history.replaceState(null, '', location.pathname + location.search);   // la clé quitte l'adresse
+  if (cleDuLien(lien)) recevoirLien(lien); else majCleTT(gardee);
 }
-$('cletomtom').addEventListener('change', e => majCleTT(e.target.value.trim()));
+$('cletomtom').addEventListener('change', e => { const v = e.target.value.trim(); cleDuLien(v.slice(v.indexOf('#'))) ? recevoirLien(v) : majCleTT(v); });
+$('lienperso').addEventListener('click', copierLienPerso);
 $('partcle').addEventListener('click', partagerCle);
 // Cache des réponses (garde.js) : nombre de réponses gardées, lu à l'ouverture des réglages (3.19.0). Sept jours pour les itinéraires.
 const reponses = n => `${n.toLocaleString('fr-FR')} réponse${n > 1 ? 's' : ''}`;

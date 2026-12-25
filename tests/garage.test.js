@@ -1,7 +1,7 @@
 // Véhicules (garage.js) : conso d'après le type ou la moyenne, ordre de la liste, raccourcis.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lesSiens, MELANGE, CONSOS } from '../garage.js';
+import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lienVoiture, voitureDuLien, MELANGE, CONSOS } from '../garage.js';
 import { PROFILS_TYPES, DEF } from '../cost.js';
 
 const T = Object.fromEntries(PROFILS_TYPES.map(t => [t.nom, t]));
@@ -25,7 +25,7 @@ test('moyenne de l\'ordinateur de bord : les trois consos suivent, leur rapport 
   assert.deepEqual(ramener(p, NaN), { cville: p.cville, croute: p.croute, cauto: p.cauto }); assert.deepEqual(ramener(p, 0), ramener(p, NaN));
 });
 test('véhicules types à l\'ajout : tous au catalogue, chacun un gabarit et une énergie', () => {
-  assert.equal(TYPES.length, 8); assert.ok(TYPES.every(Boolean));
+  assert.equal(TYPES.length, 9); assert.ok(TYPES.every(Boolean));
   assert.ok(TYPES.every(t => t.nom.includes(' ')));   // « SUV diesel » : le gabarit, puis l'énergie sur la seconde ligne de la tuile
 });
 test('raccourcis : celui qui sert, les derniers utilisés, puis les autres ; choisir ne déplace rien', () => {
@@ -37,13 +37,11 @@ test('raccourcis : celui qui sert, les derniers utilisés, puis les autres ; cho
 test('nom libre : jamais celui d\'un autre véhicule', () => {
   assert.equal(nomLibre('SUV diesel'), 'SUV diesel'); assert.equal(nomLibre('Compacte essence', ['compacte essence ', 'Compacte essence 2']), 'Compacte essence 3');
 });
-test('garage d\'avant la 3.68.0 : les siens, et ce que les types proposés ne rendraient pas', () => {
-  const p = (id, nom) => ({ id, ...PROFILS_TYPES.find(t => t.nom === nom) }), avant = Date.UTC(2026, 11, 20).toString(36), apres = Date.UTC(2026, 11, 26).toString(36);
-  const list = [p('a', 'Citadine essence'), p('b', 'Compacte turbo 115 ch'), p('c', 'SUV essence'), p('d', 'Compacte diesel'), { id: 'e', nom: 'Le mien' }], noms = l => l.map(x => x.nom);
-  assert.deepEqual(noms(lesSiens({ list, actif: 'a', recents: ['d'] }, 4).list), ['Citadine essence', 'Compacte turbo 115 ch', 'Compacte diesel', 'Le mien']);
-  const g = id => ({ list: [p(id, 'Citadine essence')], actif: id });
-  assert.equal(lesSiens(g(avant + 'abcd'), 5).rendu.nom, 'Compacte turbo 115 ch');   // retiré par la 3.68.0 : rendu
-  assert.equal(lesSiens({ list: [], actif: null, recents: [avant + 'abcd'] }, 5).rendu.nom, 'Compacte turbo 115 ch');
-  assert.equal(lesSiens(g(avant + 'abcd'), 6).rendu, null);   // une seule fois : le supprimer reste possible
-  assert.equal(lesSiens(g(apres + 'abcd'), 5).rendu, null); assert.equal(lesSiens({ list: [], actif: null }, 0).rendu, null);   // garage neuf
+test('lien privé : la voiture y va et en revient, un lien fabriqué ne passe pas', () => {
+  const E = ['SP95-E10', 'Gazole'], v = { id: 'x', nom: 'La mienne & co', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.09, wiz: {} };
+  assert.deepEqual(voitureDuLien(`https://exemple.fr/#cle=abc${lienVoiture(v)}`, E), { nom: 'La mienne & co', gabarit: 'compacte', carbu: 'SP95-E10', cville: 7, croute: 6, cauto: 7.6, usure: 0.09 });
+  const faux = l => voitureDuLien(`#voiture=${encodeURIComponent(JSON.stringify(l))}`, E);
+  assert.ok(faux(['a', 'suv', 'Gazole', 1, 2, 3, 0.1]));
+  for (const l of [['', 'suv', 'Gazole', 1, 2, 3, 0.1], ['a', 'toString', 'Gazole', 1, 2, 3, 0.1], ['a', 'suv', 'Charbon', 1, 2, 3, 0.1], ['a', 'suv', 'Gazole', -1, 2, 3, 0.1], ['a', 'suv', 'Gazole', '<b>', 2, 3, 0.1], ['a', 'suv', 'Gazole', 1, 2, 3], {}]) assert.equal(faux(l), null);
+  for (const x of ['', undefined, '#cle=abc', '#voiture=%', '#voiture=[']) assert.equal(voitureDuLien(x, E), null);
 });

@@ -1,10 +1,10 @@
 // Mon garage : les véhicules types à y faire entrer, la conso d'une voiture dont on ne connaît que le type ou la moyenne. Fonctions pures.
-import { PROFILS_TYPES, vehiculePerso } from './cost.js';
+import { PROFILS_TYPES, GABARITS } from './cost.js';
 
 export const CONSOS = ['cville', 'croute', 'cauto'];
 const type = nom => PROFILS_TYPES.find(t => t.nom === nom), arrondi = x => Math.round(x * 10) / 10;
 /** Les véhicules proposés à l'ajout (3.68.0) : les plus courants, chacun avec sa motorisation la plus courante. */
-export const TYPES = ['Citadine essence', 'Compacte essence', 'Compacte diesel', 'SUV essence', 'SUV diesel', 'Hybride essence', 'Électrique (essai)', 'Fourgon diesel'].map(type);
+export const TYPES = ['Citadine essence', 'Compacte essence', 'Compacte turbo 115 ch', 'Compacte diesel', 'SUV essence', 'SUV diesel', 'Hybride essence', 'Électrique (essai)', 'Fourgon diesel'].map(type);
 /** Ce que pèse chaque conso dans la moyenne de l'ordinateur de bord : un tiers de ville, un tiers d'autoroute, un peu plus de route. */
 export const MELANGE = { cville: 0.3, croute: 0.4, cauto: 0.3 };
 export const consoMoyenne = p => CONSOS.reduce((s, k) => s + MELANGE[k] * p[k], 0);
@@ -31,14 +31,15 @@ export function ramener(p, moyenne) {
   return moyenne > 0 && m > 0 ? Object.fromEntries(CONSOS.map(k => [k, arrondi(p[k] * moyenne / m)])) : Object.fromEntries(CONSOS.map(k => [k, p[k]]));
 }
 
-/** Un garage d'avant la 3.68.0 (`vu` : version de son catalogue) ne garde que les véhicules de l'utilisateur : à lui, choisi, déjà utilisé,
- *  ou introuvable parmi les types proposés. La 3.68.0 oubliait ce dernier cas : le type retiré par erreur est rendu une fois (3.69.1), et
- *  `rendu` le montre à côté de celui qui sert. */
-export function lesSiens({ list, actif, recents = [] }, vu) {
-  const proposes = new Set(TYPES.map(t => t.nom)), hors = PROFILS_TYPES.filter(t => !proposes.has(t.nom));
-  if (vu < 5) return { list: list.filter(p => vehiculePerso(p) || p.id === actif || recents.includes(p.id) || !proposes.has(p.nom)), rendu: null };
-  const ancien = [...list.map(p => p.id), ...recents].some(id => parseInt(String(id).slice(0, 8), 36) < Date.UTC(2026, 11, 25, 10, 40));   // l'identifiant commence par sa date
-  return { list, rendu: (vu === 5 && ancien && hors.find(t => !list.some(p => p.nom === t.nom))) || null };
+/** La voiture dans un lien privé (3.71.0) : nom, gabarit, énergie, consommations, usure. */
+export const lienVoiture = p => `&voiture=${encodeURIComponent(JSON.stringify([p.nom, p.gabarit || 'compacte', p.carbu, ...CONSOS.map(k => p[k]), p.usure]))}`;
+/** La voiture reçue, ou null : un lien s'écrit à la main, tout est contrôlé. */
+export function voitureDuLien(texte, energies) {
+  try {
+    const [nom, gabarit, carbu, ...n] = JSON.parse(decodeURIComponent(/[#&]voiture=([^&]*)/.exec(texte)[1]));
+    const bon = typeof nom === 'string' && nom.trim() && Object.hasOwn(GABARITS, gabarit) && energies.includes(carbu) && n.length === 4 && n.every(x => typeof x === 'number' && x >= 0 && x <= 100);
+    return bon ? { nom: nom.trim().slice(0, 40), gabarit, carbu, ...Object.fromEntries([...CONSOS, 'usure'].map((k, i) => [k, n[i]])) } : null;
+  } catch { return null; }
 }
 
 /** Les `n` véhicules montrés sur l'accueil : celui qui sert, les derniers utilisés, puis les autres. Dans l'ordre du garage : en choisir

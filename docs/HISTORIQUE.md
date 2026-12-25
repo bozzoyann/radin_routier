@@ -19,7 +19,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 - **Ce que ça coûte** : 1 à 4 calculs TomTom et une seconde environ par trajet mis en tête, dans le budget de 40 par recherche. Bouton touché avant la fin, ou sans clé : trois étapes, comme avant.
 - **Vérifié dans Google Maps** par l'auteur : six étapes acceptées dans l'appli Android, à 1 km près. Dans un navigateur mobile, Google n'en promet que trois.
-- **Waze** : son lien n'accepte que la destination ; il prendrait sa propre route.
+- **Waze** : écarté par l'auteur, son lien n'accepte que la destination ; il prendrait sa propre route.
 
 ### Contrôle dans le moteur de Safari : **3.71.3 (25 décembre 2026)**
 - **Première relecture dans WebKit** (WebKitGTK 2.52, cadre de 393 × 660 px, la taille d'un iPhone courant) : accueil, réglages, lien ouvert ou collé, recherche rejouée, feuille de route, « Modifier ». Aucune erreur, rien ne dépasse, aucun champ sous 16 px (iOS zoomerait), aucun bouton trop petit. Seul défaut : les pictogrammes des astuces n'étaient pas alignés quand « Sortie-rentrée » passe à la ligne, corrigé.

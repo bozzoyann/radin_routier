@@ -201,7 +201,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .ligne-champ{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;font-size:var(--t-m);color:var(--ink)}
 .ligne-champ .u{flex:0 0 110px}
 .ligne-b{width:100%;padding:0;border:0;background:none;font:inherit;font-size:var(--t-m);text-align:left;cursor:pointer}.ligne-b .pic{width:22px;height:22px;color:var(--bleu-txt)}#signale:empty{display:none}
-.chk.ligne small{display:block;font-size:var(--t-xs);color:var(--mut)}
+.chk.ligne small{display:block;margin-top:2px;font-size:var(--t-xs);color:var(--mut)}#stats-l{padding:9px 0}
 .options>.seuil-regl{padding:10px 0;margin-top:0}:is(.tt-etat,.sum)+.chevron{margin-left:0}.options>:first-child{border-top:0}
 .seuil-regl{flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}.seuil-regl .temps-tit{font-size:var(--t-m);color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
 .tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:var(--t-m);color:var(--ink)}

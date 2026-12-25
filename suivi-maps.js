@@ -5,7 +5,7 @@
 
 import { TOMTOM } from './trafic.js';
 import { decode } from './cost.js';
-import { dkm, plusProche, reechantillonne } from './mixtes.js';
+import { dkm, plusProche, reechantillonne, horsBouts } from './mixtes.js';
 
 export const ETAPES_MAX = 9;     // au plus dans l'appli Google Maps (trois dans un navigateur mobile)
 export const PRES_KM = 0.1;      // plus près : la même route
@@ -24,9 +24,9 @@ export function lireGps(j) {
 
 const long = pts => pts.reduce((s, p, i) => (i ? s + dkm(pts[i - 1], p) : 0), 0);
 
-/** Ce que le GPS ne suit pas du tracé `pts` : `hors`, km en tout ; `p`, le milieu du plus long morceau (null : tout est suivi). */
+/** Ce que le GPS ne suit pas du tracé `pts`, ses deux bouts mis à part : `hors`, km en tout ; `p`, le milieu du plus long morceau (null : tout est suivi). */
 export function ecart(pts, gps, pres = PRES_KM) {
-  const R = reechantillonne(pts, 0.25), loin = R.map(p => plusProche(gps, 0, gps.length - 1, p, pres)[0] > pres);
+  const R = reechantillonne(pts, 0.25), libre = horsBouts(R), loin = R.map(p => libre(p) && plusProche(gps, 0, gps.length - 1, p, pres)[0] > pres);
   let hors = 0, max = 0, p = null;
   for (let i = 0; i < R.length; i++) {
     if (!loin[i]) continue;

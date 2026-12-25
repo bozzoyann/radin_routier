@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { completer, ecart, enOrdre, urlGps, lireGps, ETAPES_MAX } from '../suivi-maps.js';
 import { encode } from '../cost.js';
+import { pointsDePassage, horsBouts, dkm } from '../mixtes.js';
 
 // La route à suivre va vers l'est par trois bosses ; le GPS, lui, va tout droit, sauf vers une étape posée sur une bosse.
 const X = Array.from({ length: 601 }, (_, i) => i / 200);   // longitudes 0 à 3
@@ -50,4 +51,15 @@ test('enOrdre, urlGps, lireGps', () => {
   assert.deepEqual(lireGps({ routes: [{ legs: [{ points: [{ latitude: 1, longitude: 2 }, { latitude: 3, longitude: 4 }] }] }] }), [[1, 2], [3, 4]]);
   const p = [[45, 1], [45.5, 1.5]];
   assert.deepEqual(lireGps({ routes: [{ legs: [{ encodedPolyline: encode(p), encodedPolylinePrecision: 6 }] }] }), p);
+});
+
+test('près du départ et de l\'arrivée, le GPS choisit ses rues : ni écart, ni étape', () => {
+  // Une autre rue dans les quatre derniers km : rien à corriger. La même à 20 km de l'arrivée : une étape.
+  const autre = (a, b) => X.map(x => [45 + bosse(x) + (x > a && x < b ? 0.03 : 0), x]);
+  assert.equal(ecart(route, autre(2.95, 2.999)).hors, 0); assert.ok(ecart(route, autre(2.7, 2.75)).hors > 2);
+  const p = pointsDePassage(autre(2.95, 2.999), route), fin = route.at(-1);
+  assert.ok(p.every(q => dkm(q, fin) > 8));
+  // Court trajet : un dixième de sa longueur seulement.
+  const court = route.slice(0, 41), libre = horsBouts(court);
+  assert.equal(libre(court[1]), false); assert.equal(libre(court[8]), true);
 });

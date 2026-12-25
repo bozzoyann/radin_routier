@@ -20,11 +20,11 @@ import { ICI, lireTrajets, noterTrajet, basculerFavori, trouver, aProposer, lieu
 import { ventPrevu, lireVent } from './meteo.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
 import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
-import { completer, urlGps, lireGps } from './suivi-maps.js';
+import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.72.0';
+export const VERSION = '3.72.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -230,18 +230,20 @@ function etapesMaps({ r, c }, ref) {
   // dans l'ordre du tracé.
   const n = r.coupe ? r.coupe.n : 0;
   const auSec = p => { const b = (r.bacs || []).find(b => plusProche(r.pts, b.i0, b.i1, p, 0.5)[0] <= 0.5); return b ? r.pts[b.i1] : p; };   // jamais en pleine eau
-  let passages = passagesAvec(r.pts, passage.pts.slice(0, 3 - n).map(auSec), stationPrise(r), 3 - n);
-  if (r.coupe) {
+  const base = passage.pts.slice(0, 3 - n).map(auSec), station = stationPrise(r);
+  const complet = l => {
+    if (!r.coupe) return l;
     const rang = p => r.pts.reduce((m, q, i) => (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) < m[0] ? [Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]), i] : m), [Infinity, 0])[1];
-    passages = [...r.coupe.gares.map(g => g.p), ...passages].map(p => [rang(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  }
-  return { de: ici ? null : r.pts[0], a: r.pts.at(-1), passages, sansPeage: c.toll < 0.5 && !r.bacKm && !(r.suisse || []).length, sansBac: !r.bacKm && avecBac(), auSec };
+    return [...r.coupe.gares.map(g => g.p), ...l].map(p => [rang(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  };
+  return { de: ici ? null : r.pts[0], a: r.pts.at(-1), passages: complet(passagesAvec(r.pts, base, station, 3 - n)), sansPlein: complet(base), station, sansPeage: c.toll < 0.5 && !r.bacKm && !(r.suisse || []).length, sansBac: !r.bacKm && avecBac(), auSec };
 }
 // Étapes ajoutées là où le GPS quitterait la route (suivi-maps.js, 3.72.0), par tracé, tant que le lien de départ ne change pas.
-const etapesPlus = new WeakMap(), cleEtapes = m => JSON.stringify([m.passages, m.sansPeage, m.sansBac]);
+// Cherchées sans la station du plein : la choisir l'ajoute aux étapes déjà trouvées, sans attendre (3.72.1).
+const etapesPlus = new WeakMap(), cleEtapes = m => JSON.stringify([m.sansPlein, m.sansPeage, m.sansBac]);
 function gmaps(x, ref) {
   const m = etapesMaps(x, ref), plus = etapesPlus.get(x.r.pts);
-  return lienMaps(plus && plus.passages && plus.cle === cleEtapes(m) ? { ...m, passages: plus.passages } : m);
+  return lienMaps(plus && plus.passages && plus.cle === cleEtapes(m) ? { ...m, passages: passagesAvec(x.r.pts, plus.passages, m.station, ETAPES_MAX) } : m);
 }
 /** Le trajet en tête, une fois le trafic connu : son lien Maps est complété en silence. Touché avant la fin, le bouton garde ses trois étapes. */
 async function suivreMaps(moi) {
@@ -251,12 +253,12 @@ async function suivreMaps(moi) {
   const etat = { cle, passages: null };
   etapesPlus.set(pts, etat);
   try {
-    etat.passages = await completer(pts, m.passages, async l => {
+    etat.passages = await completer(pts, m.sansPlein, async l => {
       if (moi !== tt || moi.requetes >= BUDGET || etapesPlus.get(pts) !== etat) return null;
       moi.requetes++;
       const rep = await fetchTT(urlGps([pts[0], ...l, pts.at(-1)], m), { headers: { 'TomTom-Api-Key': cleTT } });
       return rep.ok ? lireGps(await rep.json()) : null;
-    }, { poser: m.auSec });
+    }, { poser: m.auSec, max: ETAPES_MAX - 1 });   // une place gardée pour la station
   } catch (e) { return; }   // réseau : le lien garde ses trois étapes
   if (enTete && enTete.x.r.pts === pts) for (const a of document.querySelectorAll(`.maps[data-parti="${enTete.x.r.id}"]`)) a.href = gmaps(enTete.x, enTete.ref);
 }

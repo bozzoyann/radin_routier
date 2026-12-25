@@ -153,6 +153,13 @@ export function joindre(a, b, c) {
   };
 }
 
+/** Près du départ et de l'arrivée (8 km, un dixième d'un court trajet), le GPS choisit ses rues : une étape de plus n'y sert à rien (3.72.1). */
+export const BOUTS_KM = 8;
+export function horsBouts(pts, bouts = BOUTS_KM) {
+  const b = Math.min(bouts, pts.reduce((s, p, i) => (i ? s + dkm(pts[i - 1], p) : 0), 0) / 10);
+  return p => dkm(p, pts[0]) > b && dkm(p, pts.at(-1)) > b;
+}
+
 /**
  * Points de passage qui obligent un GPS (Google Maps…) à suivre le trajet `pts` plutôt que le trajet `ref`
  * (le plus rapide, que le GPS choisirait de lui-même). On repère les portions où `pts` s'écarte de `ref` de plus
@@ -165,7 +172,7 @@ export function pointsDePassage(pts, ref, { n = 3, seuil = 2, pas = 1 } = {}) {
   const R = reechantillonne(pts, pas), F = reechantillonne(ref, 2);
   const repartis = () => [0.25, 0.5, 0.75].slice(0, n).map(f => R[Math.min(R.length - 1, Math.round(f * (R.length - 1)))]);
   if (R.length < 3 || F.length < 2) return repartis();
-  const d = R.map(p => plusProche(F, 0, F.length - 1, p, seuil)[0]);   // Infinity : à plus de `seuil`
+  const libre = horsBouts(R), d = R.map(p => (libre(p) ? plusProche(F, 0, F.length - 1, p, seuil)[0] : 0));   // Infinity : à plus de `seuil`
   // Les portions qui s'écartent du trajet de référence : [début, fin].
   const sections = [];
   for (let i = 0; i < R.length; i++) {

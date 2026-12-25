@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pas d'étape près de l'arrivée : **3.72.1 (25 décembre 2026)**
+- **Le constat** (captures de l'auteur) : une des étapes du lien Maps tombait à 3 ou 4 km de l'arrivée, dans la ville, pour une rue de différence. Sept trajets sur sept en recevaient une.
+- **La règle** (`mixtes.js` `horsBouts`) : à moins de 8 km du départ ou de l'arrivée (un dixième d'un court trajet), le GPS choisit ses rues. Vaut pour les trois étapes de départ et pour celles ajoutées. À 5 km, il en restait deux.
+- **Station du plein** : les étapes ajoutées se cherchent sans elle ; la choisir l'ajoute au lien tout de suite, sans nouvelle question à TomTom et sans en retirer une.
+
 ### Maps suit mieux la route : **3.72.0 (25 décembre 2026)**
 - **Le constat** : Maps refait sa route entre les étapes du lien. Avec trois, un long trajet qui ne prend l'autoroute que par morceaux partait ailleurs sur 76 km (15 % de la route) : « éviter les péages » ne s'applique pas, et trois points ne suffisent pas. Les trajets tout autoroute ou sans péage étaient suivis à 94 % et plus.
 - **La règle** (`suivi-maps.js`) : la recherche finie, l'appli demande à TomTom sa route avec les étapes du lien, repère le plus long morceau non suivi (à plus de 100 m), y pose une étape au milieu, et recommence jusqu'à 3 km d'écart au plus ou neuf étapes. Une étape qui rallonge (demi-tour sur l'autre chaussée) n'est pas gardée. Neuf étapes d'office : écarté, chacune s'annonce en route.

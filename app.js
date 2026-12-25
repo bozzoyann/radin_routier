@@ -23,7 +23,7 @@ import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.70.0';
+export const VERSION = '3.70.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -2516,6 +2516,14 @@ $('vidercache').addEventListener('click', async () => {
   const n = await compterGarde();
   await viderGarde();
   $('cache-etat').textContent = `Cache vidé${n ? ` (${reponses(n)})` : ''}`;
+});
+// Repartir comme à la première visite (3.70.1). Seulement ce qui est à l'appli : d'autres pages partagent l'adresse du site.
+$('toutsuppr').addEventListener('click', async () => {
+  if (!confirm('Supprimer véhicules, favoris, tirelire, réglages et clé TomTom de cet appareil ?')) return;
+  await viderGarde();
+  try { for (const k of Object.keys(localStorage)) if (/^(rr|vpt)-/.test(k)) localStorage.removeItem(k); } catch (e) { /* stockage indisponible */ }
+  $('f').reset();   // Firefox remettrait les champs à l'identique
+  location.replace(location.pathname);
 });
 // Lien reçu : …?de=…&a=…&temps=… remplit le trajet (bouton de partage retiré en 2.13.0 ; les anciens liens marchent).
 const lien = lireTrajet(location.search);

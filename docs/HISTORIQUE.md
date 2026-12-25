@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Notes en une ligne, tout supprimer : **3.70.1 (25 décembre 2026)**
+- **Notes de version** (demande de l'auteur) : une idée, 46 caractères au plus, une ligne sur téléphone. Elles étaient passées de 53 caractères en moyenne (version 1) à 132 (version 3). 231 notes réécrites, 24 900 → 9 300 caractères ; les textes d'avant restent dans l'historique de git. Un test refuse une note plus longue.
+- **« Supprimer toutes les données »**, sous « Vider le cache » : véhicules, favoris, tirelire, réglages, clé de trafic, réponses gardées, après confirmation ; la page repart comme à la première visite. Seules les clés de l'appli partent : l'adresse du site est commune à d'autres pages.
+
 ### Compteurs anonymes branchés : **3.70.0 (25 décembre 2026)**
 - Compte GoatCounter créé par l'auteur ; son nom est dans `COMPTEUR` (`mesure.js`), public par nature. Le reste du code date de la 3.69.0.
 - **Dit et refusable** : une ligne dans les réglages, coupée d'un geste, et une mention dans les sources. Le refus du navigateur vaut refus : l'interrupteur est alors éteint et figé. C'est le cas d'office en navigation privée dans Firefox.

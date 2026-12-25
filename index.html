@@ -137,11 +137,12 @@ function manque() {
 <div class="temps seuil-bloc seuil-regl" role="group" aria-label="Seuil de radinerie : 1 € toutes les N min"><span class="temps-tit">Seuil de radinerie</span><div class="seg seuil-seg" id="seuil2"></div></div>
 <label class="ligne-champ">Jours de travail par mois<span class="u court"><input id="jours" type="number" step="any" min="1" max="31" inputmode="numeric" value="20"><span>j</span></span></label>
 <!-- Mesurer l'usage (3.70.0, mesure.js) : refusable ici -->
-<label class="chk ligne" id="stats-l" hidden><input type="checkbox" id="stats"><span>Statistiques anonymes<small>Ouvertures, recherches, erreurs. Ni adresse, ni trajet.</small></span></label>
+<label class="chk ligne" id="stats-l" hidden><input type="checkbox" id="stats"><span>Statistiques anonymes<small>Ouvertures, recherches, erreurs. Aucun trajet.</small></span></label>
 <button type="button" class="ligne-champ ligne-b" id="signaler"><span>Signaler un problème</span><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/></svg></button>
 </fieldset>
 <p class="hint" id="signale" role="status"></p>
 <p class="cache"><span id="cache-etat" aria-live="polite"></span><button type="button" class="lien" id="vidercache">Vider le cache</button></p>
+<p class="cache"><button type="button" class="lien" id="toutsuppr">Supprimer toutes les données</button></p>
 </div>
 </details>
 </form>

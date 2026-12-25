@@ -17,7 +17,7 @@ test('notes : versions de la plus récente à la plus ancienne, dates dans le m�
     const [v, d, t] = NOTES[i];
     assert.match(v, /^\d+\.\d+\.\d+$/);
     assert.match(d, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(t && t.length <= 200, `texte de ${v}`);
+    assert.ok(t && t.length <= 46, `une ligne sur téléphone : ${v}, ${t.length} caractères`);
     assert.ok(ETAPES[num(v)[0]], `étape de ${v}`);
     if (i) { assert.ok(avant(NOTES[i - 1][0], v), `${NOTES[i - 1][0]} avant ${v}`); assert.ok(NOTES[i - 1][1] >= d, `date de ${v}`); }
   }

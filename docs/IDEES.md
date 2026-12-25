@@ -19,11 +19,18 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026).
 - **Une très bonne affaire vaut un dépassement** : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, à 1 € la minute au moins. Radin et le quotidien gardent la leur (24 décembre 2026).
 - **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en sept étapes, avec la vraie couleur des panneaux (24 décembre 2026).
+- **Un toucher pour un trajet connu** : favoris et récents à l'accueil (demande de l'auteur, 25 décembre 2026).
+- **Rien ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-- Rien en ce moment.
+- **Mesurer l'usage** (question de l'auteur, 24 décembre 2026) : possible, rien n'est branché. GitHub ne compte pas les visites de l'appli.
+  Piste conseillée : un compteur anonyme sans cookie ([GoatCounter](https://www.goatcounter.com), gratuit pour un petit site ; ou Umami),
+  avec quelques compteurs (ouvertures, recherches, pastille choisie, « Maps », erreurs), jamais un lieu ni un trajet. À prévoir :
+  une ligne d'information et un interrupteur pour refuser ([CNIL](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience)).
+  Sans rien mesurer : un bouton « Signaler un problème » suffit à recevoir les bugs.
+- **Âge du trafic gardé** : 15 min depuis la 3.67.0 ; avant, tout le temps de l'onglet (choix du 12 décembre 2026).
 
 ## Pistes ouvertes
 
@@ -45,17 +52,18 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Questions prêtes pour son assistant** (conso, usure) : un texte à copier | Rien : petit chantier |
 | **Ce que vaut une minute au quotidien** : le sujet fait débat entre collègues | Recueillir leurs réponses (minutes acceptées, pour combien par mois, régularité ou durée) |
 | **Seuil de radinerie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
-| Calage personnel des temps, marge d'erreur affichée | Pas urgent |
+| Marge d'erreur affichée | Pas urgent |
 | **Réponse de Valhalla** à l'annonce de l'appli ([discussion 6639](https://github.com/valhalla/valhalla/discussions/6639), postée le 22 décembre 2026) | La charge leur convient-elle ? L'en-tête `Origin` suffit-il pour reconnaître l'appli ? Suivre la limite qu'ils donneraient |
-| Stations-service près des sorties | Après la v4 |
-| Étapes intermédiaires, historique des trajets, coût par personne | Pas demandé pour l'instant |
+| **Plein sur la route** (3.67.0) : 1 à 2 € de gain seulement sur les trajets essayés | Voir s'il sert ; sinon le retirer |
+| **Tirelire** (3.67.0) : les durées réelles notées pourraient recaler les temps, comme la conso recale le véhicule | Une dizaine de trajets notés |
+| Étapes intermédiaires, coût par personne | Pas demandé pour l'instant |
 
 ## Écarté, ne pas reproposer
 
 | Idée | Raison |
 |---|---|
 | Guidage dans l'appli | On force les applis GPS avec des points de passage |
-| Favoris, bouton aller-retour | Non |
+| Bouton aller-retour | Non (les favoris, écartés eux aussi au début, sont faits en 3.67.0 à la demande de l'auteur) |
 | Heure d'arrivée affichée | Inutile (hors trajet quotidien) |
 | Thème « luxe » | Doublait le coût de chaque nouveauté |
 | Détour en pourcentage, valeur de l'heure en €/h | Pas parlants |
@@ -64,6 +72,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Interrupteur « prix garage / prix radin » | Prix garage, chaque ligne modifiable |
 | Demander un point de passage | L'appli doit le trouver seule |
 | Temps corrigés par catégorie de route | Aucun gain hors calage, une requête de plus |
+| Recolleur : le temps du trajet le plus proche pour chaque tronçon | Jusqu'à 6 min d'erreur ; deux avis par tronçon font mieux (25 décembre 2026) |
 | Conso et « à 110 » calculés par TomTom | Moins justes que nos mesures |
 | Relance automatique d'une recherche | « Super pénible » |
 | Interdire un tronçon payant pour chercher ailleurs | 1 € de mieux au plus pour 9 requêtes |

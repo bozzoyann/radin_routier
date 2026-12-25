@@ -5,6 +5,78 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### La nuit de Noël : **3.67.0 (25 décembre 2026)**
+**Une nuit de travail, sans l'auteur**, sur ses six objectifs : bugs, interface, résultat plus vite, nouvelles fonctions, profil, carte plus lisible.
+
+**1. Nouvelles fonctions**
+
+| Fonction | Règle | Code |
+|---|---|---|
+| **Changer de véhicule** | Trois tuiles à l'accueil, une puce à côté du prix ; la fenêtre donne le prix de **ce trajet** pour chaque véhicule | `garage.js`, `silhouettes.js`, `prixAvec` |
+| **Ajouter un véhicule** | Trois questions : gabarit, carburant, moyenne de l'ordinateur de bord ; ville, route, autoroute et usure viennent d'un véhicule moyen du même type | `vehiculeMoyen`, `ramener` |
+| **Favoris et récents** | Un toucher remplit et lance ; lieux déjà utilisés proposés dès le toucher du champ | `trajets.js` |
+| **Le plein sur la route** | Trois stations au plus, à 1,5 km du trajet, ajoutées d'un toucher à Maps ; gain sur 40 L face au prix moyen, détour déduit | `stations.js` |
+| **Carnet et tirelire** | « Maps » note le trajet ; l'heure d'arrivée passée, « fait ? » ; l'écart avec le plus rapide entre dans la tirelire. Durée, conso, péage réels à côté du prévu, véhicule recalé si on veut. Rien ne quitte le navigateur | `carnet.js` |
+| **Noël** | Du 24 au 26 décembre : un traîneau à la place de la voiture, un bonnet sur la marque | `NOEL` |
+
+- **Le plein rapporte peu** : 1 à 2 € sur les trajets essayés. Il évite surtout la station d'autoroute.
+- **Les favoris étaient écartés** depuis le début ; l'auteur les a demandés le 24 décembre. Toujours pas de bouton aller-retour.
+
+**2. Résultat plus vite**, sans une piste de moins
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Dernière pastille fixée (12 trajets, somme des numéros de requête) | 608 | 416 (−32 %) |
+| Premier résultat, si on a hésité 1,5 s avant « Comparer » (serveur simulé) | 1 062 ms | 187 ms |
+| Recherche déjà en mémoire | 4 957 ms | 3 082 ms |
+| La même, processeur quatre fois plus lent | 23 106 ms | 13 603 ms |
+| Recollages de Lille → Marseille | 3 600 ms | 1 742 ms |
+| Première image quand le serveur de polices ne répond pas | 6,2 s | 0,6 s |
+
+- **Ordre d'exploration** : les morceaux les plus prometteurs d'abord. Un trajet y perd (Avignon → Toulon, 35 → 51).
+- **Avance silencieuse** (`prendreAvance`) : les deux lieux choisis, quatre itinéraires au plus partent sans attendre « Comparer ».
+- **Itinéraires gardés sept jours** (`garde.js`) : un trajet déjà cherché ne redemande rien, même hors ligne. Prix 3 h, vent 1 h.
+- **Trafic** : trois requêtes à la fois, et **15 min de vie** au plus. Avant, un trafic du matin servait encore le soir si l'appli était restée ouverte (choix du 12 décembre : à confirmer par l'auteur).
+- **Affichage** : le classement suit chaque réponse, le dessin quatre fois par seconde au plus ; mises en page 4 313 → 314.
+
+**3. Même recherche, même résultat**. Deux recherches identiques pouvaient différer de 3 à 5 € : de deux presque jumeaux (à 1 % près), le premier arrivé bloquait l'autre, même moins cher à une gare de péage près. Rien n'est plus retiré en route ; `sansJumeaux` les départage à la fin, au vrai prix. Quatre vitesses de réponse, quatre fois les mêmes pastilles.
+
+Le recolleur garde son réseau d'un passage à l'autre, avec un tri plus fin (`PAS_MIN`, `PAS_EUR`) et deux avis sur le temps de chaque tronçon. Banc de 20 trajets, mêmes requêtes, 4 265 → 4 623 pistes. À durée égale (1 min près) :
+
+| Trajet | Pistes | Le mieux | Le pire |
+|---|---|---|---|
+| Dijon → Nice | 373 → 411 | −4,53 € à +86 min | +0,59 € à +113 min |
+| Bordeaux → Clermont | 226 → 239 | −4,49 € à +60 min | = |
+| Toulouse → Lyon | 293 → 316 | −3,69 € à +41 min ; plus rapide de 0,9 min | = |
+| Brest → Bordeaux | 337 → 366 | −2,71 € à +70 min ; plus rapide de 3,1 min | = |
+| Lille → Marseille | 436 → 528 | −2,61 € à +125 min | = |
+| Avignon → Toulon | 175 → 176 | −2,30 € à +19 min | +0,02 € |
+| Montpellier → Grenoble | 122 → 142 | −1,53 € à +105 min | +0,10 € à +59 min |
+| Les 13 autres | | de 0 à −2,82 € | +0,04 € |
+
+Temps des trajets recollés, relus par le serveur (28) : 0,7 min d'écart en moyenne, de −2,0 à +2,0 (avant : jusqu'à +4,4). Essayé et rejeté : prendre le temps du trajet le plus proche de chaque tronçon, jusqu'à 5,9 min d'erreur.
+
+**4. La carte**
+- **Fond repeint** aux couleurs de l'appli (`fond.js`) : terre, eau, forêt et villes pâles, routes discrètes, un jeu pour le sombre. Une fois par image, à son arrivée. Navigateur qui brouille la lecture des images : retour au gris.
+- **Le trajet choisi domine** : plus large, bordé d'une teinte de sa couleur, détaché par un halo ; les autres plus fins.
+- **Étiquettes** : le numéro dans son cartouche ; « A10 par Tours » se pose devant Tours ; aucune ne cache plus d'un dixième du trajet (sinon le numéro seul, sinon rien) ; une ville n'est nommée qu'une fois.
+
+**5. Bugs corrigés**
+
+| Bug | Cause |
+|---|---|
+| Voyage pro : « Usure 6 € » au lieu de 28 (total juste) | L'arrondi de la 3.64.2 retirait de l'usure le péage remboursé, alors qu'il est hors du prix (`parts`, désormais testé) |
+| Fond de carte effacé quand le téléphone passe du clair au sombre | Images redemandées au zoom exact de la carte (« 5.7 »), qui n'existe pas |
+| Écran blanc quand le serveur de polices ne répond pas | Polices chez Google : servies par l'appli, plus aucune requête vers Google |
+| Recherche sans fin quand le navigateur interdit le stockage | `garde.js` levait une erreur à la première lecture |
+| Un lien de la carte quittait l'appli et perdait les résultats | Liens extérieurs ouverts à part (`tests/page.test.js`) |
+| « NaN € » dans l'exemple de la méthode de calcul | Pas de péage dans l'exemple |
+| Prix du carburant à la moyenne nationale après un changement de véhicule | Le lieu de départ n'était pas repris |
+| Feuille de route : une autoroute au numéro de la nationale voisine, une direction à 110 km de la route, un hameau en dernière étape | `numeroVert` ne sert plus aux autoroutes ; une direction doit être approchée à moins de 60 km (`APPROCHE_KM`) |
+| Noms coupés sur petit écran (véhicule, direction, « Sortie-rentrée ») | |
+
+**Contrôles** : 352 tests ; un singe (gestes au hasard, réseau coupé, écran plié et déplié) sur 31 parties ; dix trajets relus, aucun point suspect ; vrai Firefox, clair et sombre ; passage de la 3.66.0 à la 3.67.0 et retour, réglages intacts.
+
 ### Pastilles jumelles, et « Le plus rapide » : **3.66.0 (24 décembre 2026)**
 **Deux restes de la relecture**, tranchés par l'auteur.
 

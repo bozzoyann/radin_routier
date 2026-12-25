@@ -10,9 +10,9 @@ Les GPS cherchent le trajet le plus rapide. Routier radin cherche **ce que chaqu
 
 1. Saisir le départ et l'arrivée, choisir un véhicule, puis « Comparer ».
 2. Lire la carte, le prix recommandé et le graphique : chaque point est un trajet, avec son temps en plus et son prix. Toucher un point pour choisir.
-3. « Feuille de route » pour les grandes lignes, puis « Maps » pour partir sur cette route.
+3. « Feuille de route » pour les grandes lignes, puis « Maps » pour partir sur cette route. Au retour, la tirelire compte les euros gagnés.
 
-Les réglages restent dans le navigateur.
+Réglages, véhicules, favoris et tirelire restent dans le navigateur.
 
 ## Comment ça calcule
 
@@ -48,6 +48,7 @@ node --test              # les tests, sans dépendance
 - Adresses : [Photon](https://photon.komoot.io), et la [Géoplateforme](https://geoservices.ign.fr) (IGN) en secours.
 - Trafic (avec une clé) : [TomTom](https://developer.tomtom.com). Vent : [Open-Meteo](https://open-meteo.com/).
 - Carte : [Leaflet](https://leafletjs.com) (BSD-2, copié dans `vendor/leaflet/`), données © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
+- Polices : [Inter](https://github.com/rsms/inter) et [Barlow](https://github.com/jpt/barlow) (SIL OFL 1.1, copiées dans `vendor/polices/`).
 - Tarifs APRR et AREA, gares de péage : data.gouv.fr (Licence Ouverte, ODC-BY) ; VINCI Autoroutes et Sanef : tarifs publiés par les sociétés.
 - Couleur des panneaux de direction : villes en vert, arrêté du 16 avril 2025, d'après data.gouv.fr (CC0) ; routes du réseau vert, IGN, BD TOPO (Licence Ouverte 2.0).
 - Villes : Insee (Licence Ouverte) et GeoNames (CC-BY 4.0). Prix des carburants : ministère de l'Économie (Licence Ouverte).

@@ -11,6 +11,7 @@ export const PLEIN_L = 40;       // litres du plein qui sert à chiffrer le gain
 const PRES_KM = 1.5;             // à vol d'oiseau de la route
 const DEPART_KM = 4;             // au départ, on accepte d'aller un peu plus loin : le quartier est connu
 const DETOUR = 2.8;              // aller-retour, par les rues : km parcourus par km à vol d'oiseau
+const KMH = 25;                  // sur ce détour, en ville : 2 à 4 min par km parcouru, mesuré sur onze stations
 const JOURS = 4;                 // prix plus vieux : ignorés
 
 /** Le trajet découpé en boîtes [sud, ouest, nord, est] qui le contiennent, avec `marge` km autour. Quarante au plus : l'adresse reste courte. */
@@ -66,22 +67,34 @@ function situer(G, p) {
   return { d, km, i };
 }
 
+/** Euros gagnés sur un plein, le détour (`km`) payé. */
+export const gainPlein = (s, km, { prixRef, kmCout = 0.2 }) => PLEIN_L * (prixRef - s.prix) - km * kmCout;
+/** Les deux points du trajet entre lesquels mesurer le détour d'une station (routing.js detourPar) : 3 km avant, 3 km après ; dès le départ si elle est tout près. */
+export function autour(pts, km, marge = 3) {
+  const cum = cumul(pts), a = x => pts[Math.max(0, cum.findIndex(c => c >= Math.min(x, cum.at(-1))))];
+  return km < marge ? [pts[0], a(2 * marge)] : [a(km - marge), a(km + marge)];
+}
 /**
  * Les stations qui valent l'arrêt, dans l'ordre de la route : trois au plus, espacées. Le gain compte un plein de 40 L face au prix du
  * calcul (`prixRef`), moins le détour (`kmCout`, €/km). Écartées : trop loin, sans automate (peut-être fermées), sur l'autoroute, ou
- * au bord d'une autoroute dont on ne sort pas là.
+ * au bord d'une autoroute dont on ne sort pas là, ou bien trop de minutes pour le gain (`seuil` : 1 € toutes les `seuil` min) : la mesure tranche ensuite.
  */
-export function stationsUtiles(r, stations, { prixRef, kmCout = 0.2, n = 3, mini = 0.5 } = {}) {
+export function stationsUtiles(r, stations, { prixRef, kmCout = 0.2, n = 3, mini = 0.5, seuil = Infinity } = {}) {
+  const temps = s => s.d * DETOUR / KMH * 60 / seuil, euros = s => s.gain - temps(s);   // les minutes, en euros ; le gain, elles payées
   const pts = r.pts, G = grossier(pts), total = G.at(-1)[2], hw = r.hw || [];
   const surAuto = i => hw.some(h => i >= h.i0 && i <= h.i1);
   const vues = stations.filter(s => s.h24 && !s.auto).map(s => {
     const o = situer(G, s.p), dep = dkm(s.p, pts[0]);
     const la = dep <= DEPART_KM && o.km <= DEPART_KM * 2 ? { d: Math.min(o.d, dep), km: o.km } : o.d <= PRES_KM && !surAuto(o.i) ? o : null;
-    return la && { ...s, d: la.d, km: la.km, gain: PLEIN_L * (prixRef - s.prix) - la.d * DETOUR * kmCout };
-  }).filter(s => s && s.gain >= mini).sort((a, b) => b.gain - a.gain);
+    return la && { ...s, d: la.d, km: la.km, gain: gainPlein(s, la.d * DETOUR, { prixRef, kmCout }) };
+  }).filter(s => s && s.gain >= mini && temps(s) <= 2 * s.gain).sort((a, b) => euros(b) - euros(a));
   const ecart = Math.max(3, total * 0.12), out = [];
   for (const s of vues) if (out.length < n && out.every(o => Math.abs(o.km - s.km) >= ecart)) out.push(s);
   return out.sort((a, b) => a.km - b.km);
+}
+/** Les stations qui valent leur détour, une fois celui-ci mesuré (`detours` : id → {km, min}, null si inconnu) : 1 € gagné toutes les `seuil` min, comme un trajet. */
+export function valentLeDetour(l, detours, { seuil, mini = 0.5, ...prix }) {
+  return l.map(s => { const d = detours.get(s.id); return d && { ...s, min: d.min, gain: gainPlein(s, d.km, prix) }; }).filter(s => s && s.gain >= mini && s.min <= s.gain * seuil);
 }
 /** Les points de passage pour Maps, la station comprise : elle prend la place du plus proche quand il y en a déjà `max`. */
 export function passagesAvec(pts, passages, station, max = 3) {

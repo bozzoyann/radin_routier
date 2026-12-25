@@ -9,8 +9,24 @@
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Routier radin">
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="styles.css">
+<script>
+// Réseau faible : un fichier de l'appli n'est pas arrivé, et sans lui rien ne démarre. La page se recharge une fois toute seule, puis le dit (3.67.5).
+// Pas si on la quitte : ses fichiers s'interrompent aussi, et la recharger y ramènerait de force (vu dans Firefox).
+let quittee = false;
+const partir = () => { quittee = true; };
+addEventListener('beforeunload', partir);
+addEventListener('load', () => removeEventListener('beforeunload', partir));
+function manque() {
+  addEventListener('load', () => {
+    if (quittee) return;
+    if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') return location.reload();
+    const st = document.getElementById('st'); st.className = 'err';
+    st.innerHTML = 'Réseau trop faible : l\'appli est incomplète. <button type="button" class="lien" onclick="location.reload()">Recharger</button>';
+  }, { once: true });
+}
+</script>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css" onerror="manque()">
+<link rel="stylesheet" href="styles.css" onerror="manque()">
 </head>
 <body>
 <main>
@@ -42,12 +58,10 @@
 <!-- Trajets favoris et récents (3.67.0) : un toucher remplit et lance -->
 <div class="trajets" id="trajets" hidden></div>
 </div>
-<!-- Véhicule et ruses : au-dessus de « Comparer » (3.35.0) ; après une recherche, ce que chaque ruse y rapporte -->
+<!-- Astuces : elles tiennent au trajet, pas au véhicule (3.67.5, demande de l'auteur) ; après une recherche, ce que chacune y rapporte -->
 <div class="vite">
-<!-- Véhicule (3.67.0) : trois en tuiles, tous dans la fenêtre #garage -->
-<div class="tuiles-t"><span id="veh-t">Véhicule</span><button type="button" class="lien" id="vehtous" aria-haspopup="dialog">Tous</button></div>
-<div class="ruses" id="vehs" role="group" aria-labelledby="veh-t"></div>
-<div class="ruses" role="group" aria-label="Ruses">
+<div class="tuiles-t"><span id="ast-t">Astuces</span></div>
+<div class="ruses" role="group" aria-labelledby="ast-t">
 <label class="ruse"><input type="checkbox" id="a110" checked><svg class="p110" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><text x="12" y="15.4">110</text></svg><b>À 110</b><small id="g-a110"></small></label>
 <label class="ruse"><input type="checkbox" id="coupe" checked><svg class="ciseaux" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg><b>Sortie-rentrée</b><small id="g-coupe"></small></label>
 <label class="ruse"><input type="checkbox" id="proChk"><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16v10.5H4zM9 8.5V5.5h6v3M4 13h16M12 12v2.5"/></svg><b>Pro</b><small>note de frais</small></label>
@@ -55,12 +69,13 @@
 <div class="pro" id="pro" hidden><label>Indemnités km<span class="u court"><input id="ik" type="number" step="any" min="0" inputmode="decimal"><span>€/km</span></span></label>
 <p class="hint">Barème 2026, 6 CV 0,665 €/km.</p></div>
 </div>
-<button class="go" id="go">Comparer les itinéraires</button>
-<details class="regl" id="regl">
-<summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre">Réglages</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<div class="regl-corps">
+<div class="vite">
+<!-- Véhicule (3.67.0) : trois en tuiles, tous dans la fenêtre #garage -->
+<div class="tuiles-t"><span id="veh-t">Véhicule</span><button type="button" class="lien" id="vehtous" aria-haspopup="dialog">Tous</button></div>
+<div class="ruses" id="vehs" role="group" aria-labelledby="veh-t"></div>
+<!-- Conso, prix et usure : au véhicule, pas aux réglages (3.67.5, demande de l'auteur) -->
 <details class="plus-regl" id="plusregl">
-<summary><span>Régler le véhicule</span><span class="tt-etat" id="regl-nom"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<summary aria-label="Régler le véhicule"><span>Régler</span><span class="sum" id="sum"></span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="plus-corps">
 <fieldset>
 <div class="prof"><label>Nom<input id="pnom" maxlength="40" autocomplete="off"></label>
@@ -102,6 +117,11 @@
 </details>
 </div>
 </details>
+</div>
+<button class="go" id="go">Comparer les itinéraires</button>
+<details class="regl" id="regl">
+<summary><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="regl-titre">Réglages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="regl-corps">
 <!-- Un seul niveau (3.46.0 ; avant, sous « Paramètres ») -->
 <fieldset class="options">
 <details class="tt">
@@ -175,8 +195,8 @@
 <div class="fig" id="fond" hidden><div id="carte" role="region" aria-label="Carte des itinéraires"></div>
 <div class="vignette" id="vignette" hidden><button type="button" class="v-ouvrir" id="v-ouvrir" aria-expanded="true" aria-controls="v-graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 7l4 6 3 2 5 3"/></svg><span>Graphique</span><svg class="v-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="v-taille" id="v-taille" aria-label="Agrandir le graphique" aria-pressed="false" aria-controls="v-graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="v-plus" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="v-moins" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></button>
 <figure class="nuage v-graph" id="v-graph"></figure></div></div>
-<script src="vendor/leaflet/leaflet.js"></script>
-<script type="module" src="app.js"></script>
+<script src="vendor/leaflet/leaflet.js" onerror="manque()"></script>
+<script type="module" src="app.js" onerror="manque()"></script>
 <!-- Tirelire et carnet : ce que les trajets faits ont rapporté, et le réel face au prévu (3.67.0) -->
 <dialog class="garage" id="carnet" aria-labelledby="c-titre">
 <div class="g-tete"><button type="button" class="icone" id="c-retour" aria-label="Revenir à la liste" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="c-titre">Tirelire</h2><button type="button" class="icone" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>

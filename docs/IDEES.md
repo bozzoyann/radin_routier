@@ -56,7 +56,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Marge d'erreur affichée | Pas urgent |
 | **Réponse de Valhalla** à l'annonce de l'appli ([discussion 6639](https://github.com/valhalla/valhalla/discussions/6639), postée le 22 décembre 2026) | La charge leur convient-elle ? L'en-tête `Origin` suffit-il pour reconnaître l'appli ? Suivre la limite qu'ils donneraient |
 | **Plein sur la route** (3.67.0) : 1 à 2 € de gain seulement sur les trajets essayés | Voir s'il sert ; sinon le retirer |
-| **Tirelire** (3.67.0) : les durées réelles notées pourraient recaler les temps, comme la conso recale le véhicule | Une dizaine de trajets notés |
+| **Tirelire et « trajet fait ? »** (3.67.0) : gardées le temps de recaler l'appli avec les durées réelles, à retirer à terme (auteur, 25 décembre 2026) | Une dizaine de trajets notés |
 | **Pays voisins** (3.67.2) : péages italiens et espagnols au tarif moyen français ; vignettes d'Autriche et de Slovénie, billets des ferries non comptés | Quelqu'un qui y va |
 | Étapes intermédiaires, coût par personne | Pas demandé pour l'instant |
 
@@ -97,6 +97,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Feuille de route sans le petit texte gris (routes suivantes, entrée, péage) | L'auteur le garde : il tient sur la ligne (24 décembre 2026) |
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
 | Changer de véhicule à côté du prix (3.67.0, retiré en 3.67.4) | Alourdit le résultat pour rien : la voiture se choisit avant de comparer. Reste possible dans les réglages |
+| Décor de saison (3.67.0, retiré en 3.67.5) | Du code mort à charger toute l'année |
 | Pilules « Détour acceptable » (retirées en 3.35.0) | Le graphique fait le même travail en montrant ce qu'on gagne |
 
 ## Mise à jour des chiffres

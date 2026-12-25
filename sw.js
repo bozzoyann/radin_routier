@@ -14,6 +14,8 @@ self.addEventListener('fetch', e => {
   // Les polices, elles, ne changent jamais sous le même nom : la copie du navigateur suffit (3.67.0).
   const u = new URL(e.request.url);
   if (e.request.method === 'GET' && u.origin === self.location.origin) {
-    e.respondWith(fetch(new Request(e.request.url, { cache: u.pathname.includes('/vendor/polices/') ? 'force-cache' : 'no-cache', credentials: 'same-origin' })));
+    const lire = () => fetch(new Request(e.request.url, { cache: u.pathname.includes('/vendor/polices/') ? 'force-cache' : 'no-cache', credentials: 'same-origin' }));
+    // Réseau faible ou serveur occupé : un second essai. Un seul fichier manquant empêchait l'appli de démarrer (3.67.5).
+    e.respondWith(lire().then(r => (r.status < 500 ? r : Promise.reject(r))).catch(() => new Promise(r => setTimeout(r, 400)).then(lire)));
   }
 });

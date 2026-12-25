@@ -5,6 +5,19 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Le détour jusqu'à la pompe, les astuces à part, un démarrage plus solide : **3.67.5 (25 décembre 2026)**
+Question de l'auteur sur le plein : « est-ce que ça indique le détour ? » Non : il était déduit du gain, mais estimé à vol d'oiseau, et les minutes n'étaient pas montrées.
+
+- **Mesure** sur onze stations, le long de sept trajets : les kilomètres estimés tenaient (0,5 km d'écart en moyenne, 2,2 au pire), les minutes n'étaient pas prévisibles, de 0 à 8. Un arrêt proposé coûtait 12 min pour 0,50 €.
+- **Le vrai détour** (`detourPar`) : une requête par station (tableau des temps de Valhalla), entre 3 km avant et 3 km après, moins la route directe. La station se rejoint par une vraie rue : visée sur son parking, le calcul y roulait à 8 km/h (5,8 min au lieu de 1,4).
+- **Une station ne se montre que si elle vaut son détour**, au seuil de radinerie réglé, comme un trajet. Écartée, elle laisse sa place à une voisine ; cinq mesures au plus par trajet. L'écran dit « −3 € pour +5 min », ou « −2 € sur la route ».
+- **Astuces** (À 110, Sortie-rentrée, Pro) dans leur propre carte, au-dessus de « Véhicule » : elles tiennent au trajet (demande de l'auteur).
+- **Conso, prix et usure** avec le véhicule : le résumé et « Régler » quittent « Réglages », qui ne garde que le trafic, le seuil de radinerie, les jours de travail et le cache (demande de l'auteur).
+- **« Comparer » reste à l'écran** : avec une heure de départ, des favoris et un trajet à noter, il passait sous le bord en 1031 × 689.
+- **Réseau faible** : un seul fichier manquant empêchait l'appli de démarrer, sans un mot (vu en l'essayant en ligne : un « 503 » passager). Le service worker réessaie une fois, la page se recharge une fois, puis dit « Réseau trop faible » avec un bouton. Cinq fichiers, première visite et suivantes : 20 cas sur 20 bloqués avant ; après, 10 rattrapés (le fichier manque une fois) et 8 annoncés (il manque pour de bon). Restent les grilles de péage jamais reçues : le tarif au km sert, sans le dire. Piège évité : dans Firefox, quitter la page interrompt aussi ses fichiers, et la relance y ramenait de force.
+- **Grilles de péage** : si elles n'arrivent pas, elles sont redemandées ; avant, le tarif au km restait jusqu'à la fermeture, sans le dire.
+- **Plus léger** : décor de Noël retiré (bonnet, traîneau, neige : demande de l'auteur), notes de version chargées à la demande (12 Ko sur 324).
+
 ### Le véhicule quitte le résultat : **3.67.4 (25 décembre 2026)**
 Retour de l'auteur sur la 3.67.0 : changer de véhicule au milieu d'une recherche alourdit l'interface et ne sert pas.
 

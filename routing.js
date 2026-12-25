@@ -13,6 +13,7 @@ const DELAI_ADRESSE = 6000;   // au-delà, on passe au secours
  *  la fin de la réponse : un tiers plus lent, sans raison. */
 export const DELAI_VALHALLA = 1100;
 export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
+const VALHALLA_TEMPS = 'https://valhalla1.openstreetmap.de/sources_to_targets?json=';
 
 /**
  * fetch avec un délai maximal (ms), corps de la réponse compris. Sans lui, une requête restée sans réponse (réseau du
@@ -207,6 +208,19 @@ export function lieuxUrl(locations, prof = RAPIDE) {
 }
 export async function routeLieux(locations, prof = RAPIDE, fetchFn = fetchValhalla) {
   return (await lireTrip(await fetchFn(lieuxUrl(locations, prof)))).trip;
+}
+
+/** Entre `a` et `b`, points du trajet [lat, lon], passer par `s` : ce que ça ajoute, {km, min}, ou null. Une seule requête (tableau des temps). La
+ *  station se rejoint par une vraie rue : visée sur son parking, le calcul y roulait à 8 km/h (jusqu'à 7 min de trop, 3.67.5). */
+export async function detourPar(a, b, s, fetchFn = fetchValhalla) {
+  const p = ([lat, lon]) => ({ lat: +lat.toFixed(5), lon: +lon.toFixed(5) }), st = { ...p(s), search_filter: { min_road_class: 'residential' } };
+  const q = { sources: [p(a), st], targets: [st, p(b)], costing: 'auto', costing_options: { auto: MODERE.auto }, units: 'kilometers' };
+  try {
+    const r = await fetchFn(VALHALLA_TEMPS + encodeURIComponent(JSON.stringify(q)));
+    if (!r.ok) return null;
+    const [[aller, direct], [, retour]] = (await r.json()).sources_to_targets, plus = k => Math.max(0, aller[k] + retour[k] - direct[k]);
+    return [aller, retour, direct].every(x => x.time >= 0 && x.distance >= 0 && x.time !== null) ? { km: plus('distance'), min: plus('time') / 60 } : null;
+  } catch (e) { return null; }
 }
 
 /** Lit un lien de partage : …?de=…&dep=lat,lon&a=…&arr=lat,lon&temps=… (temps : minutes en plus acceptées, « inf » : peu

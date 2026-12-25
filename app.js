@@ -1583,7 +1583,7 @@ async function run(e) {
     garderTrajets(noterTrajet(trajets, a, b));
     depart = lireQuand(); demanderVent(a, b); merci = null; chercheLe = Date.now(); majCarnet();
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set();
-    const lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; avant = { etat: 'aucune' }; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
+    const lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; avant = { etat: 'aucune' }; seq = 0; segs = new Map(); detours = new Map(); morceaux = avances; avances = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' };
     pleinOuvert = false; pleinPris = null;
@@ -2379,12 +2379,18 @@ const lieuDe = id => (lieuSu(id) ? Promise.resolve(lieuSu(id)) : geocode($(id).v
 // Une longueur d'avance (3.67.0) : les deux lieux choisis, les premiers itinéraires partent sans attendre « Comparer », qui les trouve
 // prêts (garde.js). Rien ne s'affiche. Quatre au plus : le serveur est partagé, et la recherche ne partira peut-être pas.
 const AVANCE = 4;
-let avance = '';
+let avance = '', avances = new Map();   // morceaux partis d'avance : la recherche les reprend tels quels, sans refaire la queue
 function prendreAvance() {
   const a = lieuSu('from'), b = lieuSu('to'), cle = a && b ? `${a.lat},${a.lon}>${b.lat},${b.lon}` : '';
   if (!cle || cle === avance || occupe()) return;
   avance = cle;
-  for (const p of PROFILES.slice(0, AVANCE)) valhalla(() => (avance === cle && !occupe() ? route(a, b, p) : null)).catch(() => {});
+  const l = avances = new Map();
+  for (const p of PROFILES.slice(0, AVANCE)) valhalla(() => {
+    if (avance !== cle || occupe()) return null;
+    const k = cleMorceau(a, b, p), r = route(a, b, p);
+    l.set(k, r); r.catch(() => l.delete(k));
+    return r;
+  }).catch(() => {});
 }
 
 chargerReglages();
@@ -2428,7 +2434,7 @@ if (lien) {
   $('st').className = ''; $('st').textContent = 'Trajet reçu. Vérifier le véhicule et le mode, puis « Comparer ».'; prendreAvance();
 }
 majTrajets(); majCarnet();
-$('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; majTrajets(); });
+$('swap').addEventListener('click', () => { const t = $('from').value; $('from').value = $('to').value; $('to').value = t; choix = { from: choix.to, to: choix.from }; majTrajets(); prendreAvance(); });
 $('stopx').addEventListener('click', arreter);
 $('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]')) arreter(); });
 $('list').addEventListener('click', e => {

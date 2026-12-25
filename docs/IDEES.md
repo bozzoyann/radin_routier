@@ -21,7 +21,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en sept étapes, avec la vraie couleur des panneaux (24 décembre 2026).
 - **Un toucher pour un trajet connu** : favoris et récents à l'accueil (demande de l'auteur, 25 décembre 2026).
 - **Rien de personnel ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
-- **Mesurer l'usage, sans suivre personne** : un compteur anonyme et « Signaler un problème » (choix de l'auteur, 25 décembre 2026). Jamais un lieu ni un trajet ; toujours refusable.
+- **Mesurer l'usage, sans suivre personne** : un compteur anonyme et « Signaler un problème » (choix de l'auteur, 25 décembre 2026). Jamais un lieu ni un trajet ; allumé d'office, toujours refusable, et muet si le navigateur refuse le suivi. Un bloqueur n'est pas contourné.
 - **Trafic gardé 15 min**, puis redemandé (choix confirmé par l'auteur, 25 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 

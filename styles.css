@@ -212,6 +212,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .conso{display:grid;gap:6px}.conso-titre{font-size:var(--t-s);color:var(--mut)}
 .trois{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .trois label{background:var(--surf);border:1.5px solid var(--bord);border-radius:var(--r-m);padding:8px 4px 2px;text-align:center;font-size:var(--t-xs)}
+.prixl{grid-template-columns:repeat(3,minmax(0,1fr))}.trois .saisi{border-color:var(--bleu-txt)}
 .trois label:focus-within{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(--bleu-txt)}
 .trois input{background:transparent;border:0;box-shadow:none!important;text-align:center;font:700 var(--t-xl) var(--chiffres);padding:0;min-height:44px;-moz-appearance:textfield;appearance:textfield}
 .trois input::-webkit-inner-spin-button,.trois input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}

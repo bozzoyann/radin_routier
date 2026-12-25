@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Le prix du carburant quitte le véhicule : **3.67.7 (25 décembre 2026)**
+- **« Prix des carburants » dans les réglages** (demande de l'auteur) : six prix, un par énergie. Celui du jour autour du départ, sauf saisie ; champ vidé ou « Prix du jour », on y revient.
+- Avant, un seul interrupteur valait pour toutes les énergies : saisir le prix du kWh coupait aussi le prix du jour de l'essence. Les prix saisis en mode manuel sont repris.
+- **Prix de repli** : E85 (0,95 €/L) et GPL (1,10) n'en avaient pas, et comptaient au prix de l'essence quand le service ne répondait pas.
+- Le véhicule ne garde que son **énergie**, à côté du gabarit.
+
 ### Des litres, pas des euros, sous la consommation : **3.67.6 (25 décembre 2026)**
 - **Le coût de 100 km sous chaque consommation** et sa légende sont retirés (retour de l'auteur : trop d'information, et elle change avec le prix du jour).
 - **Pompe** : une mesure refusée par le serveur (« 429 », vu en l'essayant en ligne) faisait perdre la meilleure station. Elle est redemandée une fois.

@@ -11,7 +11,7 @@ import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
 import { reseau, ticketsTrajet, coupesTrajet, choisirCoupes, appuis, lireBoucle, jumeauCoupe } from './tickets.js';
 import { TARIFS_KM } from './peages-data.js';
-import { prixDuJour } from './carburant.js';
+import { prixDuJour, prixSaisis } from './carburant.js';
 import { vehiculeMoyen, estMoyen, ramener, consoMoyenne, cout100, ordreVehicules, raccourcis, nomPropose, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
 import { lireCarnet, noterDepart, aConfirmer, repondre, noterReel, gain, tirelire, comparer, calage } from './carnet.js';
@@ -22,7 +22,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.67.6';
+export const VERSION = '3.67.7';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -43,23 +43,20 @@ $('ver').addEventListener('click', () => {
 });
 // Gabarits du véhicule (cost.js GABARITS) : la liste avant le premier affichage d'un profil.
 $('gabarit').innerHTML = Object.entries(GABARITS).map(([k, g]) => `<option value="${k}">${g.nom}</option>`).join('');
-const FUEL_DEF = { 'SP95-E10': 1.95, 'Gazole': 2.05, 'Électrique': 0.25 };   // repli : moyenne nationale de décembre 2026 (1,91 et 2,02) avec un peu de marge
+const FUEL_DEF = { 'SP95-E10': 1.95, 'SP98': 2.05, 'Gazole': 2.05, 'E85': 0.95, 'GPL': 1.1, 'Électrique': 0.25 };   // repli : moyenne nationale de décembre 2026 avec un peu de marge (E85 et GPL au prix de l'essence avant la 3.67.7)
 // Voiture électrique (prototype) : le « carburant » est le kWh, la conso en kWh/100 km ; pas de prix du jour.
 const ELEC = 'Électrique';
 const unite = c => (c === ELEC ? 'kWh' : 'L');
 function majLibelles(c) {
-  $('prixl').textContent = c === ELEC ? 'Prix du kWh' : `Prix du ${c}`;
-  $('prixu').textContent = `€/${unite(c)}`;
   $('consot').textContent = `Consommation (${unite(c)}/100 km)`;
 }
 const PKEY = 'rr-profils', CKEY = 'rr-reglages';
 // Champs du formulaire. Le tarif de péage de repli (9 €/100 km) n'est plus un réglage (3.23.0 : 99 % des km payants
 // au prix officiel, il ne sert qu'aux restes) : sa valeur, DEF.peage, est donnée dans « Méthode de calcul ».
-const KEYS = Object.keys(DEF).filter(k => k !== 'peage');
+const KEYS = Object.keys(DEF).filter(k => k !== 'peage' && k !== 'prix');
 const PROF_KEYS = ['usure', 'cville', 'croute', 'cauto'];   // propres à chaque voiture
 const CRIT_KEYS = ['ik'];                                 // propres à l'utilisateur
-let prices = {};               // prix du litre par carburant, partagé entre les voitures
-let prixAuto = true;           // prix du jour, tant que le champ prix n'est pas touché (3.24.0)
+let prices = {};               // prix saisis à la main, par carburant ; les autres suivent le prix du jour (3.67.7)
 let profils = null;            // {list: [{id, nom, carbu, usure, cville, croute, cauto, wiz}], actif}
 let choix = { from: null, to: null };   // lieux choisis dans les suggestions
 const suggTimer = {};                   // délais de frappe en cours, par champ
@@ -195,7 +192,7 @@ const fmtE = e => `${Math.round(e)} €`;
 // Voyage pro (péage remboursé) : un seul état, basculé par l'interrupteur des réglages
 // (la case des réglages a disparu en v1.58.0 ; les indemnités km s'y affichent quand le mode est actif).
 let pro = false;
-function settings() { const s = { rembourse: pro, carbu: $('carbu').value, gabarit: $('gabarit').value }; for (const k of KEYS) s[k] = num(k); s.peage = DEF.peage; return { ...s, jour: Math.floor(+(depart || Date.now()) / 864e5), vignette: vignetteAJour(), sansBac }; }
+function settings() { const s = { rembourse: pro, carbu: $('carbu').value, gabarit: $('gabarit').value }; for (const k of KEYS) s[k] = num(k); s.prix = prixPour(s.carbu); s.peage = DEF.peage; return { ...s, jour: Math.floor(+(depart || Date.now()) / 864e5), vignette: vignetteAJour(), sansBac }; }
 // La vignette suisse déjà au pare-brise (3.67.2), retenue jusqu'à la fin de sa validité, le 31 janvier ; les bacs à éviter, le temps d'une recherche.
 const VKEY = 'rr-vignette', vignetteAJour = () => +(depart || Date.now()) < vignetteFin;
 let vignetteFin = +store.get(VKEY) || 0, sansBac = false;
@@ -206,15 +203,15 @@ function save() {
   const s = settings(), p = actif();
   for (const k of PROF_KEYS) p[k] = s[k];
   p.carbu = $('carbu').value; p.gabarit = $('gabarit').value;
-  if (!prixAuto) prices[p.carbu] = s.prix;   // le prix du jour ne remplace pas ton prix manuel
   store.set(PKEY, profils);
   majTuiles();   // un véhicule du catalogue qu'on règle passe dans « Mes véhicules »
   $('pro').hidden = !s.rembourse;
   $('proChk').checked = s.rembourse;
-  store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, cran, arrivee, jours, prices, prixAuto, a110: $('a110').checked, coupe: $('coupe').checked });
+  store.set(CKEY, { ik: s.ik, ikDef: DEF.ik, rembourse: s.rembourse, seuil, cran, arrivee, jours, prix: prices, a110: $('a110').checked, coupe: $('coupe').checked });
   if (document.activeElement !== $('cmoy')) $('cmoy').value = nb1(consoMoyenne(s)).replace(',', '.');
   const fr = n => String(n).replace('.', ',');
-  $('sum').textContent = `${fr(consoMoyenne(p).toFixed(1))} ${unite(p.carbu)}/100 · ${prixLitre(s.prix)}/${unite(p.carbu)} · usure ${fr(versChamp('usure', s.usure))} €/100`;
+  $('sum').textContent = `${fr(consoMoyenne(p).toFixed(1))} ${unite(p.carbu)}/100 · usure ${fr(versChamp('usure', s.usure))} €/100`;
+  majPrix();
 }
 
 // Le milieu d'une ligne, entre deux de ses points s'il le faut : une traversée n'en a parfois que deux.
@@ -1705,7 +1702,7 @@ async function run(e) {
     if (!lieuSu('from') && !lieuSu('to')) await sleep(300);   // deux adresses à chercher : une pause entre les deux
     const b = await lieuDe('to');
     if (dkm([a.lat, a.lon], [b.lat, b.lon]) < 0.1) throw new Error(MEME_LIEU);
-    if (prixAuto) majPrixDuJour(a);   // en parallèle des itinéraires
+    majPrixDuJour(a);   // en parallèle des itinéraires
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
     garderTrajets(noterTrajet(trajets, a, b));
@@ -1978,47 +1975,63 @@ function chargerReglages() {
   if (!profils.list.some(p => p.id === profils.actif)) profils.actif = (profils.list.find(p => p.nom === 'Compacte essence') || profils.list[0]).id;
   // Taux d'IK resté sur l'ancien défaut (0,636, 5 CV) sans avoir été touché : il passe au nouveau défaut.
   if (c.ik != null && c.ik === (c.ikDef ?? 0.636) && c.ikDef !== DEF.ik) c.ik = DEF.ik;
-  prices = c.prices || {};
+  prices = prixSaisis(c);
   for (const k of CRIT_KEYS) $(k).value = versChamp(k, c[k] != null ? c[k] : DEF[k]);
   seuil = SEUILS.includes(c.seuil) ? c.seuil : MIN_PAR_EURO;
   cran = CRANS[c.cran] ? c.cran : CRAN_DEF;
   arrivee = Number.isInteger(c.arrivee) ? c.arrivee : null;
   jours = c.jours != null ? lireJours(c.jours) : JOURS_MOIS; $('jours').value = jours;
   majSeuil();
-  prixAuto = c.prixAuto !== false;   // prix du jour par défaut
   pro = c.rembourse === true;
   $('a110').checked = c.a110 !== false;   // jumeaux « à 110 » montrés par défaut
   $('coupe').checked = c.coupe !== false;   // tickets coupés proposés par défaut
-  $('prixjour').hidden = prixAuto;
-  if (!prixAuto) $('prixinfo').textContent = 'Prix saisi.';
   afficherProfil();
 }
 
-const prixManuel = c => (prices[c] != null ? prices[c] : FUEL_DEF[c] != null ? FUEL_DEF[c] : DEF.prix);
-const prixVus = new Map();   // carburant → dernier prix du jour lu : posé tout de suite au changement de véhicule (3.67.0)
-const prixPour = c => (prixAuto && prixVus.has(c) ? prixVus.get(c) : prixManuel(c));
-async function lirePrixDuJour(c, pos) {
-  const r = c === ELEC ? null : await prixDuJour(c, pos);
-  if (r) prixVus.set(c, r.prix);
-  return r;
+// Prix des carburants (3.67.7) : un par énergie, dans les réglages, indépendant du véhicule. Celui du jour, ou celui qu'on saisit.
+const prixVus = new Map();   // carburant → dernier prix du jour lu, {prix, n, zone, lieu}
+const prixPour = c => prices[c] ?? prixVus.get(c)?.prix ?? FUEL_DEF[c] ?? DEF.prix;
+let lieuPrix = null;         // le départ de la recherche : les prix du jour se lisent autour, sinon en moyenne nationale
+async function lirePrixDuJour(c) {
+  if (c === ELEC || prices[c] != null) return false;   // pas de flux officiel pour la recharge
+  const lieu = lieuPrix ?? (ends && ends.a), r = await prixDuJour(c, lieu);
+  if (!r || lieu !== (lieuPrix ?? (ends && ends.a))) return false;   // parti d'ailleurs entre-temps
+  prixVus.set(c, { ...r, lieu });
+  return true;
 }
-
-/** Prix du jour (carburant.js) : autour du lieu `pos` s'il est donné, sinon moyenne nationale. */
-let demandePrix = 0;
-async function majPrixDuJour(pos) {
-  const c = actif().carbu, moi = ++demandePrix;
-  if (c === ELEC) {   // pas de flux officiel pour la recharge : prix saisi
-    $('prixinfo').textContent = 'Électricité : prix saisi (environ 0,25 €/kWh à la maison, 0,50 € sur borne rapide).';
-    return;
+/** Prix du jour de l'énergie du véhicule (carburant.js), autour de `lieu` quand une recherche en donne un. */
+async function majPrixDuJour(lieu) {
+  if (lieu) lieuPrix = lieu;
+  if (await lirePrixDuJour(actif().carbu)) render();
+}
+const ENERGIES = [...$('carbu').options].map(o => o.value), champPrix = c => $(`prix-${ENERGIES.indexOf(c)}`);
+$('prixl').innerHTML = ENERGIES.map((c, i) => `<label>${c}<input id="prix-${i}" data-c="${c}" type="number" step="any" min="0" inputmode="decimal" aria-label="${c}, prix en €/${unite(c)}"></label>`).join('');
+/** Les prix des réglages : le champ qu'on remplit n'est jamais réécrit. */
+function majPrix() {
+  const c = actif().carbu, vus = [c, ...ENERGIES].filter(x => prices[x] == null).map(x => prixVus.get(x)).filter(Boolean), ici = vus.find(v => v.zone === 'local');
+  for (const x of ENERGIES) {
+    const e = champPrix(x);
+    if (e !== document.activeElement) e.value = prixPour(x);
+    e.parentNode.classList.toggle('saisi', prices[x] != null);
   }
-  $('prixinfo').textContent = 'Recherche du prix du jour…';
-  const r = await lirePrixDuJour(c, pos);
-  if (moi !== demandePrix || !prixAuto) return;   // une demande plus récente, ou mode manuel entre-temps
-  if (!r) { $('prixinfo').textContent = 'Prix du jour indisponible : prix saisi.'; return; }
-  $('prix').value = r.prix;
-  $('prixinfo').textContent = `Prix du jour, ${r.n.toLocaleString('fr-FR')} stations ${r.zone === 'local' && pos ? (pos.name === 'Ma position' ? 'autour du point de départ' : `autour ${/^[aeiouyhéèêâîô]/i.test(pos.name) ? 'd\'' : 'de '}${pos.name}`) : 'en France'}`;
+  $('prix-etat').textContent = `${c} ${prixLitre(prixPour(c))}/${unite(c)}`;
+  $('prixjour').hidden = !ENERGIES.some(x => x !== ELEC && prices[x] != null);
+  const nom = ici?.lieu?.name;
+  $('prixinfo').textContent = !vus.length ? (ENERGIES.every(x => x === ELEC || prices[x] != null) ? 'Prix saisis.' : 'Prix du jour indisponible.') : `Prix du jour, ${!ici ? 'moyenne en France' : nom === 'Ma position' ? 'autour du départ' : `autour ${/^[aeiouyhéèêâîô]/i.test(nom) ? 'd\'' : 'de '}${nom}`}.`;
+}
+/** Tous les prix du jour, l'un après l'autre, quand les réglages les montrent. */
+async function lireTousLesPrix() {
+  for (const c of ENERGIES) if (await lirePrixDuJour(c)) majPrix();
   render();
 }
+$('prixd').addEventListener('toggle', () => { if ($('prixd').open) lireTousLesPrix(); });
+$('prixl').addEventListener('input', e => {
+  const c = e.target.dataset.c, v = nombre(e.target.value);
+  if (v > 0) prices[c] = v; else delete prices[c];   // champ vidé : retour au prix du jour
+  render();
+});
+$('prixl').addEventListener('change', () => lireTousLesPrix());
+$('prixjour').addEventListener('click', () => { prices = prixSaisis({ prices }); render(); lireTousLesPrix(); });
 
 function afficherProfil() {
   const p = actif();
@@ -2028,8 +2041,7 @@ function afficherProfil() {
   $('carbu').value = p.carbu;
   $('gabarit').value = gabaritDe(p);
   majLibelles(p.carbu);
-  $('prix').value = prixPour(p.carbu);
-  if (prixAuto) majPrixDuJour(ends && ends.a);   // autour du départ, comme pour la recherche (3.67.0 ; avant, la moyenne nationale)
+  majPrixDuJour();   // autour du départ, comme pour la recherche (3.67.0 ; avant, la moyenne nationale)
   for (const k of PROF_KEYS) $(k).value = versChamp(k, p[k] != null ? p[k] : DEF[k]);
   $('pdel').disabled = profils.list.length < 2;
   afficherAssistant();
@@ -2101,9 +2113,8 @@ async function chiffrerGarage() {
     if (actuel()) majGarage();
   };
   await passe();
-  if (!prixAuto) return;
   const avant = JSON.stringify([...prixVus]);
-  for (const c of new Set(profils.list.map(p => p.carbu))) { if (!actuel()) return; await lirePrixDuJour(c, ends && ends.a); }
+  for (const c of new Set(profils.list.map(p => p.carbu))) { if (!actuel()) return; await lirePrixDuJour(c); }
   if (JSON.stringify([...prixVus]) !== avant) await passe();
 }
 function vueGarage(ajout) {
@@ -2145,7 +2156,7 @@ function majAjout() {
 }
 $('g-plus').addEventListener('click', () => { Object.assign(neuf, { gabarit: 'compacte', carbu: 'SP95-E10', main: false }); $('g-nom').value = ''; vueGarage(true); majAjout(); $('g-gab').querySelector('[aria-pressed=true]').focus(); });
 $('g-retour').addEventListener('click', () => { vueGarage(false); $('g-plus').focus(); });
-for (const [id, cle] of [['g-gab', 'gabarit'], ['g-carbu', 'carbu']]) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { neuf[cle] = b.dataset.v; if (cle === 'carbu' && prixAuto) lirePrixDuJour(neuf.carbu, ends && ends.a).then(majAjout); majAjout(); } });
+for (const [id, cle] of [['g-gab', 'gabarit'], ['g-carbu', 'carbu']]) $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { neuf[cle] = b.dataset.v; if (cle === 'carbu') lirePrixDuJour(neuf.carbu).then(majAjout); majAjout(); } });
 $('g-conso').addEventListener('input', () => { neuf.main = $('g-conso').value !== ''; majAjout(); });
 function ajouterVehicule() {
   const m = vehiculeMoyen(neuf.gabarit, neuf.carbu), nom = $('g-nom').value.trim() || $('g-nom').placeholder;
@@ -2183,24 +2194,11 @@ function suivreType(g0, c0, g, c) {
   if (estMoyen(p, g0, c0, ['usure'])) $('usure').value = versChamp('usure', m.usure);
 }
 $('carbu').addEventListener('change', () => {
-  if (!prixAuto) prices[actif().carbu] = num('prix');
   const c = $('carbu').value, avant = actif().carbu; actif().carbu = c;
   suivreType(gabaritDe(actif()), avant, gabaritDe(actif()), c);
   majLibelles(c);
-  $('prix').value = prixPour(c);
-  if (prixAuto) majPrixDuJour(ends && ends.a);
+  majPrixDuJour();
   render();
-});
-// Un seul champ prix (3.24.0) : le prix du jour tant qu'on n'y touche pas ; une saisie passe en prix manuel (avant
-// l'écouteur du formulaire, qui enregistre), « Prix du jour » y revient.
-$('prix').addEventListener('input', () => {
-  if (!prixAuto) return;
-  prixAuto = false; demandePrix++;
-  $('prixinfo').textContent = 'Prix saisi.'; $('prixjour').hidden = false;
-});
-$('prixjour').addEventListener('click', () => {
-  prixAuto = true; $('prixjour').hidden = true;
-  majPrixDuJour(ends && ends.a); save(); render();
 });
 for (const k of KEYS) $(k).addEventListener('input', render);
 // La moyenne de l'ordinateur de bord : ville, route et autoroute suivent, dans le même rapport (3.67.0).
@@ -2366,7 +2364,7 @@ $('list').addEventListener('click', e => {
   if (!x || mois) return;   // trajet quotidien : un coût au mois, pas un départ
   const v = actif(), rapide = rows[k.rapide];
   garderCarnet(noterDepart(carnet, { id: Date.now().toString(36), t: depart ? +depart : Date.now(), de: nomCourt(ends.a.name), a: nomCourt(ends.b.name), km: x.r.km, min: x.r.min, eur: x.c.eur, litres: x.c.litres, peage: x.c.toll,
-    prix: num('prix'), unite: unite(v.carbu), pro, rapide: { eur: rapide.c.eur, min: rapide.r.min }, veh: { id: v.id, nom: v.nom } }));
+    prix: prixPour(v.carbu), unite: unite(v.carbu), pro, rapide: { eur: rapide.c.eur, min: rapide.r.min }, veh: { id: v.id, nom: v.nom } }));
 });
 function majCarnet() {
   // Une nouvelle recherche range la question d'un trajet passé : elle couvrait la carte. Elle revient à l'accueil.

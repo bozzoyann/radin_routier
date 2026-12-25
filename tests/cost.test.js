@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, classe, refsOf, analyse, dedupe, cost, along, DEF } from '../cost.js';
+import { decode, classe, refsOf, analyse, dedupe, sansJumeaux, cost, along, DEF } from '../cost.js';
 
 // Encodeur de polyline (inverse de decode), pour fabriquer des tracés de test.
 function encode(pts, prec = 6) {
@@ -97,6 +97,15 @@ test('dedupe : moins de 1 % d\'écart en distance ET en temps', () => {
   const out = dedupe([a, { km: 504, min: 302 }, { km: 520, min: 301 }, { km: 501, min: 320 }]);
   assert.deepEqual(out, [a, { km: 520, min: 301 }, { km: 501, min: 320 }]);
   assert.deepEqual(dedupe([]), []);
+});
+
+test('sansJumeaux : entre deux presque jumeaux, celui qui coûte moins ou va plus vite reste, quel que soit l\'ordre', () => {
+  const l = [{ n: 'cher', km: 500, min: 300, eur: 60 }, { n: 'moins cher', km: 501, min: 300.5, eur: 57 }, { n: 'plus rapide', km: 499, min: 298.5, eur: 59 }, { n: 'ailleurs', km: 520, min: 300, eur: 62 }];
+  const ordres = [[0, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2], [2, 0, 3, 1]];
+  for (const o of ordres) assert.deepEqual(sansJumeaux(o.map(i => l[i]), r => r.eur).map(r => r.n).sort(), ['ailleurs', 'moins cher', 'plus rapide']);
+  // Au même prix et au même temps affichés, un seul.
+  assert.equal(sansJumeaux([{ km: 500, min: 300, eur: 60 }, { km: 502, min: 300.4, eur: 60.2 }], r => r.eur).length, 1);
+  assert.deepEqual(sansJumeaux([], r => r.eur), []);
 });
 
 test('dedupe : même route en apparence, mais pas les mêmes km payants : deux trajets', () => {

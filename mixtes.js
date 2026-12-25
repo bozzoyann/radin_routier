@@ -2,8 +2,9 @@
 // pour proposer « sans autoroute jusque-là, puis autoroute » (et l'inverse).
 // Fonctions pures, sans réseau ni DOM, testées sous Node (tests/mixtes.test.js).
 
-/** Distance approchée en km entre deux points [lat, lon] (suffisant à l'échelle d'une région). */
-export const dkm = (p, q) => 111.2 * Math.hypot(p[0] - q[0], (p[1] - q[1]) * Math.cos(p[0] * Math.PI / 180));
+/** Distance approchée en km entre deux points [lat, lon] (suffisant à l'échelle d'une région). Appelée des millions de fois : une racine
+ *  plutôt que Math.hypot, trois fois plus lent (3.67.0). */
+export const dkm = (p, q) => { const y = p[0] - q[0], x = (p[1] - q[1]) * Math.cos(p[0] * Math.PI / 180); return 111.2 * Math.sqrt(x * x + y * y); };
 
 /** Km cumulés depuis le départ, à chaque point du tracé ([0, …, longueur]). */
 export function cumul(pts) {
@@ -32,13 +33,13 @@ export function reechantillonne(pts, pas = 1) {
   return out;
 }
 
-/** Distance en km du point `p` au segment [a, b] (projection plane locale). */
-export function dSegment(p, a, b) {
-  const k = Math.cos(p[0] * Math.PI / 180);
+/** Distance en km du point `p` au segment [a, b] (projection plane locale). `k` : cosinus de la latitude de `p`, s'il est déjà connu. */
+export function dSegment(p, a, b, k = Math.cos(p[0] * Math.PI / 180)) {
   const ax = (a[1] - p[1]) * k, ay = a[0] - p[0], bx = (b[1] - p[1]) * k, by = b[0] - p[0];
   const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
   const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
-  return 111.2 * Math.hypot(ax + t * dx, ay + t * dy);
+  const x = ax + t * dx, y = ay + t * dy;
+  return 111.2 * Math.sqrt(x * x + y * y);
 }
 
 // Un tracé rangé en paquets de segments, chacun dans sa boîte (latitudes et longitudes extrêmes), calculé une fois par tracé.
@@ -67,9 +68,9 @@ export function plusProche(pts, i0, i1, p, max = Infinity) {
   for (let i = i0; i < i1;) {
     const q = Math.floor(i / PAQUET), fin = Math.min(i1, (q + 1) * PAQUET), b = 4 * q;
     const dy = Math.max(0, B[b] - p[0], p[0] - B[b + 1]), dx = Math.max(0, B[b + 2] - p[1], p[1] - B[b + 3]) * k;
-    if (111.2 * Math.hypot(dx, dy) > lim + 1e-6) { i = fin; continue; }
+    if (111.2 * Math.sqrt(dx * dx + dy * dy) > lim + 1e-6) { i = fin; continue; }
     for (; i < fin; i++) {
-      const x = dSegment(p, pts[i], pts[i + 1]);
+      const x = dSegment(p, pts[i], pts[i + 1], k);
       if (x < d && x <= max) { d = x; at = i; lim = x; }
     }
   }

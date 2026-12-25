@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, USURE_FOURGON, usureParKm, dedupe, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, USURE_FOURGON, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
 import { pointsDePassage, dkm } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -29,7 +29,13 @@ const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
 const sonde = document.createElement('i');
 sonde.hidden = true; document.body.appendChild(sonde);
-const couleurCSS = jeton => { sonde.style.color = `var(${jeton})`; return getComputedStyle(sonde).color; };
+const couleursLues = new Map();   // lues une fois par thème : la carte en demande douze à chaque dessin
+const couleurCSS = jeton => {
+  if (!couleursLues.has(jeton)) { sonde.style.color = `var(${jeton})`; couleursLues.set(jeton, getComputedStyle(sonde).color); }
+  return couleursLues.get(jeton);
+};
+// Le téléphone passe en sombre (ou en clair) : les tracés de la carte aussi (3.67.0 ; ils gardaient les couleurs d'avant).
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { couleursLues.clear(); if (carte && routes.length) draw(); });
 $('ver').textContent = `v${VERSION}`;
 // Notes de version : tout l'historique (notes.js), en plein écran au clic sur le numéro, rempli à la première ouverture.
 $('ver').addEventListener('click', () => { if (!$('notes-corps').innerHTML) $('notes-corps').innerHTML = notesHtml(); $('notes').open = true; $('notes').scrollTop = 0; });
@@ -117,7 +123,7 @@ const heureTxt = (ms = Date.now()) => { const d = new Date(ms); return `${d.getH
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TRANCHE = 30;   // ms : au-delà, un long calcul rend la main à l'écran (3.58.0)
 const pluriel = (n, s = 's') => (n > 1 ? s : '');
-/** Trajets sans doublon, du plus rapide au plus lent ; ceux qu'un autre bat de loin n'y sont pas (cost.js enLice). La recherche les
+/** Trajets du plus rapide au plus lent (doublons compris : chiffrer les départage au vrai prix) ; ceux qu'un autre bat de loin n'y sont pas (cost.js enLice). La recherche les
  *  garde tous (trouves) : une voiture ou un péage remboursé changés, et le tri est refait (render). Jugés sur l'estimation d'arrivée
  *  (`brut`, sans trafic ni vrais péages), la même pour tous. Un trajet choisi à la main reste. */
 let triVu = '';   // réglages du dernier tri
@@ -132,7 +138,7 @@ function ranger(liste, autres = null) {   // `autres` : réglages d'un autre vé
   const court = items.length && estQuotidien(Math.min(...items.map(x => x.min)));   // petit trajet : peu de pistes, et les bouchons changent tout
   const la = new Set(court ? items.keys() : enLice(items)), garde = liste.filter((r, i) => la.has(i) || (choixMain >= 0 && choixMain % J110 === r.id));
   estimerTT(garde);
-  return dedupe(garde).sort((x, y) => x.min - y.min);
+  return garde.sort((x, y) => x.min - y.min);
 }
 
 /** Trafic (avec une clé) : les trajets pas (encore) recalculés par TomTom prennent un temps estimé d'après ceux qui
@@ -314,7 +320,6 @@ function chiffrer(s, liste, essai = false) {
   const minRapide = Math.min(...liste.map(r => r.min0 ?? r.min)), court = estQuotidien(minRapide);   // durée de l'appli, sans trafic
   const a110 = $('a110').checked && !court, coupe = $('coupe').checked && !court;   // options des réglages (3.0.0 : ticket coupé)
   const tous = liste.flatMap(r => [r, ...(r.j110 ? [r.j110] : []), ...r.coupesT]);
-  const trajets = (a, c) => tous.filter(r => (a || !r.jumeau) && (c || !r.coupe));
   // Vent prévu : effet sur la conso, calculé une fois par trajet et par champ de vent (le jumeau, à 110 sur l'autoroute).
   // À l'heure de passage (2.13.0) : départ au moment de la recherche, milieu et arrivée selon la durée du plus rapide
   // (durée de l'appli, sans trafic) ; le même vent pour tous les trajets, comparés ainsi à armes égales.
@@ -327,6 +332,10 @@ function chiffrer(s, liste, essai = false) {
   const cout = r => { const c = cost(essai && r.ventVu !== cleVent ? Object.create(r, { vent: { value: effet(r) } }) : r, s); return mois ? auMois(c, trajetsMois()) : c; };
   const lignes = new Map(tous.map(r => [r, { r, id: r.id, c: cout(r) }]));
   // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne montre que ce qui est en lice.
+  // Deux presque jumeaux, départagés au vrai prix, gares de péage comprises (3.67.0) ; un trajet choisi à la main reste.
+  const uniques = new Set(sansJumeaux(liste, r => lignes.get(r).c.eur));
+  if (!essai && choixMain >= 0) for (const r of liste) if (r.id === choixMain % J110) uniques.add(r);
+  const trajets = (a, c) => tous.filter(r => uniques.has(r.src || r) && (a || !r.jumeau) && (c || !r.coupe));   // avec ou sans les deux ruses
   const montrables = trajets(a110, coupe), la = court ? null : new Set(enLice(montrables.map(r => ({ min: r.min, eur: lignes.get(r).c.eur }))));
   const rows = montrables.filter((r, i) => !la || la.has(i) || (!essai && r.id === choixMain)).map(r => lignes.get(r));
   const seuilVu = mois ? SEUIL_QUOTIDIEN : seuil, nMax = mois ? seuilVu : undefined;   // quotidien : 4 €/mois pour 3 min de plus par trajet ; Max garde ce seuil
@@ -339,10 +348,17 @@ function prixAvec(p) {
   const s = { ...settings(), ...reglagesDe(p) }, x = chiffrer(s, ranger(trouves(), s), true);
   return x.rows[x.ranges(x.rows).choix];
 }
-function render() {
-  save();
-  document.body.style.setProperty('--h', `${-Math.round(performance.now())}ms`);   // les animations reprennent où elles en étaient, malgré la liste refaite
-  majSeuil();
+/** Tout l'écran : le classement, puis le dessin. `dessin` à faux : le classement seul (renderEnCours). */
+function render(dessin = true) {
+  let lu;
+  if (dessin) {
+    clearTimeout(renderBientot.t); renderBientot.t = 0; render.vu = performance.now();
+    lu = reperesLecture(); depenses.l = $('list').clientWidth;   // lus avant d'écrire quoi que ce soit : chaque lecture après une écriture refait toute la mise en page
+    save();
+    // Les animations reprennent où elles en étaient, malgré la liste refaite. Pas sur toute la page : son style entier serait recalculé.
+    for (const id of ['list', 'carte', 'vignette']) $(id).style.setProperty('--h', `${-Math.round(render.vu)}ms`);
+    majSeuil();
+  }
   if (!routes.length) { nuageArgs = null; $('vignette').hidden = true; majRuses(); return; }
   const s = settings();
   if (JSON.stringify(s) !== triVu) routes = ranger(trouves());
@@ -371,6 +387,8 @@ function render() {
     k.choix = main ?? classer(points(rows), limite + 0.5, seuilVu, nMax, 0).choix;
     if (main !== undefined) limite = plus(main);
   }
+  dernierClassement = { rows, k };
+  if (!dessin) return;
   majRuses(trajets, l => { const x = l.map(r => lignes.get(r)); return x[ranges(x).choix]; },
     (reseauGares || !rows.some(x => x.r.tollKm >= 1)) && !aRecalculer(rows, k, coupesVues, 3).length);
   const refKm = rapide0 => rapide0.r.km * (mois ? trajetsMois() : 1);   // IK du mode pro, sur le mois aussi
@@ -535,7 +553,6 @@ ${depenses(best.c, rapide.c.eur, remb)}${ticket}
   compte = trouves().length;
   // Avancement (recherche, exploration + Arrêter) au-dessus de la carte du résultat (demande des utilisateurs, 01/12/2026) ; le bilan en bas de liste.
   // Le graphique : sous le prix sur téléphone (3.35.0 ; du 9 au 22 décembre 2026, après l'escalier), sur la carte en écran large.
-  const lu = reperesLecture();
   // Bandeau du trajet quotidien (bêta) : sous 30 min (bouton « Un seul trajet » retiré en 3.29.0 : pas compris).
   // 3.30.0 : heure d'arrivée (avec une clé TomTom) et « Partir maintenant » (trajet unique, prix d'un trajet, trafic du moment).
   const hh = arrivee != null ? `${String(Math.floor(arrivee / 60)).padStart(2, '0')}:${String(arrivee % 60).padStart(2, '0')}` : '';
@@ -546,11 +563,11 @@ ${depenses(best.c, rapide.c.eur, remb)}${ticket}
     + `<button type="button" class="qs${mois ? '' : ' on'}" data-q="maint" aria-pressed="${!mois}">${depart ? `Départ ${quandTxt(depart)}` : 'Partir maintenant'}</button></div></li>`;
   // Les pastilles, au-dessus et hors de la carte du trajet : on choisit, puis on lit le résultat (3.40.1, demande de l'auteur).
   $('list').innerHTML = quot + `<li class="crans-li">${pastilles(recos, rapide, best, minRapide)}</li><li class="synth">${synth}</li>` + html + pli + `<li class="bilan-li">${blocBilan()}</li>`;
-  majAvancement();
+  majAvancement(false);
   nuage(rows, k, nom); majMethode();
   recaler(lu);
   draw();
-  dernierClassement = { rows, k };
+  render.duree = performance.now() - render.vu;
   majTrafic();   // sans effet sans clé, pendant la recherche, ou si le recalcul tourne déjà
 }
 
@@ -587,7 +604,7 @@ const pastilles = (recos, rapide, vu, minRapide) => {
  *  côté, dans le vide, on croyait que le vide était le péage (3.41.0). */
 const BLOC_MIN = 44;   // px, comme .depenses span dans styles.css
 function depenses(c, ref, remb) {
-  const l = depenses.l = $('list').clientWidth, W = (l || 360) - (ecranLarge() ? 32 : 24);   // moins le cadre (styles.css .cadre)
+  const W = (depenses.l || 360) - (ecranLarge() ? 32 : 24);   // moins le cadre (styles.css .cadre)
   const p = parts(c), eco = Math.max(0, Math.round(ref) - p.tot), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
   const tient = (texte, place) => largeurEtiquette(texte) - 14 <= place;
   const bloc = (k, mot, v) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${v} €</b></span>`);
@@ -1044,6 +1061,23 @@ function pointsVisibles(cadre) {
 }
 /** « D941 → Limoges » : le numéro de route dans son cartouche, comme sur les panneaux et dans la liste. */
 const cartouche = texte => esc(texte).replace(/(^|[ ,])((?:ex-)?([ANDM])\d+[A-Z]?)(?![\w-])/, (_, a, ref, k) => `${a.trim()}<span class="c c${k}">${ref}</span>`).replace(/<\/span>\s*(.+)$/, '</span><span>$1</span>');
+/** La place que prend une étiquette autour de son point, de chaque côté : mesurée une fois par texte, puis calculée (3.67.0). La mesurer à
+ *  chaque essai refaisait la mise en page des dizaines de fois par déplacement de la carte. `cle` : ce qui change son allure. */
+function gabarit(cle, el, texte, P) {
+  if (!gabarits.has(cle)) {
+    const g = {}, tenir = el.className;
+    el.classList.remove('muet');
+    for (const cote of COTES) {
+      el.classList.remove(...COTES.map(c => `et-${c}`)); el.classList.add(`et-${cote}`);
+      const r = texte.getBoundingClientRect();
+      g[cote] = { left: r.left - P.x, right: r.right - P.x, top: r.top - P.y, bottom: r.bottom - P.y };
+    }
+    el.className = tenir;
+    if (!(g.droite.right > g.droite.left)) return g;   // carte cachée : rien à garder
+    gabarits.set(cle, g);
+  }
+  return gabarits.get(cle);
+}
 function placerEtapes() {
   if (!carte) return;
   const zone = document.getElementById('carte'), boite = el => el.getBoundingClientRect();
@@ -1056,38 +1090,40 @@ function placerEtapes() {
   // Ce que cache une étiquette : les points des trajets qu'elle recouvre, ceux du trajet choisi comptés trois fois.
   const [chemin, voisins] = pointsVisibles(cadre), sur = (l, r) => l.reduce((n, [x, y]) => n + (x > r.left - 4 && x < r.right + 4 && y > r.top - 4 && y < r.bottom + 4), 0);
   const cache = r => 3 * sur(chemin, r) + sur(voisins, r);
+  const place = p => { const c = carte.latLngToContainerPoint(p); return { x: c.x + cadre.left, y: c.y + cadre.top }; };
+  const autour = (g, P) => ({ left: g.left + P.x, right: g.right + P.x, top: g.top + P.y, bottom: g.bottom + P.y });
+  const point = P => ({ left: P.x - 5, right: P.x + 5, top: P.y - 5, bottom: P.y + 5 });   // .etape-p, 10 px
+  // « et- » : .haut est l'en-tête de la page (3.63.1). Sans place, pas d'étiquette.
+  const tourner = (el, cote) => { el.classList.remove(...COTES.map(c => `et-${c}`), 'muet'); el.classList.add(cote ? `et-${cote}` : 'muet'); };
   for (const e of reperes) {
     const el = e.m.getElement();
     if (!el) continue;
-    const n = el.querySelector('.etape-p'), t = el.querySelector('.etape-t');
-    // Le premier emplacement qui ne cache aucun trajet ; à défaut, celui qui en cache le moins ; sans place, pas d'étiquette.
+    // Le premier emplacement qui ne cache aucun trajet ; à défaut, celui qui en cache le moins.
+    const t = el.querySelector('.etape-t'), g = gabarit(`${el.classList.contains('pris') ? 'P' : el.classList.contains('pompe') ? 'p' : ''}${t.innerHTML}`, el, t, place(e.m.getLatLng()));
     let ok = null;
-    const poser = ({ p, cote }) => { e.m.setLatLng(p); el.classList.remove(...COTES.map(c => `et-${c}`), 'muet'); el.classList.add(`et-${cote}`); };   // « et- » : .haut est l'en-tête de la page (3.63.1)
     chercher: for (const p of e.ps) {
-      e.m.setLatLng(p); el.classList.remove('muet');
-      if (!libre(boite(n))) continue;
+      const P = place(p), n = point(P);
+      if (!libre(n)) continue;
       for (const cote of COTES) {
-        poser({ p, cote });
-        const r = boite(t);
+        const r = autour(g[cote], P);
         if (!lisible(r)) continue;
         const gene = cache(r);
-        if (!ok || gene < ok.gene) ok = { p, cote, gene };
+        if (!ok || gene < ok.gene) ok = { p, cote, gene, n, r };
         if (!gene) break chercher;
       }
     }
-    if (ok) { poser(ok); pris.push(boite(n), boite(t)); } else el.classList.add('muet');
+    if (ok) { e.m.setLatLng(ok.p); pris.push(ok.n, ok.r); }
+    tourner(el, ok && ok.cote);
   }
   // Puis les villes, un point et leur nom à côté : cachées si elles gênent une étiquette, une autre ville ou le trajet.
   for (const v of villesCarte) {
     const el = v.m.getElement();
     if (!el) continue;
-    const nom = el.querySelector('span');
-    const place = [0, 12].some(gene => ['haut', 'droite', 'gauche', 'bas'].some(cote => {
-      el.classList.remove(...COTES.map(c => `et-${c}`), 'muet'); el.classList.add(`et-${cote}`);
-      const r = boite(nom);
-      return lisible(r) && cache(r) <= gene && pris.push(r);
-    }));
-    if (!place) el.classList.add('muet');
+    const nom = el.querySelector('span'), P = place(v.p), g = gabarit(`v${nom.textContent}`, el, nom, P);
+    let ok = null;
+    for (const gene of [0, 12]) for (const cote of ['haut', 'droite', 'gauche', 'bas']) if (!ok) { const r = autour(g[cote], P); if (lisible(r) && cache(r) <= gene) ok = { cote, r }; }
+    if (ok) pris.push(ok.r);
+    tourner(el, ok && ok.cote);
   }
 }
 
@@ -1099,10 +1135,15 @@ function surDeuxLignes(nom) {
 
 // Largeur d'une étiquette de la carte (texte en 600 13 px, 8 px de marge de chaque côté).
 const regle = document.createElement('canvas').getContext('2d');
+const largeurs = new Map(), gabarits = new Map();   // mesures gardées, refaites quand la police arrive
+document.fonts?.addEventListener?.('loadingdone', () => { largeurs.clear(); gabarits.clear(); });
 function largeurEtiquette(t) {
-  const e = getComputedStyle(document.body);
-  regle.font = `600 13px ${e.fontFamily}`;
-  return regle.measureText(String(t)).width + 16;
+  t = String(t);
+  if (!largeurs.has(t)) {
+    if (!largeurs.size) regle.font = `600 13px ${getComputedStyle(document.body).fontFamily}`;
+    largeurs.set(t, regle.measureText(t).width + 16);
+  }
+  return largeurs.get(t);
 }
 // Marges du cadrage : la carte est sous la barre de recherche et le panneau des trajets, et les étiquettes de départ
 // et d'arrivée (`etiq` : place à gauche, à droite et au-dessus, en px) ne doivent passer ni sous le panneau ni hors
@@ -1265,8 +1306,11 @@ function arreter() {
   tt.arret ||= 'stop';   // le recalcul avec le trafic ne part pas, ou s'arrête
   majAvancement();
 }
-function majAvancement() {
-  const lu = reperesLecture(), a = blocAvancement();
+/** L'avancement au fil des réponses : dix fois par seconde au plus. */
+function avancer() { avancer.t ||= setTimeout(() => majAvancement(), 100); }
+function majAvancement(seul = true) {   // `seul` : hors d'un affichage complet, qui tient déjà la place de ce qu'on lit
+  clearTimeout(avancer.t); avancer.t = 0;
+  const lu = seul ? reperesLecture() : [], a = blocAvancement();
   poserBarre($('avancement'), a);
   // Résultat provisoire : prix, bouton, graphique et carte bougent tant que ça cherche (styles.css, body.cherche).
   document.body.classList.toggle('cherche', enCours());
@@ -1314,10 +1358,17 @@ function recaler(reperes) {
 
 // Plan d'exploration des trajets trouvés, calculé une fois par recherche (40 ms et plus : il était refait trois fois).
 // Pendant l'exploration, les trajets arrivent en rafale (morceaux déjà connus) : un affichage toutes les 400 ms au plus.
-function renderBientot(neufs = false) {   // `neufs` : des trajets sont arrivés, à trier d'abord
+function renderBientot(neufs = false, delai = 400) {   // `neufs` : des trajets sont arrivés, à trier d'abord
   if (neufs) triVu = '';
   if (renderBientot.t) return;
-  renderBientot.t = setTimeout(() => { renderBientot.t = 0; render(); }, 400);
+  renderBientot.t = setTimeout(() => render(), delai);
+}
+/** Au fil de la recherche (3.67.0) : le classement tout de suite, la suite en dépend (quels péages lire) ; l'écran, quatre fois par seconde
+ *  au plus. Quand tout est déjà en mémoire, les réponses arrivent en rafale : l'écran était refait quarante fois pour rien. */
+const DESSIN_MS = 250;
+function renderEnCours() {
+  if (!render.vu) return render();
+  render(false); renderBientot(false, Math.max(0, render.vu + Math.max(DESSIN_MS, 4 * render.duree) - performance.now()));   // téléphone lent : moins souvent
 }
 
 /** Feux et ronds-points d'un trajet quotidien (« · 10 feux · 2 ronds-points »), ou rien. */
@@ -1345,7 +1396,7 @@ async function explorer() {
   // tickets coupés.
   for (const finition of FINITIONS) {
     const t0 = moi.total, f0 = moi.fait;
-    if (enCours()) await finition(enCours, (lus, n, part) => { moi.total = t0 + n; moi.fait = f0 + lus + part; majAvancement(); });
+    if (enCours()) await finition(enCours, (lus, n, part) => { moi.total = t0 + n; moi.fait = f0 + lus + part; avancer(); });
   }
   if (expl === moi) { moi.etat = 'fini'; render(); }
 }
@@ -1383,7 +1434,7 @@ async function exactifier() {   // trajets dont tous les segments utiles sont co
   for (const r of [...routes]) {
     if (performance.now() - t > TRANCHE) { await sleep(0); t = performance.now(); }
     if (r.exact || !toutLu(r) || !lecture(r).u.length) continue;
-    const at = i => segs.get(cleSeg(r.pts, i));
+    const connus = new Map(), at = i => { if (!connus.has(i)) connus.set(i, segs.get(cleSeg(r.pts, i))); return connus.get(i); };   // chaque segment est demandé trois fois
     if (r.hw && r.hw.length) r.a110 = a110Limites(r, i => (at(i) || {}).v || 0);
     if (r.peages && r.peages.length) { r.toll0 ??= r.tollKm; Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; delete r.tickets; delete r.coupes; }
     const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et étiquettes de la carte
@@ -1399,7 +1450,7 @@ async function lireTraces(actif, avance, essentiel = false) {
   let lus = 0;
   for (;;) {
     if (!actif()) return;
-    if (await exactifier()) render();   // nouveau classement (dernierClassement)
+    if (await exactifier()) renderEnCours();   // nouveau classement (dernierClassement)
     if (!dernierClassement) return;
     const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, traceLue, undefined, court ? MAX_RETIRES : 0)   // trajet quotidien : les retirés aussi
       .filter(r => !essentiel || [k.choix, k.rapide].some(j => (rows[j].r.src || rows[j].r) === r));
@@ -1464,7 +1515,7 @@ async function couperTickets(actif, avance = () => {}) {
     }
     if (r.tickets !== tickets) continue;   // péages refaits entre-temps : on recommence avec les nouveaux tickets
     r.coupes = options; delete r.j110; faits++;   // jumeaux refaits au prochain affichage
-    render();
+    renderEnCours();
   }
 }
 
@@ -1541,7 +1592,7 @@ async function run(e) {
       if (morceaux.has(cleMorceau(...args))) return morceau(...args);
       if (ends !== lieux || rech.stop || expl.stop) throw new Error(ARRET);
       const jauge = rech.etat === 'encours' ? rech : expl;
-      try { return await morceau(...args); } finally { jauge.fait++; majAvancement(); }
+      try { return await morceau(...args); } finally { jauge.fait++; avancer(); }
     };
     const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0), garder: r => r.exact || r.lu, choisi: r => choixMain >= 0 && choixMain % J110 === r.id }), actif = () => ends === lieux && !rech.stop;
     let vus = 0;
@@ -1555,7 +1606,7 @@ async function run(e) {
       // ouverts : 2.16.3) et on remonte en haut : la carte et la synthèse.
       const premiers = !defile;
       if (premiers) { $('f').classList.add('replie'); $('regl').open = false; }
-      render();
+      if (premiers) render(); else renderEnCours();
       if (premiers) { defile = true; defilerDoux(behavior => scrollTo({ top: 0, behavior })); }
     };
     // Quatre étapes (recherche.js) : [clé, étape, requêtes par pas, requêtes prévues ensuite]. On recolle après chacune, sans
@@ -1569,7 +1620,7 @@ async function run(e) {
         if (m.maj > vus) montrer();
         if (fini || rech.stop) break;
         if (vus && (cle !== 'iti' || n > 3)) await prixSur(actif);
-        rech.compte = parPas ? `${n}/${sur}` : ''; rech.total = rech.fait + (sur - n + 1) * parPas + suite; majAvancement();
+        rech.compte = parPas ? `${n}/${sur}` : ''; rech.total = rech.fait + (sur - n + 1) * parPas + suite; avancer();
         if (!vus && !st.classList.contains('err')) st.textContent = `Calcul des itinéraires ${rech.compte}…`;   // la synthèse n'est pas encore là
       }
       if (etape === m.itineraires) rech.echecs = m.echecs;
@@ -1581,7 +1632,7 @@ async function run(e) {
       const base = rech.fait;
       rech.cle = cle; rech.compte = ''; majAvancement();
       await FINITIONS[k](() => ends === lieux && (cle === 'peage' || !rech.stop), (lus, n, part) => {
-        rech.total = base + n; rech.fait = base + lus + part; rech.compte = `${lus + 1}/${n}`; majAvancement();
+        rech.total = base + n; rech.fait = base + lus + part; rech.compte = `${lus + 1}/${n}`; avancer();
       });
     }
     if (ends !== lieux) return;   // une autre recherche a pris la main

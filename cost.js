@@ -418,6 +418,13 @@ export function memeTrajet(o, r, tol = 0.01) {
 }
 /** Supprime les doublons, garde le premier vu. */
 export const dedupe = (list, tol) => list.reduce((out, r) => { if (!out.some(o => memeTrajet(o, r, tol))) out.push(r); return out; }, []);
+/** Les trajets une fois leurs prix connus (3.67.0) : un presque jumeau ne sort que si l'autre le vaut en prix et en temps, à ce que
+ *  l'écran sait montrer (un demi-euro, une minute). Le plus avantageux passe d'abord : aucun ne sort à cause d'un trajet lui-même sorti. */
+export function sansJumeaux(liste, prix) {
+  const l = liste.map(r => ({ r, eur: prix(r) })).sort((x, y) => x.eur + x.r.min / 2 - y.eur - y.r.min / 2), garde = [];
+  for (const x of l) if (!garde.some(o => o.eur <= x.eur + 0.5 && o.r.min <= x.r.min + 1 && memeTrajet(o.r, x.r))) garde.push(x);
+  return garde.map(x => x.r);
+}
 
 /** Trajets encore en lice (3.58.0, demande de l'auteur : 700 pistes, jusqu'à +12 h, « ça devient absurde »). Une piste sort quand une
  *  autre la bat de loin, en temps et en prix à la fois : [part du temps du plus rapide, part du prix]. Plus elle est lente, moins il

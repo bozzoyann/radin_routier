@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { recoller } from '../recoller.js';
 import { recherche } from '../recherche.js';
-import { analyse, encode, decode, DEF } from '../cost.js';
+import { analyse, encode, decode, cost, sansJumeaux, DEF } from '../cost.js';
 
 const a = { lat: 45, lon: 0 }, b = { lat: 45, lon: 4 };
 // Un tronçon = une manœuvre : du point p au point q, passant par `par`, en 20 segments par moitié.
@@ -133,7 +133,7 @@ test('un premier jet recollé cède la place au suivant, sauf s\'il est déjà t
   }
 });
 
-test('un trajet tenu cède à sa version moins chère, sauf choisi à la main ; le trafic ne trompe pas les doublons', async () => {
+test('un trajet tenu reste, sa version moins chère s\'ajoute ; le trafic ne trompe pas les doublons', async () => {
   for (const main of [false, true]) {
     let n = 0;
     const m = recherche(a, b, async () => [n++ % 2 ? trip(A, [radin1, milieu, cher2]) : trip(A, [cher1, milieu, radin2])], { reglages: () => ({ ...DEF, prix: 2 }), garder: r => r.lu, choisi: r => main && r.marque });
@@ -145,8 +145,11 @@ test('un trajet tenu cède à sa version moins chère, sauf choisi à la main ; 
     const vieux = { ...gonfle(bon), brut: gonfle(bon.brut), min0: bon.min, min: bon.min * 1.05, lu: true, marque: true }; m.trouves[i] = vieux;
     for await (const x of m.exploration());
     for await (const x of m.recollage());
-    assert.equal(m.trouves.includes(vieux), main); assert.ok(m.trouves.length >= autres);
-    if (!main) assert.ok(m.trouves.some(r => r.coutures && Math.abs(r.km - bon.km) < 1e-6), 'la version moins chère est là');
+    assert.ok(m.trouves.includes(vieux)); assert.ok(m.trouves.length > autres);
+    const mieux = m.trouves.find(r => r !== vieux && r.coutures && Math.abs(r.km - bon.km) < 1e-6);
+    assert.ok(mieux, 'la version moins chère est là');
+    // À l'écran, au vrai prix, il n'en reste qu'une.
+    assert.deepEqual(sansJumeaux([vieux, mieux], r => cost(r, { ...DEF, prix: 2 }).eur), [mieux]);
   }
   // Repris du premier jet avec son temps estimé (min), il se compare aux autres sur son temps de départ (min0).
   let n = 0;
@@ -158,4 +161,57 @@ test('un trajet tenu cède à sa version moins chère, sauf choisi à la main ; 
   for await (const x of m.exploration());
   for await (const x of m.recollage());
   assert.ok(m.trouves.includes(r) && m.trouves.includes(autre));
+});
+
+test('presque jumeaux : une autre gare de péage reste, même arrivée après ; une copie moins bonne non', async () => {
+  // Trois routes à 1 % près : la première arrivée, la même en un peu plus long, et une qui sort du péage 12 km plus tôt.
+  const paye = { vers: Q, km: 240, min: 135, nom: 'A1', peage: true }, fin = { vers: B, par: [44.8, 3.5], km: 80, min: 70, nom: 'N3' };
+  const longue = { ...fin, km: 81, min: 71 }, tot = { vers: [45, 2.85], km: 233, min: 131, nom: 'A1', peage: true }, libre = { vers: Q, km: 7, min: 4, nom: 'A1' };
+  const jouer = async l => {
+    let n = 0;
+    const m = recherche(a, b, async () => [l[Math.min(n++, l.length - 1)]], { reglages: () => ({ ...DEF, prix: 2 }) });
+    for await (const x of m.itineraires());
+    return m.trouves.map(r => `${r.km} km dont ${Math.round(r.tollKm)} payants`).sort();
+  };
+  const x = trip(A, [paye, fin]), y = trip(A, [paye, longue]), z = trip(A, [tot, libre, fin]);
+  assert.deepEqual(await jouer([x, y, z]), ['320 km dont 233 payants', '320 km dont 240 payants']);
+  // Dans n'importe quel ordre, les meilleurs sont là.
+  for (const l of [[y, x, z], [z, y, x], [y, z, x], [z, x, y], [x, z, y]]) { const r = await jouer(l); for (const k of await jouer([x, y, z])) assert.ok(r.includes(k), r.join(' ; ')); }
+});
+
+test('réseau gardé d\'un recollage à l\'autre : le même résultat qu\'en repartant de zéro ; une autre voiture le refait', async () => {
+  const V = { lat: P[0], lon: P[1] }, tout = [
+    recu(trip(A, [cher1, milieu, radin2])), recu(trip(A, [radin1, milieu, cher2])), recu(trip(A, [{ ...radin1, par: [44.6, 0.5], km: 95, min: 72 }]), a, V),
+    recu(trip(P, [milieu, { ...radin2, par: [44.6, 3.5], km: 90, min: 66 }]), V, b), recu(trip(P, [milieu, cher2]), V, b)];
+  const voir = l => l.map(r => `${r.km.toFixed(3)} ${r.min.toFixed(3)} ${r.tollKm.toFixed(3)} ${r.coutures} ${r.pts.length}`).sort();
+  const liste = [];
+  for (const x of tout) {
+    liste.push(x);
+    assert.deepEqual(voir(await recoller(liste, a, b)), voir(await recoller([...liste], a, b)), `${liste.length} trajets`);
+  }
+  const chere = { ...DEF, prix: 3, usure: 0.2 };
+  assert.deepEqual(voir(await recoller(liste, a, b, { couts: chere })), voir(await recoller([...liste], a, b, { couts: chere })));
+});
+
+test('beaucoup de points : la table grandit sans rien perdre ; un bout décalé de 20 cm se soude', async () => {
+  // 60 000 points par trajet, un point tous les 5 m : la table commence à 65 536 cases.
+  const long = (dep, vers, par, n, reste) => {
+    const pts = [dep]; for (let i = 1; i <= n; i++) { const f = i / n, c = Math.sin(Math.PI * f); pts.push([dep[0] + (vers[0] - dep[0]) * f + (par - 45) * c, dep[1] + (vers[1] - dep[1]) * f]); }
+    return { ...reste, pts };
+  };
+  const monter = l => {
+    const pts = [], maneuvers = [];
+    for (const t of l) { const i0 = Math.max(0, pts.length - 1); pts.push(...(pts.length ? t.pts.slice(1) : t.pts)); maneuvers.push({ type: 1, length: t.km, time: t.min * 60, begin_shape_index: i0, end_shape_index: pts.length - 1, highway: t.nom[0] === 'A', toll: !!t.peage, street_names: [t.nom], instruction: '' }); }
+    const s = k => maneuvers.reduce((x, m) => x + m[k], 0);
+    return { summary: { length: s('length'), time: s('time'), has_toll: maneuvers.some(m => m.toll) }, legs: [{ shape: encode(pts), maneuvers }] };
+  };
+  const c1 = long(A, P, 45.2, 20000, { km: 80, min: 45, nom: 'A1', peage: true }), r1 = long(A, P, 44.8, 20000, { km: 80, min: 70, nom: 'N1' });
+  const mil = long(P, Q, 45, 20000, { km: 160, min: 95, nom: 'A2' });
+  const c2 = long(Q, B, 45.2, 20000, { km: 80, min: 45, nom: 'A3', peage: true }), r2 = long(Q, B, 44.8, 20000, { km: 80, min: 70, nom: 'N3' });
+  const l = await recoller([recu(monter([c1, mil, r2])), recu(monter([r1, mil, c2]))], a, b);
+  assert.deepEqual(l.map(r => Math.round(r.tollKm)).sort((x, y) => x - y), [0, 160]);
+  // Deux morceaux bout à bout, leur point commun écrit à un chiffre près : ils se suivent quand même par la rue qui y mène.
+  const V = { lat: P[0], lon: P[1] }, P2 = [P[0] + 2e-6, P[1] - 1e-6], bouge = { ...milieu };
+  const m = await recoller([recu(trip(A, [cher1, milieu, cher2])), recu(trip(A, [{ ...radin1, vers: P2 }]), a, V), recu(trip(P2, [bouge, radin2]), V, b)], a, b);
+  assert.ok(m.some(r => Math.round(r.tollKm) === 80), 'du morceau décalé à la route connue');
 });

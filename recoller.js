@@ -8,8 +8,11 @@ import { analyse, classe, DEF, K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_R
 import { dkm } from './mixtes.js';
 import { TARIFS_KM } from './peages-data.js';
 
-/** Écarts en dessous desquels deux débuts de trajet se valent (min, €), et temps au-delà du plus rapide (min). */
+/** Écarts en dessous desquels deux trajets entiers se valent (min, €), et temps au-delà du plus rapide (min). */
 export const PAS_MIN = 0.5, PAS_EUR = 0.3, PLUS_MAX = 130;
+/** Écarts en dessous desquels deux débuts de trajet se valent. Bien plus fins (3.67.0) : écartés à 30 centimes près à chaque carrefour,
+ *  les petits gains d'un long trajet se perdaient un par un (jusqu'à 4,50 € au banc). */
+export const FIN_MIN = 0.03, FIN_EUR = 0.02;
 /** Poids du péage estimé au km : les tickets réels s'en écartent, trois fronts au lieu d'un ratissent plus large. */
 export const POIDS_PEAGE = [0.8, 1, 1.25];
 const TRANCHE = 25;   // ms de calcul entre deux pauses, pour que l'écran réponde (3.58.0 ; avant, tous les 20 trajets : jusqu'à 0,6 s)
@@ -42,35 +45,72 @@ function tas() {
   };
 }
 
-// Longueurs et sommets de chaque trajet reçu, gardés d'un recollage à l'autre : la liste ne fait que grandir (3.58.0).
-const lus = new WeakMap();
+/** Numérote des paires d'entiers, dans l'ordre où elles arrivent. Table à adressage ouvert : une Map à clés décimales prenait l'essentiel
+ *  du temps du recollage, avec des centaines de milliers de points. */
+function numeroteur() {
+  let cap = 1 << 16, X = new Int32Array(cap), Y = new Int32Array(cap), N = new Int32Array(cap), n = 0;   // N : numéro + 1, 0 pour une case vide
+  const place = (x, y) => {
+    let h = Math.imul(x, 0x9E3779B1) ^ Math.imul(y, 0x85EBCA6B);
+    h = (h ^ (h >>> 15)) & (cap - 1);
+    while (N[h] && (X[h] !== x || Y[h] !== y)) h = (h + 1) & (cap - 1);
+    return h;
+  };
+  const poser = (h, x, y, num) => { X[h] = x; Y[h] = y; N[h] = num; };
+  const numero = (x, y) => {
+    const h = place(x, y);
+    if (N[h]) return N[h] - 1;
+    poser(h, x, y, ++n);
+    if (n * 2 > cap) {
+      const [x0, y0, n0] = [X, Y, N];
+      cap *= 2; X = new Int32Array(cap); Y = new Int32Array(cap); N = new Int32Array(cap);
+      for (let i = 0; i < n0.length; i++) if (n0[i]) poser(place(x0[i], y0[i]), x0[i], y0[i], n0[i]);
+    }
+    return n - 1;
+  };
+  numero.connu = (x, y) => N[place(x, y)] - 1;   // −1 : inconnu
+  return numero;
+}
+
+// Le réseau est gardé d'un recollage à l'autre (3.67.0) : la liste des trajets reçus ne fait que grandir, seuls les nouveaux s'y
+// ajoutent. Avant, tout était refait à chaque fois : jusqu'à 4 s de calcul sur un long trajet, bien plus sur un téléphone.
+const reseaux = new WeakMap();   // liste des trajets reçus → son réseau
+const RIEN = [];
+// Le bout d'un trajet tombe au milieu d'une rue, arrondi au millionième de degré : d'une réponse à l'autre, le même point change
+// parfois d'un chiffre ou deux (20 cm). Les bouts se soudent donc au point connu le plus proche ; le reste du tracé est exact.
+const AUTOUR = [-2, -1, 0, 1, 2].flatMap(x => [-2, -1, 0, 1, 2].map(y => [x, y])).sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
 /** Le réseau : arêtes orientées (deux points voisins d'un tracé), puis chaînes d'arêtes sans carrefour. */
 async function reseauDe(recus, a, b, couts, pause) {
-  const A = [a.lat, a.lon], B = [b.lat, b.lon], rang = new Map(), aretes = [], lieux = new Map();
-  if (!lus.has(recus)) lus.set(recus, { sommets: new Map(), faits: [] });
-  const { sommets, faits } = lus.get(recus);
-  const sommet = p => {
-    const k = (Math.round(p[0] * 1e6) + 9e7) * 4e8 + Math.round(p[1] * 1e6) + 2e8;
-    let i = sommets.get(k);
-    if (i === undefined) sommets.set(k, i = sommets.size);
-    return i;
+  const A = [a.lat, a.lon], B = [b.lat, b.lon], cle = JSON.stringify([A, B, couts]);
+  let R = reseaux.get(recus);
+  // Une autre voiture, d'autres bouts : les prix des arêtes changent, tout est repris.
+  if (!R || R.cle !== cle || R.T.some((t, q) => t.pts !== recus[q]?.pts)) {
+    // Arêtes en listes parallèles : temps, euros, péage, première arête suivante (−1 : aucune) ; `suivs` : les autres suivantes, aux carrefours.
+    // Une manœuvre ne donne que sa moyenne : 40 km de nationale et ses dix villages au même rythme. Deux avis sur chaque arête, donc
+    // deux recherches de chemins (3.67.0) : le premier reçu, et celui de la manœuvre la plus courte (`…2`, `long` : sa longueur).
+    R = { cle, sommets: numeroteur(), rang: numeroteur(), min: [], eur: [], peage: [], min2: [], eur2: [], peage2: [], long: [], suiv: [], suivs: new Map(), lieux: new Map(), T: [] };
+    reseaux.set(recus, R);
+  }
+  const { sommets, rang, min, eur, peage, min2, eur2, peage2, long, suiv, suivs, lieux, T } = R;
+  const sommet = p => sommets(Math.round(p[0] * 1e6), Math.round(p[1] * 1e6));
+  const bout = p => {
+    const x = Math.round(p[0] * 1e6), y = Math.round(p[1] * 1e6);
+    for (const [dx, dy] of AUTOUR) { const i = sommets.connu(x + dx, y + dy); if (i >= 0) return i; }
+    return sommets(x, y);
   };
   const lieu = p => {
     const k = `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
     if (!lieux.has(k)) lieux.set(k, { arrivees: new Set(), departs: new Set() });
     return lieux.get(k);
   };
-  const T = [];
+  const suivre = (x, y) => {   // l'arête y suit l'arête x
+    if (suiv[x] < 0) suiv[x] = y;
+    else if (suiv[x] !== y) { const l = suivs.get(x); if (!l) suivs.set(x, [y]); else if (!l.includes(y)) l.push(y); }
+  };
   let t0 = performance.now();
-  for (const [q, { de, vers, trip, pts }] of recus.entries()) {
+  for (let q = T.length; q < recus.length; q++) {
     if (performance.now() - t0 > TRANCHE) { await pause(); t0 = performance.now(); }
-    const man = trip.legs[0].maneuvers || [], suite = new Int32Array(pts.length).fill(-1);
-    if (faits[q]?.pts !== pts) {
-      const L = new Float64Array(pts.length);
-      for (let i = 1; i < pts.length; i++) L[i] = L[i - 1] + dkm(pts[i - 1], pts[i]);
-      faits[q] = { pts, L, S: Int32Array.from(pts, sommet) };
-    }
-    const { L, S } = faits[q];
+    const { de, vers, trip, pts } = recus[q], man = trip.legs[0].maneuvers || [], suite = new Int32Array(pts.length).fill(-1), L = new Float64Array(pts.length);
+    for (let i = 1; i < pts.length; i++) L[i] = L[i - 1] + dkm(pts[i - 1], pts[i]);
     T.push({ leg: trip.legs[0], man, pts, L, suite });
     let avant = -1;
     for (const m of man) {
@@ -79,68 +119,80 @@ async function reseauDe(recus, a, b, couts, pause) {
       // Temps, conso, usure et péage au km de tracé, comme dans analyse et cost (sans relief ni vent).
       const c = classe(m), f = (m.length || 0) / d, t = (m.time || 0) / 60 / d, ref = m.toll ? refAutoroute(m) : null;
       const km = ((c === 'ville' ? couts.cville : c === 'route' ? couts.croute : couts.cauto) / 100 * couts.prix + couts.usure) * f;
-      const peage = m.toll && !couts.rembourse ? (ref && TARIFS_KM[ref] ? TARIFS_KM[ref][0] : couts.peage) * f : 0;
-      let u = S[i0];
+      const auKm = m.toll && !couts.rembourse ? (ref && TARIFS_KM[ref] ? TARIFS_KM[ref][0] : couts.peage) * f : 0;
+      let u = (i0 ? sommet : bout)(pts[i0]);
       for (let i = i0; i < i1; i++) {
-        const w = S[i + 1];
+        const w = (i + 2 < pts.length ? sommet : bout)(pts[i + 1]);
         if (u === w) continue;
-        const k = u * 4194304 + w;
-        let e = rang.get(k);
-        if (e === undefined) {
+        const e = rang(u, w), neuve = e === min.length;
+        if (neuve || d < long[e]) {
           const l = L[i + 1] - L[i];
-          let min = l * t * K_AUTOROUTE;
-          if (c === 'route') min = Math.max(l * t * K_ROUTE, l * f / V_MAX_ROUTE * 60);
-          if (c === 'ville') min = l * t * (dkm(pts[i], A) < BOUT_KM * 0.8 || dkm(pts[i], B) < BOUT_KM * 0.8 ? K_VILLE : K_VILLAGE);
-          rang.set(k, e = aretes.length);
-          aretes.push({ min, eur: l * km, peage: l * peage, suiv: [], prec: 0 });
+          let duree = l * t * K_AUTOROUTE;
+          if (c === 'route') duree = Math.max(l * t * K_ROUTE, l * f / V_MAX_ROUTE * 60);
+          if (c === 'ville') duree = l * t * (dkm(pts[i], A) < BOUT_KM * 0.8 || dkm(pts[i], B) < BOUT_KM * 0.8 ? K_VILLE : K_VILLAGE);
+          if (neuve) { min.push(duree); eur.push(l * km); peage.push(l * auKm); suiv.push(-1); }
+          min2[e] = duree; eur2[e] = l * km; peage2[e] = l * auKm; long[e] = d;
         }
         suite[i] = e;
-        if (avant >= 0) { if (!aretes[avant].suiv.includes(e)) aretes[avant].suiv.push(e); } else lieu(de).departs.add(e);
+        if (avant >= 0) suivre(avant, e); else lieu(de).departs.add(e);
         avant = e; u = w;
       }
     }
     if (avant >= 0) lieu(vers).arrivees.add(avant);
   }
   await pause();
-  for (const l of lieux.values()) for (const x of l.arrivees) for (const y of l.departs) if (!aretes[x].suiv.includes(y)) aretes[x].suiv.push(y);
-  for (const e of aretes) for (const x of e.suiv) aretes[x].prec++;
+  // Aux villes étapes, on passe d'un trajet qui arrive à un trajet qui part. Refait à chaque fois, à côté du réseau gardé.
+  const n = min.length, departs = lieu(a).departs, arrivees = lieu(b).arrivees, liens = new Map(), prec = new Int32Array(n), aPart = new Uint8Array(n);   // aPart : arête à plusieurs suites, ou fin d'un trajet
+  const suites = x => liens.get(x) || (suiv[x] < 0 ? RIEN : suivs.has(x) ? [suiv[x], ...suivs.get(x)] : [suiv[x]]);
+  for (let x = 0; x < n; x++) if (suiv[x] >= 0) prec[suiv[x]]++;
+  for (const [x, l] of suivs) { aPart[x] = 1; for (const y of l) prec[y]++; }
+  for (const l of lieux.values()) for (const x of l.arrivees) for (const y of l.departs) {
+    const s = suites(x);
+    if (!s.includes(y)) { liens.set(x, [...s, y]); aPart[x] = 1; prec[y]++; }
+  }
+  for (const x of arrivees) aPart[x] = 1;
 
-  const departs = lieu(a).departs, arrivees = lieu(b).arrivees, tetes = new Set(departs), chaineDe = new Int32Array(aretes.length).fill(-1), chaines = [];
-  for (const l of lieux.values()) for (const x of l.departs) tetes.add(x);   // un trajet commence là : couture possible
-  aretes.forEach((e, i) => { if (e.prec !== 1) tetes.add(i); if (e.suiv.length > 1 || arrivees.has(i)) for (const x of e.suiv) tetes.add(x); });
-  for (const tete of tetes) {
-    const c = { tete, bout: tete, min: 0, eur: 0, peage: 0, fin: false, trajets: [] };
-    for (let x = tete; ;) {
-      const e = aretes[x];
-      chaineDe[x] = chaines.length; c.bout = x; c.min += e.min; c.eur += e.eur; c.peage += e.peage;
+  const tetes = [], estTete = new Uint8Array(n), estBout = new Uint8Array(n), tete = x => { if (!estTete[x]) { estTete[x] = 1; tetes.push(x); } };
+  for (const x of departs) tete(x);
+  for (const l of lieux.values()) for (const x of l.departs) tete(x);   // un trajet commence là : couture possible
+  for (let x = 0; x < n; x++) { if (prec[x] !== 1) tete(x); if (aPart[x]) { const s = suites(x); if (s.length > 1 || arrivees.has(x)) for (const y of s) tete(y); } }
+  const chaineDe = new Int32Array(n).fill(-1), chaines = [];
+  for (const debut of tetes) {
+    const c = { tete: debut, bout: debut, min: 0, eur: 0, peage: 0, min2: 0, eur2: 0, peage2: 0, fin: false, trajets: [] };
+    for (let x = debut; ;) {
+      chaineDe[x] = chaines.length; c.bout = x;
+      c.min += min[x]; c.eur += eur[x]; c.peage += peage[x];
+      c.min2 += min2[x]; c.eur2 += eur2[x]; c.peage2 += peage2[x];
       if (arrivees.has(x)) { c.fin = true; break; }
-      if (e.suiv.length !== 1 || tetes.has(e.suiv[0])) break;
-      x = e.suiv[0];
+      const s = aPart[x] ? suites(x) : null, y = s ? (s.length === 1 ? s[0] : -1) : suiv[x];
+      if (y < 0 || estTete[y]) break;
+      x = y;
     }
+    estBout[c.bout] = 1;
     chaines.push(c);
   }
-  for (const c of chaines) c.suiv = c.fin ? [] : aretes[c.bout].suiv.map(x => chaineDe[x]);
+  for (const c of chaines) c.suiv = c.fin ? [] : suites(c.bout).map(x => chaineDe[x]);
   // Les trajets reçus qui parcourent chaque chaîne en entier : {q, i0, i1}.
-  T.forEach((t, q) => {
-    let deb = 0, ch = -1;
-    t.suite.forEach((x, i) => {
-      if (x < 0) return;
-      const c = chaineDe[x];
-      if (chaines[c].tete === x) { deb = i; ch = c; }
-      if (ch === c && chaines[c].bout === x) chaines[c].trajets.push({ q, i0: deb, i1: i + 1 });
-    });
-  });
+  for (const [q, { suite }] of T.entries()) {
+    for (let i = 0, deb = 0, ch = -1; i < suite.length; i++) {
+      const x = suite[i];
+      if (x < 0) continue;
+      if (estTete[x]) { deb = i; ch = chaineDe[x]; }
+      if (estBout[x] && ch === chaineDe[x] && chaines[ch].bout === x) chaines[ch].trajets.push({ q, i0: deb, i1: i + 1 });
+    }
+  }
   return { T, chaines, departs: [...departs].map(e => chaineDe[e]) };
 }
 
 /** Le front (temps, prix) des enchaînements de chaînes, du départ à l'arrivée : à chaque carrefour, on garde tous les
- *  débuts de trajet qu'aucun autre ne bat à la fois en temps et en prix. */
-function front({ chaines, departs }, poids, plusMax) {
+ *  débuts de trajet qu'aucun autre ne bat à la fois en temps et en prix. `court` : d'après la manœuvre la plus courte. */
+function front({ chaines, departs }, poids, plusMax, court) {
   const vus = chaines.map(() => []), file = tas(), fins = [];
   let plafond = Infinity;
   const ouvrir = (c, min, eur, av) => {
-    min += chaines[c].min; eur += chaines[c].eur + poids * chaines[c].peage;
-    if (min > plafond || vus[c].some(l => l.min <= min + PAS_MIN && l.eur <= eur + PAS_EUR)) return;
+    const k = chaines[c];
+    if (court) { min += k.min2; eur += k.eur2 + poids * k.peage2; } else { min += k.min; eur += k.eur + poids * k.peage; }
+    if (min > plafond || vus[c].some(l => l.min <= min + FIN_MIN && l.eur <= eur + FIN_EUR)) return;
     const l = { c, min, eur, av };
     vus[c].push(l); file.push(l);
   };
@@ -208,7 +260,7 @@ function assemblerMorceaux(morceaux, T) {
 export async function recoller(recus, a, b, { couts = DEF, poids = POIDS_PEAGE, plusMax = PLUS_MAX, pause = async () => {} } = {}) {
   if (recus.length < 2) return [];
   const R = await reseauDe(recus, a, b, couts, pause), chemins = new Map();
-  for (const p of couts.rembourse ? [0] : poids) { await pause(); for (const ch of front(R, p, plusMax)) chemins.set(ch.join(), ch); }
+  for (const p of couts.rembourse ? [0] : poids) for (const court of [false, true]) { await pause(); for (const ch of front(R, p, plusMax, court)) chemins.set(ch.join(), ch); }
   await pause();
   const out = [], vus = new Set();
   for (const ch of chemins.values()) {

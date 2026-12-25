@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Le véhicule quitte le résultat : **3.67.4 (25 décembre 2026)**
+Retour de l'auteur sur la 3.67.0 : changer de véhicule au milieu d'une recherche alourdit l'interface et ne sert pas.
+
+- La puce à droite du prix est retirée. Le véhicule se choisit à l'accueil, ou dans les réglages, comme avant la 3.67.0.
+- L'écart d'un trajet choisi à la main (« −27 € pour +25 min ») retrouve sa place sur la ligne du prix. La puce l'avait repoussé dessous : une ligne de moins.
+
 ### Directions déduites, plus souvent justes : **3.67.3 (25 décembre 2026)**
 La carte ne connaît le panneau que d'une étape sur trois. Pour les autres, la feuille de route écrivait la ville suivante, en pointillés, sans qu'on sache si elle tombait juste.
 

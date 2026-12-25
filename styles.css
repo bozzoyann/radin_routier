@@ -112,16 +112,13 @@ input:focus,select:focus{border-color:var(--bleu-txt);box-shadow:0 0 0 1px var(-
 .ruse input:checked::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .ruse:has(input:checked){background:var(--bleu-pale);box-shadow:inset 0 0 0 1.5px var(--bleu-txt)}
 .ruse:has(input:focus-visible){outline:3px solid var(--jaune);outline-offset:2px}
-/* Véhicules (3.67.0) : trois tuiles, silhouette et nom ; la fenêtre #garage les montre tous, avec le prix du trajet pour chacun */
+/* Véhicules (3.67.0) : trois tuiles, silhouette et nom ; la fenêtre #garage les montre tous, avec leur prix */
 .sil{display:block;width:48px;height:24px;flex:none}
 .tuiles-t{display:flex;align-items:center;justify-content:space-between;font-size:var(--t-s);color:var(--mut)}.tuiles-t .lien{margin:-8px 0}
 .tuile-v,.g-gab button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:72px;padding:8px 6px;border:0;border-radius:var(--r-m);background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--bord);color:var(--ink);font:600 var(--t-s)/1.2 var(--police);cursor:pointer}
 .tuile-v span{margin:auto 0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance;overflow-wrap:anywhere}
 @media(max-width:399px){.tuile-v{padding:8px 2px}}   /* « familial 1.6 dCi » tient en entier à 360 px */
 :is(.tuile-v,.g-gab button,.g-carbu button)[aria-pressed=true]{--sil-fond:var(--bleu-pale);background:var(--bleu-pale);box-shadow:inset 0 0 0 1.5px var(--bleu-txt);color:var(--bleu-txt)}
-.puce-v{flex:1 1 76px;max-width:176px;container-type:inline-size;margin-left:auto;align-self:center;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 10px;border:0;border-radius:var(--r-m);background:var(--champ);--sil-fond:var(--champ);color:var(--ink);font:500 var(--t-xs)/1.2 var(--police);text-align:left;cursor:pointer}
-.puce-v .sil{width:40px;height:20px}.puce-v span{flex:1;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-height:1.15}.puce-v .pic{width:16px;height:16px;margin-left:auto;color:var(--mut)}
-@container (max-width:172px){.puce-v .sil{width:32px;height:16px}}@container (max-width:117px){.puce-v span{display:none}}   /* prix long, écran étroit : la silhouette suffit, plutôt qu'un nom coupé */
 .garage{width:min(460px,100vw - 24px);max-height:min(640px,100dvh - 24px);margin:auto;padding:0 14px;border:0;border-radius:var(--r-l);background:var(--surf);color:var(--ink);box-shadow:var(--ombre);overflow-y:auto;overscroll-behavior:contain}.garage>:last-child,.garage>.g-tete+div{padding-bottom:14px}
 .garage::backdrop{background:rgb(17 24 39/.45)}
 .g-tete{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -4px;padding:8px 0;background:var(--surf)}.g-tete h2{flex:1;margin:0 0 0 4px;font:600 var(--t-l) var(--police)}

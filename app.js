@@ -23,7 +23,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.67.3';
+export const VERSION = '3.67.4';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -564,7 +564,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
 <div class="ligne">${ANNEAU}<span class="prix vide">&nbsp;</span><span class="duree vide">&nbsp;</span></div><div class="vide v-barre"></div>
 <div class="actions">${boutonFeuille(' disabled')}<button type="button" class="maps" disabled>Maps</button></div>`;
   else synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${best.r.coupe ? CISEAUX(22) : ''}${esc(base(best))}</button></div>
-<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}${best.r.ouvrages.some(o => o.inconnu) ? '<small class="mois">+ bac</small>' : ''}</span><span class="duree">${fmtT(best.r.min)}</span>${bouchonsTxt(best.r)}${puceVehicule()}</div>${ecart}${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${depart && !mois ? `<div class="trafic-h dep-arr"><span>Départ ${quandTxt(depart)}</span> <span>arrivée vers ${versTxt(+depart + best.r.min * 6e4)}</span></div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
+<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}${best.r.ouvrages.some(o => o.inconnu) ? '<small class="mois">+ bac</small>' : ''}</span><span class="duree">${fmtT(best.r.min)}</span>${bouchonsTxt(best.r)}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${depart && !mois ? `<div class="trafic-h dep-arr"><span>Départ ${quandTxt(depart)}</span> <span>arrivée vers ${versTxt(+depart + best.r.min * 6e4)}</span></div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
 ${depenses(best.c, rapide.c.eur, remb, motPeage(best.r, best.c))}${ticket}
 <div class="actions">${actionsTete(best)}</div>${feuilleOuverte ? feuille(best) : pleinOuvert && pleins && pleins.length ? listePlein(pleins) : ''}`;
   // Ticket coupé : où sortir (le lien Maps passe par le péage de la coupe).
@@ -2044,8 +2044,6 @@ $('vehs').addEventListener('click', e => {
 /** Les réglages d'un véhicule de la liste, au format de settings() : ce que le calcul lirait s'il était choisi. */
 const reglagesDe = p => ({ carbu: p.carbu, gabarit: gabaritDe(p), prix: prixPour(p.carbu), ...Object.fromEntries(PROF_KEYS.map(k => [k, depuisChamp(k, versChamp(k, p[k] ?? DEF[k]))])) });
 const surResultats = () => routes.length > 0 && $('f').classList.contains('replie');
-/** Le véhicule choisi, à droite du prix : un toucher ouvre la liste. */
-const puceVehicule = () => `<button type="button" class="puce-v" data-garage aria-haspopup="dialog" aria-label="Véhicule : ${esc(actif().nom)}. En changer">${dessin(actif())}<span>${esc(actif().nom)}</span><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 
 const garage = $('garage');
 let garageN = 0, garageT = 0, garagePrix = new Map();   // véhicule → {eur, dt} : le trajet recommandé avec lui, sinon le coût de 100 km
@@ -2098,7 +2096,6 @@ function ouvrirGarage() {
   garage.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
 }
 $('vehtous').addEventListener('click', ouvrirGarage);
-$('list').addEventListener('click', e => { if (e.target.closest('[data-garage]')) ouvrirGarage(); });
 garage.addEventListener('click', e => {
   const v = e.target.closest('.g-v'), r = e.target.closest('[data-r]');
   if (v) { garage.close(); prendreVehicule(v.dataset.v); if (surResultats() && !$('plusregl').open) $('regl').open = false; }
@@ -2108,7 +2105,7 @@ garage.addEventListener('click', e => {
     requestAnimationFrame(() => $('plusregl').scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }
 });
-garage.addEventListener('close', () => { garageN++; $('list').querySelector('[data-garage]')?.focus({ preventScroll: true }); });
+garage.addEventListener('close', () => { garageN++; });
 
 // Ajouter : trois questions, le nom si on veut. Le reste (ville, route, autoroute, usure) vient d'un véhicule moyen du même type.
 const neuf = { gabarit: 'compacte', carbu: 'SP95-E10', main: false };
@@ -2142,7 +2139,7 @@ $('g-ajout').addEventListener('keydown', e => { if (e.key === 'Enter' && e.targe
 $('proChk').addEventListener('change', e => { pro = e.target.checked; render(); });
 $('pnom').addEventListener('input', () => {
   actif().nom = $('regl-nom').textContent = $('pnom').value.trim() || 'Sans nom';
-  save(); if (routes.length) render();   // le nom est aussi à côté du prix
+  save();
 });
 // « Remettre les véhicules types » : ceux supprimés (ou renommés) reviennent, aux valeurs du catalogue. Seulement s'il en manque.
 const manquants = () => profilsManquants(profils.list.map(p => p.nom));

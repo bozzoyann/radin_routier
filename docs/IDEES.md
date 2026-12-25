@@ -86,6 +86,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Tous les trajets d'office dès que Max partage une pastille | Toucher la pastille ouvre le graphique, la retoucher le resserre : gardé (22 décembre 2026) |
 | Séparer autoroute et voie express, par une couleur ou un trait | Les couleurs des panneaux suffisent : c'est ce qu'on voit sur la route (25 décembre 2026) |
 | Quatre pastilles toujours différentes | Quand rien d'intéressant n'existe entre deux, elles restent ensemble : pas de mauvais trajet pour remplir une case (25 décembre 2026) |
+| Radin au palier du milieu quand il rejoint Max | Radin doit rester radin : les deux restent réunis (25 décembre 2026) |
 | Numéro de route seul sur la carte | L'auteur ne le situe pas : la ville d'abord, la route avec (25 décembre 2026) |
 | Pressé moins strict (cassure à 3 au lieu de 2) | Deux trajets changent sur vingt, 3 à 6 € pour 10 min ; et il saute les marches du milieu au lieu de s'y arrêter (25 décembre 2026) |
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |

@@ -237,15 +237,15 @@ export function lireTrajet(search) {
 
 /**
  * Lien « Ouvrir dans Maps » (doc Google Maps URLs). `de` absent : Maps part de la position du téléphone et
- * propose « Démarrer » tout de suite. 3 points de passage au plus : c'est la limite des navigateurs mobiles
- * (9 dans l'appli). `sansPeage` : le trajet n'a aucun péage, Maps les évite aussi entre deux points ; `sansBac` : il contourne un bac.
+ * propose « Démarrer » tout de suite. 9 points de passage au plus, la limite de l'appli Google Maps (3 dans un
+ * navigateur mobile). `sansPeage` : le trajet n'a aucun péage, Maps les évite aussi entre deux points ; `sansBac` : il contourne un bac.
  */
 export function lienMaps({ de, a, passages = [], sansPeage = false, sansBac = false }) {
   const ll = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
   const q = new URLSearchParams({ api: '1', travelmode: 'driving' });
   if (de) q.set('origin', ll(de));
   q.set('destination', ll(a));
-  if (passages.length) q.set('waypoints', passages.slice(0, 3).map(ll).join('|'));
+  if (passages.length) q.set('waypoints', passages.slice(0, 9).map(ll).join('|'));
   const eviter = [...(sansPeage ? ['tolls'] : []), ...(sansBac ? ['ferries'] : [])];
   if (eviter.length) q.set('avoid', eviter.join(','));
   return `https://www.google.com/maps/dir/?${q}`;

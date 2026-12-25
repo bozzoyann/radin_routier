@@ -126,6 +126,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | Fichier | Rôle |
 |---|---|
 | `index.html`, `styles.css`, `app.js` | La page, la charte, l'interface |
+| `suivi-maps.js` | Étapes ajoutées au lien Maps là où le GPS quitterait la route |
 | `recherche.js`, `mixtes.js`, `explore.js`, `recoller.js` | Le moteur de recherche, sans DOM ni réseau |
 | `cost.js` | Le coût, les temps, le classement, les profils |
 | `routing.js`, `garde.js` | Adresses et itinéraires, gardés sept jours ; trafic, vent et prix, quelques minutes à quelques heures |
@@ -164,5 +165,5 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 - **Un seul véhicule mesuré** : conso, relief et trajet à 110 calés sur une compacte essence ; les autres gabarits sont déduits.
 - **Hypothèses, pas des mesures** : bouchons (1 L/h), feux (0,01 L), usure en ville.
 - **Péage** : une gare non reconnue retombe sur le tarif au km (signalé dans le détail).
-- **Google Maps** peut refaire son tracé entre les 3 points de passage du lien.
+- **Google Maps** refait son tracé entre les étapes du lien : trois sans clé TomTom ; avec une clé, le lien du trajet en tête en reçoit d'autres là où le GPS quitterait la route, neuf au plus (`suivi-maps.js`, 3.72.0).
 - **Serveur public** : partagé, sans garantie. Au-delà d'un cercle privé, il faudrait un serveur à soi.

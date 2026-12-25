@@ -20,10 +20,11 @@ import { ICI, lireTrajets, noterTrajet, basculerFavori, trouver, aProposer, lieu
 import { ventPrevu, lireVent } from './meteo.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
 import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
+import { completer, urlGps, lireGps } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.71.3';
+export const VERSION = '3.72.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -216,7 +217,7 @@ function save() {
 const milieu = pts => { const c = cumul(pts), m = c.at(-1) / 2, i = Math.max(1, c.findIndex(x => x >= m)), f = (m - c[i - 1]) / (c[i] - c[i - 1] || 1); return pts[i].map((x, k) => pts[i - 1][k] + (x - pts[i - 1][k]) * f); };
 const avecBac = () => trouves().some(r => r.bacKm > 0);
 const passagesVus = new WeakMap();
-function gmaps({ r, c }, ref) {
+function etapesMaps({ r, c }, ref) {
   // 3 points de passage là où le trajet s'écarte du plus rapide `ref` (mixtes.js pointsDePassage) : le GPS est
   // obligé de suivre le détour au lieu de reprendre l'autoroute.
   // Gardés par tracé : le double à 110 d'un trajet, refait à chaque prix, a les mêmes (3.58.0).
@@ -234,7 +235,30 @@ function gmaps({ r, c }, ref) {
     const rang = p => r.pts.reduce((m, q, i) => (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) < m[0] ? [Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]), i] : m), [Infinity, 0])[1];
     passages = [...r.coupe.gares.map(g => g.p), ...passages].map(p => [rang(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   }
-  return lienMaps({ de: ici ? null : r.pts[0], a: r.pts.at(-1), passages, sansPeage: c.toll < 0.5 && !r.bacKm && !(r.suisse || []).length, sansBac: !r.bacKm && avecBac() });
+  return { de: ici ? null : r.pts[0], a: r.pts.at(-1), passages, sansPeage: c.toll < 0.5 && !r.bacKm && !(r.suisse || []).length, sansBac: !r.bacKm && avecBac(), auSec };
+}
+// Étapes ajoutées là où le GPS quitterait la route (suivi-maps.js, 3.72.0), par tracé, tant que le lien de départ ne change pas.
+const etapesPlus = new WeakMap(), cleEtapes = m => JSON.stringify([m.passages, m.sansPeage, m.sansBac]);
+function gmaps(x, ref) {
+  const m = etapesMaps(x, ref), plus = etapesPlus.get(x.r.pts);
+  return lienMaps(plus && plus.passages && plus.cle === cleEtapes(m) ? { ...m, passages: plus.passages } : m);
+}
+/** Le trajet en tête, une fois le trafic connu : son lien Maps est complété en silence. Touché avant la fin, le bouton garde ses trois étapes. */
+async function suivreMaps(moi) {
+  if (!enTete || moi !== tt || moi.arret || !cleTT || rech.etat !== 'fini') return;
+  const { x, ref } = enTete, m = etapesMaps(x, ref), cle = cleEtapes(m), pts = x.r.pts;
+  if ((etapesPlus.get(pts) || {}).cle === cle) return;
+  const etat = { cle, passages: null };
+  etapesPlus.set(pts, etat);
+  try {
+    etat.passages = await completer(pts, m.passages, async l => {
+      if (moi !== tt || moi.requetes >= BUDGET || etapesPlus.get(pts) !== etat) return null;
+      moi.requetes++;
+      const rep = await fetchTT(urlGps([pts[0], ...l, pts.at(-1)], m), { headers: { 'TomTom-Api-Key': cleTT } });
+      return rep.ok ? lireGps(await rep.json()) : null;
+    }, { poser: m.auSec });
+  } catch (e) { return; }   // réseau : le lien garde ses trois étapes
+  if (enTete && enTete.x.r.pts === pts) for (const a of document.querySelectorAll(`.maps[data-parti="${enTete.x.r.id}"]`)) a.href = gmaps(enTete.x, enTete.ref);
 }
 
 const fmtEur = v => `${v.toFixed(2).replace('.', ',')} €`;
@@ -447,6 +471,7 @@ function render(dessin = true) {
   // Dans la carte du résultat, la feuille de route d'abord, Maps à côté (3.61.0, demande de l'auteur : on lit le trajet avant de partir).
   const fleche = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const boutonFeuille = (inactif = '') => `<button type="button" class="feuille-b" id="feuille" aria-expanded="${feuilleOuverte}"${inactif}>Feuille de route${fleche}</button>`;
+  enTete = { x: best, ref: rapide.r };
   const pleins = plein(best.r, s);   // le plein sur la route, une fois la recherche finie
   const actionsTete = x => boutonFeuille() + boutonPlein(pleins) + boutonMaps(x).replace('rel="noopener">Ouvrir dans Maps', 'rel="noopener" aria-label="Ouvrir dans Maps">Maps');
 
@@ -1794,6 +1819,7 @@ async function run(e) {
 let cleTT = null;
 const nouveauTT = () => ({ cache: new Map(), fait: 0, total: 0, requetes: 0, echecs: 0, encours: false, arret: '' });
 let tt = nouveauTT();
+let enTete = null;   // { x, ref } : le trajet en tête et le plus rapide, pour son lien Maps
 let dernierClassement = null;   // { rows, k } du dernier affichage : les trajets à recalculer en dépendent
 const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec (null)
 // Dans le détail : « Trafic : +4 min de ralentissement (TomTom) » ; la durée du trajet l'inclut déjà (2.11.0). Même mesure
@@ -1869,7 +1895,7 @@ async function majTrafic() {
   if (!('arrivee' in moi)) { moi.arrivee = mois ? arrivee : null; moi.depart = depart && +depart > Date.now() ? depart : null; }   // fixé pour ce calcul : les temps restent comparables
   // Rien à faire : ne pas se dire « en cours ». Chaque affichage passe ici, et la fin d'un calcul redemande un affichage :
   // l'appli se redessinait sans fin, barre bloquée à 100 % (3.62.3).
-  if (!resteTT(moi).length && !sansPlusTot(moi)) return;
+  if (!resteTT(moi).length && !sansPlusTot(moi)) { suivreMaps(moi); return; }
   moi.encours = true;
   const enVol = new Set(), finis = [];   // tracés en route (ENSEMBLE à la fois), réponses arrivées
   let reveil = null;
@@ -1899,7 +1925,7 @@ async function majTrafic() {
     }
     if (moi === tt && !moi.arret) await plusTot(moi);
   } finally {
-    if (moi === tt) { moi.encours = false; majAvancement(); etatCle(); }
+    if (moi === tt) { moi.encours = false; majAvancement(); etatCle(); suivreMaps(moi); }
   }
 }
 // Arriver plus tôt (3.30.0, demande de l'auteur) : le trajet recommandé, pour arriver 10 et 20 min plus tôt.

@@ -1892,7 +1892,7 @@ function majGarage() {
     const x = garagePrix.get(p.id), de = x && vu ? ecartE(vu.eur, x.eur) : 0, dt = x && vu ? ecartT(vu.min, x.min) : 0;
     const e = p === ici ? 'choisi' : [de > 0 ? `<em>−${de} €</em>` : de < 0 ? `+${-de} €` : x ? 'même prix' : '', Math.abs(dt) >= 1 ? `${dt > 0 ? '+' : '−'}${fmtT(Math.abs(dt))}` : ''].filter(Boolean).join(' · ');
     return `<li><button type="button" class="g-v" data-v="${esc(p.id)}" aria-pressed="${p === ici}">${dessin(p)}<b>${esc(p.nom)}</b><b class="g-p">${x ? `${Math.round(x.eur)} €` : '…'}</b>`
-      + `<small>${esc(p.carbu)} · ${nb1(consoMoyenne(p))} ${unite(p.carbu)}/100</small><small class="g-e">${e || '&nbsp;'}</small><i style="--p:${x ? (x.eur / max).toFixed(3) : 0}"></i></button><button type="button" class="icone" data-r="${esc(p.id)}" aria-label="Régler ${esc(p.nom)}">${CRAYON}</button></li>`;
+      + `<span class="g-l2"><small>${esc(p.carbu)} · ${nb1(consoMoyenne(p))} ${unite(p.carbu)}/100</small><small class="g-e">${e || '&nbsp;'}</small></span><i style="--p:${x ? (x.eur / max).toFixed(3) : 0}"></i></button><button type="button" class="icone" data-r="${esc(p.id)}" aria-label="Régler ${esc(p.nom)}">${CRAYON}</button></li>`;
   };
   const siens = profils.list.filter(vehiculePerso), autres = profils.list.filter(p => !vehiculePerso(p)), quoi = !trajet ? '100 km, usure comprise' : mois ? 'ce trajet, par mois' : 'ce trajet';
   refaire($('g-liste'), [['Mes véhicules', siens], ['Véhicules types', autres]].filter(([, l]) => l.length).map(([t, l], i) => `<div class="g-t"><span>${t}</span>${i ? '' : `<span>${quoi}</span>`}</div><ul>${l.map(ligne).join('')}</ul>`).join(''));
@@ -2209,7 +2209,7 @@ function vueCarnet(detail) {
 function ouvrirCarnet() {
   const t = tirelire(carnet), l = carnet.filter(x => x.fait).sort((a, b) => b.t - a.t), max = Math.max(1, ...l.map(gain));
   $('c-tot').innerHTML = `${cochon()}<b>${t.eur} €</b><span>gagnés en ${t.n} trajet${t.n > 1 ? 's' : ''},<br>pour ${fmtT(t.min)} de route en plus</span>`;
-  $('c-liste').innerHTML = l.map(x => `<li><button type="button" class="g-v c-l" data-c="${x.id}"><b>${trajetTxt(x)}</b><b class="g-p">${gain(x)} €</b><small>${jourTxt(x.t)} · ${Math.round(x.eur)} €${x.reel ? `, réel ${Math.round(comparer(x).reel.eur)} €` : ''}</small><small class="g-e">${fmtT(x.min)}</small><i style="--p:${(gain(x) / max).toFixed(3)}"></i></button></li>`).join('');
+  $('c-liste').innerHTML = l.map(x => `<li><button type="button" class="g-v c-l" data-c="${x.id}"><b>${trajetTxt(x)}</b><b class="g-p">${gain(x)} €</b><span class="g-l2"><small>${jourTxt(x.t)} · ${Math.round(x.eur)} €${x.reel ? `, réel ${Math.round(comparer(x).reel.eur)} €` : ''}</small><small class="g-e">${fmtT(x.min)}</small></span><i style="--p:${(gain(x) / max).toFixed(3)}"></i></button></li>`).join('');
   vueCarnet(false);
   if (!livre.open) livre.showModal();
 }

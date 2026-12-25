@@ -10,7 +10,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **La carte ne montre que les trajets des quatre pastilles**, chacun dans sa couleur, sans prix, et le trajet choisi ; les autres sont sur le graphique (22 décembre 2026).
 - **Chercher un maximum de pistes, ne montrer que celles en lice** : ce qui est battu de loin, en temps et en prix, sort du graphique (23 décembre 2026).
 - **Le graphique reste**, et l'appli exploite **un maximum de pistes** : ne jamais proposer d'en réduire le nombre pour aller plus vite.
-- Usage privé : l'auteur, quelques proches et collègues. Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
+- Usage privé : l'auteur, quelques proches et collègues (confirmé le 25 décembre 2026). Un peu d'inconfort est accepté (saisir une clé). Piste préférée pour aller plus loin : proposer l'idée à une appli de navigation française.
 - **Au quotidien, une minute coûte cher** : détour par défaut de 5 min, pas plus, et 4 € par mois au moins pour 3 min (22 décembre 2026, après un tour de table entre collègues : le moindre ajout pèse beaucoup dans la tête).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
 - **À prix presque égal, l'autoroute** : on s'y arrête plus facilement, et elle est plus sûre. Presque égal : 3 %, 5 € au plus (22 décembre 2026).
@@ -22,7 +22,6 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Un toucher pour un trajet connu** : favoris et récents à l'accueil (demande de l'auteur, 25 décembre 2026).
 - **Rien de personnel ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
 - **Mesurer l'usage, sans suivre personne** : un compteur anonyme et « Signaler un problème » (choix de l'auteur, 25 décembre 2026). Jamais un lieu ni un trajet ; allumé d'office, toujours refusable, et muet si le navigateur refuse le suivi. Un bloqueur n'est pas contourné.
-- **Pour l'auteur et ses proches** (25 décembre 2026) : pas de promotion ni de fonction pensée pour un large public. La priorité va à la fiabilité et à une prise en main sans explication.
 - **Trafic gardé 15 min**, puis redemandé (choix confirmé par l'auteur, 25 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 

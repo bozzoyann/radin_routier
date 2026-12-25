@@ -11,6 +11,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.69.0', '2026-12-25', "« Signaler un problème », dans les réglages : un message tout prêt, sans lieu ni trajet, à envoyer par l'appli de son choix."],
   ['3.68.1', '2026-12-25', 'Fiche du véhicule : le gabarit se lit en entier.'],
   ['3.68.0', '2026-12-25', 'Mon garage : à la première ouverture, choisir un véhicule type ; ensuite, seulement les siens, réglés sur place avec le crayon. SUV diesel ajouté.'],
   ['3.67.7', '2026-12-25', "Prix des carburants dans les réglages, un par énergie : celui du jour, ou celui qu'on saisit. Le véhicule ne garde que son énergie."],

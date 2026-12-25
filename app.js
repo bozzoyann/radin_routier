@@ -19,10 +19,11 @@ import { chercherStations, stationsUtiles, passagesAvec, valentLeDetour, autour,
 import { ICI, lireTrajets, noterTrajet, basculerFavori, trouver, aProposer, lieuxRecents, nomCourt } from './trajets.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
+import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.68.1';
+export const VERSION = '3.69.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1705,6 +1706,7 @@ async function run(e) {
     garderTrajets(noterTrajet(trajets, a, b));
     depart = lireQuand(); demanderVent(a, b); merci = null; chercheLe = Date.now(); majCarnet();
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set(); sansBac = false;
+    compter('recherche');
     lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = avances; avances = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; course = null;   // la barre repart de zéro
@@ -1774,6 +1776,7 @@ async function run(e) {
     if (err && err.message === SANS_POSITION) return;   // le message y est déjà (localiser)
     if (err && err.message === ARRET) { st.className = ''; st.textContent = 'Recherche arrêtée.'; return; }
     st.className = 'err';
+    if (err?.message !== MEME_LIEU) compter('recherche ratée', !navigator.onLine || err?.message === HORS_LIGNE ? 'hors connexion' : lieux ? 'itinéraires' : 'adresses');
     if (err && err.message === MEME_LIEU) { st.textContent = 'Départ et arrivée au même endroit.'; return; }
     st.textContent = !navigator.onLine || (err && err.message === HORS_LIGNE)
       ? 'Hors connexion : le calcul des trajets nécessite internet.'
@@ -1950,6 +1953,32 @@ async function partagerCle() {
   try { await navigator.clipboard.writeText(url); st.textContent = 'Lien privé copié : il donne la clé, à n\'envoyer qu\'à des proches.'; }
   catch (e) { prompt('Lien privé (il donne la clé) :', url); }
 }
+
+// ---------- Compteurs anonymes et signalement (3.69.0, mesure.js) ----------
+const SKEY = 'rr-stats', erreurs = [];
+// Refusé dans les réglages, ou par le navigateur (« ne pas me suivre ») : rien ne part.
+const compteurOuvert = () => COMPTEUR && store.get(SKEY) !== false && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+function compter(nom, detail) {
+  const url = compteurOuvert() && adresseCompte(COMPTEUR, nom, { detail, version: VERSION, hasard: Math.random().toString(36).slice(2, 7) });
+  if (url) try { navigator.sendBeacon(url); } catch { /* compteur bloqué : l'appli n'en dépend pas */ }
+}
+for (const t of ['error', 'unhandledrejection']) addEventListener(t, e => {
+  const ou = endroit(e);
+  if (erreurs.includes(ou)) return;   // une fois chacune : une erreur en boucle ne compte pas mille fois
+  erreurs.push(ou); compter('erreur', ou);
+});
+$('stats-l').hidden = !COMPTEUR; $('stats').checked = store.get(SKEY) !== false;
+$('stats').addEventListener('change', () => store.set(SKEY, $('stats').checked));
+/** Un message prêt à envoyer, par l'appli de son choix : ni compte à créer, ni adresse publiée. */
+$('signaler').addEventListener('click', async () => {
+  const p = actif(), text = rapport({ version: VERSION, appareil: navigator.userAgent, ecran: `${innerWidth} × ${innerHeight}`, sombre: matchMedia('(prefers-color-scheme: dark)').matches,
+    recherche: { aucune: 'pas lancée', encours: 'en cours', fini: 'finie' }[rech.etat], trajets: trouves().length, trafic: !!cleTT, enLigne: navigator.onLine, vehicule: `${gabaritDe(p)}, ${p.carbu}`, erreurs: erreurs.slice(-3) });
+  compter('signalement');
+  try { if (navigator.share) { await navigator.share({ title: 'Routier radin : un problème', text }); return; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); $('signale').textContent = 'Message copié : le coller dans un SMS ou un e-mail, et décrire le problème.'; }
+  catch (e) { prompt('Message à copier :', text); }
+});
 
 // ---------- Profils véhicule ----------
 const nouveauProfil = (nom, base = {}) => ({
@@ -2180,7 +2209,7 @@ $('list').addEventListener('click', e => {
   if (b.id !== 'feuille') return voirEtape(+b.dataset.etape);
   feuilleOuverte = !feuilleOuverte;
   if (etapeVue !== null) voirEtape(etapeVue);   // repliée : tout le trajet
-  if (feuilleOuverte) pleinOuvert = false;
+  if (feuilleOuverte) { pleinOuvert = false; compter('feuille de route'); }
   render(); $('feuille').focus({ preventScroll: true });
   montrerCadre(feuilleOuverte);
 });
@@ -2282,6 +2311,7 @@ let carnet = lireCarnet(store.get(JKEY)), merci = null, chercheLe = 0;   // `mer
 function garderCarnet(l) { carnet = l; store.set(JKEY, l); majCarnet(); }
 $('list').addEventListener('click', e => {
   const id = e.target.closest('a.maps')?.dataset.parti, { rows, k } = dernierClassement || {}, x = id && rows?.find(x => x.id === +id);
+  if (x) compter('maps', CRANS[cran]);
   if (!x || mois) return;   // trajet quotidien : un coût au mois, pas un départ
   const v = actif(), rapide = rows[k.rapide];
   garderCarnet(noterDepart(carnet, { id: Date.now().toString(36), t: depart ? +depart : Date.now(), de: nomCourt(ends.a.name), a: nomCourt(ends.b.name), km: x.r.km, min: x.r.min, eur: x.c.eur, litres: x.c.litres, peage: x.c.toll,
@@ -2561,3 +2591,5 @@ $('wizbtn').addEventListener('click', () => { $('wiz').open = true; $('wiz').scr
 // de la 3.2.0 surprenait, par exemple pour changer un réglage), ni par la touche Entrée dans un champ. Après un
 // rechargement, « Comparer » rejoue les réponses gardées par l'onglet (garde.js) en quelques secondes.
 $('f').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
+
+compter('ouverture');

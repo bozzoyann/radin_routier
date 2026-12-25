@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Signaler un problème, et des compteurs prêts mais éteints : **3.69.0 (25 décembre 2026)**
+- **« Signaler un problème »**, dans les réglages : un message tout prêt (version, écran, état de la recherche, véhicule type et énergie, trois dernières erreurs), à envoyer par l'appli de son choix. Ni compte à créer, ni adresse publiée. Sans partage possible, il se copie. Aucun lieu, aucun trajet, aucun nom de véhicule.
+- **Compteurs anonymes** (`mesure.js`) : ouverture, recherche, recherche ratée, « Maps » (avec la pastille), feuille de route, signalement, erreur (son endroit dans le code, jamais son texte). Une liste fermée : un autre nom ne part pas.
+- **Éteints** tant que `COMPTEUR` est vide : rien n'est envoyé, le réglage reste caché. Une fois branchés : « Statistiques anonymes » dans les réglages pour refuser ; le refus du navigateur (GPC, « ne pas me suivre ») compte aussi.
+- Contrôlé sur un faux site : éteint et refusé, aucun envoi ; branché, six événements, aucun lieu.
+
 ### Mon garage : **3.68.0 (25 décembre 2026)**
 - **Première ouverture : « Quel véhicule ? »** (demande de l'auteur), dans la page, sous le trajet et les astuces. Huit véhicules types, chacun avec sa motorisation courante, et « Autre ». Un toucher, il entre au garage avec ses chiffres moyens. « Comparer » sans véhicule montre la question au lieu de chercher.
 - **Ensuite, seulement les siens** : une ligne par véhicule (conso, usure), trois au plus puis « Voir les autres ». Le crayon ouvre la fiche sur place ; « Ajouter » rouvre les types. Celui qui sert est en tête à l'ouverture.

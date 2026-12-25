@@ -20,23 +20,20 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Une très bonne affaire vaut un dépassement** : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, à 1 € la minute au moins. Radin et le quotidien gardent la leur (24 décembre 2026).
 - **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en sept étapes, avec la vraie couleur des panneaux (24 décembre 2026).
 - **Un toucher pour un trajet connu** : favoris et récents à l'accueil (demande de l'auteur, 25 décembre 2026).
-- **Rien ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
+- **Rien de personnel ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
+- **Mesurer l'usage, sans suivre personne** : un compteur anonyme et « Signaler un problème » (choix de l'auteur, 25 décembre 2026). Jamais un lieu ni un trajet ; toujours refusable.
+- **Trafic gardé 15 min**, puis redemandé (choix confirmé par l'auteur, 25 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
 
-- **Mesurer l'usage** (question de l'auteur, 24 décembre 2026) : possible, rien n'est branché. GitHub ne compte pas les visites de l'appli.
-  Piste conseillée : un compteur anonyme sans cookie ([GoatCounter](https://www.goatcounter.com), gratuit pour un petit site ; ou Umami),
-  avec quelques compteurs (ouvertures, recherches, pastille choisie, « Maps », erreurs), jamais un lieu ni un trajet. À prévoir :
-  une ligne d'information et un interrupteur pour refuser ([CNIL](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience)).
-  Sans rien mesurer : un bouton « Signaler un problème » suffit à recevoir les bugs.
-- **Âge du trafic gardé** : 15 min depuis la 3.67.0 ; avant, tout le temps de l'onglet (choix du 12 décembre 2026).
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
 
 ## Pistes ouvertes
 
 | Piste | Ce qui manque |
 |---|---|
+| **Compteurs anonymes** (3.69.0) : prêts, éteints ([GoatCounter](https://www.goatcounter.com), sans cookie) | Le nom du site, à créer par l'auteur, à écrire dans `COMPTEUR` (`mesure.js`) ; relire la documentation du service avant de brancher ; la ligne d'information ([CNIL](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience)) |
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |
 | **Feuille de route, directions déduites** : en pointillés quand la carte ne connaît pas le panneau. Justes deux fois sur trois, trois sur quatre sur autoroute (3.67.3) ; les départementales restent à moins d'une sur deux | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
 | **Voie express comptée en autoroute** : dans une manœuvre de 150 km à numéro européen, 55 km de voie express prennent la conso d'autoroute | Mesurer l'écart de prix ; au plus ≈ 1 € attendu |

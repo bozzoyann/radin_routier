@@ -1,5 +1,5 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, USURE_FOURGON, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, profilsAAjouter, profilsManquants, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, USURE_FOURGON, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
 import { pointsDePassage, dkm } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -233,12 +233,6 @@ function gmaps({ r, c }, ref) {
 const fmtEur = v => `${v.toFixed(2).replace('.', ',')} €`;
 // Écart entre deux prix tel qu'on le lit à l'écran (prix arrondis) : 91 € − 70 € fait bien 21 €.
 const ecartE = (a, b) => Math.round(a) - Math.round(b);
-// Les parts d'un prix, arrondies pour que les additions tombent juste : conso (carburant) + usure + péage. L'écart d'arrondi va
-// à l'usure, une estimation : le péage est un vrai prix, celui de la feuille de route (3.64.2 : 4,20 € s'y lisait 5 €).
-function parts(c) {
-  const tot = Math.round(c.eur), conso = Math.round(c.fuel), peage = Math.round(c.toll);
-  return { tot, conso, usure: tot - conso - peage, peage };
-}
 // La jauge de chaque trajet (barre fine) : carburant, usure, péage et économie, à la même échelle pour tous (le prix du plus rapide),
 // pour comparer d'un coup d'œil (à kilométrage égal, l'usure a la même longueur ; le péage fond, le gris grandit).
 function jauge(c, ref) {
@@ -1168,7 +1162,7 @@ function marges({ gauche = 0, droite = 0, haut = 0, bas: dessous = 0, cotes = fa
   // Écran large : la vignette du graphique occupe le coin en bas à droite ; les trajets passent au-dessus.
   const vig = $('vignette').hidden ? 0 : Math.max(0, $('carte').getBoundingClientRect().bottom - $('vignette').getBoundingClientRect().top - 12);
   if (large) return { paddingTopLeft: [$('f').closest('main').getBoundingClientRect().right + 24 + g, 24 + haut], paddingBottomRight: [24 + d, 24 + vig + dessous] };
-  const h = $('carte').clientHeight, bas = Math.max($($('f').classList.contains('replie') ? 'plaque' : 'f').getBoundingClientRect().bottom, $('st').getBoundingClientRect().bottom);
+  const h = $('carte').clientHeight, bas = Math.max(...[$('f').classList.contains('replie') ? 'plaque' : 'f', 'st', 'retour'].map(id => $(id).getBoundingClientRect().bottom));
   return { paddingTopLeft: [16 + g, Math.min(Math.max(16, bas + 8) + haut, h * 0.6)], paddingBottomRight: [16 + d, LEVRE + Math.max(36, 20 + dessous)] };   // le point du bas et son nom au-dessus de l'attribution
 }
 
@@ -1587,7 +1581,7 @@ async function run(e) {
     choix = { from: a, to: b };
     store.set('vpt-od', { from: $('from').value, to: $('to').value, cfrom: a, cto: b });
     garderTrajets(noterTrajet(trajets, a, b));
-    depart = lireQuand(); demanderVent(a, b);
+    depart = lireQuand(); demanderVent(a, b); merci = null; chercheLe = Date.now(); majCarnet();
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set();
     const lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; avant = { etat: 'aucune' }; seq = 0; segs = new Map(); detours = new Map(); morceaux = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
@@ -1724,10 +1718,10 @@ async function tempsTT(r, moi) {
     moi.libre = BOUT_LIBRE;
   }
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
-  const parts = [];
-  for (const m of morceauxTT(r.pts)) parts.push(await appelTT(m, moi, a(parts.reduce((s, p) => s + (p ? p.min : 0), 0)), moi.libre || 0));
-  const somme = parts.every(Boolean) ? sommer(parts) : null;
-  if (somme && parts[0].heure) somme.heure = parts[0].heure;
+  const bouts = [];
+  for (const m of morceauxTT(r.pts)) bouts.push(await appelTT(m, moi, a(bouts.reduce((s, p) => s + (p ? p.min : 0), 0)), moi.libre || 0));
+  const somme = bouts.every(Boolean) ? sommer(bouts) : null;
+  if (somme && bouts[0].heure) somme.heure = bouts[0].heure;
   return suivi(somme, r.km) ? somme : null;
 }
 function appliquerTT(r, t) {
@@ -2231,7 +2225,7 @@ $('wapp').addEventListener('click', () => {
 const cochon = (piece = '') => `<svg class="cochon${piece}" viewBox="0 0 32 28" aria-hidden="true"><circle class="piece" cx="15.5" cy="3.5" r="3"/><path d="M6 14.5C6 10 10.3 7 15.5 7c1.7 0 3.3.3 4.7.9 1-1 2.4-1.6 4-1.7-.3.9-.4 1.9-.2 2.8 1.3 1 2.2 2.2 2.7 3.5H29v5.2l-2.8.8c-.7 1.1-1.6 2-2.7 2.8V26h-4v-2.6c-1.3.3-2.6.4-4 .4s-2.6-.1-3.8-.4V26h-4v-4.3C6.7 20 6 17.5 6 14.5z"/><path class="queue" d="M6.3 14c-2.1.3-3.5-.8-3.5-2.3 0-1 .8-1.8 1.7-1.6"/><path class="fente" d="M12.5 10c2-.5 4-.5 6 0"/><circle class="oeil" cx="22.8" cy="13.2" r="1.2"/></svg>`;
 const JKEY = 'rr-carnet', trajetTxt = x => `${esc(x.de)} → ${esc(x.a)}`, signe = (v, txt) => (v > 0 ? `+${txt(v)}` : v < 0 ? `−${txt(-v)}` : '=');
 const jourTxt = t => { const j = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return j <= 0 ? "aujourd'hui" : j === 1 ? 'hier' : new Date(t).toLocaleDateString('fr-FR', j < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }); };
-let carnet = lireCarnet(store.get(JKEY)), merci = null;   // `merci` : le trajet qui vient d'entrer dans la tirelire
+let carnet = lireCarnet(store.get(JKEY)), merci = null, chercheLe = 0;   // `merci` : le trajet qui vient d'entrer dans la tirelire ; heure de la dernière recherche
 function garderCarnet(l) { carnet = l; store.set(JKEY, l); majCarnet(); }
 $('list').addEventListener('click', e => {
   const id = e.target.closest('a.maps')?.dataset.parti, { rows, k } = dernierClassement || {}, x = id && rows?.find(x => x.id === +id);
@@ -2241,7 +2235,8 @@ $('list').addEventListener('click', e => {
     prix: num('prix'), unite: unite(v.carbu), pro, rapide: { eur: rapide.c.eur, min: rapide.r.min }, veh: { id: v.id, nom: v.nom } }));
 });
 function majCarnet() {
-  const t = tirelire(carnet), x = merci ? carnet.find(y => y.id === merci) : aConfirmer(carnet), el = $('retour');
+  // Une nouvelle recherche range la question d'un trajet passé : elle couvrait la carte. Elle revient à l'accueil.
+  const t = tirelire(carnet), q = aConfirmer(carnet), x = merci ? carnet.find(y => y.id === merci) : q && parseInt(q.id, 36) >= chercheLe ? q : null, el = $('retour');
   $('tirelire').hidden = !t.n;
   $('tirelire').innerHTML = `${cochon()}<b>${t.eur} €</b>`; $('tirelire').setAttribute('aria-label', `Tirelire : ${t.eur} € gagnés sur ${t.n} trajet${t.n > 1 ? 's' : ''}`);
   el.hidden = !x;

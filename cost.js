@@ -1128,6 +1128,14 @@ export function lignesListe(items, montres, tenus, max = LIGNES_MAX) {
   }
 }
 
+/** Les parts d'un prix, arrondies pour que les additions tombent juste : conso (carburant) + usure + péage. L'écart d'arrondi va
+ *  à l'usure, une estimation : le péage est un vrai prix, celui de la feuille de route (3.64.2 : 4,20 € s'y lisait 5 €). Remboursé
+ *  (voyage pro), il est hors du prix : l'ôter quand même vidait l'usure (3.67.0 : 6 € au lieu de 28). */
+export function parts(c) {
+  const tot = Math.round(c.eur), conso = Math.round(c.fuel), peage = c.rembourse ? 0 : Math.round(c.toll);
+  return { tot, conso, usure: tot - conso - peage, peage };
+}
+
 /**
  * Déplacement pro : ce que rapporte un trajet une fois remboursé. Les IK (`ik` €/km) se comptent sur une
  * distance de référence fixe `refKm` (celle du trajet le plus rapide, que l'employeur peut vérifier) ;

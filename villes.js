@@ -165,7 +165,7 @@ const NOM_MAX = 36;
  * avant, la seule ville ou route qui faisait la différence, « par l'A7 » pour une route qui passe par Albi et Mende).
  * Trop long : les deux villes les moins communes aux autres trajets. Mêmes villes : le premier garde ce nom, les suivants
  * prennent aussi la route qui fait la différence, la plus longue d'abord (« par Albi (A75) ») ; mêmes routes aussi : un
- * numéro. Sans ville repère : la route propre au trajet.
+ * numéro. Sans ville repère : la route propre au trajet, sinon sa plus longue (3.67.0 : « Trajet 2 » ne disait rien).
  * `listes[i]` : villes du trajet i ; `routes[i]` : ses numéros de route, du plus long au plus court.
  */
 export function nomsTrajets(listes, routes = []) {
@@ -182,7 +182,8 @@ export function nomsTrajets(listes, routes = []) {
     const jumeaux = bases.flatMap((m, j) => (j !== i && m === n ? [j] : []));
     if (n && jumeaux.every(j => j > i)) return `par ${n}`;
     const autres = new Set(jumeaux.flatMap(j => routes[j] || [])), r = (routes[i] || []).find(x => !autres.has(x));
-    return n ? `par ${n}${r ? ` (${r})` : ''}` : r ? `par ${article(r)}` : '';
+    if (n) return `par ${n}${r ? ` (${r})` : ''}`;
+    const route = r || routes[i]?.[0]; return route ? `par ${article(route)}` : '';
   });
   const vus = new Map();
   return noms.map(n => { if (!n) return n; const k = (vus.get(n) || 0) + 1; vus.set(n, k); return k > 1 ? `${n} (${k})` : n; });

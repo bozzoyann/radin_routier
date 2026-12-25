@@ -72,6 +72,7 @@ test('nomsTrajets : mêmes villes, la route qui fait la différence, puis un num
 
 test('nomsTrajets : sans ville repère, la route', () => {
   assert.deepEqual(nomsTrajets([[], []], [['A35', 'D422'], ['D422', 'D500']]), ['par l\'A35', 'par la D500']);
+  assert.deepEqual(nomsTrajets([[], [], []], [['D974'], ['D974'], []]), ['par la D974', 'par la D974 (2)', '']);   // la même route : nommée quand même
 });
 
 import { villesProches, villesDistinctives } from '../villes.js';

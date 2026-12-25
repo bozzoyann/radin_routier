@@ -978,3 +978,16 @@ test('enLice : une piste battue de loin, en temps et en prix à la fois, sort ; 
   assert.deepEqual(garde(p([40, 9], [48, 14], [52, 14], [52, 11])), ['40/9', '48/14', '52/11']);   // court : 10 min et 3 € au moins
   assert.deepEqual(enLice([]), []); assert.deepEqual(enLice([{ min: 5, eur: 1 }]), [0]);
 });
+
+import { parts } from '../cost.js';
+test('parts : les morceaux font le prix affiché ; un péage remboursé est hors du prix, pas pris sur l\'usure (3.67.0)', () => {
+  const c = { fuel: 35.4, wear: 27.7, toll: 21.5, eur: 84.6, rembourse: false };
+  assert.deepEqual(parts(c), { tot: 85, conso: 35, usure: 28, peage: 22 });
+  assert.deepEqual(parts({ ...c, eur: 63.1, rembourse: true }), { tot: 63, conso: 35, usure: 28, peage: 0 });
+  // Avec le vrai calcul, sur des trajets variés : la somme juste, rien de négatif, l'usure à un euro près.
+  for (const rembourse of [false, true]) for (const [km, tollKm] of [[12, 0], [118.3, 60], [431, 300], [790, 700]]) {
+    const x = cost({ km, min: km, hwKm: tollKm, routeKm: km - tollKm, villeKm: 0, tollKm, pts: [[47, 1], [47, 2]] }, { ...DEF, rembourse }), p = parts(x);
+    assert.equal(p.conso + p.usure + p.peage, p.tot); assert.ok(Math.min(p.conso, p.usure, p.peage) >= 0);
+    assert.ok(Math.abs(p.usure - x.wear) <= 1.51, `${rembourse ? 'pro, ' : ''}${km} km : usure ${p.usure} € pour ${x.wear.toFixed(2)}`);
+  }
+});

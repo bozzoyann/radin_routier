@@ -11,6 +11,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **SUV diesel** ajouté au catalogue : les chiffres du SUV essence, au rapport des deux compactes.
 - **Garages d'avant repris** : véhicules créés ou réglés, celui qui sert, ceux déjà utilisés. Les types jamais touchés s'en vont.
 - **Retirés** : la fenêtre « Tous les véhicules », le prix du trajet avec chacun, « Remettre les véhicules types », et le véhicule dans les réglages des résultats (retour de l'auteur : inutile au milieu d'une recherche). On en change par « Modifier ».
+- **3.68.1** : « Compacte ou berline » coupé dans la fiche, à côté de l'énergie ; corrigé.
 - **Test ajouté** : chaque module se lit sans faute de syntaxe. Une faute dans `app.js` donnait une page muette sans faire échouer un seul test.
 
 ### Le prix du carburant quitte le véhicule : **3.67.7 (25 décembre 2026)**

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lireAires, arrets, attente, attenteDe } from '../aires.js';
 import { AIRES, DEUX_SENS } from '../aires-data.js';
+import { vraieAire } from '../outils/aires.mjs';
 
 // Une route droite vers le nord, 0,01° de latitude = 1,11 km ; à cette latitude, 0,001° de longitude = 79 m.
 const nord = Array.from({ length: 41 }, (_, i) => [45 + i / 100, 3]), sud = [...nord].reverse();
@@ -39,4 +40,16 @@ test('aires-data.js : la France entière, des positions plausibles', () => {
   assert.ok(l.length > 1200 && l.length < 1800, `${l.length} aires`); assert.equal(AIRES.length % 2 + DEUX_SENS.length % 2, 0);
   assert.ok(l.some(([la, lo, deux]) => deux && Math.hypot(la - 45.622, lo - 2.457) < 0.002), 'A89, aire du Chavanon : une seule pour les deux sens');
   assert.ok(l.every(([la, lo]) => la > 41 && la < 51.5 && lo > -5.5 && lo < 10), 'métropole et Corse');
+});
+
+test('vraieAire : autoroute ou voie express, sinon une aire de service (3.76.1)', () => {
+  // Une route plein nord à `est` degrés de l'aire, longue de `km` (0,009° de latitude = 1 km).
+  const route = (nature, est, km) => ({ geometry: { type: 'LineString', coordinates: [[3 + est, 45 - km * 0.0045], [3 + est, 45 + km * 0.0045]] }, properties: { nature } }), aire = [3, 45];
+  assert.equal(vraieAire([route('Type autoroutier', 0.002, 4)], aire), true, 'à 160 m');
+  assert.equal(vraieAire([route('Type autoroutier', 0.01, 4)], aire), false, 'à 790 m : une autre route la dessert');
+  assert.equal(vraieAire([route('Route à 1 chaussée', 0.0005, 4), route('Rond-point', 0.0005, 0.1)], aire), false, 'halte de départementale');
+  const deux = km => [route('Route à 2 chaussées', 0.0005, km), route('Route à 2 chaussées', 0.0007, km)];
+  assert.equal(vraieAire(deux(4.6), aire), true, 'voie express, deux chaussées d\'un bout à l\'autre');
+  assert.equal(vraieAire(deux(1.5), aire), false, 'dédoublée pour un rond-point');
+  assert.equal(vraieAire([], aire, true), true, 'une aire de service compte partout');
 });

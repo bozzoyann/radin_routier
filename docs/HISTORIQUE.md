@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Une vraie aire : **3.76.1 (25 décembre 2026)**
+- **La décision** : seule une vraie aire compte comme un arrêt, d'autoroute ou de voie express ; ni station de village, ni halte.
+- **Le défaut** : l'IGN range sous « Aire de repos ou de service » 108 haltes de départementale (un parking au bord d'un rond-point, par exemple). Sur un long trajet de l'auteur, l'une d'elles coupait en deux un trou de 135 km : la route paraissait bien pourvue.
+- **La règle** (`outils/aires.mjs` `vraieAire`) : une aire de service compte partout ; une aire de repos, à 300 m au plus d'une route « Type autoroutier », ou d'une route à deux chaussées d'un bout à l'autre du carré relu. 1 321 aires au lieu de 1 429.
+- **Banc** : aucun conseil ne change sur les 20 trajets.
+
 ### Carte : les villes, avec leur route : **3.76.0 (25 décembre 2026)**
 - **La demande** : l'auteur ne situe pas une route à son seul numéro. Il veut les villes et les routes ensemble, dans leur couleur de panneau.
 - **Les étiquettes** : « A13 Vernon », « D93 Die » ; sans place, la ville seule. Quatre grandes villes d'abord, puis un bourg au milieu de chaque trou de plus d'un cinquième du trajet, sept noms au plus (`etapes.js` `villesCarte`). La route est celle qui fait le plus de km à la hauteur de la ville, pas le bout de rocade. En zoomant, les noms qui manquaient de place reviennent.

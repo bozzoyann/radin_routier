@@ -46,7 +46,7 @@ Garde-fous :
 - A41 nord (3.9.0) : rien à saisir, son prix est dans le ticket AREA « ST MARTIN BELLEVUE A41 N ». Contrôle : vers une gare d'AREA (Annecy Nord), ce ticket dépasse celui d'« ALLONZIER » du prix de la barrière de Villy-le-Pelloux dans l'arrêté (annexe VI ; 8,40 € et 15,60 € en 2026). Vérifier que les deux noms de Saint-Martin-Bellevue (A41 N, A410) existent encore dans la grille AREA (placés à la main, `POSITIONS`).
 - Repères à 10 % près dans `tests/maintenance.test.js` (barrières à prix fixe, bretelles, Sanef et SAPN, A8 fermé, A65, Saint-Martin-Bellevue, ATMB, A28 et A88) : les mettre à jour avec la hausse de l'année, après vérification sur la grille ou un itinéraire publié.
 - Recaler les tests qui suivent les tarifs (liste dans `docs/MAINTENANCE.md`) seulement après avoir vérifié que l'écart vient bien des nouveaux tarifs.
-- Aires (3.74.0) : `outils/aires.mjs` affiche le nombre d'aires (1 429 en 2026, dont 515 de service et 172 pour les deux sens). Un nombre d'aires « deux sens » qui double ou s'effondre : l'IGN a changé ses natures de route, relire `deuxSens`. Repère : l'aire du Chavanon (A89) sert les deux sens (`tests/aires.test.js`).
+- Aires (3.74.0) : `outils/aires.mjs` affiche le nombre d'aires (1 321 en 2026, dont 515 de service et 149 pour les deux sens ; 108 haltes de départementale écartées par `vraieAire`). Un nombre d'aires « deux sens » qui double ou s'effondre : l'IGN a changé ses natures de route, relire `deuxSens`. Repère : l'aire du Chavanon (A89) sert les deux sens (`tests/aires.test.js`).
 - Serveur Valhalla public : au moins une seconde entre deux requêtes.
 
 ## Pour finir

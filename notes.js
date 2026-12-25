@@ -12,6 +12,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.76.1', '2026-12-25', 'Aires : sans les haltes de départementale'],
   ['3.76.0', '2026-12-25', 'Carte : les villes, avec leur route'],
   ['3.75.1', '2026-12-25', 'Deux routes différentes ne se cachent plus'],
   ['3.75.0', '2026-12-25', 'Réglage « Favoriser l\'autoroute », 0 à 5 €'],

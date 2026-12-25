@@ -1007,3 +1007,19 @@ test('classerCrans : une pastille plus loin ne coûte jamais plus cher sans alle
   const l = [t(141.9, 31.3, 30, 50), t(148.5, 35, 30, 10), t(148.2, 27.6, 30, 30), t(146.4, 25.9, 20, 40), t(134.3, 53.5, 30, 50)];
   assert.deepEqual(quatre(l, 134.3).map(k => k.choix), [3, 3, 3, 3]);
 });
+
+test('classerCrans : Équilibré au même trajet que Radin prend la marche du milieu (3.77.0)', () => {
+  const t = (min, eur, petites = 0, attente = 0) => ({ min, eur, petites, attente }), choix = l => quatre(l, l[0].min).map(k => k.choix);
+  const l = [t(263, 146), t(274, 124), t(286, 114), t(297, 105), t(305, 104), t(323, 89)];
+  assert.deepEqual(choix(l), [1, 3, 5, 5], 'la plus loin sous la droite de Pressé à Radin');
+  const k = quatre(l, 263)[1];
+  assert.equal(k.casse, true, 'la zone bleue s\'arrête au choix'); assert.ok(k.escalier.includes(3));
+  assert.deepEqual([...k.escalier, ...k.variantes, ...k.masques, ...k.retires].sort(), [0, 1, 2, 3, 4, 5], 'chaque trajet rangé une fois');
+  // Rien entre les deux, ou un trajet au-dessus de la droite : les pastilles restent ensemble.
+  assert.deepEqual(choix([l[0], l[1], l[5]]), [1, 2, 2, 2]);
+  assert.deepEqual(choix([l[0], l[1], t(302, 106), l[5]]), [1, 3, 3, 3]);
+  // Radin va plus loin : Équilibré garde le sien.
+  assert.deepEqual(choix([...l, t(360, 75)]), [1, 5, 6, 6]);
+  // Les aires, qui départagent les autres pastilles à 3 € près, ne déplacent pas ce palier.
+  assert.deepEqual(choix([l[0], l[1], t(297, 105, 0, 45), t(299, 107, 0, 10), l[5]]), [1, 2, 4, 4]);
+});

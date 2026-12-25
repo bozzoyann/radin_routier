@@ -5,6 +5,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Équilibré, le palier du milieu : **3.77.0 (25 décembre 2026)**
+- **La demande** : l'auteur est déçu quand Équilibré, Radin et Max ne font qu'une pastille.
+- **La règle** (`cost.js` `entreDeux`) : quand Équilibré tombe sur le trajet de Radin, il prend la marche entre Pressé et Radin qui passe le plus loin sous la droite qui les joint. Aucune sous cette droite : les pastilles restent ensemble.
+- **Sur un long trajet de l'auteur** : 121 €, 89 €, 89 €, 89 € devient 121 €, 107 €, 89 €, 89 €. Équilibré étant la pastille de départ, le conseil par défaut y coûte 18 € de plus pour 29 min de moins : dit avant, accepté.
+- **Banc** : un trajet change sur vingt (Toulouse → Lyon, Équilibré : 105 → 108 €, 13 min de moins). Trois autres gardent leurs quatre pastilles réunies : rien d'autre à proposer.
+- **Les aires n'y comptent pas** : à 3 € près, elles menaient à 110 € par une autre route, 4 min de plus, au lieu du palier à 107 €, celui que l'auteur a validé.
+- **Limite connue** : dès que Radin trouve un trajet un peu moins cher que celui d'Équilibré, la règle ne joue plus, et Équilibré retourne au bout de son détour.
+
 ### Une vraie aire : **3.76.1 (25 décembre 2026)**
 - **La décision** : seule une vraie aire compte comme un arrêt, d'autoroute ou de voie express ; ni station de village, ni halte.
 - **Le défaut** : l'IGN range sous « Aire de repos ou de service » 108 haltes de départementale (un parking au bord d'un rond-point, par exemple). Sur un long trajet de l'auteur, l'une d'elles coupait en deux un trou de 135 km : la route paraissait bien pourvue.

@@ -1129,7 +1129,22 @@ export function classerCran(items, minRapide, cran = CRAN_DEF, n = MIN_PAR_EURO,
 export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefined, pres = PRES_DEF) {
   const inutile = (a, b) => ecartT(a.min, b.min) >= 0 && Math.round(b.eur) >= Math.round(a.eur);   // ni plus rapide, ni moins cher
   return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax, pres))
-    .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && inutile(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], []);
+    .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && inutile(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], [])
+    .map((k, c, l) => (c === 1 && k.choix === l[2].choix ? entreDeux(items, l[0].choix, k, n) : k));
+}
+
+/** Équilibré au même trajet que Radin prend la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire
+ *  qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Radin. Les aires n'y changent rien : c'est le meilleur palier.
+ *  Sans marche sous cette droite, il reste avec Radin : un trajet moins intéressant ne sert pas à remplir une pastille. */
+function entreDeux(items, p, k, n) {
+  const a = items[p], z = items[k.choix], loin = x => (a.eur - x.eur) / (a.eur - z.eur) - (x.min - a.min) / (z.min - a.min);
+  const l = [...k.escalier, ...k.variantes].filter(i => items[i].min > a.min && items[i].min < z.min && rentable(a, items[i], n) && rentable(items[i], z, n) && loin(items[i]) > 0);
+  if (!l.length) return k;
+  const choix = l.reduce((x, y) => (loin(items[y]) > loin(items[x]) ? y : x));
+  if (k.escalier.includes(choix)) return { ...k, choix, casse: true };
+  // Un trajet que l'escalier sautait : les marches repartent de lui, celles qu'il remplace restent montrées.
+  const escalier = [...k.escalier.filter(i => items[i].min < items[choix].min), choix, ...chemin(k.front.map(i => items[i]), k.front.indexOf(choix), Infinity, n).map(i => k.front[i])];
+  return { ...k, choix, casse: true, escalier, variantes: [...k.escalier, ...k.variantes].filter(i => !escalier.includes(i)).sort((x, y) => items[x].min - items[y].min) };
 }
 
 /** La liste des trajets (3.46.0, décision de l'auteur) : au plus LIGNES_MAX lignes, et 2 % du prix entre deux lignes. */

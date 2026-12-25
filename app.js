@@ -5,7 +5,7 @@ import { pointsDePassage, plusProche, dkm, cumul } from './mixtes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
 import { placerPrix } from './etiquettes.js';
 import { table, repeindre, composantes } from './fond.js';
-import { etapes, villesDePassage, feuilleRoute, peagesPlaces, lirePanneaux } from './etapes.js';
+import { etapes, villesDePassage, feuilleRoute, routesLues, peagesPlaces, lirePanneaux } from './etapes.js';
 import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
@@ -23,7 +23,7 @@ import { garde, viderGarde, compterGarde } from './garde.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.67.2';
+export const VERSION = '3.67.3';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -295,12 +295,12 @@ function grilles() {
   }
   return reseauGares;
 }
-// Couleur des panneaux de direction (panneaux-data.js), chargée à la première feuille de route ouverte. Sans elle, bleu ou blanc.
+// Couleur des panneaux de direction et cap des autoroutes (panneaux-data.js, caps-data.js), chargés à la première feuille de route ouverte. Sans eux, bleu ou blanc.
 let panneaux = null, panneauxDemandes = false;
 function couleurs() {
   if (!panneaux && !panneauxDemandes) {
     panneauxDemandes = true;
-    import('./panneaux-data.js').then(m => { panneaux = lirePanneaux(m); render(); }).catch(() => {});
+    Promise.all([import('./panneaux-data.js'), import('./caps-data.js')]).then(([m, caps]) => { panneaux = lirePanneaux({ ...m, ...caps }); render(); }).catch(() => {});
   }
   return panneaux;
 }
@@ -798,13 +798,14 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode()
 // ---------- Feuille de route (3.61.0) ----------
 // Les grandes lignes du trajet choisi, en sept étapes au plus : la route, le panneau à suivre dans sa couleur, les km, le péage.
 // Toucher une étape la montre sur la carte ; la toucher encore remontre tout le trajet.
-let feuilleOuverte = false, etapeVue = null, zones = [], feuilleDe = -1;   // `zones` : les bouts du tracé, dans l'ordre des lignes
+let feuilleOuverte = false, etapeVue = null, zones = [], feuilleDe = -1, lues = [];   // `zones` : les bouts du tracé, dans l'ordre des lignes ; `lues` : ce que tous les trajets savent des routes
 const commune = nom => (nom === ICI || parseLatLon(nom) ? null : surDeuxLignes(nom).at(-1).replace(/\s*\([^)]*\)$/, ''));
 function feuille({ id, r, c }) {
   const o = r.src || r, pts = r.pts, classe = c.classe;
   const { peages, entrees } = peagesPlaces(r, { toll: c.toll, classe, facteur: classe === 2 ? PEAGE_CLASSE2 : 1, gares: reseauGares?.gares });
   const coupes = (r.coupe ? r.coupe.gares : []).map(g => ({ i: pts.reduce((m, p, j) => (dkm(p, g.p) < dkm(pts[m], g.p) ? j : m), 0), nom: nomGare(g) }));
-  const l = feuilleRoute({ pts, troncons: o.troncons || r.troncons }, { arrivee: commune(ends.b.name), peages, entrees, coupes, panneaux: couleurs() });
+  if (lues[0] !== routes) lues = [routes, routesLues(routes)];   // refait seulement quand la liste des trajets change
+  const l = feuilleRoute({ pts, troncons: o.troncons || r.troncons }, { arrivee: commune(ends.b.name), peages, entrees, coupes, panneaux: couleurs(), lues: lues[1] });
   if (feuilleDe !== id) {   // un autre trajet : la carte le montre en entier
     if (etapeVue !== null) { etapeVue = null; cadrageLibre = false; setTimeout(() => recadrerCarte()); }
     feuilleDe = id;

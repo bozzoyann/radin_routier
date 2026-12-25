@@ -38,7 +38,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Piste | Ce qui manque |
 |---|---|
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |
-| **Feuille de route, directions déduites** : quand la carte ne connaît pas le panneau, l'appli donne la grande ville suivante, en pointillés (3.62.0) | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
+| **Feuille de route, directions déduites** : en pointillés quand la carte ne connaît pas le panneau. Justes deux fois sur trois, trois sur quatre sur autoroute (3.67.3) ; les départementales restent à moins d'une sur deux | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
 | **Voie express comptée en autoroute** : dans une manœuvre de 150 km à numéro européen, 55 km de voie express prennent la conso d'autoroute | Mesurer l'écart de prix ; au plus ≈ 1 € attendu |
 | **Le plus régulier** (quotidien) : même arrivée du lundi au vendredi, écart des temps | Rien : peut démarrer (clé TomTom) |
 | **Le plus confortable** : le moins de feux et de ronds-points. Les ronds-points sont déjà dans chaque réponse du serveur (30 trajets : 8 en moyenne au plus rapide, 35 en Équilibré, 71 en Max) | Vérifier que les comptes reflètent le ressenti |

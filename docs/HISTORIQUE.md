@@ -5,6 +5,27 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Directions déduites, plus souvent justes : **3.67.3 (25 décembre 2026)**
+La carte ne connaît le panneau que d'une étape sur trois. Pour les autres, la feuille de route écrivait la ville suivante, en pointillés, sans qu'on sache si elle tombait juste.
+
+**La mesure.** Sur les 20 trajets du banc, on cache un panneau connu, on laisse l'appli deviner, on compare.
+
+| Où | Avant | Maintenant |
+|---|---|---|
+| Toutes les routes | 54 % | **67 %** |
+| Autoroutes | 59 % | **75 %** |
+
+Trois sources s'ajoutent, dans cet ordre (`etapes.js`) :
+1. **Le panneau qu'un autre trajet a lu** sur la même route, dans le même sens (`routesLues`). Juste à 84 %, et compté comme un vrai panneau. On vérifie qu'on passe devant, puis 1,5 km plus loin : une bretelle porte souvent les deux sens.
+2. **Le cap de l'autoroute** (`capAuto`) : la ville que ses panneaux nomment le plus dans ce sens, ou l'arrivée s'ils l'annoncent. « A6 → Lyon », plus « A6 → Autun ». La table (`caps-data.js`, 103 autoroutes, 6 ko) vient des panneaux déjà reçus par les outils (banc et essais), sans une requête de plus (`outils/caps.mjs`).
+3. **La ville où mène une route ordinaire** au-delà de l'étape (`mene`) : « N88 → Le Puy-en-Velay », plus « N88 → Lyon ». 22 directions gagnées, 3 perdues.
+
+- **Contrôle croisé** : la table est tirée d'une moitié des trajets et jugée sur l'autre. Sinon elle se noterait elle-même.
+- Essayé, sans gain : la règle « où elle mène » sur les autoroutes (14 contre 10). Leurs panneaux annoncent un grand cap, pas la ville d'après.
+- La table s'arrête à la frontière (`enFrance`) : l'A5 italienne n'annonce pas Troyes.
+- « Cimetière », « Passage… », « Voie… », « Espace… », « S 41 » ne sont plus pris pour des villes. Avant un bac, sans panneau : « Jusqu'au bac ».
+- Coût : 4 à 47 ms une fois par recherche, puis moins d'une milliseconde par feuille. Ni les prix ni les trajets ne changent.
+
 ### Bacs, Suisse et « Ma position » : **3.67.2 (25 décembre 2026)**
 Suite de la chasse aux bugs de la nuit, sur des trajets que personne n'avait essayés : par un bac, vers une île, par un pays voisin, et des gestes faits au mauvais moment.
 

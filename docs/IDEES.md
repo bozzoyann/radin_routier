@@ -29,7 +29,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
-- **Le seuil réglé pour Équilibré, un cran de moins pour Pressé, un cran de plus pour Max** (idée de l'auteur, 26 décembre 2026). Au réglage par défaut (4 min), Max y est déjà (10 min) ; aux autres réglages, il reste à 10 min. Pressé à 1 € toutes les 2 min a été essayé (3.55.0) puis retiré (3.58.1) : 13 trajets sur 40 sans aucun détour, contre 5. Proposé : Max suit le réglage, Pressé reste au plus rentable.
+- **Max un cran au-dessus du seuil réglé** (idée de l'auteur, 26 décembre 2026) : au réglage par défaut (4 min), il y est déjà (10 min) ; aux autres réglages, il reste à 10 min.
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
 - **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur, le 26 décembre 2026 : la carte des péages d'abord, ne rien limiter pour l'instant.
 
@@ -68,6 +68,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 | Idée | Raison |
 |---|---|
+| Pressé un cran sous le seuil réglé | Essayé à 1 € toutes les 2 min (3.55.0), retiré (3.58.1) : 13 trajets sur 40 sans aucun détour, contre 5 ; la règle du plus rentable gagne autant (26 décembre 2026) |
 | Régler le seuil du trajet quotidien | 4 € par mois pour 3 min, fixe (26 décembre 2026) |
 | Guidage dans l'appli | On force les applis GPS avec des points de passage |
 | Ouvrir le trajet dans Waze | Son lien n'accepte que la destination : il prendrait sa propre route (25 décembre 2026) |

@@ -5,6 +5,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Tout au même endroit : **3.86.0 (26 décembre 2026)**
+- **Demande** : étapes, coût, stations et Maps étaient répartis entre la carte du résultat et les marches de l'escalier, et pas les mêmes des deux côtés.
+- **La règle** : les pastilles choisissent, la carte du résultat fait tout, l'escalier compare. Une marche ne se déplie plus : la toucher la choisit et ramène à la carte du résultat.
+- **Deux boutons au départ**, « Étapes » et « Maps ». Les étapes dépliées, Maps passe au bout, à côté de la pompe : jamais deux à l'écran, et partir ne demande qu'un toucher. Les stations prennent la place des étapes.
+- **Détail du coût** : toucher la barre des dépenses. La ligne « Trafic relevé à… » est retirée, les bouchons sont déjà à côté de la durée.
+- **Station ajoutée, étapes repliées** : une pompe sur le bouton Maps le rappelle.
+- **Essayé en maquette, écarté** : la carte du résultat ouverte dans l'escalier. Maps bougeait à chaque pastille et sortait de l'écran sur téléphone. Quatre boutons sur une ligne : trop chargé.
+
 ### Stations sans adresse : **3.85.1 (26 décembre 2026)**
 - **Demande** : la ville suffit. L'adresse n'est plus affichée, ni demandée au service des prix.
 

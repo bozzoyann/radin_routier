@@ -10,7 +10,7 @@ Les GPS cherchent le trajet le plus rapide. Routier économe cherche **ce que ch
 
 1. Saisir le départ et l'arrivée, choisir un véhicule, puis « Comparer ».
 2. Lire la carte, le prix recommandé et le graphique : chaque point est un trajet, avec son temps en plus et son prix. Toucher un point pour choisir.
-3. « Feuille de route » pour les grandes lignes, puis « Maps » pour partir sur cette route. Au retour, la tirelire compte les euros gagnés.
+3. « Étapes » pour les grandes lignes et le plein, « Maps » pour partir sur cette route. Au retour, la tirelire compte les euros gagnés.
 
 Réglages, véhicules, favoris et tirelire restent dans le navigateur.
 

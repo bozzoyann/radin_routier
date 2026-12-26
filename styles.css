@@ -431,11 +431,6 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 @keyframes drapeau{to{transform:rotate(14deg)}}
 
 /* Résultat provisoire (3.37.0) : sans un mot, il bouge tant que ça cherche, et se pose à la fin */
-.anneau{width:28px;height:28px;flex:none;align-self:center;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.anneau .piste{stroke:var(--bleu-pale)}.anneau .arc,.anneau .coche{stroke:var(--bleu-txt)}
-.anneau .coche{stroke-dasharray:100}
-.cherche .anneau{animation:tour 1s linear var(--h,0ms) infinite}.cherche .anneau .arc{stroke-dasharray:28 72}.cherche .anneau .coche{display:none}
-body:not(.cherche) .anneau .coche{animation:coche 350ms ease-out}
 .cherche .synth .prix,.cherche .synth .duree,.cherche .crans b,.cherche .crans small{color:transparent;background:linear-gradient(100deg,var(--mut) 40%,var(--line) 50%,var(--mut) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;animation:reflet 1.8s linear var(--h,0ms) infinite}
 /* Pastilles provisoires (3.50.0) : le trait de couleur devient des tirets qui avancent, le contour de la choisie aussi est en tirets */
 .cherche .crans button{background:linear-gradient(var(--fond),var(--bas,var(--fond))) padding-box,repeating-linear-gradient(90deg,var(--teinte) 0 8px,transparent 8px 14px) 0 0/calc(100% + 14px) 14px no-repeat border-box;animation:tirets 1.2s linear var(--h,0ms) infinite}
@@ -448,13 +443,11 @@ body:not(.cherche) .anneau .coche{animation:coche 350ms ease-out}
 .n-onde{display:none;fill:none;stroke:var(--bleu-txt);stroke-width:2;transform-box:fill-box;transform-origin:center}
 .cherche .n-onde{display:block;animation:onde 1.6s ease-out var(--h,0ms) infinite}
 .lueur{display:none}.cherche .lueur{display:block;stroke-dasharray:26 234;animation:lueur 1.8s linear var(--h,0ms) infinite}
-@keyframes tour{to{transform:rotate(1turn)}}
-@keyframes coche{from{stroke-dashoffset:100}}
 @keyframes reflet{from{background-position:150% 0}to{background-position:0 0}}
 @keyframes onde{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
 @keyframes tirets{from{background-position:0 0,-14px 0}to{background-position:0 0,0 0}}
 @keyframes lueur{to{stroke-dashoffset:-260}}
-@media(prefers-reduced-motion:reduce){.route-barre *,.cherche .anneau,.cherche .synth .prix,.cherche .synth .duree,.cherche .crans button,.cherche .crans b,.cherche .crans small,.cherche .vide,.cherche .lueur,.cherche .n-onde,body:not(.cherche) .anneau .coche{animation:none!important;transition:none}.cherche .synth .prix,.cherche .synth .duree,.cherche .crans b,.cherche .crans small{color:var(--mut);background:none}}
+@media(prefers-reduced-motion:reduce){.route-barre *,.cherche .synth .prix,.cherche .synth .duree,.cherche .crans button,.cherche .crans b,.cherche .crans small,.cherche .vide,.cherche .lueur,.cherche .n-onde{animation:none!important;transition:none}.cherche .synth .prix,.cherche .synth .duree,.cherche .crans b,.cherche .crans small{color:var(--mut);background:none}}
 
 /* L'escalier : une seule carte, une ligne par trajet (3.39.0). L'écart, à droite, se lit face à la ligne du dessus. */
 .tr-note{font-size:var(--t-xs);color:var(--mut);text-align:right;padding:4px 36px 0 0;margin-bottom:-4px}

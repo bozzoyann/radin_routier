@@ -5,6 +5,23 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Le plein : une station tous les 200 km, trois au moins : **3.83.0 (26 décembre 2026)**
+- **Demande** : une seule station sur un trajet de près de 10 h, « ça va pas » : ni le réservoir ni le niveau au départ ne sont connus.
+- **Cause** : l'appli ne gardait que les stations qui font gagner, trois au plus, et écartait tout ce qui borde une autoroute, aires comprises.
+- **La règle** (`stations.js`) : une station dans les 15 premiers km, puis la meilleure de chaque portion de 200 km environ (trois à huit portions, choix de l'auteur), même plus chère que la moyenne : l'écart s'affiche alors en « +3 € », sans vert.
+- **Détour** : carburant et usure déduits du gain, minutes affichées à côté. Il faut 1 € toutes les 4 min (seuil réglable) ; une station sans gain ne passe qu'à 5 min au plus.
+- **Aires d'autoroute** : 371 au flux officiel, le gazole y coûte environ 20 centimes de plus qu'ailleurs. Celles du bon côté seulement.
+- **Sous 100 km**, rien ne change : seules celles qui font gagner.
+- **Coût** : une requête par station, 16 au plus par trajet affiché (5 avant), une par seconde ; elles s'affichent une à une.
+- **Essai** : Toulouse → Lyon, trois stations sur le plus rapide (trois aires, 0 à 2 min de détour), quatre sur le moins cher, départ compris.
+- **Sans note sous la liste** : le détail du calcul est dans « Méthode de calcul », et le « + » se comprend seul.
+- **Détail d'un trajet de la liste, allégé** (demande de l'auteur) : trois écarts s'y contredisaient en apparence. « 1 € toutes les 47 s » redisait l'écart du haut, et celui du total se comptait face au plus rapide, non face à la marche du dessus. Il reste l'écart du haut ; celui avec le plus rapide est sur les pastilles. Partent aussi « Mélange de N itinéraires » (et ses variantes) et « (TomTom) », déjà nommé en bas de page.
+
+### Plus de coche devant le prix : **3.82.2 (26 décembre 2026)**
+- **Demande** : retirer la coche devant le prix, « ça n'apporte rien ».
+- **L'anneau qui tournait pendant la recherche part aussi** : c'était le même dessin, à la même place. Seul, il aurait décalé le prix de 38 px à la fin. La barre, les étapes, les tirets des pastilles et les reflets disent déjà que ça cherche.
+- Le prix s'aligne maintenant sur le nom du trajet et sur la barre des dépenses.
+
 ### Chasse aux bugs, directions plus justes : **3.82.1 (26 décembre 2026)**
 - **Méthode** : gestes au hasard avec des pannes de réseau, dix trajets relus à l'œil, puis toutes les directions de 13 800 trajets en cache (76 500 lignes), avant et après, ligne à ligne.
 - **Une direction devinée était fausse plus d'une fois sur deux** hors autoroute. Panneaux connus cachés, l'appli devine, on compare au vrai panneau (8 500 étapes différentes) :

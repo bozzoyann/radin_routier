@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Pressé se détache : **3.85.0 (26 décembre 2026)**
+- **Demande** : au moins trois propositions. La 3.77.0 ne séparait que les dernières pastilles, pas Pressé quand il rejoignait Équilibré et Économe.
+- **La règle** (`cost.js` `avant`) : il recule à la marche la moins chère qui garde un quart du gain au moins, pour trois quarts du détour au plus. Aucune : les pastilles restent réunies.
+- **Toulouse → Lyon** : −74, −74, −74, −77 € devient −38 € (+25 min), −74, −74, −77 €. Équilibré, le conseil par défaut, ne bouge pas.
+- **Banc** non lancé : il classe chaque pastille seule et ne voit pas cette règle, qui ne change ni la recherche ni les autres pastilles.
+
 ### Un titre au-dessus des stations : **3.84.1 (26 décembre 2026)**
 - **Demande** : dire en une ligne comment elles sont choisies. « Stations les plus rentables, tous les 200 km » à partir de 500 km de trajet ; plus court, « Les 3 stations les plus rentables » (leur vrai nombre).
 

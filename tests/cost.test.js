@@ -1009,7 +1009,18 @@ test('classerCrans : une pastille plus loin ne coûte jamais plus cher sans alle
   // Les aires départagent Équilibré, pas Pressé : seul, Équilibré prenait 27,60 € en 148 min, après Pressé à 25,90 € en 146 min.
   const t = (min, eur, petites, attente) => ({ min, eur, petites, attente });
   const l = [t(141.9, 31.3, 30, 50), t(148.5, 35, 30, 10), t(148.2, 27.6, 30, 30), t(146.4, 25.9, 20, 40), t(134.3, 53.5, 30, 50)];
-  assert.deepEqual(quatre(l, 134.3).map(k => k.choix), [3, 3, 3, 3]);
+  // Pressé recule à 31,30 € en 142 min (3.85.0) ; Équilibré, lui, ne prend toujours pas le trajet à 27,60 €.
+  assert.deepEqual(quatre(l, 134.3).map(k => k.choix), [0, 3, 3, 3]);
+});
+
+test('classerCrans : Pressé au même trajet qu\'Équilibré et Économe recule d\'une marche (3.85.0)', () => {
+  const t = (min, eur) => ({ min, eur, petites: 0, attente: 0 }), choix = l => quatre(l, l[0].min).map(k => k.choix);
+  const l = [t(304, 176), t(329, 138), t(343, 102), t(365, 99)];
+  assert.deepEqual(choix(l), [1, 2, 2, 3]);
+  const k = quatre(l, 304)[0]; assert.deepEqual([...k.escalier, ...k.variantes, ...k.masques, ...k.retires].sort(), [0, 1, 2, 3]);
+  assert.deepEqual(choix([l[0], t(308, 172), l[2], l[3]]), [2, 2, 2, 3], '4 € sur 74 : trop peu, elles restent ensemble');
+  assert.deepEqual(choix([l[0], t(341, 110), l[2], l[3]]), [2, 2, 2, 3], '2 min de moins : autant prendre le même');
+  assert.deepEqual(choix([t(304, 176), t(343, 102)]), [1, 1, 1, 1]);
 });
 
 test('classerCrans : Équilibré au même trajet qu\'Économe prend la marche du milieu (3.77.0)', () => {

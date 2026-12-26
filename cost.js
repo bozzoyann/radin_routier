@@ -1134,7 +1134,18 @@ export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefine
   const inutile = (a, b) => ecartT(a.min, b.min) >= 0 && Math.round(b.eur) >= Math.round(a.eur);   // ni plus rapide, ni moins cher
   return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax, pres))
     .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && inutile(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], [])
-    .map((k, c, l) => (c === 1 && items[k.choix].eur - items[l[2].choix].eur < PAS_EUR ? entreDeux(items, l[0].choix, k, n) : k));
+    .map((k, c, l) => (c === 1 && items[k.choix].eur - items[l[2].choix].eur < PAS_EUR ? entreDeux(items, l[0].choix, k, n)
+      : c === 0 && k.choix === l[1].choix && k.choix === l[2].choix && !estQuotidien(minRapide) ? avant(items, k, n) : k));
+}
+
+/** Pressé au même trajet qu'Équilibré et Économe (3.85.0, l'auteur veut au moins trois propositions) : il s'arrête à une marche d'avant.
+ *  Elle doit valoir le coup : un quart du gain au moins, trois quarts du détour au plus. La moins chère l'emporte. Aucune : ils restent ensemble. */
+const PART_AVANT = 0.25;
+function avant(items, k, n) {
+  const a = items[k.rapide], z = items[k.choix];
+  const l = [...k.escalier, ...k.variantes].filter(i => a.eur - items[i].eur >= PART_AVANT * (a.eur - z.eur) && items[i].min - a.min <= (1 - PART_AVANT) * (z.min - a.min)
+    && items[i].min > a.min && items[i].eur > z.eur && rentable(a, items[i], n));
+  return l.length ? arreter(items, k, l.reduce((x, y) => (items[y].eur < items[x].eur ? y : x)), n) : k;
 }
 
 /** Équilibré au même trajet qu'Économe, ou à moins d'une marche de lui (3.77.1 : pour 55 centimes d'écart, il sautait de 106 à 84 €), prend
@@ -1144,7 +1155,10 @@ function entreDeux(items, p, k, n) {
   const a = items[p], z = items[k.choix], loin = x => (a.eur - x.eur) / (a.eur - z.eur) - (x.min - a.min) / (z.min - a.min);
   const l = [...k.escalier, ...k.variantes].filter(i => items[i].min > a.min && items[i].min < z.min && rentable(a, items[i], n) && rentable(items[i], z, n) && loin(items[i]) > 0);
   if (!l.length) return k;
-  const choix = l.reduce((x, y) => (loin(items[y]) > loin(items[x]) ? y : x));
+  return arreter(items, k, l.reduce((x, y) => (loin(items[y]) > loin(items[x]) ? y : x)), n);
+}
+/** Le classement `k`, arrêté au trajet `choix` de son escalier ou de ses variantes. */
+function arreter(items, k, choix, n) {
   if (k.escalier.includes(choix)) return { ...k, choix, casse: true };
   // Un trajet que l'escalier sautait : les marches repartent de lui, celles qu'il remplace restent montrées.
   const escalier = [...k.escalier.filter(i => items[i].min < items[choix].min), choix, ...chemin(k.front.map(i => items[i]), k.front.indexOf(choix), Infinity, n).map(i => k.front[i])];

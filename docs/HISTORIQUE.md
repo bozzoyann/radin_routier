@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Détail du coût au quotidien, par trajet : **3.89.1 (26 décembre 2026)**
+- **Trouvé en vérifiant** un trajet quotidien avec péage : litres du mois, km et tickets d'un trajet dans le même relevé. Tout y est maintenant pour un trajet, « × 40 par mois » en tête ; la barre au-dessus reste au mois.
+- **Demande** : une astuce garde dans le détail le fond gris qu'elle a sous le nom du trajet (limiteur, sortie-rentrée) ; on retrouve d'un coup d'œil ce qu'elle rapporte.
+
 ### Litres et sections payantes dans le détail : **3.89.0 (26 décembre 2026)**
 - **Demande** : à côté de « Carburant », les litres et le prix du litre ; sous « Péage », chaque section payante et son prix, à la place des km payants.
 - **Ce qui s'affiche** : chaque ticket de gare à gare (« Toulouse-Sud/Est → Béziers-Ouest, 19,70 € »), les ouvrages, puis le reste avec « ≈ » quand il n'a pas de prix officiel. Une sortie-rentrée se lit dans les tickets ; son gain et ses minutes sont dessous.

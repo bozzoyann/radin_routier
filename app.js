@@ -25,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.89.0';
+export const VERSION = '3.89.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -522,29 +522,31 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
     r.relief && r.relief.plus >= 50 && Math.abs(c.relief) >= 0.1 && ['Relief', `${signe(c.relief)} ${u}`],
     Math.abs(c.vent) >= 0.1 && [`Vent ${c.vent > 0 ? 'de face' : 'de dos'}`, `${signe(c.vent)} ${u}`],
     c.bouchon >= 0.1 && ['Bouchons', `+${dec(c.bouchon)} ${u}`],
-    r.jumeau && [`Limiteur à 110, +${fmtT(ecartT(r.src.min, r.min))}`, `${signe(c.litres - cout(r.src).litres)} ${u}`]
+    r.jumeau && [`Limiteur à 110, +${fmtT(ecartT(r.src.min, r.min))}`, `${signe(c.litres - cost(r.src, s).litres)} ${u}`, true]
   ];
   // Ce qu'il faut faire en route (limiteur, sortie-rentrée) : aussi important que par où on passe, donc sous le nom, avant les coûts (3.88.0, demande
-  // de l'auteur). Ce que ça rapporte est dans le détail, sur la ligne de son coût.
+  // de l'auteur). Ce que ça rapporte est dans le détail, sur la ligne de son coût, avec le même fond gris (3.89.1).
   const astuce = (pic, txt) => `<div class="note110">${pic}<span>${txt}</span></div>`;
   const astuces = r => (r.jumeau ? astuce(PANNEAU(24), `<b>Limiteur à 110</b> sur ${Math.round(r.a110.km)} km d'autoroute`) : '')
     + (r.coupe ? astuce(CISEAUX(24), `Sortir à ${garesTxt(r.coupe.gares)}, payer, reprendre un ticket`) : '');
   // Le détail du coût, sous la barre des dépenses : un toucher sur elle l'ouvre (3.86.0 ; avant, sur chaque ligne de l'escalier). Un relevé, sans
   // phrase (3.88.0) : le nom à gauche, la valeur et son unité à droite. Seulement ce qui explique : les montants, le total et les couleurs sont dans la barre.
-  const detail = ({ r, c }) => {
+  // Au quotidien, tout y est pour un trajet : des litres du mois à côté des km d'un trajet ne se comparaient pas (3.89.1).
+  const detail = ({ r }) => {
+    const c = cost(r, s);
     const km = v => `${Math.round(v)} km`, seg = r.peages || [], classe = c.classe;
-    // Chaque section payante et son prix (3.89.0) : les tickets de gare à gare, les ouvrages, puis le reste, au tarif de l'autoroute. Au quotidien, pour un trajet.
-    const { peages } = peagesPlaces(r, { toll: mois ? cost(r, s).toll : c.toll, classe, facteur: classe === 2 ? PEAGE_CLASSE2 : 1 }), reste = peages.reduce((t, x) => t + (x.environ ? x.prix : 0), 0);
+    // Chaque section payante et son prix (3.89.0) : les tickets de gare à gare, les ouvrages, puis le reste, au tarif de l'autoroute. 
+    const { peages } = peagesPlaces(r, { toll: c.toll, classe, facteur: classe === 2 ? PEAGE_CLASSE2 : 1 }), reste = peages.reduce((t, x) => t + (x.environ ? x.prix : 0), 0);
     const pris = new Set([...(r.tickets || []).flatMap(t => t.troncons), ...r.ouvrages.map(o => o.i)]), libres = [...new Set(seg.filter((x, k) => !pris.has(k)).map(x => x.ref || 'Autre section'))];
     const n = r.coupe ? r.coupe.gares.length : 0;
     const peage = [
       ...(r.tickets || []).flatMap(t => t.billets).map(([de, vers, p1, p2]) => [de === vers ? nomPeage(vers) : `${nomPeage(de)} → ${nomPeage(vers)}`, fmtEur(classe === 2 ? p2 : p1)]),
       reste >= 0.5 && [`${libres.join(', ')} (estimé)`, `≈ ${Math.round(reste)} €`],
       ...r.ouvrages.map(o => [`${o.nom}${o.verifier ? ' (à vérifier)' : ''}`, o.inconnu ? 'billet en plus' : !o.gratuit ? fmtEur(o.prix) : o.bac ? 'gratuit' : o.vignette ? 'déjà achetée' : 'gratuit dans ce sens']),
-      n > 0 && [`Gain ${n > 1 ? 'des sorties-rentrées' : 'de la sortie-rentrée'}, +${fmtT(r.coupe.min)}`, fmtEur(r.coupe.gain)]];
+      n > 0 && [`Gain ${n > 1 ? 'des sorties-rentrées' : 'de la sortie-rentrée'}, +${fmtT(r.coupe.min)}`, fmtEur(r.coupe.gain), true]];
     const arrets = (r.src || r).arrets || {};
-    const groupe = (mot, valeur, l) => { const suite = l.filter(Boolean); return suite.length || (valeur && mot !== 'Péage') ? `<li><b>${mot}</b>${valeur && `<b>${valeur}</b>`}</li>${suite.map(([m, v]) => `<li class="dt-s"><span>${esc(m)}</span><span>${esc(v)}</span></li>`).join('')}` : ''; };
-    return `<ul class="dt">${groupe('Carburant', `${dec(c.litres)} ${u} à ${prixLitre(s.prix)}/${u}`, effets(r, c))}${groupe('Péage', mois ? `× ${trajetsMois()} trajets` : '', peage)}${groupe('Distance', km(r.km), [
+    const groupe = (mot, valeur, l) => { const suite = l.filter(Boolean); return suite.length || valeur ? `<li><b>${mot}</b>${valeur && `<b>${valeur}</b>`}</li>${suite.map(([m, v, gris]) => `<li class="dt-s${gris ? ' dt-a' : ''}"><span>${esc(m)}</span><span>${esc(v)}</span></li>`).join('')}` : ''; };
+    return `<ul class="dt">${mois ? groupe('Par trajet', `× ${trajetsMois()} par mois`, []) : ''}${groupe('Carburant', `${dec(c.litres)} ${u} à ${prixLitre(s.prix)}/${u}`, effets(r, c))}${groupe('Péage', '', peage)}${groupe('Distance', km(r.km), [
       ...[['Autoroute', r.hwKm], ['Route', r.routeKm], ['Ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => [t, km(k)]),
       arrets.feux > 0 && ['Feux', `${arrets.feux}`], arrets.ronds > 0 && ['Ronds-points', `${arrets.ronds}`]])}</ul>`;
   };

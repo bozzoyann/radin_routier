@@ -327,8 +327,8 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 /* La barre des dépenses se touche : le détail du coût s'ouvre dessous (3.86.0) */
 .cout-b{display:flex;align-items:center;gap:6px;min-height:44px;margin:-3px 0;padding:0;border:0;background:none;color:var(--mut);font:inherit;text-align:left;cursor:pointer}
 .cout-b .depenses{flex:1;min-width:0}.cout-b .pic{flex:none;width:18px;height:18px}.cout-b[aria-expanded=true] .pic{transform:rotate(180deg)}
-.dt{list-style:none;margin:0;padding:0 4px 6px;font-size:var(--t-s)}.dt li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:3px 0}.dt li:not(.dt-s){padding-top:8px}.dt .dt-s+li:not(.dt-s){margin-top:8px;border-top:1px solid var(--line)}
-.dt b{font-weight:600}.dt .dt-s{color:var(--mut)}.dt li>:last-child:not(:first-child){flex:none;font-variant-numeric:tabular-nums}
+.dt{list-style:none;margin:0;padding:0 4px 6px;font-size:var(--t-s)}.dt li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:3px 0}.dt li:not(.dt-s){padding-top:8px}.dt li+li:not(.dt-s){margin-top:8px;border-top:1px solid var(--line)}
+.dt b{font-weight:600}.dt .dt-s{color:var(--mut)}.dt .dt-a{margin:4px -8px 0;padding:6px 8px;background:var(--champ);border-radius:var(--r-m)}.dt li>:last-child:not(:first-child){flex:none;font-variant-numeric:tabular-nums}
 .b-conso{background:var(--conso)}.b-usure{background:var(--usure)}.b-peage{background:var(--peage)}.b-eco{background:var(--eco)}
 .actions{display:flex;gap:10px}
 /* Feuille de route (3.61.0) : une colonne pour la route, le panneau à suivre dans sa vraie couleur, les km */

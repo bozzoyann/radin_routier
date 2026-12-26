@@ -68,7 +68,7 @@ C = \\frac{L_v c_v + L_r c_r + L_a c_a}{100} \\, p + L \\, u + \\text{péage}
 | Terme | D'où il vient |
 |---|---|
 | **Type de route** | Autoroute : champ `highway` ou nom en A ; ville : moins de 50 km/h de moyenne ; route : le reste |
-| **Temps** | Valhalla corrigé : autoroute × 0,90, route × 0,82 (110 km/h au plus ; × 0,74 avant la 3.49.0), ville × 1,20 dans les 10 premiers et derniers km, villages × 0,60 |
+| **Temps** | Valhalla corrigé : autoroute × 0,90, route × 0,82 (110 km/h au plus ; × 0,74 avant la 3.49.0), dans les 10 premiers et derniers km : ville × 1,20, petite route loin d'une ville × 0,72 (`enCampagne`, 3.94.0) ; villages × 0,60 |
 | **Péage** | Ticket officiel de gare à gare (`tickets.js`), sinon tarif au km de l'autoroute, sinon 9 €/100 km ; ponts, tunnels, bacs et vignette suisse à leur prix (`ouvrages.js`) |
 | **Carburant** | Prix moyen du jour à moins de 30 km du départ |
 | **Relief** | ≈ 0,17 L d'essence par 100 m de montée, la moitié rendue en descente |

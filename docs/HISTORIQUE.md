@@ -5,6 +5,22 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Petites routes : la durée juste sans clé TomTom : **3.94.0 (26 décembre 2026)**
+- **Le défaut** : dans les 10 premiers et derniers km, toute route lente passait pour une sortie de ville (× 1,20). Un petit trajet n'est fait que de bouts : 88 min annoncées pour 53, et le mode quotidien ne se déclenchait pas.
+- **La règle** (`cost.js`, `enCampagne`, `K_CAMPAGNE`) : loin d'une ville, × 0,72. Le rayon d'une ville suit sa population (0,02 × √habitants km), d'après la liste déjà dans l'appli, plus treize villes étrangères proches de la frontière. Aucune requête en plus. Loin de la France, rien ne change.
+- **Mesuré** sur 59 tracés, chacun jugé sans son propre trajet dans le calage :
+
+| Écart moyen de durée | 3.93.0 | 3.94.0 |
+|---|---|---|
+| Campagne (33 tracés, contre TomTom) | 25 % (pire 67) | **7 %** (pire 23) |
+| Abords de grandes villes (12, contre TomTom) | 17 % | **13 %** |
+| Relevés Waze et Google Maps (14) | 7,4 % (pire 16) | 7,8 % (pire 16) |
+
+- **La cible** : le trafic habituel d'un mardi à 10 h. Les relevés de Waze et Google Maps en sont à 8 %, contre 14 % pour TomTom route vide.
+- **Essayé, moins bon** : recaler toute la ville (relevés à 12 %, déjà refusé en 3.49.0) ; feux, limitations ou densité lus sur le tracé (pas mieux, une requête par trajet).
+- **Longs trajets** : deux rejoués, mêmes durées et mêmes choix, sauf un Max (2 min et 0,22 € d'écart).
+- **Reste** : en grande ville, la durée reste un peu longue face à TomTom (+9 %), pas face à Waze et Google Maps.
+
 ### Deux modes, deux seuils, dans le tableau du détour : **3.93.0 (26 décembre 2026)**
 - **Demande** : on ne savait plus si le quotidien avait ses propres règles. Il en a : 4 € par mois pour 3 min, 2 € par mois au moins, Max au même seuil. Le tableau les sépare du trajet unique, et surligne la ligne du mode en cours.
 - **Trouvé** : le réglage « Seuil d'économie » n'agit pas au quotidien, et la page n'en disait rien ; « 1 € toutes les 4 min » s'affichait même au quotidien. Corrigé.

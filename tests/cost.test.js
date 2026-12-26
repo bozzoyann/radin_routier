@@ -409,7 +409,7 @@ test('margePro : indemnités km (sur la distance de référence) moins le coût,
   assert.equal(margePro({ fuel: 60, wear: 32, toll: 0 }, 0.636, 541).marge, 252);
 });
 
-import { K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from '../cost.js';
+import { K_AUTOROUTE, K_ROUTE, K_VILLE, K_CAMPAGNE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM, RAYON_VILLE, enCampagne } from '../cost.js';
 
 test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes aux bouts plus lentes)', () => {
   const t = trip([
@@ -436,6 +436,16 @@ test('analyse : passages lents aux bouts (× 1,20) ou en cours de route (village
   // Morceau assemblé par l'exploration : ni vrai départ ni vraie arrivée, ses bouts lents comptent comme des villages.
   near(analyse(t, { debut: false, fin: false }).min, 8 * 0.6 + 60 * 0.82 + 4 * 0.6 + 60 * 0.82 + 6 * 0.6);
   near(analyse(t, { fin: false }).min, 8 * 1.2 + 60 * 0.82 + 4 * 0.6 + 60 * 0.82 + 6 * 0.6);
+});
+
+test('analyse : petite route lente aux bouts (× 0,72 loin des villes, × 1,20 en ville ou hors de France)', () => {
+  assert.deepEqual([K_CAMPAGNE, RAYON_VILLE], [0.72, 0.02]);
+  const lente = (a, b) => analyse(trip([{ length: 5, time: 600, begin_shape_index: 0, end_shape_index: 1 }], { length: 5, time: 600 }, encode([a, b]))).min;
+  near(lente([45.35, 0.5], [45.36, 0.5]), 10 * 0.72);      // pleine campagne
+  near(lente([48.11, -1.67], [48.12, -1.67]), 10 * 1.2);   // Rennes
+  near(lente([46.2, 6.14], [46.21, 6.14]), 10 * 1.2);      // Genève : absente de la liste française, connue quand même
+  assert.equal(enCampagne([51.5, -0.1]), false, 'hors de France : on ne sait pas');
+  assert.equal(enCampagne(undefined), false);
 });
 
 test('analyse : sur la route, jamais plus de 110 km/h de moyenne (voies express 2×2 qui passaient devant l\'autoroute)', () => {

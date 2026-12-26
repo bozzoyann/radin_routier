@@ -3,6 +3,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { dkm, cumul, capDeg, plusProche } from './mixtes.js';
 import { autorouteSuisse } from './suisse.js';
 import { prixFixes } from './ouvrages.js';
+import { VILLES } from './villes-data.js';
 
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
 export const DEF = {prix: 1.95, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
@@ -64,8 +65,27 @@ const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?
  * précédent (une seule correction des villes, × 1,18) et 12,8 % sans correction ; pire écart : 19 % au lieu de 35 %.
  * La route est passée de × 0,74 à × 0,82 en 3.49.0, d'après les durées de TomTom sur nos propres tracés (33 trajets) : la
  * route était comptée trop rapide, et les détours annoncés sans clé étaient trop courts de 13 min en moyenne en Équilibré.
+ * Petites routes (3.94.0) : dans les 10 km des bouts, une départementale lente passait pour une sortie de ville (× 1,20) : 88 min
+ * annoncées pour 53. Loin d'une ville, × 0,72. Mesuré sur 59 tracés, contre TomTom en trafic habituel et 14 relevés de Waze et Google
+ * Maps, chacun jugé hors du calage : campagne 25 → 7 % d'écart, abords des villes 17 → 13 %, relevés 7,4 → 7,8 %.
  */
 export const K_AUTOROUTE = 0.90, K_ROUTE = 0.82, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
+export const K_CAMPAGNE = 0.72, RAYON_VILLE = 0.02;   // rayon d'une ville : 0,02 × √habitants km (3 km pour 25 000, 9,6 pour Rennes, 29 pour Paris)
+// Villes étrangères près de la frontière, absentes de VILLES : [lat, lon, habitants].
+const VOISINES = [[46.204, 6.143, 203000], [46.52, 6.633, 140000], [47.558, 7.588, 173000], [47.995, 7.85, 236000], [49.234, 6.997, 181000], [49.612, 6.13, 133000],
+  [50.411, 4.444, 203000], [50.454, 3.952, 96000], [50.606, 3.388, 68000], [50.828, 3.265, 79000], [43.318, -1.981, 188000], [43.339, -1.789, 62000], [43.738, 7.424, 38000]];
+const URBAINES = [...VILLES.map(([, lat, lon, n]) => [lat, lon, n]), ...VOISINES].map(([lat, lon, n]) => [lat, lon, RAYON_VILLE * Math.sqrt(n)]);
+/** Loin de toute ville, en France (une ville de la liste à moins de 30 km) ? Ailleurs, on ne sait pas : non. */
+export function enCampagne(p) {
+  let france = false;
+  if (p) for (const [lat, lon, rayon] of URBAINES) {
+    if (Math.abs(lat - p[0]) > 0.27) continue;
+    const d = dkm([lat, lon], p);
+    if (d <= rayon) return false;
+    if (d < 30) france = true;
+  }
+  return france;
+}
 
 /**
  * Jumeau « à 110 » : le même trajet, régulateur à 110 km/h sur l'autoroute au lieu de 130. Mesures de décembre 2026
@@ -359,11 +379,11 @@ export function troncons(man) {
 }
 
 /** Résume un trajet Valhalla : distances par type de route, péage, durée, tracé, entrées et sorties d'autoroute.
- *  Les temps sont corrigés (voir K_AUTOROUTE ; {kAuto: 1, kRoute: 1, kVille: 1, kVillage: 1} : temps brut).
+ *  Les temps sont corrigés (voir K_AUTOROUTE ; {kAuto: 1, kRoute: 1, kVille: 1, kCampagne: 1, kVillage: 1} : temps brut).
  *  `debut` / `fin` : faux quand le morceau ne part pas du vrai départ, ou n'arrive pas à la vraie arrivée (trajets
  *  assemblés par l'exploration) ; ses premiers ou derniers km ne comptent alors pas comme une sortie ou une arrivée en ville.
  *  Réglages passés dans un objet : `liste.map(analyse)` passe l'indice en 2e argument, qui doit être sans effet. */
-export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, kVillage = K_VILLAGE, vMax = V_MAX_ROUTE,
+export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, kCampagne = K_CAMPAGNE, kVillage = K_VILLAGE, vMax = V_MAX_ROUTE,
   boutKm = BOUT_KM, debut = true, fin = true } = {}) {
   const leg = trip.legs[0], man = leg.maneuvers || [], pts = leg.pts || decode(leg.shape);   // pts : trajet recollé (recoller.js)
   const long = man.reduce((s, m) => s + (m.length || 0), 0);
@@ -393,9 +413,9 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     if (c === 'bac') bacs.push({ nom: nomBac(m), km: L, min: t / 60, i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0 });
     else if (!hw) rv.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, c });
     if (c === 'ville') {
-      // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
+      // Premiers ou derniers km du trajet complet : sortie ou arrivée en ville, ou petite route de campagne ; sinon traversée de village.
       const bout = (debut && sum < boutKm) || (fin && long - sum - L < boutKm);
-      gain += t * (1 - (bout ? kVille : kVillage));
+      gain += t * (1 - (!bout ? kVillage : enCampagne(pts[((m.begin_shape_index || 0) + (m.end_shape_index || 0)) >> 1]) ? kCampagne : kVille));
     }
     if (avant !== null && hw !== avant && pts[m.begin_shape_index]) ech.push({ p: pts[m.begin_shape_index], type: hw ? 'entree' : 'sortie', at: sum });
     avant = hw; sum += L;

@@ -29,6 +29,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## À trancher par l'auteur
 
+- **Max au quotidien** (3.94.0) : même seuil que les autres pastilles, 4 € par mois pour 3 min ; un trajet à −3 €/mois pour +4 min n'y entre pas. En trajet unique, Max est 2,5 fois plus souple. L'autre choix : 1,60 € par mois pour 3 min, au quotidien aussi.
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
 - **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur, le 26 décembre 2026 : la carte des péages d'abord, ne rien limiter pour l'instant.
 
@@ -47,7 +48,6 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Rennes → Paris** : par Laval et la N12, 79 € à +46 min, trouvé par TomTom seulement (l'appli a 70 € à +58 min) | Un second cas du même genre, avant d'ajouter des requêtes |
 | **Voiture louée (LOA, LLD)** : l'usure n'y pèse pas pareil. Sous le forfait de km, elle est déjà payée par le loyer, au plus près de 0 ; au-delà, chaque km est facturé, [5 à 10 centimes](https://www.maif.fr/vehicule-mobilite/guide-achat-voiture/depassement-kilometrage-loa) ou plus selon le contrat, l'ordre de grandeur de l'usure actuelle | Chantier à prévoir (demande de l'auteur, 22 décembre 2026) : voir un ou deux vrais contrats (forfait, prix du km en trop, pneus et entretien compris ou non). En attendant, le champ « Usure » se règle à la main |
 | **Abonnement trajets fréquents** (badge, ≈ −30 %) | Relever les vraies offres |
-| **Durée trop longue sur les petites routes** : 40 min estimées pour 27 (TomTom), 65 pour 51, 37 pour 32. Sans clé TomTom, elle s'affiche telle quelle (`K_VILLE`, `BOUT_KM` : une route de campagne lente passe pour une sortie de ville) | Une dizaine de trajets de campagne comparés à TomTom, puis recaler aux vraies limitations |
 | **Départ à froid** : ≈ 0,1 L par départ, coût fixe | Quelques petits trajets mesurés de plus |
 | **Coût d'une relance** (feu, rond-point) : 0,01 L par feu, supposé | Traces GPS en ville et sur départementale |
 | **Relief** : part rendue en descente supposée (la moitié) | Une montée et une descente mesurées |
@@ -68,6 +68,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 | Idée | Raison |
 |---|---|
+| Régler le seuil du trajet quotidien | 4 € par mois pour 3 min, fixe (26 décembre 2026) |
 | Guidage dans l'appli | On force les applis GPS avec des points de passage |
 | Ouvrir le trajet dans Waze | Son lien n'accepte que la destination : il prendrait sa propre route (25 décembre 2026) |
 | Numéro de sortie de l'IGN quand le serveur se tait | Souvent celui de la route d'à côté, 3.80.0 : un faux numéro est pire que pas de numéro |

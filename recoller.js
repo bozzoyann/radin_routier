@@ -4,7 +4,7 @@
 // On ne passe d'un trajet à l'autre que sur un tronçon commun, dans le même sens (ou à une ville étape) : jamais à un
 // simple croisement, où le virage peut être interdit et le pont passer au-dessus.
 // Fonctions pures, sans réseau ni DOM, testées sous Node (tests/recoller.test.js).
-import { analyse, classe, DEF, K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from './cost.js';
+import { analyse, classe, enCampagne, DEF, K_AUTOROUTE, K_ROUTE, K_VILLE, K_CAMPAGNE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from './cost.js';
 import { dkm } from './mixtes.js';
 import { TARIFS_KM } from './peages-data.js';
 import { bacConnu } from './ouvrages.js';
@@ -125,6 +125,7 @@ async function reseauDe(recus, a, b, couts, pause) {
       const milieu = pts[(i0 + i1) >> 1], ch = c === 'autoroute' && autorouteSuisse(m.street_names, milieu), evitable = eau || (ch && !couts.vignette);
       const billet = eau && !couts.rembourse ? bacConnu(milieu)?.prix(couts.jour ? new Date(couts.jour * 864e5) : new Date()) || 0 : 0;
       const auKm = eau ? billet / d : m.toll && !ch && !couts.rembourse ? (ref && TARIFS_KM[ref] ? TARIFS_KM[ref][0] : couts.peage) * f : 0;
+      const kBout = c === 'ville' && enCampagne(milieu) ? K_CAMPAGNE : K_VILLE;
       let u = (i0 ? sommet : bout)(pts[i0]);
       for (let i = i0; i < i1; i++) {
         const w = (i + 2 < pts.length ? sommet : bout)(pts[i + 1]);
@@ -134,7 +135,7 @@ async function reseauDe(recus, a, b, couts, pause) {
           const l = L[i + 1] - L[i];
           let duree = l * t * (eau ? 1 : K_AUTOROUTE);
           if (c === 'route') duree = Math.max(l * t * K_ROUTE, l * f / V_MAX_ROUTE * 60);
-          if (c === 'ville') duree = l * t * (dkm(pts[i], A) < BOUT_KM * 0.8 || dkm(pts[i], B) < BOUT_KM * 0.8 ? K_VILLE : K_VILLAGE);
+          if (c === 'ville') duree = l * t * (dkm(pts[i], A) < BOUT_KM * 0.8 || dkm(pts[i], B) < BOUT_KM * 0.8 ? kBout : K_VILLAGE);
           if (neuve) { min.push(duree); eur.push(l * km); peage.push(l * auKm); fixe.push(evitable); suiv.push(-1); }
           min2[e] = duree; eur2[e] = l * km; peage2[e] = l * auKm; long[e] = d;
         }

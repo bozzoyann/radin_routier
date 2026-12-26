@@ -5,6 +5,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Un titre au-dessus des stations : **3.84.1 (26 décembre 2026)**
+- **Demande** : dire en une ligne comment elles sont choisies. « Stations les plus rentables, tous les 200 km » à partir de 500 km de trajet ; plus court, « Les 3 stations les plus rentables » (leur vrai nombre).
+
 ### « Radin » devient « économe » : **3.84.0 (26 décembre 2026)**
 - **Demande** : le mot vexe des utilisateurs. Partout où il se lit : nom de l'appli (« Routier économe »), pastille « Économe », « Seuil d'économie », partages, notes de version, documents.
 - **Dépôt renommé** par l'auteur le même jour, `radin_routier` → `routier-econome` : le site change d'adresse, sans page de renvoi (son choix). L'ancien lien ne marche plus.

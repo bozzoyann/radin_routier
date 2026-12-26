@@ -5,6 +5,28 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Le bon conseil arrive plus tôt : **3.78.0 (26 décembre 2026)**
+- **La demande** : aller plus vite, en regardant surtout l'ordre des étapes.
+- **Où passe le temps** : le serveur répond en 0,3 à 0,9 s ; la recherche attend surtout son tour (un départ par seconde). Seul l'ordre des demandes peut avancer le conseil.
+- **Le nouvel ordre** (`recherche.js`, `app.js`) :
+  - six réglages au début au lieu de dix ; les quatre autres, qui redonnent une route connue 59 fois sur 80, passent dans l'exploration, après les écarts et les doubles bascules. S'ils apportent une route, les pistes qu'elle ouvre sont ajoutées à la fin (`complement`) ;
+  - les sorties-rentrées une seule fois, à la fin, vérifiées en une requête au lieu de deux (même tracé et même temps, vérifié sur trois vrais cas) ;
+  - pendant l'exploration, seuls les péages des quatre pastilles sont lus ; les autres à la fin ;
+  - les deux demandes suivantes déjà dans la file pendant un calcul (`prendreAvance`), un recollage tous les 6 morceaux au lieu de 12, un départ par 1,0 s au lieu de 1,1. Le trafic part avec l'exploration.
+- **Mesuré** (téléphone ralenti quatre fois, réponses rejouées avec leur attente, sans trafic) :
+
+| Trajet | Conseil définitif | Recherche finie |
+|---|---|---|
+| Long trajet (120 requêtes) | 110 → 87 s | 141 → 124 s |
+| Paris → Rouen | 34 → 25 s | 74 → 73 s |
+| Valence → Gap | 15 → 12 s | 44 → 35 s |
+
+- **Sur 30 trajets** : le résultat final reste le même, à 0,60 € près, avec un gain de 1,80 € sur un trajet. Les quatre pastilles sont justes à la 22ᵉ requête en moyenne au lieu de la 25ᵉ. Une perte : sur un long trajet, elles le sont à la 103ᵉ au lieu de la 90ᵉ.
+- **Leçon** : sur les 20 trajets du banc, mettre les quatre réglages tout à la fin semblait le mieux ; sur dix autres, l'un d'eux apportait la bonne route à la toute dernière requête. Changer un ordre se juge aussi hors du banc.
+- **Essayé, écarté** : lire seulement les péages des pastilles ou de l'escalier avant l'exploration (Pressé juste 40 s plus tard) ; ranger l'exploration au potentiel, au plus direct, au moins coûteux, à tour de rôle (jamais mieux).
+- **« Ma position »** (`trajets.js` `departConnu`) : par la cible ou par un trajet récent, le GPS bougeait de quelques mètres et toute la recherche repartait. Un départ connu est repris à 1 km près dès 50 km de trajet, à 2 % du trajet en dessous, à 150 m au moins : aucune requête le lendemain, au lieu de 35 sur Valence → Gap. Maps part toujours du téléphone.
+- **Ce que vaut l'exploration, en 30 trajets** : 20 ont déjà leurs quatre pastilles justes avant elle ; pour les dix autres, elle vaut 1 à 15 € (temps compris). Après 50 requêtes, 29 sur 30 sont justes ; le dernier y gagne 2 € à la 85ᵉ. S'arrêter « quand plus rien ne change » marche mal : après 18 requêtes calmes, cinq trajets perdent encore, jusqu'à 15 €.
+
 ### Contrôle général : relancer donne le même conseil : **3.77.1 (25 décembre 2026)**
 - **La demande** : prendre du recul ; bugs, performance, interface, code mort.
 - **Le bug** : la même recherche, relancée dans la même page, changeait de conseil (Équilibré : 100 €, puis 108 € par une autre route). L'exploration recolle les morceaux reçus toutes les douze réponses ; chaque jet retirait les trajets du précédent, sauf ceux dont les péages étaient déjà lus. La première fois, la lecture arrivait trop tard et un bon trajet se perdait ; la seconde, tout était en mémoire et il restait.

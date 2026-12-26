@@ -8,7 +8,7 @@ import { joindre } from '../mixtes.js';
 import { feuilleRoute, peagesPlaces } from '../etapes.js';
 import { recherche } from '../recherche.js';
 import { recoller } from '../recoller.js';
-import { lienMaps, PROFILES, SANS_BAC } from '../routing.js';
+import { lienMaps, PREMIERS, SANS_BAC } from '../routing.js';
 
 const hiver = new Date(2026, 11, 25), ete = new Date(2026, 6, 14), pres = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 /** Faux trajet du serveur : des morceaux bout à bout, `{vers: [lat, lon], km, min, …}`. */
@@ -116,8 +116,8 @@ test('recherche : un bac sur la route, deux demandes de plus sans bateau ; sinon
   const pas = [];
   for await (const x of m.itineraires()) pas.push(x);
   assert.deepEqual(vus.slice(-2), SANS_BAC);
-  assert.equal(vus.length, PROFILES.length + 2, 'le bac est payant pour le serveur : aucune réponse devinée');
-  assert.deepEqual(pas.at(-1), { n: 12, sur: 12, fini: true }); assert.equal(pas.filter(x => x.fini).length, 1);
+  assert.equal(vus.length, PREMIERS + 2, 'le bac est payant pour le serveur : aucune réponse devinée');
+  assert.deepEqual(pas.at(-1), { n: 8, sur: 8, fini: true }); assert.equal(pas.filter(x => x.fini).length, 1);
   assert.deepEqual(m.trouves.map(r => r.bacKm > 0), [true, false]);
 });
 

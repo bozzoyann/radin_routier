@@ -13,23 +13,24 @@ Comparer plusieurs itinéraires en voiture et montrer, pour chacun, **la durée 
 
 ## Comment l'appli cherche
 
-`recherche.js`, commun à l'appli et au banc d'essai. Un départ de requête par seconde au plus, une à la fois.
+`recherche.js`, commun à l'appli et au banc d'essai. Un départ de requête par seconde au plus, une à la fois ; les deux prochaines sont déjà dans la file pendant un calcul, pour qu'elle ne reste pas vide. Les réponses sont gardées sept jours : depuis « Ma position », un départ déjà connu est repris à 1 km près (2 % du trajet sous 50 km, `departConnu`, 3.78.0), et Maps part quand même du téléphone.
 
 ```mermaid
 flowchart LR
-  A["Prix du carburant<br/>et vent"] --> B["1. Dix réglages<br/>10 requêtes"]
+  A["Prix du carburant<br/>et vent"] --> B["1. Six réglages<br/>6 requêtes"]
   B --> C["2. Trajets mixtes<br/>8 au plus"]
   C --> D["3. Villes étapes<br/>6 au plus"]
   D --> E["4. Exploration<br/>80 requêtes au plus"]
   B -.-> P["Péages et limitations<br/>des meilleurs trajets"]
-  E --> F["Trafic<br/>(avec une clé)"]
+  D --> F["Trafic<br/>(avec une clé)"]
+  E --> G["5. Sorties-rentrées<br/>vérifiées"]
 ```
 
-1. **Dix réglages** contrastés sur le trajet complet, chacun avec ses variantes. Dès la 3ᵉ requête, les péages exacts du trajet recommandé sont lus : le premier prix affiché est le bon.
+1. **Six réglages** contrastés sur le trajet complet, chacun avec ses variantes. Dès la 3ᵉ requête, les péages exacts du trajet recommandé sont lus : le premier prix affiché est le bon.
 2. **Trajets mixtes** : sans autoroute là où elle fait un détour, autoroute là où elle est directe.
 3. **Villes étapes** : sur un morceau plus court, le serveur propose des variantes qu'il ignore sur le trajet complet.
-4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés, six villes à l'écart de toutes les routes trouvées, et trois où ne passent que des routes lentes (3.48.0). Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche.
-5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; après chaque étape (3.45.0), pour que le bon prix arrive tôt. L'exploration, elle, se décide sur les seuls trajets du serveur. Son réseau est gardé d'un passage à l'autre : seuls les nouveaux trajets s'y ajoutent (3.67.0).
+4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés, six villes à l'écart de toutes les routes trouvées, et trois où ne passent que des routes lentes (3.48.0). Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche. Quatre réglages de plus sur le trajet complet y passent après les écarts et les doubles bascules ; s'ils apportent une route, les pistes qu'elle ouvre sont ajoutées à la fin (3.78.0).
+5. **Recollage** (`recoller.js`) : tous les trajets reçus deviennent un seul réseau, et l'appli y cherche elle-même les meilleurs mélanges. Aucune requête ; après chaque étape (3.45.0), pour que le bon prix arrive tôt. Pendant l'exploration, tous les six morceaux nouveaux. L'exploration, elle, se décide sur les seuls trajets du serveur. Son réseau est gardé d'un passage à l'autre : seuls les nouveaux trajets s'y ajoutent (3.67.0).
 6. **Ruses** : chaque trajet reçoit un double à 110 sur autoroute, et une version « sortie puis reprise » quand deux tickets coûtent moins qu'un (détour vérifié par le serveur).
 
 Doublon : moins de 1 % d'écart en km **et** en temps, **et** autant de km payants (à 8 km près), **et** la même route à 3 km près (`memeRoute`). Rien n'est retiré en route : le moins cher des deux reste, au vrai prix (`sansJumeaux`, 3.67.0). La même recherche donne donc toujours le même résultat.

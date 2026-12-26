@@ -28,11 +28,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ## À trancher par l'auteur
 
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
+- **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur a demandé la critique, il n'a pas encore choisi.
 
 ## Pistes ouvertes
 
 | Piste | Ce qui manque |
 |---|---|
+| **Péages connus d'avance** : les tarifs sont dans l'appli, mais pas l'endroit exact où l'autoroute devient payante ; chaque route est donc relue au serveur (16 requêtes sur 120). Une carte embarquée des tronçons payants et des limitations donnerait le prix juste dès la première réponse. Sur 13 700 km d'autoroute déjà relus : 195 changements de péage, 2 000 avec les limitations, donc un petit fichier | Accord de l'auteur ; relire toutes les autoroutes une fois (≈ 150 requêtes), prévoir la mise à jour |
+| **Serveur d'itinéraires à soi** : lève la limite d'une requête par seconde, qui fait presque toute l'attente | L'auteur est d'accord, plus tard (26 décembre 2026) |
 | **Compteurs anonymes** (3.70.0) : branchés ([GoatCounter](https://www.goatcounter.com)) | Quelques semaines de chiffres, puis décider : ce qui casse, ce qui ne sert pas (tirelire en tête) |
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |
 | **Feuille de route, directions déduites** : en pointillés quand la carte ne connaît pas le panneau. Justes deux fois sur trois, trois sur quatre sur autoroute (3.67.3) ; les départementales restent à moins d'une sur deux | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |

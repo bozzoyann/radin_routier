@@ -1,6 +1,6 @@
 ---
 name: nouvelle-version
-description: Préparer une version publiable de Routier radin - numéro de version, note de version, tests, captures, documents, commit et envoi sur la branche de la session. À utiliser à la fin de tout changement visible par l'utilisateur, ou quand l'auteur dit « nouvelle version », « publie », « monte la version », « note de version ».
+description: Préparer une version publiable de Routier économe - numéro de version, note de version, tests, captures, documents, commit et envoi sur la branche de la session. À utiliser à la fin de tout changement visible par l'utilisateur, ou quand l'auteur dit « nouvelle version », « publie », « monte la version », « note de version ».
 ---
 
 # Nouvelle version

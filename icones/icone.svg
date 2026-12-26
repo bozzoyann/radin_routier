@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Radin routier : panneau bleu d'autoroute, route qui serpente, pièce d'euro -->
+  <!-- Routier économe : panneau bleu d'autoroute, route qui serpente, pièce d'euro -->
   <rect width="512" height="512" fill="#1f4fa3"/>
   <path d="M120 470 C 150 380, 330 360, 250 270 S 300 120, 360 40" fill="none" stroke="#ffffff" stroke-width="58" stroke-linecap="round"/>
   <path d="M120 470 C 150 380, 330 360, 250 270 S 300 120, 360 40" fill="none" stroke="#1f4fa3" stroke-width="10" stroke-linecap="round" stroke-dasharray="26 30"/>

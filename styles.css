@@ -1,4 +1,4 @@
-/* Radin routier : style « appli de navigation ».
+/* Routier économe : style « appli de navigation ».
    Carte plein écran, barre de recherche flottante, panneau arrondi par-dessus la carte
    (sur le côté quand l'écran est large). Bleu roi profond, coins arrondis, ombres douces.
    Pas d'émoji : des pictogrammes dessinés en SVG (classe .pic, .icone). */
@@ -307,7 +307,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .synth .sel{background:none;border:0;padding:0;color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer;text-align:left;min-height:44px}
 .trafic-h{font-size:var(--t-s);color:var(--mut)}.dep-arr{display:flex;flex-wrap:wrap;gap:0 14px}.dep-arr span{white-space:nowrap}   /* au quotidien, l'heure de départ, sous la durée */
 .dist{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.synth .dist{gap:6px 8px}
-/* Seuil de radinerie : une barre segmentée ; le titre passe au-dessus si la place manque */
+/* Seuil d'économie : une barre segmentée ; le titre passe au-dessus si la place manque */
 .temps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .temps-tit{font-size:var(--t-s);color:var(--mut);white-space:nowrap}
 .temps .seg{flex:1 1 230px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--bord);border-radius:var(--r-m)}

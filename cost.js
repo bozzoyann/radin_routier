@@ -861,8 +861,8 @@ export const LIMITE_DEF = 30;
  * l'auteur sur un long trajet : 30 min au moins, 2 h au plus ; presque rien sur un trajet court. Avant : 20 % de la
  * durée pour tous, jusqu'à 3 h.
  */
-export const CRANS = ['Pressé', 'Équilibré', 'Radin', 'Max'], CRAN_DEF = 1;
-/** Minutes acceptées selon la durée du plus rapide (borne haute, en minutes) : Pressé, Équilibré, Radin. */
+export const CRANS = ['Pressé', 'Équilibré', 'Économe', 'Max'], CRAN_DEF = 1;
+/** Minutes acceptées selon la durée du plus rapide (borne haute, en minutes) : Pressé, Équilibré, Économe. */
 export const TRANCHES = [[30, [2, 5, 10]], [60, [5, 10, 20]], [120, [10, 20, 40]], [240, [15, 30, 60]], [Infinity, [30, 60, 120]]];
 /** De 3 h à 4 h de trajet, le détour monte peu à peu d'une tranche à la suivante (3.45.0) : il doublait d'un coup, et un trajet
  *  de 3 h 40 se voyait refuser 36 € pour 30 min de plus. Pas de pente ailleurs : elle renchérit des trajets de 1 à 2 h. */
@@ -881,13 +881,13 @@ export function detourAuto(minRapide, cran = CRAN_DEF) {
 // Les montants passent au mois : 20 jours ouvrés, aller et retour, soit 40 trajets (le retour est supposé coûter
 // comme l'aller). Le classement compare des euros par mois à des minutes par trajet : c'est ainsi qu'on raisonne
 // (« 2 € de moins par mois pour 3 min de plus par trajet »). Les seuils en euros (2 € par marche, 1 € de gain)
-// valent alors par mois ; le seuil de radinerie devient SEUIL_QUOTIDIEN.
+// valent alors par mois ; le seuil d'économie devient SEUIL_QUOTIDIEN.
 /** Durée du plus rapide (min) sous laquelle un trajet est quotidien. */
 export const QUOTIDIEN_MAX = 30;
 /** Jours ouvrés d'un mois, et trajets par jour (aller et retour). */
 export const JOURS_MOIS = 20, TRAJETS_JOUR = 2;
 export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
-/** Seuil de radinerie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
+/** Seuil d'économie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
  *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
 export const SEUIL_QUOTIDIEN = 0.75;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
@@ -901,12 +901,12 @@ export function auMois(c, n = TRAJETS_MOIS) {
 /** Chaque marche doit faire gagner au moins 2 €, quel que soit le prix du trajet (l'erreur sur l'écart vient
  *  de la partie des trajets qui diffère, pas du prix total)… */
 export const PAS_EUR = 2;
-/** …et au moins 1 € toutes les N minutes perdues : le « seuil de radinerie », réglable (4 par défaut, soit 15 € de
+/** …et au moins 1 € toutes les N minutes perdues : le « seuil d'économie », réglable (4 par défaut, soit 15 € de
  *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés (min par euro) : SEUILS, de 30 s à 10 min (3.37.0). */
 export const MIN_PAR_EURO = 4;
 export const SEUILS = [0.5, 1, 2, 4, 10];
 /** Les limites à montrer (« Méthode de calcul ») : une ligne par tranche de durée `de` à `a` (minutes), et pour Pressé,
- *  Équilibré et Radin le détour accepté au début et à la fin de la tranche (différents sur la pente seulement). */
+ *  Équilibré et Économe le détour accepté au début et à la fin de la tranche (différents sur la pente seulement). */
 export function lignesDetour() {
   const bornes = [0, ...TRANCHES.map(([b]) => b).filter(b => b < Infinity), PENTE[0]].sort((x, y) => x - y);
   return bornes.map((de, i) => {
@@ -1031,7 +1031,7 @@ function versGrande(items, choix, avant, n) {
 
 /**
  * Range les trajets pour l'affichage. `items` : [{min, eur, attente, petites}] (facultatifs : `attente`, min avant une aire, voir MOINS_ATTENTE ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
- * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
+ * `n` : seuil d'économie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
  *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
  *  - écartés (`masques`, seulement en pointillés sur la carte et en gris sur le graphique) : les autres trajets
@@ -1137,9 +1137,9 @@ export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefine
     .map((k, c, l) => (c === 1 && items[k.choix].eur - items[l[2].choix].eur < PAS_EUR ? entreDeux(items, l[0].choix, k, n) : k));
 }
 
-/** Équilibré au même trajet que Radin, ou à moins d'une marche de lui (3.77.1 : pour 55 centimes d'écart, il sautait de 106 à 84 €), prend
- *  la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Radin. Les aires n'y changent rien : c'est le meilleur palier.
- *  Sans marche sous cette droite, il reste avec Radin : un trajet moins intéressant ne sert pas à remplir une pastille. */
+/** Équilibré au même trajet qu'Économe, ou à moins d'une marche de lui (3.77.1 : pour 55 centimes d'écart, il sautait de 106 à 84 €), prend
+ *  la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Économe. Les aires n'y changent rien : c'est le meilleur palier.
+ *  Sans marche sous cette droite, il reste avec Économe : un trajet moins intéressant ne sert pas à remplir une pastille. */
 function entreDeux(items, p, k, n) {
   const a = items[p], z = items[k.choix], loin = x => (a.eur - x.eur) / (a.eur - z.eur) - (x.min - a.min) / (z.min - a.min);
   const l = [...k.escalier, ...k.variantes].filter(i => items[i].min > a.min && items[i].min < z.min && rentable(a, items[i], n) && rentable(items[i], z, n) && loin(items[i]) > 0);

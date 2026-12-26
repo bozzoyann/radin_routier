@@ -26,7 +26,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.83.0';
+export const VERSION = '3.84.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -74,12 +74,12 @@ let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, a
 let defileAppli = 0;              // fin d'un défilement lancé par l'appli (defilerDoux) : la liste n'est pas recalée pendant
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
 let grandAngle = false;    // pastille contenant Max touchée : tous les trajets sur le graphique
-let cran = CRAN_DEF;       // détour accepté : Pressé, Équilibré, Radin, Max (cost.js CRANS)
+let cran = CRAN_DEF;       // détour accepté : Pressé, Équilibré, Économe, Max (cost.js CRANS)
 let limiteAuto = true;     // détour choisi par l'appli (detourAuto) tant qu'aucun trajet n'est choisi à la main
 let choixMain = -1, recoId = -1;   // trajet choisi à la main (graphique, carte ou liste ; -1 : aucun) ; trajet recommandé
 let limiteLien = false;    // détour reçu par un lien de partage : il vaut pour la recherche suivante
 let pres = PRES_DEF;       // « Favoriser l'autoroute » : à ce prix près (€), le trajet où l'on croise une aire le plus souvent
-let seuil = MIN_PAR_EURO;  // seuil de radinerie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
+let seuil = MIN_PAR_EURO;  // seuil d'économie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
 // Trajet quotidien (bêta, 3.28.0) : sous 30 min, montants au mois (40 trajets) ; `mois` : mode actif au dernier
 // affichage ; `seuilVu` : seuil de ce classement.
 let mois = false, seuilVu = MIN_PAR_EURO;
@@ -388,7 +388,7 @@ function chiffrer(s, liste) {
   const rows = montrables.filter((r, i) => !la || la.has(i) || r.id === choixMain).map(r => lignes.get(r));
   const seuilVu = mois ? SEUIL_QUOTIDIEN : seuil, nMax = mois ? seuilVu : undefined;   // quotidien : 4 €/mois pour 3 min de plus par trajet ; Max garde ce seuil
   const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur, get attente() { return mois ? 0 : attenteAire(x.r.src || x.r); }, petites: mois ? 0 : petitesKm(x.r.src || x.r) }));
-  const ranges = l => (cran === 1 ? classerCrans(points(l), minRapide, seuilVu, nMax, pres)[1] : classerCran(points(l), minRapide, cran, seuilVu, nMax, pres));   // Équilibré dépend de Pressé et de Radin
+  const ranges = l => (cran === 1 ? classerCrans(points(l), minRapide, seuilVu, nMax, pres)[1] : classerCran(points(l), minRapide, cran, seuilVu, nMax, pres));   // Équilibré dépend de Pressé et d'Économe
   return { minRapide, court, mois, trajets, montrables, cout, lignes, rows, seuilVu, nMax, points, ranges };
 }
 // Rien n'est refait sous un doigt ou une souris posés : l'élément visé disparaissait, et le clic avec lui (3.67.1 : 22 % des clics
@@ -634,7 +634,7 @@ ${depenses(best.c, rapide.c.eur, remb, motPeage(best.r, best.c))}${ticket}
   majTrafic();   // sans effet sans clé, pendant la recherche, ou si le recalcul tourne déjà
 }
 
-// « Méthode de calcul » : le seuil de radinerie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
+// « Méthode de calcul » : le seuil d'économie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
 function majSeuil() {
   const txt = v => (v < 1 ? `${v * 60} s` : `${v} min`), segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
   for (const id of ['seuil', 'seuil2']) $(id).innerHTML = segs;   // « Méthode de calcul » et réglages (3.31.0)
@@ -650,7 +650,7 @@ const etatResultat = () => (!enCours() ? 'fini' : rech.etat === 'encours' && (co
 /** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans les réglages), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
  *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
- *  tous : « Équilibré (idem Radin et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut.
+ *  tous : « Équilibré (idem Économe et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut.
  *  Tant que ça cherche, les quatre restent séparées : fusionnées, elles passaient pour un résultat définitif (3.50.0). Au tout
  *  début, leurs noms seuls : les premiers montants bougent trop (3.51.0). */
 const pastilles = (recos, rapide, vu, minRapide) => {
@@ -2007,7 +2007,7 @@ function majCleTT(c, { annoncer = false } = {}) {
 async function partagerCle() {
   if (!cleTT) return;
   const url = lienCle(location.href, cleTT), st = $('cle-etat');
-  try { if (navigator.share) { await navigator.share({ title: 'Routier radin : clé trafic', url }); return; } }
+  try { if (navigator.share) { await navigator.share({ title: 'Routier économe : clé trafic', url }); return; } }
   catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); st.textContent = 'Lien privé copié : il donne la clé, à n\'envoyer qu\'à des proches.'; }
   catch (e) { prompt('Lien privé (il donne la clé) :', url); }
@@ -2052,7 +2052,7 @@ $('signaler').addEventListener('click', async () => {
   const p = actif(), text = rapport({ version: VERSION, appareil: navigator.userAgent, ecran: `${innerWidth} × ${innerHeight}`, sombre: matchMedia('(prefers-color-scheme: dark)').matches,
     recherche: { aucune: 'pas lancée', encours: 'en cours', fini: 'finie' }[rech.etat], trajets: trouves().length, trafic: !!cleTT, enLigne: navigator.onLine, vehicule: `${gabaritDe(p)}, ${p.carbu}`, erreurs: erreurs.slice(-3) });
   compter('signalement');
-  try { if (navigator.share) { await navigator.share({ title: 'Routier radin : un problème', text }); return; } }
+  try { if (navigator.share) { await navigator.share({ title: 'Routier économe : un problème', text }); return; } }
   catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); $('signale').textContent = 'Message copié : le coller dans un SMS ou un e-mail, et décrire le problème.'; }
   catch (e) { prompt('Message à copier :', text); }

@@ -1,4 +1,4 @@
-# Routier radin : idées et décisions
+# Routier économe : idées et décisions
 
 Ce qui est ouvert, ce qui est écarté, et rien d'autre : le détail des chantiers faits est dans [`HISTORIQUE.md`](HISTORIQUE.md).
 Règle : aucun lieu ni trajet personnel ici (dépôt public).
@@ -15,9 +15,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Tout est visible sans cliquer** : les villes de passage de chaque trajet, les noms de toutes les étapes de la recherche (22 décembre 2026).
 - **À quelques euros près, le trajet où l'on croise une aire le plus souvent**, autoroute et voie express, même pour 5 min de plus. Rien ne compte dans le premier quart du trajet. Le prix se règle, de 0 (désactivé) à 5 € (« Favoriser l'autoroute ») ; seule une vraie aire compte, pas une station de village ni une halte de départementale ; qui ne veut pas d'autoroute a déjà les trajets sans péage (25 décembre 2026 ; remplace « l'autoroute », du 22 décembre).
 - **À même prix, la grande route** plutôt que les départementales, pour 5 min de plus au maximum (24 décembre 2026).
-- **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
-- **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026). Équilibré tombe au même endroit que Radin, ou à moins de 2 € : il prend le meilleur palier entre Pressé et lui (25 décembre 2026).
-- **Une très bonne affaire vaut un dépassement** : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, à 1 € la minute au moins. Radin et le quotidien gardent la leur (24 décembre 2026).
+- **Un seul seuil pour Pressé, Équilibré et Économe** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
+- **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Économe et Max disent jusqu'où gratter (24 décembre 2026). Équilibré tombe au même endroit qu'Économe, ou à moins de 2 € : il prend le meilleur palier entre Pressé et lui (25 décembre 2026).
+- **Une très bonne affaire vaut un dépassement** : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, à 1 € la minute au moins. Économe et le quotidien gardent la leur (24 décembre 2026).
 - **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en sept étapes, avec la vraie couleur des panneaux (24 décembre 2026).
 - **Un toucher pour un trajet connu** : favoris et récents à l'accueil (demande de l'auteur, 25 décembre 2026).
 - **Rien de personnel ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
@@ -29,6 +29,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
 - **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur, le 26 décembre 2026 : la carte des péages d'abord, ne rien limiter pour l'instant.
+
+- **Adresse du site** (3.84.0) : elle dit encore `radin_routier`. Renommer le dépôt change l'adresse : les liens déjà donnés et les applis installées casseraient.
 
 ## Pistes ouvertes
 
@@ -52,7 +54,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Traversées de villages** : temps parfois trop longs | D'autres comparaisons sur départementales lentes |
 | **Questions prêtes pour son assistant** (conso, usure) : un texte à copier | Rien : petit chantier |
 | **Ce que vaut une minute au quotidien** : le sujet fait débat entre collègues | Recueillir leurs réponses (minutes acceptées, pour combien par mois, régularité ou durée) |
-| **Seuil de radinerie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
+| **Seuil d'économie** : le garder ou non | L'auteur l'essaie (30 s à 10 min). Sur 30 trajets, passer de 4 à 10 min change le prix de moins de 1 € |
 | Marge d'erreur affichée | Pas urgent |
 | **Réponse de Valhalla** à l'annonce de l'appli ([discussion 6639](https://github.com/valhalla/valhalla/discussions/6639), postée le 22 décembre 2026) | La charge leur convient-elle ? L'en-tête `Origin` suffit-il pour reconnaître l'appli ? Suivre la limite qu'ils donneraient |
 | **Plein sur la route** (3.67.0) : une station tous les 200 km environ, trois au moins, depuis la 3.83.0 (demande de l'auteur, 26 décembre 2026) | Demander le réservoir et le niveau au départ ? L'appli ne montrerait que les stations à portée |
@@ -74,7 +76,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Détour en pourcentage, valeur de l'heure en €/h | Pas parlants |
 | Détour accepté en pente à toutes les durées | Deux trajets de 1 à 2 h plus chers (5 et 9 €) ; la pente ne sert qu'entre 3 h et 4 h (3.45.0) |
 | Forcer l'affichage du trajet à 110 | Proposé seulement s'il gagne |
-| Interrupteur « prix garage / prix radin » | Prix garage, chaque ligne modifiable |
+| Interrupteur « prix garage / prix économe » | Prix garage, chaque ligne modifiable |
 | Demander un point de passage | L'appli doit le trouver seule |
 | Temps corrigés par catégorie de route | Aucun gain hors calage, une requête de plus |
 | Recolleur : le temps du trajet le plus proche pour chaque tronçon | Jusqu'à 6 min d'erreur ; deux avis par tronçon font mieux (25 décembre 2026) |
@@ -90,7 +92,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Tous les trajets d'office dès que Max partage une pastille | Toucher la pastille ouvre le graphique, la retoucher le resserre : gardé (22 décembre 2026) |
 | Séparer autoroute et voie express, par une couleur ou un trait | Les couleurs des panneaux suffisent : c'est ce qu'on voit sur la route (25 décembre 2026) |
 | Quatre pastilles toujours différentes | Quand rien d'intéressant n'existe entre deux, elles restent ensemble : pas de mauvais trajet pour remplir une case (25 décembre 2026) |
-| Radin au palier du milieu quand il rejoint Max | Radin doit rester radin : les deux restent réunis (25 décembre 2026) |
+| Économe au palier du milieu quand il rejoint Max | Économe doit rester économe : les deux restent réunis (25 décembre 2026) |
 | Numéro de route seul sur la carte | L'auteur ne le situe pas : la ville d'abord, la route avec (25 décembre 2026) |
 | Pressé moins strict (cassure à 3 au lieu de 2) | Deux trajets changent sur vingt, 3 à 6 € pour 10 min ; et il saute les marches du milieu au lieu de s'y arrêter (25 décembre 2026) |
 | Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
@@ -107,6 +109,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
 | Plusieurs écarts sur une même ligne de la liste (taux « 1 € toutes les N s », écart avec le plus rapide) | « Un bordel » : un seul écart par ligne, avec la marche du dessus (26 décembre 2026) |
 | Note d'explication sous la liste des stations | Du bruit : les explications vont dans « Méthode de calcul », en restant courtes (26 décembre 2026) |
+| Le mot « radin » dans l'appli (retiré en 3.84.0) | Il vexe des utilisateurs : « économe » et sa famille (26 décembre 2026) |
 | Coche devant le prix, anneau qui tourne pendant la recherche (3.37.0, retirés en 3.82.2) | N'apportent rien : la barre, les tirets et les reflets disent déjà que ça cherche (26 décembre 2026) |
 | Changer de véhicule à côté du prix (3.67.0, retiré en 3.67.4) | Alourdit le résultat pour rien : la voiture se choisit avant de comparer. Depuis la 3.68.0, plus dans les réglages des résultats non plus : « Modifier » |
 | Prix du trajet avec chaque véhicule (3.67.0, retiré en 3.68.0) | Servait au changement de véhicule en pleine recherche, jugé inutile |

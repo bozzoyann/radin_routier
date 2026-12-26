@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### « Radin » devient « économe » : **3.84.0 (26 décembre 2026)**
+- **Demande** : le mot vexe des utilisateurs. Partout où il se lit : nom de l'appli (« Routier économe »), pastille « Économe », « Seuil d'économie », partages, notes de version, documents.
+- **Inchangés** : l'adresse du site et le nom du dépôt (`radin_routier`), le compteur de statistiques (`radin-routier`) et ce qui est gardé dans le navigateur : les liens, les chiffres et les réglages restent. Ci-dessous, l'historique garde les mots d'origine.
+- **Déjà installée** : l'icône du téléphone peut garder l'ancien nom jusqu'à une nouvelle installation.
+
 ### Le plein : une station tous les 200 km, trois au moins : **3.83.0 (26 décembre 2026)**
 - **Demande** : une seule station sur un trajet de près de 10 h, « ça va pas » : ni le réservoir ni le niveau au départ ne sont connus.
 - **Cause** : l'appli ne gardait que les stations qui font gagner, trois au plus, et écartait tout ce qui borde une autoroute, aires comprises.

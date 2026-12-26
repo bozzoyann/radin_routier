@@ -17,7 +17,7 @@ const pt = p => ({ lat: p[0], lon: p[1] });
  *    le plus rapide », et « le plus rapide jusqu'à la sortie, puis sans autoroute » (8 de chaque au plus) ;
  *  - G2, double bascule : sans autoroute, autoroute de l'entrée à la sortie, puis sans autoroute (10 paires) ;
  *  - G3, 5 villes étapes, variantes des deux côtés (3 réglages × 3 réglages) ;
- *  - G4, 6 villes à l'écart de toutes les routes trouvées, puis 3 à l'écart des seules routes rapides (détour Radin au
+ *  - G4, 6 villes à l'écart de toutes les routes trouvées, puis 3 à l'écart des seules routes rapides (détour Économe au
  *    plus), au péage modéré (3.47.0 et 3.48.0) : une route lente qui traverse Roanne ne dit rien de la bonne route par Roanne.
  * Dans l'ordre où elles rapportent (ORDRE, 3.67.0) : au banc, le bon prix arrive un tiers plus tôt, et le résultat final est le même.
  * `routes` : trajets analysés (avec `ech`, voir cost.js analyse) ; `a`, `b` : {lat, lon}.

@@ -1,4 +1,4 @@
-# Routier radin : consignes pour Claude Code
+# Routier économe : consignes pour Claude Code
 
 Réponds et commente en français.
 

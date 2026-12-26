@@ -408,7 +408,7 @@ export function coupesTrajet(r, res, exclus = new Set(), opts) {
 
 /**
  * La meilleure option à une coupe et la meilleure à deux (deux dans une suite, ou une dans chacune de deux suites),
- * chacune jugée sur son gain moins son temps perdu (1 € toutes les `n` min, le seuil de radinerie ; une liste : les
+ * chacune jugée sur son gain moins son temps perdu (1 € toutes les `n` min, le seuil d'économie ; une liste : les
  * meilleures à chaque seuil, 3.46.1) : détour vérifié,
  * ou DETOUR_SUPPOSE tant qu'il ne l'est pas, plus FORFAIT_COUPE par coupe. `detour(cle)` : {min, km, p} si vérifié,
  * null si refusé, undefined si pas encore demandé. Renvoie {aVerifier: [échangeur], options} : les échangeurs retenus

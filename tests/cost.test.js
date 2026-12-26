@@ -209,12 +209,12 @@ import { rentable, MIN_PAR_EURO, SEUILS } from '../cost.js';
 // L'escalier sans limite de temps (classer, marchesMax : celui que dessine le graphique).
 const escalier = (t, n) => classer(t, Infinity, n).marchesMax;
 
-test('rentable : au moins 2 € et 1 € toutes les N min (seuil de radinerie)', () => {
+test('rentable : au moins 2 € et 1 € toutes les N min (seuil d\'économie)', () => {
   assert.equal(MIN_PAR_EURO, 4); assert.ok(SEUILS.includes(MIN_PAR_EURO));
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 12, eur: 47 }), true);      // 3 € pour 12 min : 1 € toutes les 4 min pile
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }), false);     // 13 min : trop lent
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 1, eur: 48.5 }), false);    // 1,50 € : trop peu, même en 1 min
-  assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }, 6), true);   // seuil plus radin : 1 € toutes les 6 min
+  assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }, 6), true);   // seuil plus économe : 1 € toutes les 6 min
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 12, eur: 47 }, 2), false);  // seuil plus pressé : 1 € toutes les 2 min
 });
 
@@ -228,7 +228,7 @@ test('escalier : une seule règle, chaque marche rentable par rapport à la pré
     { min: 330, eur: 70 }   // 5 dominé
   ];
   assert.deepEqual(escalier(t), [0, 1]);
-  assert.deepEqual(escalier(t, 10), [0, 1, 2, 3, 4]);   // très radin (1 € toutes les 10 min) : chaque trajet est la première marche qui paie assez
+  assert.deepEqual(escalier(t, 10), [0, 1, 2, 3, 4]);   // très économe (1 € toutes les 10 min) : chaque trajet est la première marche qui paie assez
   assert.deepEqual(escalier([{ min: 10, eur: 5 }]), [0]);
 });
 
@@ -344,7 +344,7 @@ test('classer : écartés, escalier, variantes et choix', () => {
   assert.equal(k.rapide, 0); assert.equal(k.choix, 0);
   assert.equal(classer(t, 15).choix, 0);   // +19 min : au-delà de 15
   assert.equal(classer(t, 30).choix, 1);
-  // Très radin (1 € toutes les 10 min) : le 2 devient une marche (−10 € pour 71 min) ; le 7 (−2 € pour 47 min) non.
+  // Très économe (1 € toutes les 10 min) : le 2 devient une marche (−10 € pour 71 min) ; le 7 (−2 € pour 47 min) non.
   assert.deepEqual(classer(t, Infinity, 10).escalier, [0, 1, 2]);
 });
 
@@ -779,7 +779,7 @@ test('très bonne affaire : Pressé et Équilibré dépassent leur limite de moi
   assert.equal(eur([t(506, 294), t(550, 251)], 0), 294, '43 € pour 44 min : moins de 1 € la minute');
   assert.equal(eur([t(506, 294), t(550, 244)], 0, 506, 2), 294, 'seuil à 2 min : il faut 2 € la minute');
   assert.equal(eur([t(360, 200), t(420, 150), t(448, 120)], 1), 120, 'Équilibré : 30 € pour 28 min de plus');
-  assert.equal(eur([t(360, 200), t(480, 150), t(500, 126)], 2), 150, 'Radin garde sa limite');
+  assert.equal(eur([t(360, 200), t(480, 150), t(500, 126)], 2), 150, 'Économe garde sa limite');
   assert.equal(eur([t(20, 60), t(22.8, 50)], 0), 60, 'pas au quotidien');
 });
 
@@ -793,7 +793,7 @@ test('détour accepté : en pente de 3 h à 4 h de trajet, sans jamais redescend
 
 test('détour accepté : quatre crans, chacun au moins le double du précédent, sans limite au dernier', async () => {
   const { detourAuto, CRANS, CRAN_DEF, TRANCHES } = await import('../cost.js');
-  assert.deepEqual(CRANS, ['Pressé', 'Équilibré', 'Radin', 'Max']); assert.equal(CRANS[CRAN_DEF], 'Équilibré');
+  assert.deepEqual(CRANS, ['Pressé', 'Équilibré', 'Économe', 'Max']); assert.equal(CRANS[CRAN_DEF], 'Équilibré');
   for (const [min, d] of [[12, [2, 5, 10]], [29, [2, 5, 10]], [30, [5, 10, 20]], [59, [5, 10, 20]], [60, [10, 20, 40]], [119, [10, 20, 40]],
     [120, [15, 30, 60]], [180, [15, 30, 60]], [240, [30, 60, 120]], [840, [30, 60, 120]]]) {
     assert.deepEqual([0, 1, 2, 3].map(c => detourAuto(min, c)), [...d, Infinity], `${min} min`);
@@ -1012,19 +1012,19 @@ test('classerCrans : une pastille plus loin ne coûte jamais plus cher sans alle
   assert.deepEqual(quatre(l, 134.3).map(k => k.choix), [3, 3, 3, 3]);
 });
 
-test('classerCrans : Équilibré au même trajet que Radin prend la marche du milieu (3.77.0)', () => {
+test('classerCrans : Équilibré au même trajet qu\'Économe prend la marche du milieu (3.77.0)', () => {
   const t = (min, eur, petites = 0, attente = 0) => ({ min, eur, petites, attente }), choix = l => quatre(l, l[0].min).map(k => k.choix);
   const l = [t(263, 146), t(274, 124), t(286, 114), t(297, 105), t(305, 104), t(323, 89)];
-  assert.deepEqual(choix(l), [1, 3, 5, 5], 'la plus loin sous la droite de Pressé à Radin');
+  assert.deepEqual(choix(l), [1, 3, 5, 5], 'la plus loin sous la droite de Pressé à Économe');
   const k = quatre(l, 263)[1];
   assert.equal(k.casse, true, 'la zone bleue s\'arrête au choix'); assert.ok(k.escalier.includes(3));
   assert.deepEqual([...k.escalier, ...k.variantes, ...k.masques, ...k.retires].sort(), [0, 1, 2, 3, 4, 5], 'chaque trajet rangé une fois');
   // Rien entre les deux, ou un trajet au-dessus de la droite : les pastilles restent ensemble.
   assert.deepEqual(choix([l[0], l[1], l[5]]), [1, 2, 2, 2]);
   assert.deepEqual(choix([l[0], l[1], t(302, 106), l[5]]), [1, 3, 3, 3]);
-  // Radin va plus loin : Équilibré garde le sien.
+  // Économe va plus loin : Équilibré garde le sien.
   assert.deepEqual(choix([...l, t(360, 75)]), [1, 5, 6, 6]);
-  // Radin à moins d'une marche (2 €) d'Équilibré, c'est le même palier (3.77.1) : pour 0,60 € d'écart, Équilibré sautait au bout de son détour.
+  // Économe à moins d'une marche (2 €) d'Équilibré, c'est le même palier (3.77.1) : pour 0,60 € d'écart, Équilibré sautait au bout de son détour.
   assert.deepEqual(choix([t(263, 135.3), t(276, 110.9), t(294, 99.7), t(323, 83.8), t(325, 83.2)]), [1, 2, 4, 4]);
   // Les aires, qui départagent les autres pastilles à 3 € près, ne déplacent pas ce palier.
   assert.deepEqual(choix([l[0], l[1], t(297, 105, 0, 45), t(299, 107, 0, 10), l[5]]), [1, 2, 4, 4]);

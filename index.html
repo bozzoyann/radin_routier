@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Routier radin</title>
+<title>Routier économe</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c3f94">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Routier radin">
+<meta name="apple-mobile-web-app-title" content="Routier économe">
 <script>
 // Réseau faible : un fichier de l'appli n'est pas arrivé, et sans lui rien ne démarre. La page se recharge une fois toute seule, puis le dit (3.67.5).
 // Pas si on la quitte : ses fichiers s'interrompent aussi, et la recharger y ramènerait de force (vu dans Firefox).
@@ -32,7 +32,7 @@ function manque() {
 <main>
 <div class="haut">
 <header class="tete">
-<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Routier radin</span></span></span>
+<span class="marque"><img src="icones/icone.svg" alt="" width="28" height="28"><span class="marque-txt"><span class="nom">Routier économe</span></span></span>
 <button type="button" class="tirelire" id="tirelire" aria-haspopup="dialog" hidden></button>
 <button type="button" class="installer" id="installer" hidden>Installer l'application</button>
 </header>
@@ -134,7 +134,7 @@ function manque() {
 <p class="hint prix-info"><span id="prixinfo"></span> <button type="button" class="lien" id="prixjour" hidden>Prix du jour</button></p>
 </div>
 </details>
-<div class="temps seuil-bloc seuil-regl" role="group" aria-label="Seuil de radinerie : 1 € toutes les N min"><span class="temps-tit">Seuil de radinerie</span><div class="seg seuil-seg" id="seuil2"></div></div>
+<div class="temps seuil-bloc seuil-regl" role="group" aria-label="Seuil d'économie : 1 € toutes les N min"><span class="temps-tit">Seuil d'économie</span><div class="seg seuil-seg" id="seuil2"></div></div>
 <div class="temps seuil-bloc seuil-regl" role="group" aria-labelledby="pres-tit"><span class="temps-tit" id="pres-tit">Favoriser l'autoroute<small>Une aire plus souvent, jusqu'à ce prix en plus</small></span><div class="seg seuil-seg" id="pres"></div></div>
 <label class="ligne-champ">Jours de travail par mois<span class="u court"><input id="jours" type="number" step="any" min="1" max="31" inputmode="numeric" value="20"><span>j</span></span></label>
 <!-- Mesurer l'usage (3.70.0, mesure.js) : refusable ici -->
@@ -165,7 +165,7 @@ function manque() {
 </ol>
 <h3 class="calc-tit">Le prix d'un trajet</h3>
 <div class="addition" id="addition"></div>
-<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span>Seuil de radinerie</span> : 1 € toutes les</span><div class="seg seuil-seg" id="seuil"></div></div>
+<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span>Seuil d'économie</span> : 1 € toutes les</span><div class="seg seuil-seg" id="seuil"></div></div>
 <p class="hint">Court : moins de détours. Long : plus d'économies.</p>
 <h3 class="calc-tit">Détour accepté</h3>
 <table class="detours" id="detours"></table>
@@ -173,7 +173,7 @@ function manque() {
 <h3 class="calc-tit">Dans le détail</h3>
 <div class="sujets">
 <details class="sujet"><summary>Classement<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="puces"><li>Trajets comparés : ceux du serveur d'itinéraires, ceux de l'exploration (morceaux recombinés) et leurs doubles à 110.</li><li>Écarts en euros et en minutes : dans la liste, avec la marche du dessus ; sur les pastilles, avec le plus rapide.</li><li>Marche suivante : le premier trajet qui rapporte au moins 2&nbsp;€ et 1&nbsp;€ toutes les <span class="seuil-n">4 min</span> de plus. Un trajet moins cher, à 2&nbsp;min ou 2&nbsp;€ près, prend sa place s'il vaut aussi 1&nbsp;€ toutes les <span class="seuil-n">4 min</span>.</li><li>À quelques euros près (réglage « Favoriser l'autoroute »), le trajet où l'on croise une aire le plus souvent est recommandé, sauf en Max : voies express comprises, premier quart du trajet non compté, pour 5&nbsp;min de plus au maximum.</li><li>À même prix (1&nbsp;€ près), la grande route aussi, sauf en Max : un trajet avec 20&nbsp;km de départementales et de rues de moins, pour 5&nbsp;min de plus au maximum.</li><li>Autres trajets (points creux) : moins chers que le plus rapide, pas assez pour faire une marche. Sous «&nbsp;Voir N trajets de plus&nbsp;».</li><li>Écartés (points gris) : plus lents et plus chers qu'un autre, ou presque pareils (moins de 2&nbsp;min d'écart et plus cher, moins de 1&nbsp;€ d'écart et plus lent). Battus de loin, en temps et en prix (8&nbsp;% et 8&nbsp;%, ou 16&nbsp;% et 4&nbsp;%, ou 24&nbsp;% à prix égal) : retirés du graphique.</li><li>Moins de 1&nbsp;€ de gain sur le plus rapide : retirés, ni sur la carte ni sur le graphique.</li></ul></details>
-<details class="sujet"><summary>Détour accepté<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="puces"><li>Au choix en tête des résultats, gardé d'une recherche à l'autre. Limites : tableau ci-dessus, selon la durée du plus rapide, sans trafic.</li><li>Un trajet qui dépasse de 10&nbsp;% au plus reste accepté s'il rapporte le double du seuil de radinerie : 1&nbsp;€ toutes les 2&nbsp;min pour un seuil de 4&nbsp;min.</li><li>Très bonne affaire : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, si chaque minute de plus rapporte au moins 1&nbsp;€ (et quatre fois le seuil). Pas sous 30&nbsp;min de trajet.</li><li>Équilibré au même trajet que Radin : il prend la marche la plus rentable entre Pressé et lui, s'il y en a une, sans regarder les aires.</li><li>Toucher un trajet sur le graphique, la carte ou la liste le choisit : son détour devient le détour accepté, pour la recherche en cours.</li></ul></details>
+<details class="sujet"><summary>Détour accepté<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="puces"><li>Au choix en tête des résultats, gardé d'une recherche à l'autre. Limites : tableau ci-dessus, selon la durée du plus rapide, sans trafic.</li><li>Un trajet qui dépasse de 10&nbsp;% au plus reste accepté s'il rapporte le double du seuil d'économie : 1&nbsp;€ toutes les 2&nbsp;min pour un seuil de 4&nbsp;min.</li><li>Très bonne affaire : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, si chaque minute de plus rapporte au moins 1&nbsp;€ (et quatre fois le seuil). Pas sous 30&nbsp;min de trajet.</li><li>Équilibré au même trajet qu'Économe : il prend la marche la plus rentable entre Pressé et lui, s'il y en a une, sans regarder les aires.</li><li>Toucher un trajet sur le graphique, la carte ou la liste le choisit : son détour devient le détour accepté, pour la recherche en cours.</li></ul></details>
 <details class="sujet"><summary>Feuille de route<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="puces"><li>Les grandes lignes du trajet, en sept étapes au plus : routes de moins de 10&nbsp;km, rues et ronds-points n'y sont pas.</li><li>Sortie : son numéro, sur la ligne de la route à quitter. Sans numéro, la carte n'en connaît pas : souvent une rocade, ou la fin de l'autoroute.</li><li>Direction : le panneau relevé sur la carte, en couleur pleine. Sinon, la grande ville suivante, en pointillés : elle peut différer du panneau.</li><li>Ville passée bien avant la fin de l'étape (40&nbsp;km et un quart de l'étape) : la direction suivante, déduite, s'ajoute en gris.</li><li>Couleur du panneau : bleu sur autoroute ; vert vers une grande ville, par une route du réseau vert (liste officielle de 2025, IGN) ; blanc sinon.</li></ul></details>
 <details class="sujet"><summary>Carburant<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="puces"><li>Consommation ville, route ou autoroute selon chaque tronçon (ville : moins de 50&nbsp;km/h de moyenne).</li><li>Prix du jour des stations autour du départ, ou prix saisi dans les réglages.</li><li>Pompe, à côté de « Maps » : une station au départ, puis une tous les 200&nbsp;km environ, trois au moins ; aires d'autoroute comprises.</li><li>Gain d'une station : sur 40&nbsp;L, face au prix moyen, carburant et usure du détour déduits. Sans gain, 5&nbsp;min de détour au plus. Trajet de moins de 100&nbsp;km : seulement celles qui font gagner.</li><li>Voiture électrique (essai) : consommation en kWh/100&nbsp;km, prix du kWh à saisir dans les réglages (environ 0,25&nbsp;€ à la maison, 0,50&nbsp;€ sur borne rapide).</li></ul></details>
 <details class="sujet"><summary>Relief<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="puces"><li>Altitudes du serveur d'itinéraires tous les 100&nbsp;m, lissées ; les bosses de moins de 20&nbsp;m ne comptent pas.</li><li>Environ 0,17&nbsp;L d'essence par 100&nbsp;m de montée (compacte chargée, 1,5&nbsp;t ; selon le gabarit) ; la moitié revient en descente.</li><li>Un col coûte donc plus qu'une vallée de même longueur.</li></ul></details>

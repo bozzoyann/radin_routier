@@ -22,7 +22,7 @@ export const endroit = e => {
 
 /** Le message de « Signaler un problème » : de quoi chercher la panne, sans lieu ni trajet. La première ligne reste à remplir. */
 export function rapport({ version, appareil, ecran, sombre, recherche, trajets, trafic, enLigne, vehicule, erreurs = [] }) {
-  return ['Routier radin, un problème :', '', '', `Version ${version} · écran ${ecran}, ${sombre ? 'sombre' : 'clair'}${enLigne ? '' : ' · hors connexion'}`,
+  return ['Routier économe, un problème :', '', '', `Version ${version} · écran ${ecran}, ${sombre ? 'sombre' : 'clair'}${enLigne ? '' : ' · hors connexion'}`,
     `Recherche ${recherche} · ${trajets} trajet${trajets > 1 ? 's' : ''} · trafic ${trafic ? 'oui' : 'non'}`, `Véhicule ${vehicule}`,
     ...(erreurs.length ? [`Erreurs : ${erreurs.join(', ')}`] : []), appareil].join('\n');
 }

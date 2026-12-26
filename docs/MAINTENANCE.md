@@ -8,7 +8,7 @@ Rappel (dépôt public) : aucun lieu, trajet ni coordonnée personnels dans les 
 ## Ce qui est déjà en direct
 
 - **Prix du carburant du jour** (`carburant.js`) : moyenne des stations autour du départ, sinon moyenne nationale (flux « Prix des carburants en France », data.economie.gouv.fr).
-- **Itinéraires, limitations de vitesse, kilomètres payants** : serveur Valhalla FOSSGIS (`routing.js`).
+- **Itinéraires** : serveur Valhalla FOSSGIS (`routing.js`). Il donne aussi les limitations et les kilomètres payants hors de France, et sur un trajet quotidien ; ailleurs, la carte des péages embarquée répond (3.79.0).
 - **Adresses** : Photon (`routing.js`).
 - **Altitudes** : dans la réponse de Valhalla (`elevation_interval`). **Vent** : Open-Meteo (`meteo.js`), sans clé ; limite d'usage gratuite (10 000 appels par jour et par adresse, trois par recherche).
 
@@ -26,6 +26,7 @@ Tout le reste est écrit dans le code, et vieillit.
 | **Printemps** (publication du barème) | Indemnités kilométriques | `cost.js` `DEF.ik`, `index.html` (réglage IK) | barème kilométrique de l'administration fiscale (BOFiP, BOI-BAREME-000001) |
 | **Une fois par an**, ou si les prix bougent fort | Prix de repli du carburant | `app.js` `FUEL_DEF`, `cost.js` `DEF.prix` | moyenne nationale du jour (commande plus bas) |
 | **Une fois par an** (avec la mise à jour de février ou de mai) | Aires de repos et de service (3.74.0) | `aires-data.js`, généré par `NODE_USE_ENV_PROXY=1 node outils/aires.mjs` (1 min) | IGN, BD TOPO ; contrôle : 1 321 aires en 2026, dont 149 pour les deux sens (108 haltes de départementale écartées, 3.76.1). Plus de 10 % d'écart : le script refuse d'écrire |
+| **Une fois par an** (avec la mise à jour de février ou de mai) | Carte des péages et des limitations (3.79.0) | `autoroutes-data.js`, généré par `NODE_USE_ENV_PROXY=1 node outils/autoroutes.mjs` (15 min) ; section 1 ter | IGN, BD TOPO (tracés) ; OpenStreetMap, par le serveur Valhalla (péages, limitations) |
 | **Tous les deux ou trois ans** | Couleur des panneaux de direction (3.61.0) | `panneaux-data.js`, généré par `NODE_USE_ENV_PROXY=1 node outils/panneaux.mjs` (3 min) | IGN, BD TOPO ; villes en vert : data.gouv.fr, d'après le dernier arrêté |
 | **Tous les deux ou trois ans** | Cap des autoroutes (3.67.3) | `caps-data.js`, généré par `node outils/caps.mjs`, après un passage du banc (`outils/banc.mjs`) | panneaux d'OpenStreetMap, dans les réponses gardées en cache |
 | **De temps en temps** | Calage des temps, profils types et usure, villes repères, serveurs, Leaflet | voir plus bas | voir plus bas |
@@ -96,6 +97,16 @@ Le script calcule un tarif médian au km par autoroute (voitures, classe 1). Mé
    - un ticket coupé rentable au moins sur Paris–Lyon (en 2026 : −2,70 € pour +4,8 min).
    Un axe qui retombe au tarif au km : chercher la gare d'entrée ou de sortie dans « Sans position » (alias), ou un prix hors des bornes du garde-fou (`tickets.js` `PRIX_KM`, `PRIX_FIXE`). L'outil d'essai du dépôt privé (`window.__tickets()`, `window.__coupes()`) montre les mêmes tickets dans l'appli.
 7. `tests/maintenance.test.js` vérifie que `GARES_ANNEE` suit `TARIFS_ANNEE`.
+
+## 1 ter. Carte des péages et des limitations (une fois par an)
+
+`autoroutes-data.js` dit, chaussée par chaussée, où l'autoroute est payante et où elle est limitée à 130. Une section qui devient payante ou gratuite, un tronçon neuf, une limite abaissée : le prix de l'appli reste faux jusqu'à la mise à jour. Les tarifs, eux, viennent des sections 1 et 1 bis.
+
+1. **Vider l'ancien relevé** : effacer `outils/cache/ign-*.json` et `outils/cache/auto-*.json`, s'il y en a. Sans cela, l'outil reprend les réponses de l'année d'avant.
+2. **Relever** : `NODE_USE_ENV_PROXY=1 node outils/autoroutes.mjs` (15 min, une requête par seconde ; en arrière-plan, jamais en même temps qu'une autre recherche réelle). Interrompu, il reprend.
+3. **Lire le bilan**, sur la sortie d'erreur. Repères 2026 : 36 613 km de chaussées, dont 2 014 de nationales et 16 489 payants ; 398 numéros ; 99,4 % des km d'autoroute lus au serveur, 129 km « déraillés » (le serveur suivait un chemin parallèle : l'IGN les remplace) ; 279 Ko.
+4. **Changements de péage** : l'outil liste les numéros dont les km payants bougent de plus de 5 km par rapport au fichier d'avant. Chacun doit s'expliquer (mise en concession, fin de concession, section neuve).
+5. **Tests** : `node --test tests/autoroutes.test.js` vérifie la taille du réseau et quelques sections connues, payantes ou libres.
 
 ## 2. Ponts et tunnels (février)
 

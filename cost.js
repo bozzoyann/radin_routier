@@ -46,7 +46,7 @@ export function decode(str, prec = 6) {
 // Numéros de route lus dans un nom de rue : « A 75 » → 'A75', « D 960a » → 'D960a' ; null pour une rue sans numéro.
 // « M 6 » : une route de métropole (Lyon, Nice, Toulouse…), souvent une ancienne autoroute ou départementale (3.65.1).
 const numRoute = n => { const x = /^([ANMD])\s?(\d+[a-z]?)\b/i.exec(n.trim()); return x ? x[1].toUpperCase() + x[2] : null; };
-const numAutoroute = n => { const x = /^A\s?(\d+)\b/.exec(n.trim()); return x ? 'A' + x[1] : null; };
+export const numAutoroute = n => { const x = /^A\s?(\d+)\b/.exec(n.trim()); return x ? 'A' + x[1] : null; };
 const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));   // A6b comprise
 
 /**
@@ -284,7 +284,8 @@ export function refsExactes(r, seg) {
       if (hors && s.n) m.at(-1).nums[s.n] = (m.at(-1).nums[s.n] || 0) + d;
     }
     // Hors autoroute, mais trop court (une aire, un pont sans numéro) : le morceau d'avant continue.
-    m = m.reduce((o, x) => { const der = o.at(-1); if (der && (x.hors && x.d < REF_HORS_KM || der.ref === x.ref)) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
+    const joindre = (der, x) => { der.d += x.d; der.i1 = x.i1; if (!der.ref && x.hors) { der.hors = true; for (const [n, d] of Object.entries(x.nums)) der.nums[n] = (der.nums[n] || 0) + d; } };   // sans numéro : ceux des arêtes comptent ensemble (3.79.0)
+    m = m.reduce((o, x) => { const der = o.at(-1); if (der && (x.hors && x.d < REF_HORS_KM || der.ref === x.ref)) joindre(der, x); else o.push(x); return o; }, []);
     // Petits morceaux, du plus petit au plus grand : dans le plus grand de leurs voisins ; puis voisins de même numéro réunis.
     while (m.length > 1) {
       let k = -1;
@@ -293,7 +294,7 @@ export function refsExactes(r, seg) {
       const g = m[k - 1], dr = m[k + 1], v = !g ? dr : !dr ? g : g.d >= dr.d ? g : dr;
       v.d += m[k].d; v.i0 = Math.min(v.i0, m[k].i0); v.i1 = Math.max(v.i1, m[k].i1); m.splice(k, 1);
     }
-    m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
+    m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) joindre(der, x); else o.push(x); return o; }, []);
     for (const x of m) if (x.hors && !x.ref) x.ref = Object.entries(x.nums).find(([, k]) => k * 2 > x.d)?.[0] || null;
     if (m.length <= 1 && (!m.length || m[0].ref === t.ref && !(m[0].hors && t.auto))) { troncons.push(t); continue; }
     change = true;

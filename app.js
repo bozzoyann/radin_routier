@@ -3,6 +3,7 @@ import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majP
 import { fetchDelai, traceSegments, geocode, route, routeLieux, detourPar, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
 import { pointsDePassage, plusProche, dkm, cumul } from './mixtes.js';
 import { lireAires, attenteDe } from './aires.js';
+import { lireAutoroutes, attributs } from './autoroutes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
 import { placerPrix } from './etiquettes.js';
 import { table, repeindre, composantes } from './fond.js';
@@ -25,7 +26,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.78.0';
+export const VERSION = '3.79.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1569,12 +1570,36 @@ const toutLu = r => { const l = lecture(r); return l.n === l.u.length; };
 // un par un, l'escalier d'abord ; le classement est refait après chaque lecture (un trajet peut y entrer). Les
 // autres gardent les estimations (2.0.2 : avant, tous les trajets, et la recherche traînait sans dire pourquoi).
 const traceLue = r => r.exact || r.lu || toutLu(r);
-async function exactifier() {   // trajets dont tous les segments utiles sont connus (lus, ou partagés avec un trajet lu)
+// La carte des autoroutes (autoroutes.js, 3.79.0) : péages et limitations de France, gardés dans l'appli. Presque plus rien à demander au
+// serveur : il ne reste que l'étranger, une section neuve, et le trajet quotidien (feux et ronds-points).
+let carteAuto = null, carteDemandee = false, passes = new WeakSet();   // trajets déjà passés sur la carte
+function demanderCarte() {
+  if (carteAuto || carteDemandee) return;
+  carteDemandee = true;
+  charger('autoroutes-data.js').then(m => { carteAuto = lireAutoroutes(m.AUTOROUTES); }).catch(() => { carteDemandee = false; });
+}
+/** Ce que la carte dit du trajet `r` : une fonction segment → attributs, ou null si elle ne le connaît pas en entier (ce qu'elle sait sert quand même). */
+function parCarte(r) {
+  if (!carteAuto || court || passes.has(r)) return null;
+  passes.add(r);
+  const u = segsUtiles(r);
+  if (!u.length) return null;
+  const { at, reste } = attributs(r, u, carteAuto);
+  if (!reste.length) return i => at[i];
+  at.forEach((x, i) => { const cle = cleSeg(r.pts, i); if (!segs.has(cle)) segs.set(cle, x); });
+  return null;
+}
+async function exactifier() {   // trajets connus de la carte, ou dont tous les segments utiles sont lus (parfois avec un autre trajet)
   let n = 0, t = performance.now();
   for (const r of [...routes]) {
     if (performance.now() - t > TRANCHE) { await sleep(0); t = performance.now(); }
-    if (r.exact || !toutLu(r) || !lecture(r).u.length) continue;
-    const connus = new Map(), at = i => { if (!connus.has(i)) connus.set(i, segs.get(cleSeg(r.pts, i))); return connus.get(i); };   // chaque segment est demandé trois fois
+    if (court && r.exact && r.rv && !r.arrets) r.exact = r.lu = false;   // devenu trajet quotidien : tout son tracé est à lire
+    if (r.exact) continue;
+    let at = parCarte(r);
+    if (!at) {
+      if (!toutLu(r) || !lecture(r).u.length) continue;
+      const connus = new Map(); at = i => { if (!connus.has(i)) connus.set(i, segs.get(cleSeg(r.pts, i))); return connus.get(i); };   // chaque segment est demandé trois fois
+    }
     if (r.hw && r.hw.length) r.a110 = a110Limites(r, i => (at(i) || {}).v || 0);
     if (r.peages && r.peages.length) { r.toll0 ??= r.tollKm; Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; delete r.tickets; delete r.coupes; }
     const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et feuille de route
@@ -1730,13 +1755,13 @@ async function run(e) {
     garderTrajets(noterTrajet(trajets, a, b));
     depart = lireQuand(); demanderVent(a, b); merci = null; chercheLe = Date.now(); majCarnet();
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set(); sansBac = false;
-    compter('recherche');
+    compter('recherche'); demanderCarte();
     lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = avances; avances = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; course = null;   // la barre repart de zéro
     pleinOuvert = false; pleinPris = null;
     const moi = rech = { etat: 'encours', fait: 0, total: 20,   // total affiné en route
-      phases: ['iti', 'comb', 'etap', 'colle', 'peage'], cle: 'iti', compte: '' };
+      phases: ['iti', 'comb', 'etap', 'colle'], cle: 'iti', compte: '' };
     // Un morceau de trajet : compté dans la barre s'il part vraiment au serveur ; plus rien ne part après « Arrêter ».
     const demander = async (...args) => {
       if (morceaux.has(cleMorceau(...args))) return morceau(...args);
@@ -1746,8 +1771,11 @@ async function run(e) {
     };
     const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0) }), actif = () => ends === lieux && !rech.stop;
     let vus = 0;
-    const montrer = () => {   // affichage au fil de l'eau : la liste se remplit dès la première réponse
+    const montrer = async () => {   // affichage au fil de l'eau : la liste se remplit dès la première réponse
       vus = m.maj; routes = ranger(m.trouves);
+      court = estQuotidien(Math.min(...routes.map(r => r.min0 ?? r.min)));   // la carte des autoroutes en dépend, et passe avant le premier affichage
+      await exactifier();
+      if (ends !== lieux) return;
       if (!st.classList.contains('err')) st.textContent = '';   // l'avancement passe dans la synthèse
       $('res').hidden = false; $('fond').hidden = false;
       document.body.classList.add('resultats');
@@ -1766,7 +1794,8 @@ async function run(e) {
       moi.cle = cle; moi.compte = '';
       for await (const { n, sur, fini } of etape()) {
         if (ends !== lieux) return;   // une autre recherche a pris la main
-        if (m.maj > vus) montrer();
+        if (m.maj > vus) await montrer();
+        if (ends !== lieux) return;
         if (fini || moi.stop) break;
         if (vus && (cle !== 'iti' || n > 3)) await prixSur(actif);
         moi.compte = parPas ? `${n}/${sur}` : ''; moi.total = moi.fait + (sur - n + 1) * parPas + suite; avancer();
@@ -1775,11 +1804,10 @@ async function run(e) {
       if (etape === m.itineraires) moi.echecs = m.echecs;
       if (!vus) throw new Error(moi.stop ? ARRET : 'aucune réponse du serveur d\'itinéraires (connexion coupée ou serveur saturé). Réessayer dans une minute');
     }
-    // Phase 4 : limitations de vitesse et péages réels (jumeau « à 110 », vrais km payants), même après « Arrêter » :
-    // sans eux, les prix restent au tarif moyen au km (choix de l'auteur, 3.3.2).
+    // Limitations de vitesse et péages réels que la carte des autoroutes ne connaît pas (étranger, trajet quotidien) : lus au serveur, même
+    // après « Arrêter » ; sans eux, les prix restent au tarif moyen au km (choix de l'auteur, 3.3.2). L'étape ne s'affiche que s'il y en a.
     const base = moi.fait;
-    moi.cle = 'peage'; moi.compte = ''; majAvancement();
-    await lireTraces(() => ends === lieux, (lus, n, part) => { moi.total = base + n; moi.fait = base + lus + part; moi.compte = `${lus + 1}/${n}`; avancer(); });
+    await lireTraces(() => ends === lieux, (lus, n, part) => { moi.cle = 'peage'; moi.total = base + n; moi.fait = base + lus + part; moi.compte = `${lus + 1}/${n}`; avancer(); });
     if (ends !== lieux) return;   // une autre recherche a pris la main
     const arretee = !!moi.stop;
     rech = { etat: 'fini', echecs: moi.echecs, arretee };

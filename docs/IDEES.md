@@ -28,13 +28,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ## À trancher par l'auteur
 
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
-- **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur a demandé la critique, il n'a pas encore choisi.
+- **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur, le 26 décembre 2026 : la carte des péages d'abord, ne rien limiter pour l'instant.
 
 ## Pistes ouvertes
 
 | Piste | Ce qui manque |
 |---|---|
-| **Péages connus d'avance** : les tarifs sont dans l'appli, mais pas l'endroit exact où l'autoroute devient payante ; chaque route est donc relue au serveur (16 requêtes sur 120). Une carte embarquée des tronçons payants et des limitations donnerait le prix juste dès la première réponse. Sur 13 700 km d'autoroute déjà relus : 195 changements de péage, 2 000 avec les limitations, donc un petit fichier | Accord de l'auteur ; relire toutes les autoroutes une fois (≈ 150 requêtes), prévoir la mise à jour |
+| **Chercher au vrai péage** : la recherche trie encore ses morceaux sur un péage estimé (faux de plus de 1 € sur 489 routes sur 1 728) ; la carte embarquée (3.79.0) lui donnerait le vrai, sans requête | Mesurer sur les 30 trajets avant et après : une piste perdue coûte plus que le temps gagné |
 | **Serveur d'itinéraires à soi** : lève la limite d'une requête par seconde, qui fait presque toute l'attente | L'auteur est d'accord, plus tard (26 décembre 2026) |
 | **Compteurs anonymes** (3.70.0) : branchés ([GoatCounter](https://www.goatcounter.com)) | Quelques semaines de chiffres, puis décider : ce qui casse, ce qui ne sert pas (tirelire en tête) |
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |

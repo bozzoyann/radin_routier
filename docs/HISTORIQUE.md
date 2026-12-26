@@ -5,6 +5,31 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Carte des péages embarquée : **3.79.0 (26 décembre 2026)**
+- **La demande** : les tarifs sont dans l'appli, pourquoi interroger un serveur pour les « péages exacts » ? Parce qu'il manquait l'endroit précis où l'autoroute devient payante, et où elle est limitée à 130. Chaque trajet important était relu, une requête par morceau de 180 km.
+- **La carte** (`autoroutes-data.js`, 279 Ko, 193 compressés) : 36 613 km de chaussées, un tracé par sens, dont 16 489 payants. Tracés de l'IGN (BD TOPO), péages et limitations lus une fois au serveur (816 requêtes, 15 min). Refaite une fois par an (`docs/MAINTENANCE.md`, 1 ter ; skill `maj-annuelle`).
+- **À l'usage** (`autoroutes.js`) : chaque segment du trajet prend l'état de la chaussée la plus proche, à 35 m près et dans le même sens. Tous les trajets passent dessus avant le premier affichage, pas seulement ceux des pastilles : 1 à 2 ms chacun.
+- **Le serveur reste en secours** : à l'étranger, sur une section trop neuve pour l'IGN (A69), sur un trajet quotidien (feux et ronds-points), ou si la carte n'a pas pu se charger. L'étape « Péages exacts » ne s'affiche plus que dans ces cas.
+- **Contrôle, sur 1 728 routes déjà lues au serveur** :
+
+| Écart de prix avec la lecture au serveur | Estimation (avant lecture) | Carte |
+|---|---|---|
+| Plus de 0,30 € | 568 routes | 1 route |
+| Plus de 1 € | 489 | 0 |
+| Plus de 10 € | 120 | 0 |
+
+- **Mesuré** (téléphone ralenti quatre fois, réponses rejouées avec leur attente, sans trafic) :
+
+| Trajet | Lectures au serveur | Conseil définitif | Recherche finie |
+|---|---|---|---|
+| Long trajet | 16 → 2 | 88 → 73 s | 125 → 108 s |
+| Paris → Rouen | 9 → 0 | 25 → 15 s | 73 → 63 s |
+| Valence → Gap | 1 → 0 | 12 → 11 s | 35 → 35 s |
+
+- **Même conseil à la fin** sur sept trajets de contrôle sur dix, à 1 € et 2 min près. Sur les trois autres, l'ancienne version classait encore des prix estimés (jusqu'à plus de la moitié des pistes d'un long trajet) ; la nouvelle n'a plus que des prix exacts.
+- **Deux pièges** : par endroits, le serveur suivait un chemin parallèle à l'autoroute (129 km) et la disait gratuite, jusqu'à 13 € d'écart sur un ticket ; l'outil compare donc les numéros à ceux de l'IGN. Aux échangeurs, une bretelle longe l'autre autoroute : un numéro tenu moins de 2 km entre deux morceaux d'une même route prend le sien (`lisser`).
+- **Au passage** (`cost.js` `refsExactes`) : un tronçon sans numéro garde celui que portent la plupart de ses arêtes, même s'il commence par une bretelle ; une nationale de 55 km restait sans nom.
+
 ### Le bon conseil arrive plus tôt : **3.78.0 (26 décembre 2026)**
 - **La demande** : aller plus vite, en regardant surtout l'ordre des étapes.
 - **Où passe le temps** : le serveur répond en 0,3 à 0,9 s ; la recherche attend surtout son tour (un départ par seconde). Seul l'ordre des demandes peut avancer le conseil.

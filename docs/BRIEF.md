@@ -21,12 +21,12 @@ flowchart LR
   B --> C["2. Trajets mixtes<br/>8 au plus"]
   C --> D["3. Villes étapes<br/>6 au plus"]
   D --> E["4. Exploration<br/>80 requêtes au plus"]
-  B -.-> P["Péages et limitations<br/>des meilleurs trajets"]
+  B -.-> P["Péages et limitations<br/>carte embarquée"]
   D --> F["Trafic<br/>(avec une clé)"]
   E --> G["5. Sorties-rentrées<br/>vérifiées"]
 ```
 
-1. **Six réglages** contrastés sur le trajet complet, chacun avec ses variantes. Dès la 3ᵉ requête, les péages exacts du trajet recommandé sont lus : le premier prix affiché est le bon.
+1. **Six réglages** contrastés sur le trajet complet, chacun avec ses variantes. Les péages exacts viennent de la carte embarquée (`autoroutes.js`, 3.79.0), avant le premier affichage : le premier prix est le bon. Le serveur ne les lit plus qu'hors de France et sur un trajet quotidien (feux, ronds-points).
 2. **Trajets mixtes** : sans autoroute là où elle fait un détour, autoroute là où elle est directe.
 3. **Villes étapes** : sur un morceau plus court, le serveur propose des variantes qu'il ignore sur le trajet complet.
 4. **Exploration** : entrées et sorties d'autoroute, doubles bascules, cinq villes étapes des deux côtés, six villes à l'écart de toutes les routes trouvées, et trois où ne passent que des routes lentes (3.48.0). Elle change le trajet recommandé sur 7 trajets d'essai sur 20 : elle reste, et tourne à chaque recherche. Quatre réglages de plus sur le trajet complet y passent après les écarts et les doubles bascules ; s'ils apportent une route, les pistes qu'elle ouvre sont ajoutées à la fin (3.78.0).
@@ -136,6 +136,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | `mesure.js` | Signalement, compteurs anonymes |
 | `tickets.js`, `ouvrages.js`, `suisse.js`, `gares-data.js`, `peages-data.js` | Les péages |
 | `trafic.js`, `meteo.js`, `carburant.js` | Trafic, vent, prix du jour |
+| `autoroutes.js`, `autoroutes-data.js` | Où l'autoroute est payante et limitée à 130, chaussée par chaussée : péages exacts sans requête |
 | `aires.js`, `aires-data.js` | Aires de repos et de service du côté du trajet, pour départager un match nul |
 | `villes.js`, `etapes.js`, `villes-data.js`, `bourgs-data.js`, `panneaux-data.js`, `caps-data.js` | Noms des trajets, repères sur la carte, feuille de route |
 | `etiquettes.js`, `fond.js`, `silhouettes.js` | Place des prix sur le graphique ; couleurs du fond de carte ; dessins des véhicules |
@@ -145,7 +146,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 
 | Service | Usage | Clé | En panne |
 |---|---|---|---|
-| Valhalla (FOSSGIS) | Itinéraires, limitations | non | Message, réessayer |
+| Valhalla (FOSSGIS) | Itinéraires ; péages et limitations hors de France | non | Message, réessayer |
 | Photon | Adresses | non | Géoplateforme (IGN) prend le relais |
 | data.economie.gouv.fr | Prix du carburant, stations sur la route | non | Prix de repli, pas de pompe |
 | Open-Meteo | Vent | non | Sans vent |

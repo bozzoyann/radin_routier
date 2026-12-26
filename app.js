@@ -26,7 +26,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.81.0';
+export const VERSION = '3.82.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -491,15 +491,14 @@ function render(dessin = true) {
   const base = x => nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`;   // sans l'allure ni la coupe : leurs pictogrammes les disent
   const nom = x => `${base(x)}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· sortie-rentrée à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
 
-  // Ouvrir dans Maps, en tête et sur chaque trajet, recommandé compris (2.12.0 ; le GPX, à côté, retiré en 3.63.0).
-  const boutonMaps = x => `<a class="maps" data-parti="${x.r.id}" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>`;
-
-  // Dans la carte du résultat, la feuille de route d'abord, Maps à côté (3.61.0, demande de l'auteur : on lit le trajet avant de partir).
+  // Feuille de route, puis Maps à côté : on lit le trajet avant de partir. Dans la carte du résultat (3.61.0), et sur chaque trajet déplié
+  // de la liste (3.82.0), deux demandes de l'auteur.
+  const boutonMaps = x => `<a class="maps" data-parti="${x.r.id}" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener" aria-label="Ouvrir dans Maps">Maps</a>`;
   const fleche = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  const boutonFeuille = (inactif = '') => `<button type="button" class="feuille-b" id="feuille" aria-expanded="${feuilleOuverte}"${inactif}>Feuille de route${fleche}</button>`;
+  const boutonFeuille = (attributs = '', ouverte = feuilleOuverte) => `<button type="button" class="feuille-b" ${attributs.includes('data-fl') ? '' : 'id="feuille" '}aria-expanded="${ouverte}"${attributs}>Feuille de route${fleche}</button>`;
   enTete = { x: best, ref: rapide.r };
   const pleins = plein(best.r, s);   // le plein sur la route, une fois la recherche finie
-  const actionsTete = x => boutonFeuille() + boutonPlein(pleins) + boutonMaps(x).replace('rel="noopener">Ouvrir dans Maps', 'rel="noopener" aria-label="Ouvrir dans Maps">Maps');
+  const actionsTete = x => boutonFeuille() + boutonPlein(pleins) + boutonMaps(x);
 
   // Distinctions d'un trajet, en pastilles : le recommandé, puis sa place (la dernière marche : une variante dépliée peut
   // coûter moins, sans valoir le temps perdu), et la feuille du plus sobre.
@@ -543,11 +542,12 @@ function render(dessin = true) {
     const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
       : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Pas de péage';
     const cls = ['tr', hot === id ? 'on' : '', best.id === id && !attente ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
+    const lisible = feuilleLigne && hot === id && best.id === id;   // la feuille suit la carte : celle du trajet choisi
     return `<li class="${cls}" data-i="${id}">
 <div class="corps">
 ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="point"></span><span class="prix">${fmtE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span>${face}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
 <div class="refs${r.coupe ? ' coupe' : ''}" aria-label="${esc(nom(x))}">${PICTOS(r, 18)}${r.coupe ? `<span class="coupe-nom">${esc(r.coupe.gares.map(nomCoupe).join(', '))}</span>` : ''}${refs}${via}</div>
-<div class="act">${jauge(c, rapide.c.eur)}${boutonMaps({ r, c })}
+<div class="act">${jauge(c, rapide.c.eur)}${boutonFeuille(' data-fl', lisible)}${boutonMaps({ r, c })}${lisible ? `<div class="fr-ligne">${feuille(best)}</div>` : ''}
 <div class="dt">${memes ? `<p>par ${villes}</p>` : ''}${taux ? `<p>Depuis la marche du dessus : <b>${taux}</b></p>` : ''}${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.coupe ? `<p>${coupeTxt(r)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r)}</p>` : r.estime && !r.jumeau ? `<p>Trafic : estimé <small>(d'après ${r.estimeDe === 'memo' ? 'les recherches précédentes' : 'les trajets recalculés'})</small></p>` : ''}<div class="repart-dt">
 <p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b>${(e => (e ? ` <small>(${e})</small>` : ''))(effetsTxt(r, c))}</p>
 <p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b></p>
@@ -637,6 +637,7 @@ ${depenses(best.c, rapide.c.eur, remb, motPeage(best.r, best.c))}${ticket}
   $('list').innerHTML = quot + `<li class="crans-li">${pastilles(recos, rapide, best, minRapide)}</li><li class="synth">${synth}</li>` + html + pli + `<li class="bilan-li">${blocBilan()}</li>`;
   majAvancement(false);
   nuage(rows, k, nom); majMethode(); reprendre();
+  if (etapeVue !== null && !$('list').querySelector('[data-etape]')) toutLeTrajet();   // plus de feuille à l'écran
   recaler(lu);
   draw();
   render.duree = performance.now() - render.vu;
@@ -848,7 +849,7 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode()
 // Les grandes lignes du trajet choisi, en sept étapes au plus : la route, le panneau à suivre dans sa couleur, les km, le péage.
 // Toucher une étape la montre sur la carte ; la toucher encore remontre tout le trajet.
 const SORTIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3M7 15c0-5 4-7 11-7M14 4l4 4-4 4"/></svg>';   // la bretelle qui quitte la route
-let feuilleOuverte = false, etapeVue = null, zones = [], feuilleDe = -1, lues = [];   // `zones` : les bouts du tracé, dans l'ordre des lignes ; `lues` : ce que tous les trajets savent des routes
+let feuilleOuverte = false, feuilleLigne = false, etapeVue = null, zones = [], feuilleDe = -1, lues = [];   // `zones` : les bouts du tracé, dans l'ordre des lignes ; `lues` : ce que tous les trajets savent des routes
 const commune = nom => (nom === ICI || parseLatLon(nom) ? null : surDeuxLignes(nom).at(-1).replace(/\s*\([^)]*\)$/, ''));
 function feuille({ id, r, c }) {
   const o = r.src || r, pts = r.pts, classe = c.classe;
@@ -857,7 +858,7 @@ function feuille({ id, r, c }) {
   if (lues[0] !== routes) lues = [routes, routesLues(routes)];   // refait seulement quand la liste des trajets change
   const l = feuilleRoute({ pts, troncons: o.troncons || r.troncons }, { arrivee: commune(ends.b.name), peages, entrees, coupes, panneaux: couleurs(), lues: lues[1] });
   if (feuilleDe !== id) {   // un autre trajet : la carte le montre en entier
-    if (etapeVue !== null) { etapeVue = null; cadrageLibre = false; setTimeout(() => recadrerCarte()); }
+    if (etapeVue !== null) toutLeTrajet();
     feuilleDe = id;
   }
   zones = l.map(e => [e.i0, e.i1]);
@@ -877,6 +878,7 @@ function feuille({ id, r, c }) {
   };
   return `<ol class="fr" aria-label="Feuille de route">${l.map(etape).join('')}</ol>${l.some(e => e.panneau && !e.lu) ? '<p class="fr-note"><i class="fr-pan blanc deduit" aria-hidden="true"></i>Direction déduite, le panneau peut différer</p>' : ''}`;
 }
+const toutLeTrajet = () => { etapeVue = null; cadrageLibre = false; setTimeout(() => recadrerCarte()); };
 function voirEtape(j) {
   etapeVue = etapeVue === j ? null : j;
   for (const b of $('list').querySelectorAll('[data-etape]')) b.setAttribute('aria-pressed', +b.dataset.etape === etapeVue);
@@ -2290,15 +2292,26 @@ function choisirSurPlace(id) {
   scrollBy({ top: haut() - y, behavior: 'instant' });
 }
 $('list').addEventListener('click', e => {
-  const b = e.target.closest('#feuille, [data-etape]');
+  const b = e.target.closest('#feuille, [data-fl], [data-etape]');
   if (!b) return;
-  if (b.id !== 'feuille') return voirEtape(+b.dataset.etape);
+  if (b.dataset.etape) return voirEtape(+b.dataset.etape);
+  if ('fl' in b.dataset) return ouvrirSurLigne(+b.closest('.tr').dataset.i);
   feuilleOuverte = !feuilleOuverte;
   if (etapeVue !== null) voirEtape(etapeVue);   // repliée : tout le trajet
   if (feuilleOuverte) { pleinOuvert = false; compter('feuille de route'); }
   render(); $('feuille').focus({ preventScroll: true });
   montrerCadre(feuilleOuverte);
 });
+/** La feuille de route sur un trajet de la liste (3.82.0). Une ligne restée ouverte après un autre choix redevient le trajet choisi. */
+function ouvrirSurLigne(id) {
+  const autre = id !== choixId;
+  feuilleLigne = autre || !feuilleLigne;
+  if (feuilleLigne) compter('feuille de route');
+  if (autre) choisir(id, true); else render();
+  const li = $('list').querySelector(`.tr[data-i="${id}"]`), f = li?.querySelector('.fr-ligne');
+  li?.querySelector('[data-fl]').focus({ preventScroll: true });
+  if (f && f.getBoundingClientRect().bottom > innerHeight) defilerDoux(behavior => f.scrollIntoView({ block: 'end', behavior }));
+}
 /** Feuille de route ou stations ouvertes : elles se montrent entières, sans avoir à défiler (3.64.0). */
 function montrerCadre(ouvert) {
   const cadre = $('feuille').closest('.cadre');
@@ -2649,7 +2662,7 @@ $('list').addEventListener('click', e => {
   if (e.target.closest('#vdom')) { voirDomines = !voirDomines; render(); return; }
   const sel = e.target.closest('[data-sel]');
   if (sel) { detailler(+sel.dataset.sel); return; }
-  if (e.target.closest('a, .nuage')) return;
+  if (e.target.closest('a, .nuage, [data-fl], .fr-ligne')) return;
   const li = e.target.closest('.tr'); if (!li) return;
   const id = +li.dataset.i;
   if (hot === id) { hot = -1; render(); } else choisir(id, true);

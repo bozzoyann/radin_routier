@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Feuille de route sur chaque trajet de la liste : **3.82.0 (26 décembre 2026)**
+- **Demande** : « il faudrait la feuille de route ici aussi », sur un trajet déplié de la liste, qui n'avait que Maps.
+- **Deux boutons côte à côte**, « Feuille de route » et « Maps », comme dans la carte du résultat. La même feuille : toucher une étape la montre sur la carte.
+- Elle suit la carte : c'est toujours celle du trajet choisi. Ligne restée ouverte après un changement de pastille : ouvrir sa feuille la choisit. Ouverte une fois, elle s'ouvre aussi sur les lignes suivantes.
+- **Corrigé au passage** : plus de feuille à l'écran, et la carte restait zoomée sur la dernière étape touchée ; sur un téléphone étroit, une direction en deux mots se coupait à côté d'une sortie.
+
 ### Nom et services des aires : **3.81.0 (26 décembre 2026)**
 - **Demande** : le nom des aires sur la carte des péages, « et c'est possible d'avoir les services, ou un lien vers le site ? ».
 - **Toucher une aire** ouvre sa fiche, à la place de la légende : nom, route, services en pictogrammes, et « Voir sur Maps » (photos, avis, horaires, site). La carte se décale si la fiche cache l'aire. Le doigt vise à 24 px près ; toucher encore au même endroit passe à l'aire d'en face, confondue de loin.

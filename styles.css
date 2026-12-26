@@ -358,13 +358,13 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr-q .ciseaux{padding:2px 0;background:var(--surf)}.fr-q .c{min-width:46px;padding:4px 5px;font-size:var(--t-s);line-height:1.2;text-align:center;border-radius:var(--r-s)}
 .fr-pt{width:10px;height:10px;border-radius:50%;background:var(--mut);border:2px solid var(--surf);box-sizing:content-box}
 .fr-c{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}   /* les détails à côté du panneau, ou dessous s'ils n'y tiennent pas */
-.fr-t{display:flex;align-items:center;gap:6px}.fr-t b{font-weight:600}.fr-t svg{display:block}
+.fr-t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}.fr-t b{font-weight:600}.fr-t svg{display:block}
 .fr-pan{padding:1px 8px;border:1px solid transparent;border-radius:var(--r-s);font-weight:600;line-height:24px;overflow-wrap:anywhere}
 .fr-pan.bleu{background:var(--dir-bleu);color:#fff}.fr-pan.vert{background:var(--dir-vert);color:#fff}.fr-pan.blanc{background:var(--dir-blanc);color:var(--panneau-txt);border-color:var(--bord)}
 .fr-pan.deduit{border:2px dashed;padding:0 7px}   /* pas lue sur un panneau (3.62.0) */
 .fr-pan.deduit.bleu{background:none;color:var(--ink);border-color:var(--dir-bleu-t)}.fr-pan.deduit.vert{background:none;color:var(--ink);border-color:var(--dir-vert-t)}.fr-pan.deduit.blanc{background:none;color:var(--ink);border-color:var(--bord)}
-.fr-so{display:inline-flex;align-items:center;gap:3px;padding:0 7px 0 4px;border:1.5px solid var(--ink);border-radius:var(--r-s);font-weight:600;font-size:var(--t-s);line-height:23px;white-space:nowrap}   /* le numéro à guetter (3.80.0) */
-.fr-so svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fr-so small{margin-left:3px;font-size:var(--t-xs);font-weight:400;color:var(--mut)}.fr-d b{font-weight:600;color:var(--ink)}
+.fr-so{flex:none;display:inline-flex;align-items:center;gap:3px;padding:0 7px 0 4px;border:1.5px solid var(--ink);border-radius:var(--r-s);font-weight:600;font-size:var(--t-s);line-height:23px;white-space:nowrap}   /* le numéro à guetter (3.80.0) */
+.fr-so svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fr-so small{margin-left:3px;font-size:var(--t-xs);font-weight:400;color:var(--mut)}.fr-d b{font-weight:600;color:var(--ink)}
 .fr-d{font-size:var(--t-xs);line-height:1.25;color:var(--mut)}.fr-d span{display:inline-block}.fr-d svg{vertical-align:-2px}
 .fr-km{display:flex;flex-direction:column;align-items:flex-end;font:600 var(--t-m)/18px var(--chiffres);color:var(--mut);white-space:nowrap}
 @media(max-width:399px){.fr-pan{font-size:var(--t-s)}}   /* le nom entier, plutôt qu'une ligne de plus */
@@ -505,7 +505,8 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .tr .act .barre{flex-basis:100%}
 .tr .act{display:none;gap:8px;flex-wrap:wrap;align-items:center}
 .tr.on .act{display:flex}
-.tr .act .maps{min-height:44px;padding:0 16px;border-radius:var(--r-m);font-size:var(--t-m)}
+.tr .act .maps,.tr .feuille-b{flex:1;min-height:44px;padding:0 8px;border-radius:var(--r-m);font-size:var(--t-m)}
+.fr-ligne{flex:1 0 calc(100% + 12px);margin:0 -6px;padding:6px 6px 8px;border-radius:var(--r-m);background:var(--surf);cursor:auto;scroll-margin-bottom:12px}.fr-ligne .fr-note{margin:2px 0 0}   /* la feuille sur une ligne de la liste (3.82.0) */
 .tr .dt{flex-basis:100%}
 /* Détail du prix : ouvert dès que le trajet est choisi, sans titre ni chevron (3.1.0) */
 .tr .dt p{margin:4px 0;font-size:var(--t-s);color:var(--mut)}.tr .dt p b{color:var(--ink)}
@@ -519,8 +520,8 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 /* Feuille : le trajet le plus écologique (le moins de carburant) */
 .sobre{width:14px;height:14px;fill:none;stroke:var(--vert);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;flex:none}
 .tr.choisi .sobre{stroke:#fff}
-.tr.choisi .c{background:#fff;color:var(--bleu)}
-.tr.choisi .act .maps{background:#fff;color:var(--bleu)}
+.tr.choisi .refs .c{background:#fff;color:var(--bleu)}
+.tr.choisi .act .maps{background:#fff;color:var(--bleu)}.tr.choisi .feuille-b{background:rgb(255 255 255/.18);color:#fff}
 /* Jumeau « à 110 » : panneau devant les numéros de route et dans le nom, consigne sous « Ouvrir dans Maps », jalons sur la carte */
 .p110{flex:none;display:inline-block;vertical-align:middle}
 .p110 circle{fill:var(--panneau-fond);stroke:var(--panneau);stroke-width:2.6}

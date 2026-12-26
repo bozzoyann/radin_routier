@@ -5,6 +5,12 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Temps TomTom faussés par un crochet : **3.96.1 (26 décembre 2026)**
+- **Trouvé en mesurant la régularité** (idée écartée, `docs/IDEES.md`). Un point d'appui tombé du mauvais côté d'une voie double fait faire un crochet à TomTom. Si la longueur passe, l'appli compte ce temps en trop ; sinon, elle garde sa propre estimation, sans trafic.
+- **La règle** (`trafic.js` `horsTrace`, `plusFidele`) : comparer le tracé rendu au nôtre (km ajoutés, km sautés, allers-retours sur la même route). Au-delà de 0,25 km ou de 1 % du trajet, redemander avec un point tous les 1,5 km, puis 3 km, et garder la réponse la plus fidèle. Une réponse à plus de 5 % d'écart suit une autre route : ignorée. Trajets de moins de 150 km seulement.
+- **Mesuré** sur 28 routes de cinq trajets quotidiens : quatre temps corrigés, tous sur le même trajet (un compté 4,7 min de trop, trois refusés), 24 inchangés, 16 requêtes de plus en tout. Sur ce trajet, avec une arrivée à 8 h 45, le conseil passe de « aucun détour rentable » à −8 €/mois pour +3 min.
+- **À retenir** : l'écart latéral seul ne voit pas un demi-tour sur notre propre route ; retirer seulement les points fautifs ne marche pas, espacer tous les points, oui. Des points espacés partout seraient moins bons en ville : 300 m reste le premier essai.
+
 ### Max garde sa pastille, même sans mieux : **3.96.0 (26 décembre 2026)**
 - **Retour de l'auteur** : Max ne propose pas autre chose que les autres, surtout sur les petits trajets.
 - **Pastille** : Max n'est plus fondue dans « idem ». Au même trajet que les autres, elle dit « Déjà le moins cher », ou « Rien de rentable » quand une piste moins chère demande trop de temps.

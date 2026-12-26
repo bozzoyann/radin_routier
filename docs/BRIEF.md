@@ -167,7 +167,7 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | **v3** Les ruses de l'économe (ticket de gare à gare, sortie-reprise, à 110) | ✓ |
 | **v4** L'économe du quotidien | en bêta |
 
-**v4, reste à faire** : seuil du quotidien à trancher ; « le plus régulier » ; option abonnement. Terminée quand, sur un vrai trajet domicile-travail, le trajet recommandé à 8 h tient compte du trafic et reste le même d'un jour à l'autre.
+**v4, reste à faire** : seuil du quotidien à trancher ; option abonnement. Terminée quand, sur un vrai trajet domicile-travail, le trajet recommandé à 8 h tient compte du trafic et reste le même d'un jour à l'autre.
 
 ## Limites connues
 

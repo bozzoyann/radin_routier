@@ -22,10 +22,10 @@ import { ventPrevu, lireVent } from './meteo.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
 import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
-import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, horsTrace, plusFidele, MAX_ECARTES, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.96.0';
+export const VERSION = '3.96.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1882,8 +1882,8 @@ const plusTotTxt = r => {
 
 // Réponses gardées un moment (garde.js, trafic.js vieTrafic), PAUSE_MS entre deux vraies requêtes ; la clé, en en-tête, n'est pas gardée.
 const fetchTT = garde(fetchDelai(), { delai: PAUSE_MS, vie: vieTrafic });
-async function appelTT(pts, moi, quand = null, libre = 0) {
-  const { url, corps } = requete(pts, quand, libre);
+async function appelTT(pts, moi, quand = null, libre = 0, pas) {
+  const { url, corps } = requete(pts, quand, libre, pas);
   moi.requetes++;
   const rep = await fetchTT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
   const txt = await rep.text().catch(() => ''); let j = null;
@@ -1891,13 +1891,16 @@ async function appelTT(pts, moi, quand = null, libre = 0) {
   if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j ?? txt) });
   const t = lireReponse(j), h = +rep.headers.get('x-garde-heure');
   if (t && h) t.heure = h;   // heure de la vraie requête, aussi quand la réponse revient du cache
+  if (t && t.km < MORCEAU_KM) t.hors = horsTrace(pts, lireGps(j));
   return t;
 }
+// Un crochet de TomTom (3.96.1) : redemandé avec des points plus espacés, tant qu'il reste des requêtes pour les autres trajets.
+const sansCrochet = (t, r, moi, quand, libre = 0) => plusFidele(t, r.km, pas => (moi.requetes + MAX_ECARTES < BUDGET ? appelTT(r.pts, moi, quand, libre, pas).catch(() => null) : null));
 // Le tracé d'un seul tenant ; s'il n'est pas suivi (longueur différente), par morceaux de 150 km.
 async function tempsTT(r, moi) {
   // Trajet quotidien (3.30.0) : trafic habituel du prochain jour ouvré, pour arriver à l'heure voulue (l'aller seul).
   if (moi.arrivee != null) {
-    const t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee) });
+    const quand = { arriveAt: arriveeISO(moi.arrivee) }, t = await sansCrochet(await appelTT(r.pts, moi, quand), r, moi, quand);
     if (t) t.arrivee = moi.arrivee;
     return suivi(t, r.km) ? t : null;
   }
@@ -1910,6 +1913,7 @@ async function tempsTT(r, moi) {
     t = await appelTT(r.pts, moi, a(), BOUT_LIBRE);
     moi.libre = BOUT_LIBRE;
   }
+  if (r.km < MORCEAU_KM) t = await sansCrochet(t, r, moi, a(), moi.libre || 0);
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
   const bouts = [];
   for (const m of morceauxTT(r.pts)) bouts.push(await appelTT(m, moi, a(bouts.reduce((s, p) => s + (p ? p.min : 0), 0)), moi.libre || 0));
@@ -1992,7 +1996,7 @@ async function plusTot(moi) {
   const l = [];
   for (const avance of PLUS_TOT) {
     let t = null;
-    try { t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee, avance) }); } catch (e) { /* sans cette variante */ }
+    try { t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee, avance) }, 0, r.trafic.pas); } catch (e) { /* sans cette variante */ }
     if (moi !== tt) return;
     l.push({ avance, min: suivi(t, r.km) ? t.min : null });
   }

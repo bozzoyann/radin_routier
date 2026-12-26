@@ -22,9 +22,10 @@ const lieu = p => ({ lat: p[0], lon: p[1] });
  * ses variantes) ou échoue. Les trajets analysés s'ajoutent à `trouves` ; chaque étape est un générateur, qui rend la
  * main avant chaque pas ({n, sur} : numéro du pas, nombre de pas) et une dernière fois à la fin ({fini: true}) : c'est
  * là que l'appelant affiche, lit les péages du trajet recommandé, ou s'arrête. `reglages()` : la voiture (cost.js DEF),
- * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul.
+ * pour le recollage ; `pause()` : rend la main à l'écran entre deux lots de calcul ; `lire(r)` : ce que la carte des autoroutes dit de chaque
+ * segment (autoroutes.js attributs, `at`), ou null tant qu'elle n'est pas là : le recollage trie aussi au vrai péage (3.98.0).
  */
-export function recherche(a, b, demander, { reglages, pause } = {}) {
+export function recherche(a, b, demander, { reglages, pause, lire = () => null } = {}) {
   const trouves = [], analyses = new Map(), recus = [];   // recus : réponses du serveur, tracé décodé (recoller.js)
   // Les trajets du serveur seuls, sans les recollés : la suite de la recherche se décide sur eux. Recoller tôt ne change
   // donc aucune des pistes demandées ensuite (3.45.0).
@@ -37,7 +38,7 @@ export function recherche(a, b, demander, { reglages, pause } = {}) {
     if (su) analyses.set(k, su);
     if (!analyses.has(k)) analyses.set(k, (await envoyer(k, de, vers, prof).finally(() => partis.delete(k))).map(t => {
       const r = analyse(t, { debut: memePoint(de, a), fin: memePoint(vers, b) });
-      recus.push({ de, vers, trip: t, pts: r.pts });
+      recus.push({ de, vers, trip: t, pts: r.pts, r, at: lire(r) });
       return r;
     }));
     return analyses.get(k);
@@ -155,6 +156,7 @@ export function recherche(a, b, demander, { reglages, pause } = {}) {
   async function recoudre() {
     jetA = analyses.size;
     if (recus.length === colles) return;   // rien de neuf
+    for (const x of recus) x.at ||= lire(x.r);   // reçu avant la carte
     const n = recus.length, neufs = await recoller(recus, a, b, { couts: reglages && reglages(), pause });
     colles = n;
     for (const r of neufs) ajouter([[r]], ([x]) => x, true);

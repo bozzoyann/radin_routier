@@ -25,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, horsTrace, plusFidele, MAX_ECARTES, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.97.0';
+export const VERSION = '3.98.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -1597,6 +1597,8 @@ function demanderCarte() {
   carteDemandee = true;
   charger('autoroutes-data.js').then(m => { carteAuto = lireAutoroutes(m.AUTOROUTES); }).catch(() => { carteDemandee = false; });
 }
+/** Pour la recherche (3.98.0) : la carte segment par segment, ou null tant qu'elle n'est pas chargée. Sans péage annoncé, rien à lire. */
+const lirePeages = r => (!(r.peages && r.peages.length) ? [] : carteAuto ? attributs(r, [...indicesSegs(r.hw), ...indicesSegs(r.peages)], carteAuto).at : null);
 /** Ce que la carte dit du trajet `r` : une fonction segment → attributs, ou null si elle ne le connaît pas en entier (ce qu'elle sait sert quand même). */
 function parCarte(r) {
   if (!carteAuto || petit || passes.has(r)) return null;
@@ -1789,7 +1791,7 @@ async function run(e) {
       const jauge = rech.etat === 'encours' ? rech : expl;
       try { return await morceau(...args); } finally { jauge.fait++; avancer(); }
     };
-    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0) }), actif = () => ends === lieux && !rech.stop;
+    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0), lire: lirePeages }), actif = () => ends === lieux && !rech.stop;
     let vus = 0;
     const montrer = async () => {   // affichage au fil de l'eau : la liste se remplit dès la première réponse
       vus = m.maj; routes = ranger(m.trouves);

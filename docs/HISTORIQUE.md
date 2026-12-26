@@ -5,13 +5,34 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### La recherche trie au vrai péage : **3.98.0 (26 décembre 2026)**
+- **Le défaut** : en recollant ses morceaux, l'appli comparait les routes sur un péage estimé d'après les manœuvres, faux de plus de 1 € sur 489 routes sur 1 728. Une section gratuite annoncée payante pouvait faire écarter une bonne route.
+- **La règle** (`recoller.js`, `app.js` `lirePeages`) : chercher les enchaînements au péage estimé, puis au péage de la carte embarquée (3.79.0). Aucune requête de plus. Les réponses reçues avant la carte sont relues au recollage suivant.
+- **Mesuré** sur 30 trajets, dont dix jamais utilisés :
+
+| | Meilleur prix |
+|---|---|
+| Paris → Rouen | −4,90 € à +10 et +20 min |
+| Avignon → Toulon | −1,20 € à +20 min |
+| Lille → Marseille | −0,90 € à +120 min |
+| Caen → Amiens | −0,70 € à +60 min |
+| Les 26 autres, dont les dix neufs | inchangé (0,14 € de plus au pire) |
+| Pistes | 8 224 → 8 299 |
+| Temps de calcul | +4 % (Lille → Marseille, le pire : 25 → 31 s) |
+
+- **Dans l'appli, Paris → Rouen** : le gain dépend du point de départ. Depuis le point du banc, Pressé passe de −3 € (+7 min) à −8 € (+5 min) ; depuis celui que l'appli donne à « Paris », deux pistes de plus et aucun prix changé.
+- **Effet de bord** : dans ce premier cas, Équilibré passe de −21 € (+28 min) à −9 € (+14 min). Sa limite est de 20 min ; il ne la dépassait que faute d'un bon trajet dedans. Économe garde les −21 €.
+- **Essayé, écarté** : le vrai péage à la place de l'estimé (jusqu'à 3,70 € perdus : moins de pistes) ; un seul poids au vrai péage (Avignon → Toulon perdu, pour 3 % de calcul).
+- **Décision de l'auteur** : gardé, bien que le gain moyen ne soit que de quelques centimes.
+- **Étapes du lien Maps** : une étape gênante se déplace, elle n'est plus jamais retirée. L'auteur ne veut pas en perdre : Google pourrait choisir une autre route que TomTom.
+- **À retenir** : le premier rejeu ne changeait rien, ni en bien ni en mal. Le nouveau calcul ne se lançait pas, et c'est le test qui l'a dit : une mesure parfaitement nulle se vérifie.
+
 ### Étapes du lien Maps posées au calme : **3.97.0 (26 décembre 2026)**
 - **Retour de l'auteur, sur la route** : à une étape, Google Maps demande de toucher « Prochain arrêt », puis laisse le tracé en gris jusqu'au rond-point suivant. Cause inconnue, aucun cas semblable trouvé en ligne : la version contourne, elle ne corrige pas.
 - **La règle** (`mixtes.js` `auCalme`) : une étape se pose au moins 300 m après une manœuvre et 2 km avant la suivante (3 km sur autoroute), à 10 km au plus de sa place, sans quitter le morceau qui s'écarte de la plus rapide. À défaut, à l'endroit le plus dégagé.
-- **Avec une clé TomTom** (`suivi-maps.js` `completer`, `gene`) : une étape à moins de 1 km d'une manœuvre est retirée si le GPS suit aussi bien sans elle, sinon déplacée si une place dégagée tient la route.
+- **Avec une clé TomTom** (`suivi-maps.js` `completer`, `gene`) : une étape à moins de 1 km d'une manœuvre est retirée si le GPS suit aussi bien sans elle, sinon déplacée si une place dégagée tient la route (retrait abandonné en 3.98.0).
 - **Mesuré** sur 299 étapes : à moins de 1 km d'une manœuvre, 51 → 1. Tracé rendu par TomTom sur 35 routes : 2 263,5 → 2 279,7 km hors route (+0,7 %).
 - **Limites** : le point d'une sortie-rentrée ne bouge pas (la partie gratuite est trop courte) ; en ville, une étape indispensable peut rester entre deux ronds-points. À confirmer sur la route.
-- **Vrai péage dans la recherche, mesuré, pas publié** : 30 trajets rejoués hors ligne. Le vrai péage seul perd jusqu'à 3,70 €. Les deux péages ensemble : Paris → Rouen −4,90 €, 1,20 € au mieux ailleurs, 0,10 € au pire. Décision à prendre par l'auteur.
 
 ### Temps TomTom faussés par un crochet : **3.96.1 (26 décembre 2026)**
 - **Trouvé en mesurant la régularité** (idée écartée, `docs/IDEES.md`). Un point d'appui tombé du mauvais côté d'une voie double fait faire un crochet à TomTom. Si la longueur passe, l'appli compte ce temps en trop ; sinon, elle garde sa propre estimation, sans trafic.

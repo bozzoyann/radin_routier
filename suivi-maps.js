@@ -46,8 +46,8 @@ export const enOrdre = (points, pts) => points.map(p => [plusProche(pts, 0, pts.
 /**
  * Complète les `etapes` d'un lien jusqu'à ce que le GPS suive `pts`. `suivre(etapes)` : promesse du tracé du GPS (null : on s'arrête
  * là) ; `poser(p, gps)` : déplace une étape mal placée (en pleine eau, juste avant une manœuvre). `gene(p)` : étape mal
- * placée sans remède (en ville, entre deux ronds-points), retirée si le GPS suit aussi bien sans elle, sinon
- * déplacée (3.97.0). Rend les étapes les plus fidèles : une étape qui fait faire un
+ * placée (en ville, entre deux ronds-points), déplacée si le GPS suit aussi bien, jamais retirée (choix de l'auteur,
+ * 3.98.0). Rend les étapes les plus fidèles : une étape ajoutée qui fait faire un
  * détour (demi-tour sur l'autre chaussée) n'est pas gardée.
  */
 export async function completer(pts, etapes, suivre, { max = ETAPES_MAX, assez = ASSEZ_KM, poser = p => p, gene = () => false } = {}) {
@@ -55,11 +55,9 @@ export async function completer(pts, etapes, suivre, { max = ETAPES_MAX, assez =
   for (const p of etapes.filter(gene)) {
     const avec = await suivre(etapes), reste = etapes.filter(x => x !== p), sans = avec && await suivre(reste);
     if (!sans) break;
-    const bien = note(avec) + PAREIL_KM;
-    if (note(sans) <= bien) { etapes = reste; continue; }
-    // Elle retient la route : ailleurs sur ce que le GPS quitterait sans elle, à un endroit dégagé.
+    // Ailleurs sur ce que le GPS quitterait sans elle (tout près s'il ne quitte rien), à un endroit dégagé.
     const q = poser(p, sans), l = enOrdre([...reste, q], pts), gps = gene(q) ? null : await suivre(l);
-    if (gps && note(gps) <= bien) etapes = l;
+    if (gps && note(gps) <= note(avec) + PAREIL_KM) etapes = l;
   }
   let bon = etapes, mieux = Infinity, rates = 0;
   for (let l = etapes; ;) {

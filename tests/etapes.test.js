@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { refDe, troncons, texteSigne } from '../cost.js';
-import { villesCarte, direction, nomPeage, peagesPlaces, lirePanneaux, feuilleRoute, routesLues } from '../etapes.js';
+import { villesCarte, direction, nomPeage, peagesPlaces, lirePanneaux, feuilleRoute, numSortie, routesLues } from '../etapes.js';
 import { joindre } from '../mixtes.js';
 
 // Manœuvre fictive : longueur en km, noms, indices dans le tracé, panneau éventuel.
@@ -147,7 +147,7 @@ test('feuilleRoute : les grandes lignes, dans l\'ordre, sans perdre de km', () =
   assert.deepEqual(f.map(e => e.km), [80, 70, 150, 60, 40, 35]);               // les rues du départ et le retour sur la D1 dedans
   assert.equal(f[0].i0, 0); assert.equal(f.at(-1).i1, r.pts.length - 1);        // la carte montre tout le trajet, sans trou
   assert.deepEqual(f.map(e => e.vers), ['Bourg', 'Bourg', 'Grande', 'Cap', 'Cap', 'Phare']);
-  assert.equal(f[3].sortie, '12'); assert.deepEqual(f.at(-1).puis, ['D8', 'D9']);
+  assert.deepEqual([f[2].sortie, f[3].sortie], [{ n: '12', ref: null }, null]); assert.deepEqual(f.at(-1).puis, ['D8', 'D9']);
   assert.deepEqual(f[0].puis, [], 'on revient sur la D1 : la N2 ne se dit pas');
   assert.deepEqual(feuilleRoute({ pts: [], troncons: [] }), []);
 });
@@ -354,4 +354,32 @@ test('caps-data : les grandes autoroutes annoncent leurs deux bouts', async () =
     const l = caps.get(ref).map(x => x[0]); for (const n of noms) assert.ok(l.slice(0, 4).includes(n), `${ref} : ${n} dans ${l}`);
   }
   assert.ok(caps.size > 90); for (const [ref, l] of caps) { assert.match(ref, /^A\d+[a-z]?$/); assert.ok(l.length && l.every(([n, k]) => n && k > 0), ref); }
+});
+
+test('troncons : le numéro de sortie d\'une voie express, et celui qui mène aux rues de l\'arrivée (3.80.0)', () => {
+  const sorties = l => troncons(l).map(t => `${t.ref} ${t.sortie}`);
+  assert.deepEqual(sorties([m(30, ['N 1'], 0, 2), m(0.5, [], 2, 3, panneau('Bourg', '26')), m(40, ['D 2'], 3, 9)]), ['N1 26', 'D2 null']);
+  assert.deepEqual(sorties([m(99, ['A 1'], 0, 2), m(0.5, [], 2, 3, panneau('Centre', '1')), m(2, ['Rue A'], 3, 4)]), ['A1 1']);
+  assert.deepEqual(sorties([m(50, ['A 1'], 0, 2), m(0.5, [], 2, 3, panneau(null, '5')), m(50, ['A 1'], 3, 4), m(0.5, [], 4, 5), m(9, ['D 2'], 5, 6)]), ['A1 null', 'D2 null'], 'on est resté sur l\'autoroute');
+  assert.deepEqual(sorties([m(50, ['A 1'], 0, 2), m(0.5, [], 2, 3, panneau(null, '7')), m(3, [], 3, 4), m(0.5, [], 4, 5, panneau(null, '35')), m(9, ['D 2'], 5, 6)]), ['A1 7', 'D2 null'], 'le premier numéro est celui de l\'autoroute');
+});
+
+test('numSortie : comme sur le panneau', () => {
+  assert.deepEqual(['24', '7 b', '39A', 'Sortie 5', '1.2', 'A750', '', null].map(numSortie), ['24', '7b', '39a', '5', '1.2', null, null, null]);
+});
+
+test('feuilleRoute : la sortie à prendre, sur la ligne de la route qu\'on quitte (3.80.0)', () => {
+  const f = l => feuilleRoute(trajet(l), { villes: [] }).map(e => [e.ref, e.sortie && `${e.sortie.n}${e.sortie.ref ? ` ${e.sortie.ref}` : ''}`, e.suite]);
+  assert.deepEqual(f([['A1', 100, { sortie: '7' }], ['D2', 100]]), [['A1', '7', ''], ['D2', null, '']]);
+  // Autoroute quittée sur une petite route, réunie à elle : le numéro reste.
+  assert.deepEqual(f([['A1', 200, { sortie: '7' }], ['D3', 3], ['N2', 200]]), [['A1', '7', 'D3'], ['N2', null, '']]);
+  // La sortie est sur l'autoroute d'après, trop courte pour une étape : son nom suit le numéro.
+  assert.deepEqual(f([['A1', 200], ['A4', 2, { sortie: '7' }], ['D3', 3], ['N2', 200]])[0], ['A1', '7 A4', 'D3']);
+  // Une sortie plus loin, après une route nommée.
+  assert.deepEqual(f([['D3', 200], ['D5', 6], ['A4', 2, { sortie: '36' }], ['N2', 200]])[0], ['D3', null, 'D5, A4 sortie 36']);
+});
+
+test('feuilleRoute : les rues de l\'arrivée au bout de la dernière route, avec ses péages (3.80.0)', () => {
+  const r = trajet([['D2', 100], ['A1', 100], [null, 10, { sortie: '1' }]]), f = feuilleRoute(r, { villes: [], peages: [{ i: 41, texte: 'Péage à Bourg', prix: 9 }] });
+  assert.deepEqual(f.map(e => [e.ref, e.km, e.sortie?.n ?? null, e.peages.length]), [['D2', 100, null, 0], ['A1', 110, '1', 1]]);
 });

@@ -5,10 +5,12 @@
 // - Un sens ou les deux : en général chaque chaussée a son aire, et aires.js garde celles du côté droit. Mais des autoroutes récentes
 //   (A89, A75) n'en ont qu'une pour les deux sens, avec un pont. On suit donc les tronçons de route à rebours depuis l'aire : si deux
 //   chaussées de sens opposés de la même route y mènent, en DETOUR km de bretelles au plus, elle compte des deux côtés.
+// - Avec station (3.80.0, page « Carte des péages ») : l'État y connaît une pompe (prix des carburants, Licence Ouverte), voir `avecStation`.
 // - Une vraie aire (3.76.1) : l'IGN range aussi sous ce nom des haltes de départementale, un parking au bord d'un rond-point (`vraieAire`).
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 
+const POMPES = 'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/exports/json';
 const WFS = 'https://data.geopf.fr/wfs/ows', FICHIER = new URL('../aires-data.js', import.meta.url), PAGE = 1000, ECART = 0.1;
 const RAYON = 2.2, DETOUR = 1.5, VOIES = 0.15, DE_FRONT = 4, AU_BORD = 0.3, KM = 111.2;   // km ; quatre demandes de front (l'IGN en accepte 30 par seconde)
 
@@ -66,6 +68,22 @@ export function deuxSens(troncons, aire, contour) {
   return [...caps.values()].some(l => l.some(a => l.some(b => Math.cos(a - b) < -0.5)));   // plus de 120° d'écart
 }
 
+/** Les aires où faire le plein. Une aire de service, si une station officielle existe à PRES_POMPE km (ces positions sont parfois celles du
+ *  bourg) ; une aire dite « de repos », si une station d'autoroute est dessus et n'a pas d'aire plus proche. `stations` : [{p: [lon, lat], auto}]. */
+const PRES_POMPE = 2.5, SUR_AIRE = 0.3;
+export function avecStation(aires, stations) {
+  const pres = (l, p, max) => l.reduce((m, x) => { const d = Math.abs(x.p[1] - p[1]) * KM > max ? Infinity : dist(x.p, p); return d <= max && d < m.d ? { d, x } : m; }, { d: Infinity, x: null }).x;
+  const lieux = aires.map(a => ({ p: a.lieu, a })), dessus = new Set(stations.filter(s => s.auto).map(s => pres(lieux, s.p, SUR_AIRE)?.a));
+  return aires.filter(a => dessus.has(a) || (a.service && pres(stations, a.lieu, PRES_POMPE)));
+}
+async function lirePompes() {
+  const q = new URLSearchParams({ select: 'geom,pop' }), rep = await fetch(`${POMPES}?${q}`, { signal: AbortSignal.timeout(60000) });
+  if (!rep.ok) throw new Error(`Prix des carburants : ${rep.status}`);
+  const l = (await rep.json()).filter(x => x.geom).map(x => ({ p: [x.geom.lon, x.geom.lat], auto: x.pop === 'A' }));
+  if (l.length < 8000) throw new Error(`${l.length} stations seulement : réponse tronquée`);
+  return l;
+}
+
 async function fabriquer() {
   const aires = new Map();
   for (let i = 0; ; i += PAGE) {
@@ -86,7 +104,7 @@ async function fabriquer() {
       if (reste.length && reste.length % 400 === 0) console.log(`encore ${reste.length}`);
     }
   }));
-  const l = toutes.filter(x => x.vraie);
+  const l = toutes.filter(x => x.vraie), pompes = new Set(avecStation(l, await lirePompes())), ordre = [...l.filter(x => !x.deux), ...l.filter(x => x.deux)];   // l'ordre du fichier
   // Une réponse tronquée ne remplace pas la liste : plus de 10 % d'écart avec la précédente est à comprendre d'abord.
   const vieux = existsSync(FICHIER) ? await import(FICHIER) : null, avant = vieux ? (vieux.AIRES.length + (vieux.DEUX_SENS || []).length) / 2 : l.length;
   if (Math.abs(l.length / avant - 1) > ECART && !process.argv.includes('--force')) throw new Error(`${l.length} aires, ${avant} avant : à vérifier (--force pour garder)`);
@@ -98,8 +116,10 @@ async function fabriquer() {
 export const AIRES = ${ecrire(l.filter(x => !x.deux))};
 /** Aires où mènent les deux sens. */
 export const DEUX_SENS = ${ecrire(l.filter(x => x.deux))};
+/** Celles qui ont une station : leur rang dans AIRES puis DEUX_SENS. Station connue de l'État (prix des carburants, Licence Ouverte 2.0). */
+export const STATIONS = [${ordre.flatMap((x, i) => (pompes.has(x) ? [i] : [])).join(',')}];
 `);
   if (process.env.REVUE) await writeFile(process.env.REVUE, JSON.stringify(l.map(x => [x.lieu[1], x.lieu[0], x.nom, x.deux])));
-  console.log(`${l.length} aires, dont ${l.filter(x => x.service).length} de service et ${l.filter(x => x.deux).length} pour les deux sens (${avant} avant) ; ${toutes.length - l.length} haltes de départementale écartées`);
+  console.log(`${l.length} aires, dont ${l.filter(x => x.service).length} de service, ${pompes.size} avec station et ${l.filter(x => x.deux).length} pour les deux sens (${avant} avant) ; ${toutes.length - l.length} haltes de départementale écartées`);
 }
 if (process.argv[1] === new URL(import.meta.url).pathname) await fabriquer();

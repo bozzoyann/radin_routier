@@ -67,6 +67,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 |---|---|
 | Guidage dans l'appli | On force les applis GPS avec des points de passage |
 | Ouvrir le trajet dans Waze | Son lien n'accepte que la destination : il prendrait sa propre route (25 décembre 2026) |
+| Numéro de sortie de l'IGN quand le serveur se tait | Souvent celui de la route d'à côté, 3.80.0 : un faux numéro est pire que pas de numéro |
 | Bouton aller-retour | Non (les favoris, écartés eux aussi au début, sont faits en 3.67.0 à la demande de l'auteur) |
 | Heure d'arrivée affichée | Inutile (hors trajet quotidien) |
 | Thème « luxe » | Doublait le coût de chaque nouveauté |

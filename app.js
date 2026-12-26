@@ -26,7 +26,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.79.0';
+export const VERSION = '3.80.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -847,12 +847,13 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode()
 // ---------- Feuille de route (3.61.0) ----------
 // Les grandes lignes du trajet choisi, en sept étapes au plus : la route, le panneau à suivre dans sa couleur, les km, le péage.
 // Toucher une étape la montre sur la carte ; la toucher encore remontre tout le trajet.
+const SORTIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3M7 15c0-5 4-7 11-7M14 4l4 4-4 4"/></svg>';   // la bretelle qui quitte la route
 let feuilleOuverte = false, etapeVue = null, zones = [], feuilleDe = -1, lues = [];   // `zones` : les bouts du tracé, dans l'ordre des lignes ; `lues` : ce que tous les trajets savent des routes
 const commune = nom => (nom === ICI || parseLatLon(nom) ? null : surDeuxLignes(nom).at(-1).replace(/\s*\([^)]*\)$/, ''));
 function feuille({ id, r, c }) {
   const o = r.src || r, pts = r.pts, classe = c.classe;
   const { peages, entrees } = peagesPlaces(r, { toll: c.toll, classe, facteur: classe === 2 ? PEAGE_CLASSE2 : 1, gares: reseauGares?.gares });
-  const coupes = (r.coupe ? r.coupe.gares : []).map(g => ({ i: pts.reduce((m, p, j) => (dkm(p, g.p) < dkm(pts[m], g.p) ? j : m), 0), nom: nomGare(g) }));
+  const coupes = (r.coupe ? r.coupe.gares : []).map(g => ({ i: pts.reduce((m, p, j) => (dkm(p, g.p) < dkm(pts[m], g.p) ? j : m), 0), nom: nomCoupe(g) }));
   if (lues[0] !== routes) lues = [routes, routesLues(routes)];   // refait seulement quand la liste des trajets change
   const l = feuilleRoute({ pts, troncons: o.troncons || r.troncons }, { arrivee: commune(ends.b.name), peages, entrees, coupes, panneaux: couleurs(), lues: lues[1] });
   if (feuilleDe !== id) {   // un autre trajet : la carte le montre en entier
@@ -866,11 +867,12 @@ function feuille({ id, r, c }) {
       + `<span class="fr-km">${Math.max(1, Math.round(e.km))} km${e.peages.length ? `<span class="fr-pe">${fmtEur(e.peages.reduce((s, x) => s + x.prix, 0))}</span>` : ''}</span></button></li>`;
     const total = e.peages.reduce((s, x) => s + x.prix, 0), gros = e.peages.filter(x => x.prix >= 1), paye = total >= 1;
     const ou = !paye ? '' : gros.length > 1 ? `${gros.length} péages` : gros.length ? gros[0].texte.replace(/^Péage (à|au|aux) /, (_, a) => `péage ${{ au: 'Le ', aux: 'Les ' }[a] || ''}`).replace(/^Péage/, 'péage') : 'péage';
-    const detail = [e.sortie ? `sortie ${e.sortie}` : '', e.entree ? `entrée ${e.entree}` : '', ...(suite => (e.payeAvant ? [ou, suite] : [suite, ou]))(e.suite ? `puis ${e.suite}` : '')].filter(Boolean).map((x, i) => esc(i ? x : x[0].toUpperCase() + x.slice(1)))
-      .concat(e.coupes.map(n => `${CISEAUX(14)} sortie-rentrée ${esc(n)}`)).map((x, i, l) => `<span>${x}${i < l.length - 1 ? ',' : ''}</span>`).join(' ');   // la virgule reste avec le mot d'avant
+    const detail = [e.entree ? `entrée ${e.entree}` : '', ...(suite => (e.payeAvant ? [ou, suite] : [suite, ou]))(e.suite ? `puis ${e.suite}` : '')].filter(Boolean).map((x, i) => esc(i ? x : x[0].toUpperCase() + x.slice(1)))
+      
+      .map(x => x.replace(/sortie \d[\w.]*/g, '<b>$&</b>')).concat(e.coupes.map(n => `${CISEAUX(14)} sortie-rentrée ${esc(n)}`)).map((x, i, l) => `<span>${x}${i < l.length - 1 ? ',' : ''}</span>`).join(' ');   // la virgule reste avec le mot d'avant
     const panneau = e.panneau ? `<span class="fr-pan ${e.panneau}${e.lu ? '' : ' deduit'}"${e.lu ? '' : ` role="img" aria-label="${esc(e.vers)}, direction déduite"`}>${esc(e.vers)}</span>` : `<b>${e.auBac ? "Jusqu'au bac" : "Jusqu'à l'arrivée"}</b>`;
     return `<li class="${e.auto ? 'auto' : ''}"><button type="button" data-etape="${j}" aria-pressed="${etapeVue === j}"><span class="fr-q">${e.ref ? `<span class="c c${e.ref[0]}">${e.ref}</span>` : '<i class="fr-pt"></i>'}</span>`
-      + `<span class="fr-c"><span class="fr-t">${panneau}${r.jumeau && e.auto ? `<span role="img" aria-label="Limiteur à 110">${PANNEAU(24)}</span>` : ''}</span>${detail ? `<small class="fr-d">${detail}</small>` : ''}</span>`
+      + `<span class="fr-c"><span class="fr-t">${panneau}${r.jumeau && e.auto ? `<span role="img" aria-label="Limiteur à 110">${PANNEAU(24)}</span>` : ''}${e.sortie ? `<span class="fr-so">${SORTIE}Sortie ${e.sortie.n}${e.sortie.ref ? `<small>${e.sortie.ref}</small>` : ''}</span>` : ''}</span>${detail ? `<small class="fr-d">${detail}</small>` : ''}</span>`
       + `<span class="fr-km">${Math.round(e.km)} km${paye ? `<span class="fr-pe">${gros.some(x => x.environ) ? `≈ ${Math.round(total)} €` : fmtEur(total)}</span>` : ''}</span></button></li>`;
   };
   return `<ol class="fr" aria-label="Feuille de route">${l.map(etape).join('')}</ol>${l.some(e => e.panneau && !e.lu) ? '<p class="fr-note"><i class="fr-pan blanc deduit" aria-hidden="true"></i>Direction déduite, le panneau peut différer</p>' : ''}`;
@@ -1007,7 +1009,7 @@ function fondDeCarte() {
     }
   }))(TUILES, options);
   // Retiré puis remis : redraw() demanderait les images au zoom exact de la carte (« 5.7 »), qui n'existe pas, et le fond disparaissait.
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tables.clear(); if (carte.hasLayer(fond)) fond.remove().addTo(carte); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tables.clear(); const c = fond._map; if (c) fond.remove().addTo(c); });
   return fond;
 }
 const ZOOM_RUES = 13;   // à partir de là, le blanc de la carte est celui des rues ; avant, celui qui entoure les noms
@@ -2341,14 +2343,27 @@ $('v-graph').addEventListener('keydown', choisirDansNuage);
 $('v-taille').addEventListener('click', () => { vignetteGrande = !vignetteGrande; redessinerNuage(); retrouverTrajet(); });
 $('v-ouvrir').addEventListener('click', () => { vignetteOuverte = !vignetteOuverte; redessinerNuage(); recadrerCarte(); });
 addEventListener('resize', () => { clearTimeout(redessinerNuage.t); redessinerNuage.t = setTimeout(() => { carteAccueil(); if (dernierClassement && $('list').clientWidth !== depenses.l) render(); else redessinerNuage(); }, 150); });
-// « Méthode de calcul » et notes de version : plein écran une fois ouvertes (styles.css) ; Échap les referme.
+// « Méthode de calcul », carte des péages et notes de version : plein écran une fois ouvertes (styles.css) ; Échap les referme.
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const ouverts = [$('calcul'), $('notes')].filter(d => d.open);
+  const ouverts = [$('calcul'), $('autoroutes'), $('notes')].filter(d => d.open);
   for (const d of ouverts) d.open = false;
   if (!ouverts.length) fermerModif();
 });
 $('calcul').addEventListener('toggle', majMethode);
+// Carte des péages (3.80.0, carte-peages.js) : ses données n'arrivent qu'à la première ouverture, puis elle reste prête.
+let pagePeages = null;
+$('autoroutes').addEventListener('toggle', async () => {
+  if (!$('autoroutes').open || typeof L === 'undefined') return;
+  $('a-etat').hidden = true;
+  try {
+    pagePeages ||= Promise.all(['carte-peages.js', 'autoroutes-data.js', 'aires-data.js'].map(charger)).then(([m, { AUTOROUTES }, aires]) =>
+      m.dessiner($('a-carte'), { L, fond: fondDeCarte(), couleur: couleurCSS, cadre: FRANCE, autoroutes: AUTOROUTES, aires }));
+    (await pagePeages).cadrer();
+  } catch (e) { pagePeages = null; $('a-etat').hidden = false; }
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { pagePeages?.then(p => p.peindre()); });
+addEventListener('resize', () => { if ($('autoroutes').open) pagePeages?.then(p => p.cadrer()); });
 
 // ---------- Assistant usure ----------
 const cent = v => `${(v * 100).toFixed(2).replace('.', ',')} €/100 km`;   // 0,0844 €/km → « 8,44 €/100 km »

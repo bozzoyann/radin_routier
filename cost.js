@@ -334,7 +334,7 @@ const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).
  * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :
  * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
  * rues) prolongent le tronçon en cours. `vers` : les directions du panneau à l'entrée du tronçon
- * (« Bordeaux », « Lavaur | Albi | Castres »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
+ * (« Bordeaux », « Lavaur | Albi | Castres »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte ce tronçon, autoroute ou voie express (« 24 ») ; `e` : numéro européen d'un
  * tronçon sans numéro : une route qui n'a que lui fait son propre tronçon (3.62.1 ; avant, elle allongeait la route d'avant).
  */
 export function troncons(man) {
@@ -347,13 +347,14 @@ export function troncons(man) {
     if (classe(m) === 'bac') { out.push({ ref: null, km: L, i0: m.begin_shape_index || 0, i1, auto: false, vers: null, sortie: null, bac: nomBac(m) }); vers = null; num = null; continue; }
     if (der && !der.bac && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);
-      if (ref === null) { vers = v || vers; num = n || num; der.e ||= e; } else if (!der.vers && v) { der.vers = v; der.vu = der.km - L; }
+      if (ref === null) { vers = v || vers; num ||= n; der.e ||= e; } else { num = null; if (!der.vers && v) { der.vers = v; der.vu = der.km - L; } }   // on reste sur la route : ce n'était pas une sortie
       continue;
     }
-    if (der && der.auto && (n || num)) der.sortie = n || num;
+    if (der) der.sortie = num || n;   // le premier numéro vu : celui qui quitte cette route
     out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null, ...(ref === null ? { e } : {}) });
     vers = null; num = null;
   }
+  if (num) out.at(-1).sortie = num;   // la sortie mène aux rues de l'arrivée
   return out;
 }
 

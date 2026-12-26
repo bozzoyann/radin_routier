@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireAires, arrets, attente, attenteDe } from '../aires.js';
-import { AIRES, DEUX_SENS } from '../aires-data.js';
-import { vraieAire } from '../outils/aires.mjs';
+import { lireAires, airesAvecStation, arrets, attente, attenteDe } from '../aires.js';
+import { AIRES, DEUX_SENS, STATIONS } from '../aires-data.js';
+import { vraieAire, avecStation } from '../outils/aires.mjs';
 
 // Une route droite vers le nord, 0,01° de latitude = 1,11 km ; à cette latitude, 0,001° de longitude = 79 m.
 const nord = Array.from({ length: 41 }, (_, i) => [45 + i / 100, 3]), sud = [...nord].reverse();
@@ -40,6 +40,20 @@ test('aires-data.js : la France entière, des positions plausibles', () => {
   assert.ok(l.length > 1200 && l.length < 1800, `${l.length} aires`); assert.equal(AIRES.length % 2 + DEUX_SENS.length % 2, 0);
   assert.ok(l.some(([la, lo, deux]) => deux && Math.hypot(la - 45.622, lo - 2.457) < 0.002), 'A89, aire du Chavanon : une seule pour les deux sens');
   assert.ok(l.every(([la, lo]) => la > 41 && la < 51.5 && lo > -5.5 && lo < 10), 'métropole et Corse');
+});
+
+test('avecStation : l\'aire de service si une pompe existe, l\'aire de repos si une pompe d\'autoroute est dessus (3.80.0)', () => {
+  const aire = (lat, service) => ({ lieu: [3, lat], service }), pompe = (lat, auto = true) => ({ p: [3, lat], auto });   // 0,009° de latitude = 1 km
+  const a = aire(45, true), sans = aire(46, true), repos = aire(47, false), voisine = aire(48, false), service = aire(48.003, true);
+  const l = [a, sans, repos, voisine, service], ps = [pompe(45.018, false), pompe(47.001), pompe(48.002)];
+  assert.deepEqual(avecStation(l, ps), [a, repos, service], 'la pompe de 48,002 est à l\'aire de service, plus proche');
+  assert.deepEqual(avecStation([repos], [pompe(47.001, false)]), [], 'une station de bourg au bord d\'une aire de repos ne compte pas');
+});
+
+test('aires-data.js : les aires avec station', () => {
+  const l = airesAvecStation({ AIRES, DEUX_SENS, STATIONS }), pres = (la, lo) => l.some(p => Math.hypot(p[0] - la, p[1] - lo) < 0.005);
+  assert.ok(l.length > 450 && l.length < 580, `${l.length} aires avec station`); assert.equal(new Set(STATIONS).size, STATIONS.length); assert.ok(l.every(Boolean));
+  assert.ok(pres(45.622, 2.457), 'A89, aire du Chavanon'); assert.ok(pres(48.412, 4.144), 'A26, aire de Charmont : dite « de repos » par l\'IGN, avec une pompe');
 });
 
 test('vraieAire : autoroute ou voie express, sinon une aire de service (3.76.1)', () => {

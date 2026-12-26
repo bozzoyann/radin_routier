@@ -51,7 +51,7 @@ node --test              # les tests, sans dépendance
 - Polices : [Inter](https://github.com/rsms/inter) et [Barlow](https://github.com/jpt/barlow) (SIL OFL 1.1, copiées dans `vendor/polices/`).
 - Tarifs APRR et AREA, gares de péage : data.gouv.fr (Licence Ouverte, ODC-BY) ; VINCI Autoroutes et Sanef : tarifs publiés par les sociétés.
 - Couleur des panneaux de direction : villes en vert, arrêté du 16 avril 2025, d'après data.gouv.fr (CC0) ; routes du réseau vert, IGN, BD TOPO (Licence Ouverte 2.0).
-- Aires de repos et de service : IGN, BD TOPO (Licence Ouverte 2.0).
+- Aires de repos et de service : IGN, BD TOPO ; celles qui ont une station : prix des carburants en France, ministère de l'Économie (Licence Ouverte 2.0).
 - Carte des péages et des limitations d'autoroute (`autoroutes-data.js`) : tracés IGN, BD TOPO (Licence Ouverte 2.0) ; péages et limitations © contributeurs OpenStreetMap ([ODbL](https://opendatacommons.org/licenses/odbl/)), par le serveur FOSSGIS.
 - Villes et bourgs : Insee, IGN (Licence Ouverte) et GeoNames (CC-BY 4.0). Prix des carburants : ministère de l'Économie (Licence Ouverte).
 

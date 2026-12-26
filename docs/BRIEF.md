@@ -137,7 +137,8 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 | `tickets.js`, `ouvrages.js`, `suisse.js`, `gares-data.js`, `peages-data.js` | Les péages |
 | `trafic.js`, `meteo.js`, `carburant.js` | Trafic, vent, prix du jour |
 | `autoroutes.js`, `autoroutes-data.js` | Où l'autoroute est payante et limitée à 130, chaussée par chaussée : péages exacts sans requête |
-| `aires.js`, `aires-data.js` | Aires de repos et de service du côté du trajet, pour départager un match nul |
+| `aires.js`, `aires-data.js` | Aires de repos et de service du côté du trajet, pour départager un match nul ; celles qui ont une station |
+| `carte-peages.js` | Page « Carte des péages » : payant, gratuit, aires avec station (chargée à son ouverture) |
 | `villes.js`, `etapes.js`, `villes-data.js`, `bourgs-data.js`, `panneaux-data.js`, `caps-data.js` | Noms des trajets, repères sur la carte, feuille de route |
 | `etiquettes.js`, `fond.js`, `silhouettes.js` | Place des prix sur le graphique ; couleurs du fond de carte ; dessins des véhicules |
 | `vendor/` | Leaflet et les polices, servis par l'appli |

@@ -8,7 +8,9 @@ export const PRES = 35, MEME_CAP = 0.82;
 /** Trou admis dans une autoroute annoncée par le serveur (bretelle, échangeur), en km. Au-delà, la carte ne la connaît pas (étranger, section
  *  neuve) : le serveur est interrogé, comme avant. */
 export const TROU = 3;
-const PREC = 4, CASE = 0.02, KY = 111195, RAD = Math.PI / 180;   // m par degré de latitude ; cases de 2 km environ
+/** Décimales des points du fichier. */
+export const PREC = 4;
+const CASE = 0.02, KY = 111195, RAD = Math.PI / 180;   // m par degré de latitude ; cases de 2 km environ
 /** Les états d'une ligne de la carte, dans l'ordre du fichier. */
 export const ETATS = [false, true].flatMap(t => [130, 110, 0].map(v => ({ t, v })));
 

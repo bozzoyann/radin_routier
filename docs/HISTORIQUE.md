@@ -5,6 +5,15 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Numéro de sortie, et page « Carte des péages » : **3.80.0 (26 décembre 2026)**
+- **Numéro de sortie** (demande : « il manque une info cruciale, quel numéro de sortie je prends »). Le serveur le donnait, la feuille de route le perdait : route quittée puis réunie à de petites routes, voie express au lieu d'autoroute, sortie qui mène droit à l'arrivée. Sur 2 267 trajets gardés en cache : 2 126 numéros connus, 694 montrés avant, **2 032 maintenant**.
+- **Où** : sur la ligne de la route qu'on quitte, à côté du panneau à suivre (avant : en gris, sur la ligne d'après). Si elle est sur une autre autoroute, trop courte pour une ligne, son nom suit (« Sortie 7 A4 ») ; plus loin dans l'étape, « puis A89 **sortie 36** » (`etapes.js`, `numSortie`).
+- **Écarté : le numéro de l'IGN quand le serveur se tait.** BD TOPO a 2 351 échangeurs numérotés, d'accord avec le serveur 92 fois sur 100 en quittant une autoroute, 83 en quittant une nationale (à moins de 700 m). Mais un serveur muet veut surtout dire une rocade ou une fin d'autoroute : l'IGN donne alors le numéro de la route d'à côté. Un faux numéro est pire que pas de numéro.
+- **Rues de l'arrivée** : réunies à la dernière route, comme celles du départ. Seules sur une ligne sans numéro, elles prenaient les péages de l'autoroute.
+- **Carte des péages** (`carte-peages.js`), sous « Méthode de calcul » : la France payante et gratuite de la 3.79.0, et les 515 aires avec station. Rien à charger tant qu'elle est fermée ; aucune requête, hors le fond de carte. Couleurs `--payant` et `--gratuit`, distinctes pour un œil daltonien, 3 pour 1 au moins sur le fond, en clair et en sombre.
+- **Aires avec station** : « aire de service » de l'IGN, croisée avec les stations du prix des carburants (`outils/aires.mjs`, `avecStation`). Quelques aires de service sans pompe connue sortent, autant d'aires « de repos » avec une pompe entrent : 515 avant comme après.
+- **Fluidité** : dans Firefox, 17 ms par image en glissant. Processeur ralenti quatre fois (Chromium) : 33 ms en glissant, mais jusqu'à 450 ms pour une image en zoomant.
+
 ### Carte des péages embarquée : **3.79.0 (26 décembre 2026)**
 - **La demande** : les tarifs sont dans l'appli, pourquoi interroger un serveur pour les « péages exacts » ? Parce qu'il manquait l'endroit précis où l'autoroute devient payante, et où elle est limitée à 130. Chaque trajet important était relu, une requête par morceau de 180 km.
 - **La carte** (`autoroutes-data.js`, 279 Ko, 193 compressés) : 36 613 km de chaussées, un tracé par sens, dont 16 489 payants. Tracés de l'IGN (BD TOPO), péages et limitations lus une fois au serveur (816 requêtes, 15 min). Refaite une fois par an (`docs/MAINTENANCE.md`, 1 ter ; skill `maj-annuelle`).

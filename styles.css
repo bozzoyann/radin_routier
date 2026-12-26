@@ -32,6 +32,7 @@
   --plaque:68px;        /* bas de la plaque départ-arrivée, mesuré par app.js */
   --bande:44px;         /* panneau rangé : la poignée seule */
   --police:Inter,system-ui,sans-serif;--chiffres:"Barlow Semi Condensed",sans-serif;
+  --payant:light-dark(#c27400,#cf9020);--gratuit:light-dark(#2b6cd4,#5b8def);   /* carte des péages : l'or du péage, assombri pour un trait fin ; distincts pour un œil daltonien */
   /* Panneau 110 (jumeau « à 110 ») : rond rouge sur fond blanc, comme le vrai, en clair comme en sombre */
   --panneau:#d4202a;--panneau-fond:#ffffff;--panneau-txt:#111827;
   /* Panneaux de direction (feuille de route) : autoroute, grande ville par une route du réseau vert, les autres */
@@ -362,6 +363,8 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr-pan.bleu{background:var(--dir-bleu);color:#fff}.fr-pan.vert{background:var(--dir-vert);color:#fff}.fr-pan.blanc{background:var(--dir-blanc);color:var(--panneau-txt);border-color:var(--bord)}
 .fr-pan.deduit{border:2px dashed;padding:0 7px}   /* pas lue sur un panneau (3.62.0) */
 .fr-pan.deduit.bleu{background:none;color:var(--ink);border-color:var(--dir-bleu-t)}.fr-pan.deduit.vert{background:none;color:var(--ink);border-color:var(--dir-vert-t)}.fr-pan.deduit.blanc{background:none;color:var(--ink);border-color:var(--bord)}
+.fr-so{display:inline-flex;align-items:center;gap:3px;padding:0 7px 0 4px;border:1.5px solid var(--ink);border-radius:var(--r-s);font-weight:600;font-size:var(--t-s);line-height:23px;white-space:nowrap}   /* le numéro à guetter (3.80.0) */
+.fr-so svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fr-so small{margin-left:3px;font-size:var(--t-xs);font-weight:400;color:var(--mut)}.fr-d b{font-weight:600;color:var(--ink)}
 .fr-d{font-size:var(--t-xs);line-height:1.25;color:var(--mut)}.fr-d span{display:inline-block}.fr-d svg{vertical-align:-2px}
 .fr-km{display:flex;flex-direction:column;align-items:flex-end;font:600 var(--t-m)/18px var(--chiffres);color:var(--mut);white-space:nowrap}
 @media(max-width:399px){.fr-pan{font-size:var(--t-s)}}   /* le nom entier, plutôt qu'une ligne de plus */
@@ -617,6 +620,18 @@ body.resultats.plaque-cachee:has(.calcul[open],#f:not(.replie)) .epingle:not(:em
   .gestes{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   .sujets{columns:2;column-gap:32px;border:0}.sujet{break-inside:avoid}
 }
+/* Carte des péages (3.80.0) : tout l'écran sous le titre ; la légende dans l'océan */
+.calcul+.calcul:not([open]){margin-top:0}
+#autoroutes[open]{padding:0;overflow:hidden}#autoroutes[open]>summary{margin:0}
+#autoroutes>.a-page{position:absolute;inset:57px 0 0;max-width:none}
+#a-carte{height:100%;background:var(--carte-terre);font:var(--t-s) var(--police)}
+body #a-carte .leaflet-control-zoom{display:block}body #a-carte .leaflet-bottom{bottom:0}
+.a-leg{position:absolute;left:12px;bottom:32px;z-index:800;margin:0;padding:10px 14px;list-style:none;display:grid;gap:6px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre-pt);font-size:var(--t-s);pointer-events:none}
+.a-leg li{display:flex;align-items:center;gap:10px}
+.a-leg i{width:20px;height:4px;border-radius:2px}
+.a-payant{background:var(--payant)}.a-gratuit{background:var(--gratuit)}
+.a-leg .a-station{width:10px;height:10px;margin:0 5px;border-radius:50%;background:var(--ink)}
+.a-etat{position:absolute;inset:12px 68px auto 12px;z-index:800;margin:0;padding:10px 14px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre-pt);font-size:var(--t-s)}
 .pied{margin:12px 0 0;font-size:var(--t-xs);color:var(--mut)}.pied a{color:inherit}
 /* Notes de version (2.17.0) : le numéro de version du pied les ouvre (zone de toucher agrandie sans bouger la ligne) ;
    fermées, invisibles ; ouvertes, le plein écran de la méthode de calcul. */

@@ -5,6 +5,7 @@ import { lireAutoroutes, surCarte, attributs, ETATS, TROU } from '../autoroutes.
 import { encode } from '../cost.js';
 import { simplifier, enChaines, carte, kmParNumero } from '../outils/autoroutes.mjs';
 import { AUTOROUTES } from '../autoroutes-data.js';
+import { traces, taille } from '../carte-peages.js';
 
 const LO = 2, KX = 111195 * Math.cos(45 * Math.PI / 180);   // une autoroute inventée, plein est, au 45e parallèle
 const pt = (m, y = 0) => [45 + y / 111195, LO + m / KX], ligne = (a, b, y = 0) => encode([pt(a, y), pt(b, y)], 4);
@@ -67,4 +68,10 @@ test('carte de France : la taille du réseau et quelques sections connues (à re
     const s = surCarte(France, p, q);
     assert.deepEqual(s && [s.t, s.v, s.a], [t, v, nom.split(',')[0]], nom);
   }
+});
+
+test('page « Carte des péages » : payant et gratuit dessinés en entier, traits plus épais de près (3.80.0)', () => {
+  const { payant, gratuit } = traces(AUTOROUTES), km = l => l.reduce((s, t) => s + t.slice(1).reduce((d, q, i) => d + 111.2 * Math.hypot(q[0] - t[i][0], (q[1] - t[i][1]) * Math.cos(q[0] * Math.PI / 180)), 0), 0);
+  assert.ok(km(payant) > 16000 && km(payant) < 19000, `${km(payant).toFixed(0)} km payants`); assert.ok(km(gratuit) > 17000 && km(gratuit) < 23000, `${km(gratuit).toFixed(0)} km gratuits`);
+  assert.ok(taille(5.5).trait < taille(8).trait && taille(8).point < taille(12).point);
 });

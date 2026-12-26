@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Litres et sections payantes dans le détail : **3.89.0 (26 décembre 2026)**
+- **Demande** : à côté de « Carburant », les litres et le prix du litre ; sous « Péage », chaque section payante et son prix, à la place des km payants.
+- **Ce qui s'affiche** : chaque ticket de gare à gare (« Toulouse-Sud/Est → Béziers-Ouest, 19,70 € »), les ouvrages, puis le reste avec « ≈ » quand il n'a pas de prix officiel. Une sortie-rentrée se lit dans les tickets ; son gain et ses minutes sont dessous.
+
 ### Les astuces en haut, le détail en relevé : **3.88.0 (26 décembre 2026)**
 - **Demande** : le limiteur à 110 et la sortie-rentrée comptent autant que la route à prendre ; ils étaient sous Maps, ou en petite pastille. Ils sont sous le nom du trajet, avant le prix.
 - **En haut, quoi faire ; dans le détail, ce que ça rapporte** : le limiteur sous le carburant (litres), la sortie-rentrée sous le péage (euros), avec les minutes.

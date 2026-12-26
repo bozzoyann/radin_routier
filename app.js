@@ -12,7 +12,6 @@ import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
 import { reseau, ticketsTrajet, coupesTrajet, choisirCoupes, appuis, lireBoucle, jumeauCoupe } from './tickets.js';
-import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour, prixSaisis } from './carburant.js';
 import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lienVoiture, voitureDuLien, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
@@ -26,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.88.0';
+export const VERSION = '3.89.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -533,20 +532,19 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   // Le détail du coût, sous la barre des dépenses : un toucher sur elle l'ouvre (3.86.0 ; avant, sur chaque ligne de l'escalier). Un relevé, sans
   // phrase (3.88.0) : le nom à gauche, la valeur et son unité à droite. Seulement ce qui explique : les montants, le total et les couleurs sont dans la barre.
   const detail = ({ r, c }) => {
-    // Tarif réel (grilles officielles) ou estimé à la main (Sanef, SAPN), voir outils/peages.mjs. Le réel est la règle : seul l'estimé est signalé (2.11.0).
-    // Tickets de gare à gare (2.18.0) : prix officiel ; le reste au tarif moyen au km, signalé.
-    const estime = a => String(TARIFS_KM[a]?.[2] || '').startsWith('estimé'), estimes = c.tarifsReels.filter(estime);
-    const exact = c.tickets || c.tarifsReels.length || r.ouvrages.some(o => !o.gratuit && !o.inconnu && !o.fixe);
-    const km = v => `${Math.round(v)} km`;
+    const km = v => `${Math.round(v)} km`, seg = r.peages || [], classe = c.classe;
+    // Chaque section payante et son prix (3.89.0) : les tickets de gare à gare, les ouvrages, puis le reste, au tarif de l'autoroute. Au quotidien, pour un trajet.
+    const { peages } = peagesPlaces(r, { toll: mois ? cost(r, s).toll : c.toll, classe, facteur: classe === 2 ? PEAGE_CLASSE2 : 1 }), reste = peages.reduce((t, x) => t + (x.environ ? x.prix : 0), 0);
+    const pris = new Set([...(r.tickets || []).flatMap(t => t.troncons), ...r.ouvrages.map(o => o.i)]), libres = [...new Set(seg.filter((x, k) => !pris.has(k)).map(x => x.ref || 'Autre section'))];
+    const n = r.coupe ? r.coupe.gares.length : 0;
     const peage = [
-      r.tollKm >= 0.5 && [exact ? 'Partie payante' : 'Partie payante, tarif estimé', km(r.tollKm)],
-      c.tickets > 0 && c.kmMoyen >= 1 && ['Dont au tarif moyen', km(c.kmMoyen)],
-      estimes.length > 0 && ['Tarif estimé', estimes.join(', ')], c.classe === 2 && c.kmMoyen >= 1 && ['Classe 2', 'estimée'],
+      ...(r.tickets || []).flatMap(t => t.billets).map(([de, vers, p1, p2]) => [de === vers ? nomPeage(vers) : `${nomPeage(de)} → ${nomPeage(vers)}`, fmtEur(classe === 2 ? p2 : p1)]),
+      reste >= 0.5 && [`${libres.join(', ')} (estimé)`, `≈ ${Math.round(reste)} €`],
       ...r.ouvrages.map(o => [`${o.nom}${o.verifier ? ' (à vérifier)' : ''}`, o.inconnu ? 'billet en plus' : !o.gratuit ? fmtEur(o.prix) : o.bac ? 'gratuit' : o.vignette ? 'déjà achetée' : 'gratuit dans ce sens']),
-      r.coupe && [`Sortie-rentrée à ${r.coupe.gares.map(nomGare).join(' et ')}, +${fmtT(r.coupe.min)}`, `−${fmtEur(r.coupe.gain)}`]];
+      n > 0 && [`Gain ${n > 1 ? 'des sorties-rentrées' : 'de la sortie-rentrée'}, +${fmtT(r.coupe.min)}`, fmtEur(r.coupe.gain)]];
     const arrets = (r.src || r).arrets || {};
-    const groupe = (mot, valeur, l) => { const suite = l.filter(Boolean); return suite.length ? `<li><b>${mot}</b>${valeur && `<b>${valeur}</b>`}</li>${suite.map(([m, v]) => `<li class="dt-s"><span>${esc(m)}</span><span>${esc(v)}</span></li>`).join('')}` : ''; };
-    return `<ul class="dt">${groupe('Carburant', '', effets(r, c))}${groupe('Péage', '', peage)}${groupe('Distance', km(r.km), [
+    const groupe = (mot, valeur, l) => { const suite = l.filter(Boolean); return suite.length || (valeur && mot !== 'Péage') ? `<li><b>${mot}</b>${valeur && `<b>${valeur}</b>`}</li>${suite.map(([m, v]) => `<li class="dt-s"><span>${esc(m)}</span><span>${esc(v)}</span></li>`).join('')}` : ''; };
+    return `<ul class="dt">${groupe('Carburant', `${dec(c.litres)} ${u} à ${prixLitre(s.prix)}/${u}`, effets(r, c))}${groupe('Péage', mois ? `× ${trajetsMois()} trajets` : '', peage)}${groupe('Distance', km(r.km), [
       ...[['Autoroute', r.hwKm], ['Route', r.routeKm], ['Ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => [t, km(k)]),
       arrets.feux > 0 && ['Feux', `${arrets.feux}`], arrets.ronds > 0 && ['Ronds-points', `${arrets.ronds}`]])}</ul>`;
   };

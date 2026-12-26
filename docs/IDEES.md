@@ -30,7 +30,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
 - **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur, le 26 décembre 2026 : la carte des péages d'abord, ne rien limiter pour l'instant.
 
-- **Adresse du site** (3.84.0) : elle dit encore `radin_routier`. C'est l'auteur qui renomme le dépôt. GitHub Pages ne redirige pas l'ancienne adresse : y laisser une page de renvoi, qui garde la fin du lien (`#cle=…`).
+- **Adresse du site** (3.84.0) : l'auteur renommera le dépôt en `routier-econome` (sans accent : GitHub les refuse). Pas de page de renvoi (son choix, 26 décembre 2026) : l'ancienne adresse ne marchera plus. Ensuite, corriger les liens (`git grep radin_routier`).
 
 ## Pistes ouvertes
 

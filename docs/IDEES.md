@@ -68,6 +68,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 | Idée | Raison |
 |---|---|
+| Plus de routes cherchées sur un trajet quotidien (passages de côté) | Neuf trajets, six requêtes chacun, 42 routes nouvelles : un seul gain, 1,40 €/mois. Les réglages de l'appli trouvent déjà le moins cher (26 décembre 2026) |
 | Pressé un cran sous le seuil réglé | Essayé à 1 € toutes les 2 min (3.55.0), retiré (3.58.1) : 13 trajets sur 40 sans aucun détour, contre 5 ; la règle du plus rentable gagne autant (26 décembre 2026) |
 | Régler le seuil du trajet quotidien | 4 € par mois pour 3 min, fixe (26 décembre 2026) |
 | Guidage dans l'appli | On force les applis GPS avec des points de passage |

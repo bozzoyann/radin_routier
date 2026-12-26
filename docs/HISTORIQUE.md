@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Max garde sa pastille, même sans mieux : **3.96.0 (26 décembre 2026)**
+- **Retour de l'auteur** : Max ne propose pas autre chose que les autres, surtout sur les petits trajets.
+- **Pastille** : Max n'est plus fondue dans « idem ». Au même trajet que les autres, elle dit « Déjà le moins cher », ou « Rien de rentable » quand une piste moins chère demande trop de temps.
+- **Pas une affaire de seuil** : sur 6 trajets où Max répétait les autres, un seuil trois fois plus souple n'en changeait aucun.
+- **Essayé, retiré avant publication** : six passages de côté sur un trajet quotidien. Une première mesure promettait 4 à 13 €/mois sur trois trajets. Elle était fausse : le relief comptait pour les routes de l'appli, pas pour les nouvelles. Refaite à armes égales sur neuf trajets : 42 routes nouvelles, un seul gain, 1,40 €/mois, pour une dizaine de secondes de plus.
+- **À retenir** : comparer des prix seulement entre réponses demandées de la même façon (altitudes comprises), et juger sur des trajets neufs avant de publier.
+
 ### Max plus souple au quotidien aussi : **3.95.0 (26 décembre 2026)**
 - **Parti de** : −3 €/mois pour +4 min, affiché comme « le plus écologique », mais absent de Max. Au quotidien, Max avait le seuil des autres pastilles.
 - **Règle** (accord de l'auteur) : 1,60 €/mois pour 3 min, 2,5 fois plus souple, comme en trajet unique. Toujours 2 €/mois au moins. Pressé, Équilibré et Économe gardent 4 €.

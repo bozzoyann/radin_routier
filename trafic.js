@@ -188,7 +188,7 @@ export function ratiosTT(fait, memo) {
 // trajet urbain : 19 min la nuit, 31 min à 8 h) ; son « retard » reste à 0 (incidents du moment seulement) : le
 // ralentissement se lit comme ailleurs, durée moins durée sans trafic. Avec `arriveAt`, il rend aussi l'heure de
 // départ (pour arriver à 8 h 30 : partir à 7 h 59). Le retour n'est pas calculé (décision de l'auteur : ce n'est
-// pas forcément le même trajet) ; le mois compte 40 trajets au prix de l'aller.
+// pas forcément le même trajet) ; le mois compte 20 trajets, l'aller seul.
 /** Prochain jour ouvré (lundi à vendredi) à `h` h `m`, heure locale, après `maintenant`. */
 export function prochainOuvre(h, m = 0, maintenant = new Date()) {
   const d = new Date(maintenant);

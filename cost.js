@@ -878,21 +878,20 @@ export function detourAuto(minRapide, cran = CRAN_DEF) {
 
 // ---------- Trajet quotidien (bêta, 3.28.0, décision de l'auteur du 16 décembre 2026) ----------
 // Sous 30 min (plus rapide, durée de l'appli sans trafic), le trajet est pris pour un trajet répété : domicile-travail.
-// Les montants passent au mois : 20 jours ouvrés, aller et retour, soit 40 trajets (le retour est supposé coûter
-// comme l'aller). Le classement compare des euros par mois à des minutes par trajet : c'est ainsi qu'on raisonne
+// Les montants passent au mois : 20 jours ouvrés, l'aller seul, soit 20 trajets (3.90.0, décision de l'auteur ; 40 avant,
+// avec le retour). Le classement compare des euros par mois à des minutes par trajet : c'est ainsi qu'on raisonne
 // (« 2 € de moins par mois pour 3 min de plus par trajet »). Les seuils en euros (2 € par marche, 1 € de gain)
 // valent alors par mois ; le seuil d'économie devient SEUIL_QUOTIDIEN.
 /** Durée du plus rapide (min) sous laquelle un trajet est quotidien. */
 export const QUOTIDIEN_MAX = 30;
-/** Jours ouvrés d'un mois, et trajets par jour (aller et retour). */
-export const JOURS_MOIS = 20, TRAJETS_JOUR = 2;
-export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
+/** Jours ouvrés d'un mois : un trajet par jour, le retour n'est pas compté. */
+export const JOURS_MOIS = 20;
 /** Seuil d'économie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
  *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
 export const SEUIL_QUOTIDIEN = 0.75;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
 /** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables, 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
-export function auMois(c, n = TRAJETS_MOIS) {
+export function auMois(c, n = JOURS_MOIS) {
   const k = ['litres', 'relief', 'vent', 'bouchon', 'arrets', 'fuel', 'wear', 'toll', 'eur'];
   return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });
 }

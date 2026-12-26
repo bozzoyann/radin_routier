@@ -95,7 +95,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Économe au palier du milieu quand il rejoint Max | Économe doit rester économe : les deux restent réunis (25 décembre 2026) |
 | Numéro de route seul sur la carte | L'auteur ne le situe pas : la ville d'abord, la route avec (25 décembre 2026) |
 | Pressé moins strict (cassure à 3 au lieu de 2) | Deux trajets changent sur vingt, 3 à 6 € pour 10 min ; et il saute les marches du milieu au lieu de s'y arrêter (25 décembre 2026) |
-| Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 40 trajets par mois, les petits écarts se voient déjà |
+| Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 20 trajets par mois, les petits écarts se voient déjà |
 | Écart avec le plus rapide à côté du prix | En double avec la pastille ; il ne revient que pour un trajet choisi à la main |
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |
 | Autoroute payée au kilomètre (un bonus par km) | À 10 € d'écart sur un long trajet, le moins cher l'emporte, même avec 224 km d'autoroute de moins et 14 min de plus : la règle des 3 % suffit (22 décembre 2026) |

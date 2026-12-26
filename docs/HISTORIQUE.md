@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Trajet quotidien : 20 allers par mois : **3.90.0 (26 décembre 2026)**
+- **Décision de l'auteur** : le retour ne se compte pas, 20 trajets par mois au lieu de 40 (3.28.0). Tous les montants au mois sont divisés par deux, indemnités km comprises ; le prix d'un trajet ne change pas. Libellé : « 20 allers par mois ».
+- **Seuil gardé** : 4 € par mois pour 3 min de plus par trajet. À 20 trajets, un détour de 3 min doit donc rapporter 20 centimes par trajet, au lieu de 10 : moins de détours recommandés.
+
 ### Détail du coût au quotidien, par trajet : **3.89.1 (26 décembre 2026)**
 - **Trouvé en vérifiant** un trajet quotidien avec péage : litres du mois, km et tickets d'un trajet dans le même relevé. Tout y est maintenant pour un trajet, « × 40 par mois » en tête ; la barre au-dessus reste au mois.
 - **Demande** : une astuce garde dans le détail le fond gris qu'elle a sous le nom du trajet (limiteur, sortie-rentrée) ; on retrouve d'un coup d'œil ce qu'elle rapporte.

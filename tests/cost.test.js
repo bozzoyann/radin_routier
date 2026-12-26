@@ -811,28 +811,28 @@ test('détour accepté : quatre crans, chacun au moins le double du précédent,
   }));
 });
 
-test('trajet quotidien : sous 30 min, montants au mois (40 trajets), détour de 5 min', async () => {
-  const { estQuotidien, auMois, detourAuto, TRAJETS_MOIS } = await import('../cost.js');
-  assert.equal(TRAJETS_MOIS, 40);
+test('trajet quotidien : sous 30 min, montants au mois (20 trajets, aller seul), détour de 5 min', async () => {
+  const { estQuotidien, auMois, detourAuto, JOURS_MOIS } = await import('../cost.js');
+  assert.equal(JOURS_MOIS, 20);
   assert.ok(estQuotidien(29.9)); assert.ok(!estQuotidien(30));
   const c = { litres: 1, relief: 0.1, vent: 0, bouchon: 0, fuel: 0.6, wear: 0.35, toll: 0, eur: 0.95, tickets: 0 };
   const m = auMois(c);
-  assert.equal(m.trajet, 0.95); assert.equal(m.mois, 40);
-  assert.ok(Math.abs(m.eur - 38) < 1e-9); assert.ok(Math.abs(m.fuel - 24) < 1e-9); assert.ok(Math.abs(m.litres - 40) < 1e-9);
+  assert.equal(m.trajet, 0.95); assert.equal(m.mois, 20);
+  assert.ok(Math.abs(m.eur - 19) < 1e-9); assert.ok(Math.abs(m.fuel - 12) < 1e-9); assert.ok(Math.abs(m.litres - 20) < 1e-9);
   assert.equal(c.eur, 0.95, 'le coût d\'un trajet ne change pas');
   assert.equal(detourAuto(20), 5); assert.equal(detourAuto(9), 5);
 });
 
 test('trajet quotidien : le classement compare des euros par mois à des minutes par trajet', async () => {
   const { classer, auMois, SEUIL_QUOTIDIEN } = await import('../cost.js');
-  // Plus rapide 0,95 € en 14 min ; un autre 0,83 € en 17 min (−12 centimes par trajet, −4,80 € par mois pour +3 min).
-  const un = [{ min: 14, eur: 0.95 }, { min: 17, eur: 0.83 }];
-  assert.equal(classer(un, 5).choix, 0, 'au trajet, 12 centimes ne font pas une marche');
+  // Plus rapide 0,95 € en 14 min ; un autre 0,71 € en 17 min (−24 centimes par trajet, −4,80 € par mois pour +3 min).
+  const un = [{ min: 14, eur: 0.95 }, { min: 17, eur: 0.71 }];
+  assert.equal(classer(un, 5).choix, 0, 'au trajet, 24 centimes ne font pas une marche');
   const mois = un.map(x => ({ min: x.min, eur: auMois({ eur: x.eur }).eur }));
   assert.equal(classer(mois, 5, SEUIL_QUOTIDIEN).choix, 1, 'au mois : 4,80 € pour 3 min, recommandé');
   // 2,80 € par mois pour +3 min : sous le seuil de 4 € (recommandé jusqu'à la 3.35.0).
   assert.equal(classer([{ min: 14, eur: 38 }, { min: 17, eur: 35.2 }], 5, SEUIL_QUOTIDIEN).choix, 0);
-  // −1,60 € par mois (4 centimes par trajet) : moins de 2 € par mois, pas une marche.
+  // −1,60 € par mois (8 centimes par trajet) : moins de 2 € par mois, pas une marche.
   const peu = [{ min: 14, eur: 38 }, { min: 16, eur: 36.4 }];
   assert.equal(classer(peu, 5, SEUIL_QUOTIDIEN).choix, 0);
   // 2,40 € par mois pour +5 min : en dessous de 4 €/mois pour 3 min.

@@ -49,7 +49,7 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 - à même prix (1 € près), **la grande route** (`versGrande`, `GRANDE_KM`, `GRANDE_MIN`) : un trajet avec 20 km de petites routes de moins (ni autoroute, ni nationale) devient le recommandé, pour 5 min de plus au maximum, sauf en Max, au quotidien et pour un détour choisi à la main (3.65.0) ;
 - **retirés** : moins de 1 € de gain sur le plus rapide ; **écartés** (en gris) : un autre trajet est plus rapide et moins cher, ou presque pareil.
 
-**Trajet quotidien** (moins de 30 min, bêta) : la même règle avec des euros **par mois** (20 jours, 40 trajets) contre des minutes par trajet ; feux et ronds-points comptés ; avec une clé TomTom, trafic à l'heure d'arrivée voulue.
+**Trajet quotidien** (moins de 30 min, bêta) : la même règle avec des euros **par mois** (20 jours, l'aller seul : 20 trajets, 3.90.0) contre des minutes par trajet ; feux et ronds-points comptés ; avec une clé TomTom, trafic à l'heure d'arrivée voulue.
 
 **Heure de départ** (3.62.0, avec une clé TomTom) : maintenant, ou un jour sur 14 et une heure ; trafic habituel et vent prévu à cette heure.
 

@@ -26,7 +26,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.85.0';
+export const VERSION = '3.85.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -930,7 +930,7 @@ const boutonPlein = l => (!l || !l.length ? '' : `<button type="button" class="p
 const ecartPlein = g => { const e = Math.round(g); return e > 0 ? `<b>−${e} €</b>` : e < 0 ? `+${-e} €` : '±0 €'; };
 // Le titre dit la règle (3.84.1) : à partir de 500 km, trois stations et plus, tous les 200 km environ ; plus court, elles sont plus serrées.
 const titrePlein = (n, km) => (km >= 500 ? 'Stations les plus rentables, tous les 200 km' : n > 1 ? `Les ${n} stations les plus rentables` : 'La station la plus rentable');
-const listePlein = (l, km) => `<p class="pl-tit" id="pl-tit">${titrePlein(l.length, km)}</p><ul class="pl" aria-labelledby="pl-tit">${l.map(s => `<li><button type="button" data-plein="${s.id}" aria-pressed="${s.id === pleinPris}"><span class="pl-km">${s.km < 1 ? 'Départ' : `${Math.round(s.km)} km`}</span><span class="pl-n"><b>${esc(s.ville)}</b><small>${esc(s.adresse)}</small></span>`
+const listePlein = (l, km) => `<p class="pl-tit" id="pl-tit">${titrePlein(l.length, km)}</p><ul class="pl" aria-labelledby="pl-tit">${l.map(s => `<li><button type="button" data-plein="${s.id}" aria-pressed="${s.id === pleinPris}"><span class="pl-km">${s.km < 1 ? 'Départ' : `${Math.round(s.km)} km`}</span><span class="pl-n"><b>${esc(s.ville)}</b></span>`
   + `<span class="pl-p">${prixLitre(s.prix)}<small>${ecartPlein(s.gain)} ${s.min < 0.5 ? 'sur la route' : `${Math.round(s.gain) > 0 ? 'pour' : 'et'} +${Math.round(s.min)} min`}</small></span>${s.id === pleinPris ? trace('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : trace('<path d="M12 5v14M5 12h14"/>')}</button></li>`).join('')}</ul>`;
 $('list').addEventListener('click', e => {
   const b = e.target.closest('#plein, [data-plein]'); if (!b) return;

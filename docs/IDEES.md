@@ -107,6 +107,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
 | Plusieurs écarts sur une même ligne de la liste (taux « 1 € toutes les N s », écart avec le plus rapide) | « Un bordel » : un seul écart par ligne, avec la marche du dessus (26 décembre 2026) |
 | Note d'explication sous la liste des stations | Du bruit : les explications vont dans « Méthode de calcul », en restant courtes ; un titre d'une ligne au-dessus suffit (3.84.1, 26 décembre 2026) |
+| Adresse sous le nom de la station (retirée en 3.85.1) | La ville suffit ; l'arrêt s'ajoute à Maps d'un toucher (26 décembre 2026) |
 | Demander la taille du réservoir | Mauvais critère : certains ne descendent jamais sous la moitié du plein (26 décembre 2026) |
 | Remettre « Leaflet » et son drapeau sur la carte | Ni la licence ni l'outil ne l'exigent (option prévue pour l'ôter) ; Leaflet reste cité dans « Méthode de calcul » (26 décembre 2026) |
 | Le mot « radin » dans l'appli (retiré en 3.84.0) | Il vexe des utilisateurs : « économe » et sa famille (26 décembre 2026) |

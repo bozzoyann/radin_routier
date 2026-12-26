@@ -5,7 +5,7 @@ import { boites, urlStations, lireStations, stationsUtiles, passagesAvec, gainPl
 import { detourPar } from '../routing.js';
 
 const KM = 1 / (111.2 * Math.cos(45 * Math.PI / 180)), pts = Array.from({ length: 1001 }, (_, i) => [45, i * 0.2 * KM]);   // 200 km, un point tous les 200 m
-const st = (id, km, nord, prix, plus = {}) => ({ id, ville: `V${id}`, adresse: '', auto: false, h24: true, prix, p: [45 + nord / 111.2, km * KM], ...plus });
+const st = (id, km, nord, prix, plus = {}) => ({ id, ville: `V${id}`, auto: false, h24: true, prix, p: [45 + nord / 111.2, km * KM], ...plus });
 test('boîtes : tout le trajet dedans, quarante au plus', () => {
   const b = boites(pts); assert.ok(b.length >= 15 && b.length <= 41);
   for (const [la, lo] of pts) assert.ok(b.some(([s, o, n, e]) => la >= s && la <= n && lo >= o && lo <= e));
@@ -17,8 +17,8 @@ test('adresse : carburant, prix récents, zones ; rien pour l\'électrique', () 
   assert.equal(urlStations('Électrique', pts), null); assert.ok(urlStations('SP95-E10', pts).length < 4000);
 });
 test('lecture : sans prix ou sans place, ignorée ; noms remis en forme', () => {
-  const l = lireStations([{ id: 1, ville: 'SAINT-JEAN-DE-LUZ', adresse: '12 RUE DU PORT', pop: 'R', h: 'Oui', p: 1.8, geom: { lat: 43, lon: -1 } }, { id: 2, p: null, geom: { lat: 1, lon: 1 } }, { id: 3, p: 1.7 }, null]);
-  assert.equal(l.length, 1); assert.equal(l[0].ville, 'Saint-Jean-de-Luz'); assert.equal(l[0].adresse, '12 Rue du Port'); assert.ok(l[0].h24 && !l[0].auto);
+  const l = lireStations([{ id: 1, ville: 'SAINT-JEAN-DE-LUZ', pop: 'R', h: 'Oui', p: 1.8, geom: { lat: 43, lon: -1 } }, { id: 2, p: null, geom: { lat: 1, lon: 1 } }, { id: 3, p: 1.7 }, null]);
+  assert.equal(l.length, 1); assert.equal(l[0].ville, 'Saint-Jean-de-Luz'); assert.ok(l[0].h24 && !l[0].auto);
   assert.deepEqual(lireStations({ error_code: 'x' }), []); assert.equal(nomVille("L'Union"), "L'Union"); assert.equal(nomVille("l'isle-d'abeau"), "L'Isle-d'Abeau");
 });
 const ids = l => l.map(s => s.id), court = pts.slice(0, 451);   // 90 km

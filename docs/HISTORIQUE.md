@@ -5,6 +5,9 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Stations sans adresse : **3.85.1 (26 décembre 2026)**
+- **Demande** : la ville suffit. L'adresse n'est plus affichée, ni demandée au service des prix.
+
 ### Pressé se détache : **3.85.0 (26 décembre 2026)**
 - **Demande** : au moins trois propositions. La 3.77.0 ne séparait que les dernières pastilles, pas Pressé quand il rejoignait Équilibré et Économe.
 - **La règle** (`cost.js` `avant`) : il recule à la marche la moins chère qui garde un quart du gain au moins, pour trois quarts du détour au plus. Aucune : les pastilles restent réunies.

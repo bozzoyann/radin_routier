@@ -31,7 +31,7 @@ const etendre = (b, la, lo) => { b[0] = Math.min(b[0], la); b[1] = Math.min(b[1]
 export function urlStations(carbu, pts) {
   const c = CHAMPS[carbu];
   if (!c || !pts || pts.length < 2) return null;
-  const p = new URLSearchParams({ select: `id,ville,adresse,pop,geom,horaires_automate_24_24 as h,${c}_prix as p`,
+  const p = new URLSearchParams({ select: `id,ville,pop,geom,horaires_automate_24_24 as h,${c}_prix as p`,
     where: `${c}_prix > 0 and ${c}_maj >= now(days=-${JOURS}) and (${boites(pts).map(b => `in_bbox(geom,${b.join(',')})`).join(' or ')})` });
   return `${API_CARBU.replace(/records$/, 'exports/json')}?${p}`;
 }
@@ -39,7 +39,7 @@ export function urlStations(carbu, pts) {
 /** « GIEN », « gien » → « Gien » ; les petits mots restent en minuscules. */
 export const nomVille = s => (/[a-z][A-Z]|[A-Z][a-z]/.test(s = String(s || '').trim()) ? s : s.toLowerCase().replace(/(^|[\s'’-])([\p{L}])/gu, (m, a, l) => a + l.toUpperCase()).replace(/([\s-])(De|Du|Des|Le|La|Les|En|Sur|Sous|Et|Aux?|L|D)(?=[\s'’-])/gu, (m, a, x) => a + x.toLowerCase()));
 export const lireStations = json => (Array.isArray(json) ? json : []).filter(x => x && x.p > 0 && x.geom && isFinite(x.geom.lat) && isFinite(x.geom.lon))
-  .map(x => ({ id: x.id, ville: nomVille(x.ville), adresse: nomVille(x.adresse), auto: x.pop === 'A', h24: x.h === 'Oui', prix: x.p, p: [x.geom.lat, x.geom.lon] }));
+  .map(x => ({ id: x.id, ville: nomVille(x.ville), auto: x.pop === 'A', h24: x.h === 'Oui', prix: x.p, p: [x.geom.lat, x.geom.lon] }));
 
 /** Le tracé à un point tous les 300 m environ : [lat, lon, km depuis le départ, indice]. Largement assez fin pour « à 1,5 km ». */
 function grossier(pts) {

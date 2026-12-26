@@ -25,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.90.0';
+export const VERSION = '3.91.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -125,7 +125,7 @@ const heureTxt = (ms = Date.now()) => { const d = new Date(ms); return `${d.getH
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TRANCHE = 30;   // ms : au-delà, un long calcul rend la main à l'écran (3.58.0)
 const pluriel = (n, s = 's') => (n > 1 ? s : '');
-/** Trajets du plus rapide au plus lent (doublons compris : chiffrer les départage au vrai prix) ; ceux qu'un autre bat de loin n'y sont pas (cost.js enLice). La recherche les
+/** Trajets du plus rapide au plus lent (doublons compris : chiffrer les départage au vrai prix) ; ceux qu'un autre bat de loin n'y sont pas (cost.js enLice ; points gris du graphique, 3.91.0). La recherche les
  *  garde tous (trouves) : une voiture ou un péage remboursé changés, et le tri est refait (render). Jugés sur l'estimation d'arrivée
  *  (`brut`, sans trafic ni vrais péages), la même pour tous. Un trajet choisi à la main reste. */
 let triVu = '';   // réglages du dernier tri
@@ -369,7 +369,7 @@ function chiffrer(s, liste) {
   for (const r of tous) if (r.ventVu !== cleVent) { r.vent = effet(r); r.ventVu = cleVent; }
   const cout = r => { const c = cost(r, s); return mois ? auMois(c, jours) : c; };
   const lignes = new Map(tous.map(r => [r, { r, id: r.id, c: cout(r) }]));
-  // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne montre que ce qui est en lice.
+  // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne rend touchable que ce qui est en lice.
   // Deux presque jumeaux, départagés au vrai prix, gares de péage comprises (3.67.0) ; un trajet choisi à la main reste.
   const uniques = new Set(sansJumeaux(liste, r => lignes.get(r).c.eur));
   if (choixMain >= 0) for (const r of liste) if (r.id === choixMain % J110) uniques.add(r);
@@ -433,6 +433,14 @@ function render(dessin = true) {
     // Trajet choisi disparu (temps recalculés, doublon) ou détour reçu par un lien : la dernière marche dans ce détour.
     k.choix = main ?? classer(points(rows), limite + 0.5, seuilVu, nMax, 0).choix;
     if (main !== undefined) limite = plus(main);
+  }
+  // Tout le reste de la recherche, en gris sur le graphique, même plus cher que le plus rapide (3.91.0, demande de l'auteur : montrer que l'appli
+  // a vraiment essayé). Une piste sortie du classement garde son prix estimé, et son temps suit l'écart de trafic du plus rapide. La carte n'en montre rien.
+  if (dessin) {
+    const a = rows[k.rapide], f = a.r.min / (a.r.min0 ?? a.r.min), vus = new Set([...k.escalier, ...k.variantes, ...k.masques].map(j => rows[j].r));
+    k.gris = trouves().filter(r => !vus.has(r) && !(sansBac && r.bacKm)).map(r => {
+      const x = lignes.get(r); return { m: (x ? r.min : (r.min0 ?? r.min) * f) - a.r.min, e: x ? x.c.eur : r.brut.eur };
+    });
   }
   dernierClassement = { rows, k };
   if (!dessin) return;
@@ -699,12 +707,16 @@ let dejaVus = new Set();   // points déjà dessinés : les nouvelles pistes app
 /** `etape` (« Méthode de calcul ») : 1, les pistes ; 2, les marches ; 3, le choix ; 0, tout, points touchables.
  *  `lim`, `n` : détour accepté et seuil ; `reco` : identifiant du recommandé. */
 function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, reco = recoId } = {}) {
-  const G = 38, D = 14, HT = 16, B = 26;   // marges (gauche, droite, haut, bas)
+  const G = 38, HT = 16, B = 26;   // marges (gauche, haut, bas)
   const rapide = rows[k.rapide], t0 = rapide.r.min, p0 = rapide.c.eur;
-  const montres = [...k.escalier, ...k.variantes], choix = rows[k.choix];
-  const xmax = Math.max(10, ...(k.tout ? [...montres, ...k.masques] : montres).map(j => rows[j].r.min - t0), ...[lim, k.detour].filter(Number.isFinite)) * 1.08;
+  const montres = [...k.escalier, ...k.variantes], choix = rows[k.choix], gris = k.gris || [], seul = k.escalier.length === 1;
+  const xmax = Math.max(10, ...(k.tout ? [...montres, ...k.masques] : montres).map(j => rows[j].r.min - t0), ...[lim, k.detour].filter(Number.isFinite), ...(seul ? gris.map(g => Math.min(g.m, t0)) : [])) * 1.08;
+  // Toutes les pistes y sont : celles qui dépassent le cadre se serrent dans une bande à droite, sans quadrillage, qui finit à la plus longue.
+  const loin = Math.max(0, ...gris.map(g => g.m)), bande = loin > xmax ? 34 : 0, D = 14 + bande;
   const ys = montres.map(j => rows[j].c.eur), etendue = p0 - Math.min(...ys);
-  const ymin = Math.min(...ys) - Math.max(etendue * 0.3, 2), ymax = p0 + Math.max(etendue * 0.18, 2);   // en bas, la place des étiquettes
+  // Au-dessus du plus rapide, les points gris n'écrasent pas les marches : un tiers de la hauteur au plus, puis la marge du haut. Sans marche, ils prennent la place.
+  const cher = Math.max(p0, ...gris.map(g => g.e)), marge = Math.max(etendue * 0.18, 2), plafond = seul ? p0 : etendue / 2;
+  const ymin = Math.min(...ys) - Math.max(etendue * 0.3, 2), ymax = p0 + Math.max(marge, Math.min(plafond, (cher - p0) * 1.08));   // en bas, la place des étiquettes
   const X = m => G + m / xmax * (W - G - D), Y = e => HT + (ymax - e) / (ymax - ymin) * (H - HT - B);
   const pas = (e, choix, n) => choix.find(v => e / v <= n) || choix.at(-1);
   const px = pas(xmax, [5, 10, 15, 30, 60, 120, 240], Math.max(3, Math.floor(W / 110)));
@@ -714,6 +726,8 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   if (etape !== 1 && etape !== 2 && lim > 0) svg += `<rect class="n-zone" x="${X(0)}" y="${HT}" width="${X(Math.min(lim, xmax)) - X(0)}" height="${H - HT - B}"/>`;
   for (let v = 0; v <= xmax; v += px) svg += `<line class="n-grille" x1="${X(v)}" x2="${X(v)}" y1="${HT}" y2="${H - B}"/><text class="n-axe" x="${X(v)}" y="${H - B + 16}" text-anchor="${v ? 'middle' : 'start'}">${fx(v)}</text>`;
   for (let v = Math.ceil(ymin / py) * py; v <= ymax; v += py) svg += `<line class="n-grille" x1="${G}" x2="${W - D}" y1="${Y(v)}" y2="${Y(v)}"/><text class="n-axe" x="${G - 5}" y="${Y(v) + 4}" text-anchor="end">${v} €</text>`;
+  const der = Math.floor(xmax / px) * px;
+  if (bande && X(der) + fx(der).length * 3.3 + 8 < W - fx(loin).length * 6.6) svg += `<text class="n-axe" x="${W - 2}" y="${H - B + 16}" text-anchor="end">${fx(loin)}</text>`;
   // Ligne du seuil depuis chaque marche : 1 € de moins toutes les `n` min. La marche suivante passe dessous (elle
   // rapporte assez ; un trait fin montre l'écart) ; la ligne de la dernière marche va jusqu'au bord.
   const marches = k.escalier.map(j => rows[j]), fins = [];
@@ -741,6 +755,9 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   };
   const tout = etape === 1, choisi = j => j === k.choix && etape !== 2;
   if (!etape) svg += `<circle class="n-onde" cx="${X(rows[k.choix].r.min - t0).toFixed(1)}" cy="${Y(rows[k.choix].c.eur).toFixed(1)}" r="8"/>`;   // tant que ça cherche
+  // Un seul tracé pour tous (des traits de longueur nulle, à bouts ronds) : 700 pistes ne pèsent rien.
+  const Xg = m => (m <= xmax ? X(m) : W - D + 6 + (m - xmax) / (loin - xmax) * bande), Yg = e => (e <= ymax ? Math.min(Y(e), H - B - 4) : HT - (e - ymax) / (cher - ymax) * (HT - 4));
+  if (gris.length && etape !== 2 && etape !== 3) svg += `<path class="n-gris" d="${gris.map(g => `M${Xg(g.m).toFixed(1)} ${Yg(g.e).toFixed(1)}h0`).join('')}"/>`;
   svg += k.masques.map(j => point(j, 'n-ecarte', 2.5)).join('');
   svg += k.variantes.filter(j => !choisi(j)).map(j => point(j, tout ? 'n-ecarte' : 'n-var', tout ? 2.5 : 4.5)).join('');
   svg += k.escalier.filter(j => !choisi(j)).map(j => point(j, tout ? 'n-ecarte' : 'n-marche', tout ? 2.5 : 5.5)).join('');
@@ -762,7 +779,7 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   return cadre();
   function cadre() {
     const q = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
-    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="${etape ? 'img' : 'group'}" aria-label="Trajets selon le temps en plus et le prix : ${q(k.escalier.length, 'marche', 'marches')}, ${q(k.variantes.length, 'autre trajet', 'autres trajets')}, ${q(k.masques.length, 'écarté', 'écartés')}">${svg}</svg>`;
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="${etape ? 'img' : 'group'}" aria-label="Trajets selon le temps en plus et le prix : ${q(k.escalier.length, 'marche', 'marches')}, ${q(k.variantes.length, 'autre trajet', 'autres trajets')}, ${q(k.masques.length + gris.length, 'écarté', 'écartés')}">${svg}</svg>`;
   }
 }
 function nuage(rows, k, nom) {
@@ -780,7 +797,7 @@ function nuage(rows, k, nom) {
   const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210)
     : Math.max(240, Math.min(W * 1.1, innerHeight * 0.6 - 140)));   // téléphone : toujours grand, il tient sous la carte (3.44.0)
   cible.innerHTML = svgNuage(rows, k, nom, W, H)
-    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Petits gains</li>' : ''}<li>Toucher pour choisir</li></ul>`;
+    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Petits gains</li>' : ''}${k.masques.length || k.gris?.length ? '<li><i class="n-l-gris"></i>Écartés</li>' : ''}<li>Toucher pour choisir</li></ul>`;
 }
 // « Méthode de calcul » : ses trois gestes et l'addition, sur la dernière recherche ; sans recherche, un exemple.
 const EXEMPLE = [[180, 74], [196, 61], [228, 44], [214, 58], [270, 41], [189, 73], [205, 66], [219, 63], [236, 52], [242, 47], [252, 55], [201, 70], [231, 60], [262, 49], [247, 64]];

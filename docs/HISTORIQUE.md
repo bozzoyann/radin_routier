@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Toutes les pistes en gris sur le graphique : **3.91.0 (26 décembre 2026)**
+- **Demande** : sur un petit trajet, une seule proposition, et rien ne dit que l'appli a cherché. Un point gris pour chaque piste de la recherche, même plus chère que le plus rapide. Règles de la carte inchangées. Revient en partie sur la 1.59.0 (retirés) et la 3.58.0 (en lice), pour le graphique seulement.
+- **Tout y est** (6, 37, 353 et 408 pistes à l'essai) : l'échelle reste celle des marches ; les pistes plus longues se serrent dans une bande à droite, qui finit au temps de la plus longue (« +6 h 39 »). Au-dessus du plus rapide, un tiers de la hauteur au plus. Sans marche à montrer, les points gris prennent la place.
+- **Prix** : le vrai pour une piste classée, l'estimation d'arrivée pour une piste sortie ; son temps suit l'écart de trafic du plus rapide. Un seul tracé SVG pour tous, l'affichage ne ralentit pas.
+
 ### Trajet quotidien : 20 allers par mois : **3.90.0 (26 décembre 2026)**
 - **Décision de l'auteur** : le retour ne se compte pas, 20 trajets par mois au lieu de 40 (3.28.0). Tous les montants au mois sont divisés par deux, indemnités km comprises ; le prix d'un trajet ne change pas. Libellé : « 20 allers par mois ».
 - **Seuil gardé** : 4 € par mois pour 3 min de plus par trajet. À 20 trajets, un détour de 3 min doit donc rapporter 20 centimes par trajet, au lieu de 10 : moins de détours recommandés.

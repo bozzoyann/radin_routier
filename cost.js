@@ -1031,7 +1031,7 @@ function versGrande(items, choix, avant, n) {
 /**
  * Range les trajets pour l'affichage. `items` : [{min, eur, attente, petites}] (facultatifs : `attente`, min avant une aire, voir MOINS_ATTENTE ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
  * `n` : seuil d'économie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
- *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
+ *  - retirés (`retires`, ni liste, ni carte ; v1.59.0 ; de simples points gris sur le graphique, 3.91.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
  *  - écartés (`masques`, seulement en pointillés sur la carte et en gris sur le graphique) : les autres trajets
  *    dominés (un autre est au moins aussi rapide et au moins aussi bon marché), les quasi-jumeaux (moins de 2 min

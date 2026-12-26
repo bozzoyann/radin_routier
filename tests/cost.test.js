@@ -1040,3 +1040,32 @@ test('classerCrans : Équilibré au même trajet qu\'Économe prend la marche du
   // Les aires, qui départagent les autres pastilles à 3 € près, ne déplacent pas ce palier.
   assert.deepEqual(choix([l[0], l[1], t(297, 105, 0, 45), t(299, 107, 0, 10), l[5]]), [1, 2, 4, 4]);
 });
+
+test('petit trajet : une marche dès 50 centimes, sans toucher au prix de la minute (3.92.0)', async () => {
+  const { classerCrans, regles, estPetit, SEUIL_QUOTIDIEN } = await import('../cost.js');
+  assert.ok(estPetit(59.9)); assert.ok(!estPetit(60));
+  const range = (l, r) => classerCrans(l.map(x => ({ min: x.min, eur: x.eur * r.ech })), l[0].min, r.n, r.nMax, r.pres).map(k => k.choix);
+  // 3,83 € en 41 min ; 3,04 € en 46 min : −0,79 € pour +5 min, soit 1 € toutes les 6,3 min : en Max seulement (1 € toutes les 10 min).
+  const l = [{ min: 41, eur: 3.83 }, { min: 46, eur: 3.04 }];
+  assert.deepEqual(range(l, regles()), [0, 0, 0, 0], 'à 2 € par marche, rien');
+  assert.deepEqual(range(l, regles({ petit: true })), [0, 0, 0, 1]);
+  assert.deepEqual(range([l[0], { min: 43, eur: 3.04 }], regles({ petit: true })), [1, 1, 1, 1], '−0,79 € pour +2 min : partout');
+  assert.deepEqual(range([l[0], { min: 43, eur: 3.4 }], regles({ petit: true })), [0, 0, 0, 0], '43 centimes : pas une marche');
+  // Au mois, rien ne change : 4 € par mois pour 3 min de plus.
+  assert.deepEqual(regles({ mois: true, petit: true, pres: 3 }), { ech: 1, n: SEUIL_QUOTIDIEN, nMax: SEUIL_QUOTIDIEN, pres: 3 });
+});
+
+test('durée qui décide du mode : la plus courte entre l\'estimation et l\'affichage (3.92.0)', async () => {
+  const { dureeRef } = await import('../cost.js');
+  assert.equal(dureeRef({ min: 40 }), 40);
+  assert.equal(dureeRef({ min: 27, min0: 40 }), 27, 'petites routes : l\'appli compte trop long');
+  assert.equal(dureeRef({ min: 38, min0: 25 }), 25, 'bouchons : le trajet reste quotidien');
+  assert.equal(dureeRef({ min: 38, min0: 40, trafic: { sansTrafic: 27 } }), 27, 'bouchons, et estimation trop longue');
+});
+
+test('parts : au centime, les additions tombent juste', async () => {
+  const { parts } = await import('../cost.js');
+  const p = parts({ eur: 5.174, fuel: 3.018, wear: 2.156, toll: 0 }, true);
+  assert.deepEqual(p, { tot: 5.17, conso: 3.02, usure: 2.15, peage: 0 });
+  assert.equal(Math.round((p.conso + p.usure + p.peage) * 100), 517);
+});

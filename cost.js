@@ -890,6 +890,20 @@ export const JOURS_MOIS = 20;
  *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
 export const SEUIL_QUOTIDIEN = 0.75;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
+/** Petit trajet (3.92.0, accord de l'auteur) : sous une heure. Ville ou campagne s'y jugent aux vraies limitations (villeLimites), et une marche
+ *  y vaut le coup dès PAS_PETIT € : à 2 €, un trajet de 5 € n'avait jamais qu'une proposition. */
+export const PETIT_MAX = 60, PAS_PETIT = 0.5;
+export const estPetit = minRapide => minRapide < PETIT_MAX;
+/** La durée qui dit si un trajet est petit, ou quotidien : la plus courte entre l'estimation de l'appli (`min0`), celle affichée et celle de TomTom sans bouchons.
+ *  L'estimation seule comptait 40 min pour 27 sur des petites routes ; la durée affichée seule changerait de mode dans les bouchons. */
+export const dureeRef = r => Math.min(r.min0 ?? r.min, r.min, r.trafic?.sansTrafic || Infinity);
+/** Ce que le classement doit recevoir : euros multipliés par `ech`, seuil `n`, seuil du cran Max `nMax`, prix de l'aire `pres`. Un petit trajet
+ *  se classe en quarts d'euro : toutes les règles en euros (2 € par marche, 1 € « même prix ») y valent quatre fois moins, le prix de la minute reste. */
+export function regles({ mois = false, petit = false, seuil = MIN_PAR_EURO, pres = PRES_DEF } = {}) {
+  if (mois) return { ech: 1, n: SEUIL_QUOTIDIEN, nMax: SEUIL_QUOTIDIEN, pres };
+  const ech = petit ? PAS_EUR / PAS_PETIT : 1;
+  return { ech, n: seuil / ech, nMax: petit ? Math.max(seuil, SEUIL_MAX) / ech : undefined, pres: pres * ech };
+}
 /** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables, 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
 export function auMois(c, n = JOURS_MOIS) {
   const k = ['litres', 'relief', 'vent', 'bouchon', 'arrets', 'fuel', 'wear', 'toll', 'eur'];
@@ -1186,10 +1200,10 @@ export function lignesListe(items, montres, tenus, max = LIGNES_MAX) {
 
 /** Les parts d'un prix, arrondies pour que les additions tombent juste : conso (carburant) + usure + péage. L'écart d'arrondi va
  *  à l'usure, une estimation : le péage est un vrai prix, celui de la feuille de route (3.64.2 : 4,20 € s'y lisait 5 €). Remboursé
- *  (voyage pro), il est hors du prix : l'ôter quand même vidait l'usure (3.67.0 : 6 € au lieu de 28). */
-export function parts(c) {
-  const tot = Math.round(c.eur), conso = Math.round(c.fuel), peage = c.rembourse ? 0 : Math.round(c.toll);
-  return { tot, conso, usure: tot - conso - peage, peage };
+ *  (voyage pro), il est hors du prix : l'ôter quand même vidait l'usure (3.67.0 : 6 € au lieu de 28). `cents` : au centime (petit trajet, 3.92.0). */
+export function parts(c, cents = false) {
+  const u = cents ? 100 : 1, r = v => Math.round(v * u), tot = r(c.eur), conso = r(c.fuel), peage = c.rembourse ? 0 : r(c.toll);
+  return { tot: tot / u, conso: conso / u, usure: (tot - conso - peage) / u, peage: peage / u };
 }
 
 /**

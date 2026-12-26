@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Petits trajets : le bon mode, le bon prix, plus de choix : **3.92.0 (26 décembre 2026)**
+- **Parti de** : une seule proposition sur un trajet de 22 min, et pas de mode quotidien. L'appli s'estimait à 40 min pour 27 (TomTom) et comptait 17 km sur 24 en ville, en pleine campagne. Les vraies limitations corrigent cela, mais ne se lisaient qu'en mode quotidien : un cercle vicieux.
+- **Mode** : le quotidien se décide sur la plus courte des deux durées, l'estimation et celle affichée. Celle affichée seule aurait changé de mode dans les bouchons : la durée TomTom sans bouchons compte aussi, et un trajet reconnu quotidien le reste pour toute la recherche. S'il se révèle avec le trafic et qu'une heure d'arrivée est réglée, les temps se redemandent une fois.
+- **Prix** : sous une heure, tout le tracé est lu (une requête par trajet, une par seconde).
+- **Choix** : une marche dès 50 centimes au lieu de 2 € (accord de l'auteur), classement en quarts d'euro (`regles`), prix et écarts au centime. Au quotidien, rien ne change : 2 € et 4 € par mois.
+- **Reste** : sans clé TomTom, la durée reste trop longue sur ces routes (`docs/IDEES.md`).
+
 ### Toutes les pistes en gris sur le graphique : **3.91.0 (26 décembre 2026)**
 - **Demande** : sur un petit trajet, une seule proposition, et rien ne dit que l'appli a cherché. Un point gris pour chaque piste de la recherche, même plus chère que le plus rapide. Règles de la carte inchangées. Revient en partie sur la 1.59.0 (retirés) et la 3.58.0 (en lice), pour le graphique seulement.
 - **Tout y est** (6, 37, 353 et 408 pistes à l'essai) : l'échelle reste celle des marches ; les pistes plus longues se serrent dans une bande à droite, qui finit au temps de la plus longue (« +6 h 39 »). Au-dessus du plus rapide, un tiers de la hauteur au plus. Sans marche à montrer, les points gris prennent la place.

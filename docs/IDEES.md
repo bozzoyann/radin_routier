@@ -47,6 +47,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | **Rennes → Paris** : par Laval et la N12, 79 € à +46 min, trouvé par TomTom seulement (l'appli a 70 € à +58 min) | Un second cas du même genre, avant d'ajouter des requêtes |
 | **Voiture louée (LOA, LLD)** : l'usure n'y pèse pas pareil. Sous le forfait de km, elle est déjà payée par le loyer, au plus près de 0 ; au-delà, chaque km est facturé, [5 à 10 centimes](https://www.maif.fr/vehicule-mobilite/guide-achat-voiture/depassement-kilometrage-loa) ou plus selon le contrat, l'ordre de grandeur de l'usure actuelle | Chantier à prévoir (demande de l'auteur, 22 décembre 2026) : voir un ou deux vrais contrats (forfait, prix du km en trop, pneus et entretien compris ou non). En attendant, le champ « Usure » se règle à la main |
 | **Abonnement trajets fréquents** (badge, ≈ −30 %) | Relever les vraies offres |
+| **Durée trop longue sur les petites routes** : 40 min estimées pour 27 (TomTom), 65 pour 51, 37 pour 32. Sans clé TomTom, elle s'affiche telle quelle (`K_VILLE`, `BOUT_KM` : une route de campagne lente passe pour une sortie de ville) | Une dizaine de trajets de campagne comparés à TomTom, puis recaler aux vraies limitations |
 | **Départ à froid** : ≈ 0,1 L par départ, coût fixe | Quelques petits trajets mesurés de plus |
 | **Coût d'une relance** (feu, rond-point) : 0,01 L par feu, supposé | Traces GPS en ville et sur départementale |
 | **Relief** : part rendue en descente supposée (la moitié) | Une montée et une descente mesurées |
@@ -95,7 +96,6 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Économe au palier du milieu quand il rejoint Max | Économe doit rester économe : les deux restent réunis (25 décembre 2026) |
 | Numéro de route seul sur la carte | L'auteur ne le situe pas : la ville d'abord, la route avec (25 décembre 2026) |
 | Pressé moins strict (cassure à 3 au lieu de 2) | Deux trajets changent sur vingt, 3 à 6 € pour 10 min ; et il saute les marches du milieu au lieu de s'y arrêter (25 décembre 2026) |
-| Prix d'un petit trajet au centime | Sous 30 min, le trajet passe en quotidien : 20 trajets par mois, les petits écarts se voient déjà |
 | Écart avec le plus rapide à côté du prix | En double avec la pastille ; il ne revient que pour un trajet choisi à la main |
 | Barre des dépenses avec sa légende dessous | Trop haut, trop de texte : les montants sont dans la barre |
 | Autoroute payée au kilomètre (un bonus par km) | À 10 € d'écart sur un long trajet, le moins cher l'emporte, même avec 224 km d'autoroute de moins et 14 min de plus : la règle des 3 % suffit (22 décembre 2026) |

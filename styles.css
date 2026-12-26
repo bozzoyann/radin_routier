@@ -327,7 +327,8 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 /* La barre des dépenses se touche : le détail du coût s'ouvre dessous (3.86.0) */
 .cout-b{display:flex;align-items:center;gap:6px;min-height:44px;margin:-3px 0;padding:0;border:0;background:none;color:var(--mut);font:inherit;text-align:left;cursor:pointer}
 .cout-b .depenses{flex:1;min-width:0}.cout-b .pic{flex:none;width:18px;height:18px}.cout-b[aria-expanded=true] .pic{transform:rotate(180deg)}
-.dt{font-size:var(--t-s);color:var(--mut)}.dt p{margin:4px 0}.dt b{color:var(--ink)}.dt small{font-size:var(--t-xs)}
+.dt{list-style:none;margin:0;padding:0 4px 6px;font-size:var(--t-s)}.dt li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:3px 0}.dt li:not(.dt-s){padding-top:8px}.dt .dt-s+li:not(.dt-s){margin-top:8px;border-top:1px solid var(--line)}
+.dt b{font-weight:600}.dt .dt-s{color:var(--mut)}.dt li>:last-child:not(:first-child){flex:none;font-variant-numeric:tabular-nums}
 .b-conso{background:var(--conso)}.b-usure{background:var(--usure)}.b-peage{background:var(--peage)}.b-eco{background:var(--eco)}
 .actions{display:flex;gap:10px}
 /* Feuille de route (3.61.0) : une colonne pour la route, le panneau à suivre dans sa vraie couleur, les km */
@@ -462,7 +463,6 @@ body.resultats{overflow-anchor:none}   /* la place de ce qu'on lit est gardée p
 /* Distinctions : pastilles (rôle dans le classement, feuille du plus sobre) */
 .pil{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:var(--r-s);font:600 var(--t-xs) var(--police);white-space:nowrap;background:var(--champ);color:var(--ink)}
 .pil-rec{background:var(--bleu);color:#fff}
-.pil-110{padding-right:0}.pil-110 .p110{margin:-2px 0}   /* le panneau déborde un peu : 110 se lit d'un coup d'œil */
 .pil-sobre{background:var(--vert-pale);color:var(--vert)}   /* « Le plus écologique » et sa feuille (2.9.0) */
 /* Trajet quotidien (bêta, 3.28.0) : bandeau en tête du volet, montants « /mois » */
 .pil-beta{background:var(--bleu-pale);color:var(--bleu-txt)}
@@ -499,14 +499,12 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .p110{flex:none;display:inline-block;vertical-align:middle}
 .p110 circle{fill:var(--panneau-fond);stroke:var(--panneau);stroke-width:2.6}
 .p110 text{text-anchor:middle;font:800 8.6px var(--police);fill:var(--panneau-txt)}
-.titre .p110{margin:-3px 6px 0 0}
 .note110{display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--mut);background:var(--champ);border-radius:var(--r-m);padding:8px 10px}
 .note110 b{color:var(--ink);font-weight:600}
 .note110 button{flex:none;min-height:44px;margin:-4px -6px -4px auto;padding:0 12px;border:0;border-radius:var(--r-s);background:var(--surf);color:var(--bleu-txt);font:600 var(--t-s) var(--police);cursor:pointer}.note110 button[aria-pressed=true]{background:var(--bleu);color:#fff}
 .panneau110{background:none;border:0}.panneau110 svg{display:block;filter:drop-shadow(0 1px 2px rgb(0 0 0/.35))}
 /* Ticket coupé (2.19.0) : ciseaux devant les routes, dans la synthèse et sur la carte, à chaque coupe. */
 .ciseaux{flex:none;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.titre .ciseaux{margin:-3px 6px 0 0}
 .coupe-carte{background:none;border:0}
 .coupe-carte svg{display:block;box-sizing:border-box;width:30px;height:30px;padding:5px;border-radius:50%;background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.35)}
 /* Variantes intermédiaires : un bouton en fin d'escalier */

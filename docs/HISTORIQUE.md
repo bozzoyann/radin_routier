@@ -5,6 +5,13 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Les astuces en haut, le détail en relevé : **3.88.0 (26 décembre 2026)**
+- **Demande** : le limiteur à 110 et la sortie-rentrée comptent autant que la route à prendre ; ils étaient sous Maps, ou en petite pastille. Ils sont sous le nom du trajet, avant le prix.
+- **En haut, quoi faire ; dans le détail, ce que ça rapporte** : le limiteur sous le carburant (litres), la sortie-rentrée sous le péage (euros), avec les minutes.
+- **Détail du coût** : un relevé, nom à gauche, valeur et unité à droite, une ligne par chose, sans phrase. Seulement ce qui explique : montants, total et couleurs sont déjà dans la barre, l'usure n'a rien à ajouter.
+- **Essayé sur le pire cas**, simulé : 110, deux sorties-rentrées (le maximum), relief, vent, bouchons, un tunnel payant, un pont gratuit. Un volet plus haut que l'écran s'ouvrait par sa fin : il s'ouvre maintenant par son début.
+- **Écrans** : on n'essaie plus que le pliant ouvert et le téléphone classique (choix de l'auteur).
+
 ### La station rejoint Maps : **3.87.0 (26 décembre 2026)**
 - **Demande** : montrer que la station ajoutée part bien dans Maps. Une pompe quitte la ligne (ou l'étiquette de la carte) et se pose sur le bouton, où elle reste. 0,9 s en tout ; rien ne bouge si le téléphone demande moins d'animations.
 

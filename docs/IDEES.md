@@ -23,6 +23,8 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **Rien de personnel ne quitte le navigateur** : véhicules, favoris, carnet et tirelire y restent (25 décembre 2026).
 - **Mesurer l'usage, sans suivre personne** : un compteur anonyme et « Signaler un problème » (choix de l'auteur, 25 décembre 2026). Jamais un lieu ni un trajet ; allumé d'office, toujours refusable, et muet si le navigateur refuse le suivi. Un bloqueur n'est pas contourné.
 - **Trafic gardé 15 min**, puis redemandé (choix confirmé par l'auteur, 25 décembre 2026).
+- **Deux formats d'écran** : le pliant ouvert et le téléphone classique (21/9). Le pliant fermé ne compte pas, on ne l'essaie pas (26 décembre 2026).
+- **Une fonction, un seul endroit** : les pastilles choisissent, la carte du résultat fait tout, l'escalier compare (26 décembre 2026).
 - Une information, une place ; textes courts et factuels ; rien qui ne soit demandé.
 
 ## À trancher par l'auteur
@@ -111,6 +113,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | La carte du résultat ouverte dans l'escalier, à la place de la marche choisie | Maps change de place à chaque pastille et sort de l'écran sur téléphone (3.86.0, 26 décembre 2026) |
 | Boutons ou détail sur les marches de l'escalier | Une fonction, un seul endroit : la carte du résultat ; l'escalier ne sert qu'à comparer (3.86.0, 26 décembre 2026) |
 | Quatre boutons côte à côte (détail, étapes, plein, Maps) | Trop chargé : « Étapes » et « Maps » au départ, le reste se déplie (3.86.0, 26 décembre 2026) |
+| Montants, total et couleurs répétés dans le détail du coût | Déjà dans la barre juste au-dessus : le détail n'explique que ce qui a besoin de l'être (3.88.0, 26 décembre 2026) |
 | Heure du relevé du trafic dans le détail (retirée en 3.86.0) | Ne sert à rien : « dont 9 min de bouchons » suffit (26 décembre 2026) |
 | « Même durée » à la place de « +0 min » | L'auteur garde « +0 min » (26 décembre 2026) |
 | Demander la taille du réservoir | Mauvais critère : certains ne descendent jamais sous la moitié du plein (26 décembre 2026) |

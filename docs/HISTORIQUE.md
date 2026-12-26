@@ -5,6 +5,10 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Max plus souple au quotidien aussi : **3.95.0 (26 décembre 2026)**
+- **Parti de** : −3 €/mois pour +4 min, affiché comme « le plus écologique », mais absent de Max. Au quotidien, Max avait le seuil des autres pastilles.
+- **Règle** (accord de l'auteur) : 1,60 €/mois pour 3 min, 2,5 fois plus souple, comme en trajet unique. Toujours 2 €/mois au moins. Pressé, Équilibré et Économe gardent 4 €.
+
 ### Petites routes : la durée juste sans clé TomTom : **3.94.0 (26 décembre 2026)**
 - **Le défaut** : dans les 10 premiers et derniers km, toute route lente passait pour une sortie de ville (× 1,20). Un petit trajet n'est fait que de bouts : 88 min annoncées pour 53, et le mode quotidien ne se déclenchait pas.
 - **La règle** (`cost.js`, `enCampagne`, `K_CAMPAGNE`) : loin d'une ville, × 0,72. Le rayon d'une ville suit sa population (0,02 × √habitants km), d'après la liste déjà dans l'appli, plus treize villes étrangères proches de la frontière. Aucune requête en plus. Loin de la France, rien ne change.

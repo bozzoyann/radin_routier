@@ -1062,7 +1062,11 @@ test('petit trajet : une marche dès 50 centimes, sans toucher au prix de la min
   assert.deepEqual(range([l[0], { min: 43, eur: 3.04 }], regles({ petit: true })), [1, 1, 1, 1], '−0,79 € pour +2 min : partout');
   assert.deepEqual(range([l[0], { min: 43, eur: 3.4 }], regles({ petit: true })), [0, 0, 0, 0], '43 centimes : pas une marche');
   // Au mois, rien ne change : 4 € par mois pour 3 min de plus.
-  assert.deepEqual(regles({ mois: true, petit: true, pres: 3 }), { ech: 1, n: SEUIL_QUOTIDIEN, nMax: SEUIL_QUOTIDIEN, pres: 3 });
+  assert.deepEqual(regles({ mois: true, petit: true, pres: 3 }), { ech: 1, n: SEUIL_QUOTIDIEN, nMax: 1.875, pres: 3 });   // Max : 1,60 € par mois pour 3 min
+  const mois = regles({ mois: true });
+  assert.deepEqual(range([{ min: 22, eur: 98 }, { min: 26, eur: 95 }], mois), [0, 0, 0, 1], '−3 € par mois pour +4 min : Max seulement');
+  assert.deepEqual(range([{ min: 22, eur: 98 }, { min: 28, eur: 95 }], mois), [0, 0, 0, 0], '−3 € pour +6 min : pas même Max');
+  assert.deepEqual(range([{ min: 22, eur: 98 }, { min: 23, eur: 96.5 }], mois), [0, 0, 0, 0], 'moins de 2 € par mois : jamais');
 });
 
 test('durée qui décide du mode : la plus courte entre l\'estimation et l\'affichage (3.92.0)', async () => {

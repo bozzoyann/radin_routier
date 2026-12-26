@@ -920,7 +920,8 @@ export const dureeRef = r => Math.min(r.min0 ?? r.min, r.min, r.trafic?.sansTraf
 /** Ce que le classement doit recevoir : euros multipliés par `ech`, seuil `n`, seuil du cran Max `nMax`, prix de l'aire `pres`. Un petit trajet
  *  se classe en quarts d'euro : toutes les règles en euros (2 € par marche, 1 € « même prix ») y valent quatre fois moins, le prix de la minute reste. */
 export function regles({ mois = false, petit = false, seuil = MIN_PAR_EURO, pres = PRES_DEF } = {}) {
-  if (mois) return { ech: 1, n: SEUIL_QUOTIDIEN, nMax: SEUIL_QUOTIDIEN, pres };
+  // Max, 2,5 fois plus souple que les autres au quotidien aussi (3.95.0, accord de l'auteur) : 1,60 € par mois pour 3 min.
+  if (mois) return { ech: 1, n: SEUIL_QUOTIDIEN, nMax: SEUIL_QUOTIDIEN * SEUIL_MAX / MIN_PAR_EURO, pres };
   const ech = petit ? PAS_EUR / PAS_PETIT : 1;
   return { ech, n: seuil / ech, nMax: petit ? Math.max(seuil, SEUIL_MAX) / ech : undefined, pres: pres * ech };
 }

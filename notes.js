@@ -12,6 +12,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.95.0', '2026-12-26', 'Trajet quotidien : Max plus souple'],
   ['3.94.0', '2026-12-26', 'Petites routes : durée juste sans TomTom'],
   ['3.93.0', '2026-12-26', 'Méthode : trajet quotidien et unique à part'],
   ['3.92.0', '2026-12-26', 'Petits trajets : meilleur prix, plus de choix'],

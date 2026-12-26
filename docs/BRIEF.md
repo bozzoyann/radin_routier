@@ -51,7 +51,7 @@ Une seule règle (`cost.js` classer), depuis le trajet le plus rapide :
 
 **Petit trajet** (moins d'une heure, `estPetit`, `regles`, 3.92.0) : une marche dès **50 centimes**, toutes les règles en euros quatre fois plus fines, prix au centime ; le prix de la minute ne change pas. Ville ou route jugée aux vraies limitations (`villeLimites`), feux et ronds-points comptés, douze trajets retirés lus en plus (`LUS_PETIT`).
 
-**Deux modes, deux seuils** (tableau « Détour accepté » de « Méthode de calcul », 3.93.0) : trajet quotidien, 4 €/mois pour 3 min et 2 €/mois au moins, Max compris ; trajet unique, 1 € pour 4 min (réglable), 2 € au moins, 50 centimes sous une heure. Mêmes minutes de détour sous 30 min. Le réglage du seuil n'agit que sur le trajet unique.
+**Deux modes, deux seuils** (tableau « Détour accepté » de « Méthode de calcul », 3.93.0) : trajet quotidien, 4 €/mois pour 3 min (Max : 1,60 €, 3.95.0) et 2 €/mois au moins ; trajet unique, 1 € pour 4 min (réglable), 2 € au moins, 50 centimes sous une heure. Mêmes minutes de détour sous 30 min. Le réglage du seuil n'agit que sur le trajet unique.
 
 **Trajet quotidien** (moins de 30 min, bêta ; la plus courte entre la durée de l'appli et celle affichée, `dureeRef`, 3.92.0) : la même règle avec des euros **par mois** (20 jours, l'aller seul : 20 trajets, 3.90.0) contre des minutes par trajet ; avec une clé TomTom, trafic à l'heure d'arrivée voulue.
 

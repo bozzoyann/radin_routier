@@ -5,6 +5,14 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Étapes du lien Maps posées au calme : **3.97.0 (26 décembre 2026)**
+- **Retour de l'auteur, sur la route** : à une étape, Google Maps demande de toucher « Prochain arrêt », puis laisse le tracé en gris jusqu'au rond-point suivant. Cause inconnue, aucun cas semblable trouvé en ligne : la version contourne, elle ne corrige pas.
+- **La règle** (`mixtes.js` `auCalme`) : une étape se pose au moins 300 m après une manœuvre et 2 km avant la suivante (3 km sur autoroute), à 10 km au plus de sa place, sans quitter le morceau qui s'écarte de la plus rapide. À défaut, à l'endroit le plus dégagé.
+- **Avec une clé TomTom** (`suivi-maps.js` `completer`, `gene`) : une étape à moins de 1 km d'une manœuvre est retirée si le GPS suit aussi bien sans elle, sinon déplacée si une place dégagée tient la route.
+- **Mesuré** sur 299 étapes : à moins de 1 km d'une manœuvre, 51 → 1. Tracé rendu par TomTom sur 35 routes : 2 263,5 → 2 279,7 km hors route (+0,7 %).
+- **Limites** : le point d'une sortie-rentrée ne bouge pas (la partie gratuite est trop courte) ; en ville, une étape indispensable peut rester entre deux ronds-points. À confirmer sur la route.
+- **Vrai péage dans la recherche, mesuré, pas publié** : 30 trajets rejoués hors ligne. Le vrai péage seul perd jusqu'à 3,70 €. Les deux péages ensemble : Paris → Rouen −4,90 €, 1,20 € au mieux ailleurs, 0,10 € au pire. Décision à prendre par l'auteur.
+
 ### Temps TomTom faussés par un crochet : **3.96.1 (26 décembre 2026)**
 - **Trouvé en mesurant la régularité** (idée écartée, `docs/IDEES.md`). Un point d'appui tombé du mauvais côté d'une voie double fait faire un crochet à TomTom. Si la longueur passe, l'appli compte ce temps en trop ; sinon, elle garde sa propre estimation, sans trafic.
 - **La règle** (`trafic.js` `horsTrace`, `plusFidele`) : comparer le tracé rendu au nôtre (km ajoutés, km sautés, allers-retours sur la même route). Au-delà de 0,25 km ou de 1 % du trajet, redemander avec un point tous les 1,5 km, puis 3 km, et garder la réponse la plus fidèle. Une réponse à plus de 5 % d'écart suit une autre route : ignorée. Trajets de moins de 150 km seulement.

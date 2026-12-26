@@ -175,5 +175,5 @@ Une page statique (GitHub Pages), sans serveur, sans compte, sans dépendance à
 - **Un seul véhicule mesuré** : conso, relief et trajet à 110 calés sur une compacte essence ; les autres gabarits sont déduits.
 - **Hypothèses, pas des mesures** : bouchons (1 L/h), feux (0,01 L), usure en ville.
 - **Péage** : une gare non reconnue retombe sur le tarif au km (signalé dans le détail).
-- **Google Maps** refait son tracé entre les étapes du lien : trois sans clé TomTom ; avec une clé, le lien du trajet en tête en reçoit d'autres là où le GPS quitterait la route, neuf au plus, aucune à moins de 8 km des deux bouts (`suivi-maps.js`).
+- **Google Maps** refait son tracé entre les étapes du lien : trois sans clé TomTom ; avec une clé, le lien du trajet en tête en reçoit d'autres là où le GPS quitterait la route, neuf au plus, aucune à moins de 8 km des deux bouts (`suivi-maps.js`). Chaque étape se pose loin des carrefours (3.97.0, `mixtes.js` `auCalme`) : Maps y demande un toucher, et son tracé peut rester gris jusqu'à la manœuvre suivante.
 - **Serveur public** : partagé, sans garantie. Au-delà d'un cercle privé, il faudrait un serveur à soi.

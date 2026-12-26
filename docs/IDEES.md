@@ -37,7 +37,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 | Piste | Ce qui manque |
 |---|---|
-| **Chercher au vrai péage** : la recherche trie encore ses morceaux sur un péage estimé (faux de plus de 1 € sur 489 routes sur 1 728) ; la carte embarquée (3.79.0) lui donnerait le vrai, sans requête | Mesurer sur les 30 trajets avant et après : une piste perdue coûte plus que le temps gagné |
+| **Chercher au vrai péage** : la recherche trie encore ses morceaux sur un péage estimé (faux de plus de 1 € sur 489 routes sur 1 728) ; la carte embarquée (3.79.0) lui donnerait le vrai, sans requête | Mesuré le 26 décembre 2026 sur 30 trajets : trier sur les deux péages gagne 4,90 € sur un seul (Paris → Rouen), 1,20 € au mieux ailleurs, sans perte au-delà de 0,10 €. Reste à vérifier la durée de la recherche, puis choix de l'auteur |
 | **Serveur d'itinéraires à soi** : lève la limite d'une requête par seconde, qui fait presque toute l'attente | L'auteur est d'accord, plus tard (26 décembre 2026) |
 | **Compteurs anonymes** (3.70.0) : branchés ([GoatCounter](https://www.goatcounter.com)) | Quelques semaines de chiffres, puis décider : ce qui casse, ce qui ne sert pas (tirelire en tête) |
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |

@@ -63,3 +63,19 @@ test('près du départ et de l\'arrivée, le GPS choisit ses rues : ni écart, n
   const court = route.slice(0, 41), libre = horsBouts(court);
   assert.equal(libre(court[1]), false); assert.equal(libre(court[8]), true);
 });
+
+test('completer : une étape gênante est retirée si le GPS suit aussi bien sans elle (3.97.0)', async () => {
+  const milieu = k => [45.1, k + 0.5], deux = [0.4, 0.5].map(x => [45.1, x]), demandes = [];
+  const suivre = l => { demandes.push(l.length); return Promise.resolve(gpsPar(l)); }, tout = [...deux, milieu(1), milieu(2)];
+  // Deux étapes sur le même détour : celle qui gêne n'y sert à rien.
+  assert.deepEqual(await completer(route, tout, suivre, { gene: p => p === deux[0] }), tout.slice(1));
+  assert.deepEqual(demandes, [4, 3, 3]);
+  // Seule sur son détour : elle reste, même gênante. Rien de gênant : aucune question de plus.
+  assert.deepEqual(await completer(route, tout.slice(1), suivre, { gene: p => p === deux[1] }), tout.slice(1));
+  demandes.length = 0; await completer(route, tout, suivre); assert.deepEqual(demandes, [4]);
+  // Ailleurs sur le même détour, un endroit dégagé : elle y passe.
+  const ailleurs = [45.1, 0.65];
+  assert.deepEqual(await completer(route, tout.slice(1), suivre, { gene: p => p === deux[1], poser: p => (p === deux[1] ? ailleurs : p) }), [ailleurs, milieu(1), milieu(2)]);
+  // Sans réponse : les étapes ne changent pas.
+  assert.deepEqual(await completer(route, tout, async () => null, { gene: () => true }), tout);
+});

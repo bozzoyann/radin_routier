@@ -129,3 +129,24 @@ test('plusProche : le même segment et la même distance qu\'en mesurant tout le
   }
   assert.deepEqual(plusProche(pts, 5, 5, [45, 2]), [Infinity, 5]);
 });
+
+test('étape au calme : juste après une manœuvre, de la route libre devant, sans quitter le détour (3.97.0)', async () => {
+  const { auCalme, dkm } = await import('../mixtes.js');
+  // 60 km vers le nord, un point tous les 100 m ; manœuvres aux km donnés.
+  const pts = Array.from({ length: 601 }, (_, i) => [45 + i * 0.1 / 111.2, 2]), km = p => dkm(pts[0], p), a = x => pts[Math.round(x * 10)];
+  const trajet = (kms, hw = []) => { const l = kms.slice(1).map((x, i) => ({ i0: Math.round(kms[i] * 10), i1: Math.round(x * 10) })); return { pts, rv: l.filter((_, i) => !hw.includes(i)), hw: l.filter((_, i) => hw.includes(i)) }; };
+  const pres = (p, x) => assert.ok(Math.abs(km(p) - x) < 0.11, `${km(p).toFixed(2)} au lieu de ${x}`);
+  const r = trajet([0, 30, 30.9, 45, 60]);
+  pres(auCalme(r, a(20)), 20);        // déjà au calme : ne bouge pas
+  pres(auCalme(r, a(29.2)), 28);      // 800 m avant une manœuvre : bien avant
+  pres(auCalme(r, a(30.4)), 31.2);    // entre deux manœuvres serrées : après la seconde
+  pres(auCalme(trajet([0, 30, 60], [0]), a(28)), 27);   // sur autoroute, 3 km devant
+  // Retenue dans le morceau qui s'écarte de l'autre route : ici du km 29 au km 33.
+  const autre = [...pts.slice(0, 290), ...pts.slice(290, 331).map(([y, x]) => [y, x + 0.05]), ...pts.slice(331)];
+  const q = km(auCalme(trajet([0, 28.5, 32.9, 60]), a(32), autre)); assert.ok(q >= 28.9 && q <= 30.91, `${q}`);
+  // Aucun endroit assez calme : le plus dégagé du voisinage, jamais une erreur.
+  pres(auCalme(trajet(Array.from({ length: 61 }, (_, i) => i).filter(i => i !== 31)), a(33)), 30.3);
+  assert.deepEqual(auCalme({ pts }, a(20)), a(20));   // manœuvres inconnues
+  const { libreDevant } = await import('../mixtes.js');
+  assert.ok(Math.abs(libreDevant(r, a(30.4)) - 0.5) < 0.02); assert.ok(Math.abs(libreDevant(r, [45 + 10.05 / 111.2, 2]) - 19.95) < 0.02); assert.equal(libreDevant({ pts }, a(20)), Infinity);
+});

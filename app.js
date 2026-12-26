@@ -1,7 +1,7 @@
 // Interface : saisie, réglages, liste des trajets, carte schématique, exports.
-import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, PRES, PRES_DEF, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, auMois, villeLimites, SEUIL_QUOTIDIEN, TRAJETS_JOUR, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
+import { DEF, versChamp, depuisChamp, PROFILS_TYPES_VERSION, vehiculePerso, majProfilsTypes, majAssistants, assistantPour, usureParKm, sansJumeaux, enLice, petitesKm, cost, along, classer, classerCran, classerCrans, lignesListe, ecartT, parts, LIMITE_DEF, CRANS, CRAN_DEF, detourAuto, lignesDetour, MIN_PAR_EURO, SEUIL_MAX, SEUILS, PRES, PRES_DEF, margePro, jumeau110, a110Limites, segmentsTrace, peagesExacts, refsExactes, decoupe, encode, MIN_KM_110, plusSobre, ventKm, V_110, classerRefs, GABARITS, gabaritDe, minutesBouchon, MEME_TEMPS, estQuotidien, QUOTIDIEN_MAX, estPetit, dureeRef, regles, auMois, villeLimites, SEUIL_QUOTIDIEN, JOURS_MOIS, PEAGE_CLASSE2 } from './cost.js';
 import { fetchDelai, traceSegments, geocode, route, routeLieux, detourPar, suggest, lienMaps, lireTrajet, parseLatLon, PROFILES } from './routing.js';
-import { pointsDePassage, plusProche, dkm, cumul } from './mixtes.js';
+import { pointsDePassage, auCalme, libreDevant, DEGAGE_KM, plusProche, dkm, cumul } from './mixtes.js';
 import { lireAires, attenteDe } from './aires.js';
 import { lireAutoroutes, attributs } from './autoroutes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
@@ -12,21 +12,20 @@ import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
 import { reseau, ticketsTrajet, coupesTrajet, choisirCoupes, appuis, lireBoucle, jumeauCoupe } from './tickets.js';
-import { TARIFS_KM } from './peages-data.js';
 import { prixDuJour, prixSaisis } from './carburant.js';
 import { TYPES, vehiculeMoyen, estMoyen, ramener, consoMoyenne, raccourcis, nomLibre, lienVoiture, voitureDuLien, CONSOS } from './garage.js';
 import { silhouette } from './silhouettes.js';
 import { lireCarnet, noterDepart, aConfirmer, repondre, noterReel, gain, tirelire, comparer, calage } from './carnet.js';
-import { chercherStations, stationsUtiles, passagesAvec, valentLeDetour, autour, PLEIN_L } from './stations.js';
+import { chercherStations, stationsUtiles, passagesAvec, autour, PLEIN_L } from './stations.js';
 import { ICI, lireTrajets, noterTrajet, basculerFavori, trouver, aProposer, lieuxRecents, nomCourt, lireDeparts, noterDepartConnu, departConnu } from './trajets.js';
 import { ventPrevu, lireVent } from './meteo.js';
 import { garde, viderGarde, compterGarde } from './garde.js';
 import { COMPTEUR, adresseCompte, endroit, rapport } from './mesure.js';
 import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
-import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
+import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, horsTrace, plusFidele, MAX_ECARTES, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.82.1';
+export const VERSION = '3.98.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -64,7 +63,7 @@ let prices = {};               // prix saisis à la main, par carburant ; les au
 let profils = null, provisoire = null;   // {list: [{id, nom, carbu, usure, cville, croute, cauto, wiz}], actif} ; garage encore vide : une compacte essence, le temps de choisir
 let choix = { from: null, to: null };   // lieux choisis dans les suggestions
 const suggTimer = {};                   // délais de frappe en cours, par champ
-let routes = [], ends = null, hot = -1, voirDomines = false;
+let routes = [], ends = null, voirDomines = false;
 let moteur = null;                // recherche en cours (recherche.js) : ses trajets, son plan d'exploration
 const trouves = () => (moteur ? moteur.trouves : []);   // tous les trajets calculés pour la recherche en cours
 let expl = { etat: 'aucun' };     // exploration approfondie : aucun, pret, encours, fini
@@ -74,23 +73,23 @@ let derniersNeufs = 0;            // trajets de l'exploration dans l'escalier, a
 let defileAppli = 0;              // fin d'un défilement lancé par l'appli (defilerDoux) : la liste n'est pas recalée pendant
 let limite = LIMITE_DEF;   // temps en plus accepté (minutes), Infinity : peu importe
 let grandAngle = false;    // pastille contenant Max touchée : tous les trajets sur le graphique
-let cran = CRAN_DEF;       // détour accepté : Pressé, Équilibré, Radin, Max (cost.js CRANS)
+let cran = CRAN_DEF;       // détour accepté : Pressé, Équilibré, Économe, Max (cost.js CRANS)
 let limiteAuto = true;     // détour choisi par l'appli (detourAuto) tant qu'aucun trajet n'est choisi à la main
 let choixMain = -1, recoId = -1;   // trajet choisi à la main (graphique, carte ou liste ; -1 : aucun) ; trajet recommandé
 let limiteLien = false;    // détour reçu par un lien de partage : il vaut pour la recherche suivante
 let pres = PRES_DEF;       // « Favoriser l'autoroute » : à ce prix près (€), le trajet où l'on croise une aire le plus souvent
-let seuil = MIN_PAR_EURO;  // seuil de radinerie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
-// Trajet quotidien (bêta, 3.28.0) : sous 30 min, montants au mois (40 trajets) ; `mois` : mode actif au dernier
+let seuil = MIN_PAR_EURO;  // seuil d'économie : chaque marche fait gagner 1 € toutes les `seuil` min au moins
+// Trajet quotidien (bêta, 3.28.0) : sous 30 min, montants au mois (20 trajets, l'aller seul) ; `mois` : mode actif au dernier
 // affichage ; `seuilVu` : seuil de ce classement.
 let mois = false, seuilVu = MIN_PAR_EURO;
 let court = false;   // plus rapide sous 30 min au dernier affichage : trajet quotidien possible
+let petit = false, cents = false;   // sous une heure (3.92.0) : tout le tracé est lu ; `cents` : prix d'un seul petit trajet, au centime
 // Trajet quotidien (3.30.0) : heure d'arrivée voulue (minutes depuis minuit, mémorisée ; null : pas d'heure, trafic du
 // moment) ; `maintenant` : « Partir maintenant » touché pour la recherche en cours (trajet unique, prix d'un trajet).
 let arrivee = null, maintenant = false;
 let depart = null;   // heure de départ choisie (3.62.0) pour les résultats affichés (Date) ; null : maintenant
-// Jours de travail par mois (3.32.0, réglable) : 20 par défaut ; trajets du mois = jours × 2.
+// Jours de travail par mois (3.32.0, réglable) : 20 par défaut ; un trajet par jour, sans le retour (3.90.0).
 let jours = JOURS_MOIS;
-const trajetsMois = () => jours * TRAJETS_JOUR;
 const lireJours = v => { const n = Math.round(nombre(v)); return n >= 1 && n <= 31 ? n : JOURS_MOIS; };
 let affiches = [];         // trajets du dernier affichage : les trajets calculés et leurs jumeaux « à 110 »
 const J110 = 100000;       // identifiant d'un jumeau « à 110 » : celui de son trajet + J110
@@ -100,8 +99,6 @@ const PANNEAU = (t = 20) => `<svg class="p110" viewBox="0 0 24 24" width="${t}" 
 // Ciseaux du ticket coupé.
 const CISEAUX = (t = 20) => `<svg class="ciseaux" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg>`;
 // Allure et ticket du trajet, devant ses routes : panneau 110, ciseaux.
-// État du résultat : l'anneau tourne tant que ça cherche, puis se ferme sur une coche.
-const ANNEAU = '<svg class="anneau" viewBox="0 0 24 24" aria-hidden="true"><circle class="piste" cx="12" cy="12" r="9"/><circle class="arc" cx="12" cy="12" r="9" pathLength="100"/><path class="coche" pathLength="100" d="M8 12.5l2.8 2.8L16 9.5"/></svg>';
 // Bateau d'un bac, étiquette de la vignette suisse (3.67.2) : même trait que les ciseaux.
 const BATEAU = (t = 20) => `<svg class="ciseaux" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true"><path d="M3.5 13.5 12 11l8.5 2.5-2.3 5H5.8zM7 12.3V7h10v5.3M12 7V3.5M3 21.3c1.5 0 1.5-.8 3-.8s1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8"/></svg>`;
 const ETIQUETTE = (t = 20) => `<svg class="ciseaux" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>`;
@@ -129,9 +126,12 @@ const heureTxt = (ms = Date.now()) => { const d = new Date(ms); return `${d.getH
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TRANCHE = 30;   // ms : au-delà, un long calcul rend la main à l'écran (3.58.0)
 const pluriel = (n, s = 's') => (n > 1 ? s : '');
-/** Trajets du plus rapide au plus lent (doublons compris : chiffrer les départage au vrai prix) ; ceux qu'un autre bat de loin n'y sont pas (cost.js enLice). La recherche les
+/** Trajets du plus rapide au plus lent (doublons compris : chiffrer les départage au vrai prix) ; ceux qu'un autre bat de loin n'y sont pas (cost.js enLice ; points gris du graphique, 3.91.0). La recherche les
  *  garde tous (trouves) : une voiture ou un péage remboursé changés, et le tri est refait (render). Jugés sur l'estimation d'arrivée
  *  (`brut`, sans trafic ni vrais péages), la même pour tous. Un trajet choisi à la main reste. */
+/** Trajet quotidien ? Une fois reconnu à son temps TomTom, il le reste pour toute la recherche : redemandé à l'heure de pointe, il repassait
+ *  au-dessus de 30 min et perdait son heure d'arrivée (3.92.0). */
+const estCourt = liste => (rech.quotidien ||= liste.some(r => r.trafic && estQuotidien(dureeRef(r)))) || estQuotidien(Math.min(...liste.map(dureeRef)));
 let triVu = '';   // réglages du dernier tri
 function ranger(liste) {
   const s = settings(), cle = triVu = JSON.stringify(s);
@@ -141,7 +141,7 @@ function ranger(liste) {
     if (r.brut.cle !== cle) { r.brut.cle = cle; r.brut.eur = cost(r.brut, s).eur; }
     return { min: r.min0 ?? r.min, eur: r.brut.eur };
   });
-  const court = items.length && estQuotidien(Math.min(...items.map(x => x.min)));   // petit trajet : peu de pistes, et les bouchons changent tout
+  const court = items.length && estCourt(liste);   // petit trajet : peu de pistes, et les bouchons changent tout
   const la = new Set(court ? items.keys() : enLice(items)), garde = liste.filter((r, i) => la.has(i) || (choixMain >= 0 && choixMain % J110 === r.id));
   estimerTT(garde);
   return garde.sort((x, y) => x.min - y.min);
@@ -150,7 +150,7 @@ function ranger(liste) {
 /** Trafic (avec une clé) : les trajets pas (encore) recalculés par TomTom prennent un temps estimé d'après ceux qui
  *  le sont (trafic.js ratiosTT : un rapport par type de route), pour que tous se comparent sur la même base pendant et
  *  après le recalcul ; avant le premier recalcul, d'après l'écart mémorisé des recherches précédentes. */
-const MEMO_TT = 'rr-ratios-tt-2';   // nouveau nom à chaque recalage des durées (cost.js K_ROUTE) : l'ancien écart corrigerait deux fois
+const MEMO_TT = 'rr-ratios-tt-3';   // nouveau nom à chaque recalage des durées (cost.js K_ROUTE) : l'ancien écart corrigerait deux fois
 function estimerTT(liste) {
   if (!cleTT) return;
   const eau = r => (r.bacs || []).reduce((t, b) => t + b.min, 0);   // un bac ne connaît pas les bouchons (3.67.2)
@@ -225,7 +225,7 @@ function etapesMaps({ r, c }, ref) {
   // Gardés par tracé : le double à 110 d'un trajet, refait à chaque prix, a les mêmes (3.58.0).
   const cle = ref && ref !== r ? ref.pts : null;
   let passage = passagesVus.get(r.pts);
-  if (!passage || passage.cle !== cle) passagesVus.set(r.pts, passage = { cle, pts: cle ? pointsDePassage(r.pts, cle) : along(r.pts, [0.25, 0.5, 0.75]) });
+  if (!passage || passage.cle !== cle) passagesVus.set(r.pts, passage = { cle, pts: (cle ? pointsDePassage(r.pts, cle) : along(r.pts, [0.25, 0.5, 0.75])).map(p => auCalme(r, p, cle)) });
   // Départ « Ma position » : on ne l'envoie pas, Maps part du téléphone (bouton « Démarrer » direct).
   const ici = ends && ends.a && ends.a.name === 'Ma position';
   // La station choisie pour le plein, puis le point gratuit de chaque coupe (après le péage), avec les points de passage : trois en tout,
@@ -260,37 +260,25 @@ async function suivreMaps(moi) {
       moi.requetes++;
       const rep = await fetchTT(urlGps([pts[0], ...l, pts.at(-1)], m), { headers: { 'TomTom-Api-Key': cleTT } });
       return rep.ok ? lireGps(await rep.json()) : null;
-    }, { poser: m.auSec, max: ETAPES_MAX - 1 });   // une place gardée pour la station
+    }, { poser: (p, gps) => m.auSec(auCalme(x.r, p, gps)), max: ETAPES_MAX - 1,   // une place gardée pour la station
+      gene: p => !(x.r.coupe && x.r.coupe.gares.some(g => g.p === p)) && libreDevant(x.r, p) < DEGAGE_KM });
   } catch (e) { return; }   // réseau : le lien garde ses trois étapes
   if (enTete && enTete.x.r.pts === pts) for (const a of document.querySelectorAll(`.maps[data-parti="${enTete.x.r.id}"]`)) a.href = gmaps(enTete.x, enTete.ref);
 }
 
 const fmtEur = v => `${v.toFixed(2).replace('.', ',')} €`;
 // Écart entre deux prix tel qu'on le lit à l'écran (prix arrondis) : 91 € − 70 € fait bien 21 €.
-const ecartE = (a, b) => Math.round(a) - Math.round(b);
-// La jauge de chaque trajet (barre fine) : carburant, usure, péage et économie, à la même échelle pour tous (le prix du plus rapide),
-// pour comparer d'un coup d'œil (à kilométrage égal, l'usure a la même longueur ; le péage fond, le gris grandit).
-function jauge(c, ref) {
-  const p = parts(c), eco = Math.round(ref) - p.tot;
-  const morceaux = [['conso', p.conso], ['usure', p.usure], ['peage', p.peage], ['eco', eco]].filter(m => m[1] >= 1);
-  const nom = `Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `péage ${p.peage} €` : 'pas de péage'}${eco >= 1 ? `, ${eco} € économisés` : ''}`;
-  return `<div class="barre" role="img" aria-label="${nom}">${morceaux.map(([k, v]) => `<span class="b-${k}" style="flex:${v}"></span>`).join('')}</div>`;
-}
+const ecartE = (a, b) => (cents ? (Math.round(a * 100) - Math.round(b * 100)) / 100 : Math.round(a) - Math.round(b));
+// Petit trajet : au centime, sinon « 4 € » et « 3 € » cachaient un gain de 79 centimes (3.92.0). `UN()` : le plus petit écart qui se lit.
+const nbE = v => (cents ? v.toFixed(2).replace('.', ',') : `${Math.round(v)}`), prixE = v => `${nbE(v)} €`, UN = () => (cents ? 0.01 : 1);
 // Ce que rapporte une marche, en minutes perdues par euro gagné : « 1 € toutes les 2,7 min ».
 // Un écart entre deux trajets s'écrit partout de la même façon : « −63 € pour +54 min » (marches, synthèse, graphique,
 // total du détail ; décision du 11 décembre 2026).
 // Trajet quotidien : « −9 €/mois pour +3 min » (euros du mois, minutes d'un trajet).
-const ecartTxt = (de, dt) => { const e = mois ? '€/mois' : '€'; return de <= -1 ? `+${-de} ${e}${dt >= 1 ? ` pour +${fmtT(dt)}` : ', même durée'}`   // plus cher (le plus écologique, 3.20.0)
-  : de >= 1 && dt >= 1 ? `−${de} ${e} pour +${fmtT(dt)}` : de >= 1 ? `−${de} ${e}, même durée` : dt >= 1 ? `même prix, +${fmtT(dt)}` : 'même prix, même durée'; };
+const ecartTxt = (de, dt) => { const e = mois ? '€/mois' : '€'; return de <= -UN() ? `+${nbE(-de)} ${e}${dt >= 1 ? ` pour +${fmtT(dt)}` : ', même durée'}`   // plus cher (le plus écologique, 3.20.0)
+  : de >= UN() && dt >= 1 ? `−${nbE(de)} ${e} pour +${fmtT(dt)}` : de >= UN() ? `−${nbE(de)} ${e}, même durée` : dt >= 1 ? `même prix, +${fmtT(dt)}` : 'même prix, même durée'; };
 // Toujours sous cette forme (2.15.0, demande de l'auteur : « 2,1 € par minute » et « gain négligeable » retirés) ;
 // sous la minute, en secondes (2.16.1) : « 1 € toutes les 29 s » plutôt que « 0,5 min ».
-const tauxTxt = (dt, de) => {
-  if (dt <= 0.5 || de <= 0) return '';
-  const mpe = dt / de, sec = Math.max(1, Math.round(mpe * 60));
-  const e = mois ? '1 €/mois' : '1 €';
-  if (sec < 60) return `${e} toutes les ${sec} s`;
-  return `${e} toutes les ${mpe < 10 ? String(Math.round(mpe * 10) / 10).replace('.', ',') : Math.round(mpe)} min`;   // « 4 min », pas « 4,0 min »
-};
 
 /** Ce que rapporte chaque ruse sur la recherche en cours (3.35.0) : le recommandé avec elle, comparé au recommandé sans
  *  elle, l'autre ruse restant comme réglée. `trajets(a110, coupe)` : les trajets avec ou sans ; `reco(trajets)` : leur
@@ -303,7 +291,7 @@ function majRuses(trajets, reco, coupesSures) {
     else if (trajets && (id !== 'coupe' || coupesSures)) {
       const [sans, avec] = [false, true].map(v => reco(trajets(...actives.map((x, j) => (j === i ? v : x)))));
       const de = ecartE(sans.c.eur, avec.c.eur), dt = ecartT(sans.r.min, avec.r.min);
-      t = de < 1 ? 'aucun gain ici' : `−${de} €${Math.abs(dt) < 1 ? '' : ` · ${dt > 0 ? '+' : '−'}${fmtT(Math.abs(dt))}`}`;
+      t = de < UN() ? 'aucun gain ici' : `−${prixE(de)}${Math.abs(dt) < 1 ? '' : ` · ${dt > 0 ? '+' : '−'}${fmtT(Math.abs(dt))}`}`;
     }
     $(`g-${id}`).textContent = t;
   }
@@ -360,8 +348,10 @@ function couleurs() {
 function chiffrer(s, liste) {
   // Trajet quotidien (sous 30 min) : ni « à 110 » ni ticket coupé, même cochés (3.29.1, décision de l'auteur : sans
   // intérêt sur un court trajet, et du calcul en moins).
-  const minRapide = Math.min(...liste.map(r => r.min0 ?? r.min)), court = estQuotidien(minRapide);   // durée de l'appli, sans trafic
-  const mois = court && !maintenant && !depart;   // trajet quotidien : chaque coût passe au mois (cost.js auMois, 40 trajets) ; la vignette suisse, à l'année, n'y compte pas
+  // Durée de l'appli, sans trafic : le détour accepté ne bouge pas quand les bouchons arrivent. Sauf si elle cache un trajet quotidien (3.92.0).
+  const appli = Math.min(...liste.map(r => r.min0 ?? r.min)), vu = Math.min(...liste.map(dureeRef)), court = estCourt(liste), petit = estPetit(vu);
+  const minRapide = court && !estQuotidien(appli) ? Math.min(vu, QUOTIDIEN_MAX - 0.1) : appli;
+  const mois = court && !maintenant && !depart;   // trajet quotidien : chaque coût passe au mois (cost.js auMois, 20 trajets) ; la vignette suisse, à l'année, n'y compte pas
   // Ponts, tunnels, bacs, vignette : prix fixes au jour du départ, relus si le jour change ou si la vignette est achetée (3.67.2).
   const auj = depart || new Date(), vignette = mois || s.vignette, quand = `${s.jour} ${vignette}`;
   for (const r of liste) {
@@ -386,19 +376,19 @@ function chiffrer(s, liste) {
   const cleVent = champ ? `${ventN} ${champ.cle} ${s.gabarit}` : 0;   // le gabarit change la part de l'air
   const effet = r => (champ ? ventKm(r, champ, r.jumeau ? V_110 : Infinity, (GABARITS[s.gabarit] || GABARITS.compacte).aSurB) : null);
   for (const r of tous) if (r.ventVu !== cleVent) { r.vent = effet(r); r.ventVu = cleVent; }
-  const cout = r => { const c = cost(r, s); return mois ? auMois(c, trajetsMois()) : c; };
+  const cout = r => { const c = cost(r, s); return mois ? auMois(c, jours) : c; };
   const lignes = new Map(tous.map(r => [r, { r, id: r.id, c: cout(r) }]));
-  // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne montre que ce qui est en lice.
+  // Second tri, prix et temps connus, doubles à 110 et sorties-rentrées compris : le graphique ne rend touchable que ce qui est en lice.
   // Deux presque jumeaux, départagés au vrai prix, gares de péage comprises (3.67.0) ; un trajet choisi à la main reste.
   const uniques = new Set(sansJumeaux(liste, r => lignes.get(r).c.eur));
   if (choixMain >= 0) for (const r of liste) if (r.id === choixMain % J110) uniques.add(r);
   const trajets = (a, c) => tous.filter(r => uniques.has(r.src || r) && (a || !r.jumeau) && (c || !r.coupe));   // avec ou sans les deux ruses
   const montrables = trajets(a110, coupe), la = court ? null : new Set(enLice(montrables.map(r => ({ min: r.min, eur: lignes.get(r).c.eur }))));
   const rows = montrables.filter((r, i) => !la || la.has(i) || r.id === choixMain).map(r => lignes.get(r));
-  const seuilVu = mois ? SEUIL_QUOTIDIEN : seuil, nMax = mois ? seuilVu : undefined;   // quotidien : 4 €/mois pour 3 min de plus par trajet ; Max garde ce seuil
-  const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur, get attente() { return mois ? 0 : attenteAire(x.r.src || x.r); }, petites: mois ? 0 : petitesKm(x.r.src || x.r) }));
-  const ranges = l => (cran === 1 ? classerCrans(points(l), minRapide, seuilVu, nMax, pres)[1] : classerCran(points(l), minRapide, cran, seuilVu, nMax, pres));   // Équilibré dépend de Pressé et de Radin
-  return { minRapide, court, mois, trajets, montrables, cout, lignes, rows, seuilVu, nMax, points, ranges };
+  const seuilVu = mois ? SEUIL_QUOTIDIEN : seuil, g = regles({ mois, petit, seuil, pres });   // quotidien : 4 €/mois pour 3 min de plus par trajet ; Max, 1,60 €
+  const points = l => l.map(x => ({ min: x.r.min, eur: x.c.eur * g.ech, get attente() { return mois ? 0 : attenteAire(x.r.src || x.r); }, petites: mois ? 0 : petitesKm(x.r.src || x.r) }));
+  const ranges = l => (cran < 2 ? classerCrans(points(l), minRapide, g.n, g.nMax, g.pres)[cran] : classerCran(points(l), minRapide, cran, g.n, g.nMax, g.pres));   // Pressé et Équilibré dépendent des autres
+  return { minRapide, court, petit, mois, trajets, montrables, cout, lignes, rows, seuilVu, regle: g, points, ranges };
 }
 // Rien n'est refait sous un doigt ou une souris posés : l'élément visé disparaissait, et le clic avec lui (3.67.1 : 22 % des clics
 // de souris perdus pendant une recherche). Une seconde et demie au plus : un relâchement hors de la fenêtre ne se voit pas.
@@ -429,14 +419,13 @@ function render(dessin = true) {
   if (!routes.length) { nuageArgs = null; $('vignette').hidden = true; majRuses(); return; }
   const s = settings();
   if (JSON.stringify(s) !== triVu) routes = ranger(trouves());
-  const x = chiffrer(s, routes), { minRapide, trajets, cout, lignes, rows, nMax, points, ranges } = x;
-  ({ court, mois, seuilVu } = x);
-  if (hot !== -1 && !x.montrables.some(r => r.id === hot)) hot = -1;   // jumeau sélectionné, puis option coupée
+  const x = chiffrer(s, routes), { minRapide, trajets, cout, lignes, rows, regle, points, ranges } = x;
+  ({ court, petit, mois, seuilVu } = x); cents = petit && !mois;
   affiches = rows.map(x => x.r);
   // Le rangement (escalier, variantes, trajets écartés, choix) : cost.js classer, testé sous Node.
   // Détour accepté : selon le cran choisi et la durée du plus rapide. L'escalier est toujours celui de ce détour : choisir un trajet à la main (graphique, carte, liste) déplace le choix, jamais les marches (3.35.0).
   const detour = detourAuto(minRapide, cran);
-  const parCran = classerCrans(points(rows), minRapide, seuilVu, nMax, pres), k = parCran[cran];
+  const parCran = classerCrans(points(rows), minRapide, regle.n, regle.nMax, regle.pres), k = parCran[cran];
   recoId = rows[k.choix].id; k.minRapide = minRapide;
   const recos = parCran.map(x => rows[x.choix]);
   proposes = recos.map(x => x.id);
@@ -451,14 +440,22 @@ function render(dessin = true) {
   else {
     const main = [...k.escalier, ...k.variantes].find(j => rows[j].id === choixMain);
     // Trajet choisi disparu (temps recalculés, doublon) ou détour reçu par un lien : la dernière marche dans ce détour.
-    k.choix = main ?? classer(points(rows), limite + 0.5, seuilVu, nMax, 0).choix;
+    k.choix = main ?? classer(points(rows), limite + 0.5, regle.n, regle.nMax, 0).choix;
     if (main !== undefined) limite = plus(main);
+  }
+  // Tout le reste de la recherche, en gris sur le graphique, même plus cher que le plus rapide (3.91.0, demande de l'auteur : montrer que l'appli
+  // a vraiment essayé). Une piste sortie du classement garde son prix estimé, et son temps suit l'écart de trafic du plus rapide. La carte n'en montre rien.
+  if (dessin) {
+    const a = rows[k.rapide], f = a.r.min / (a.r.min0 ?? a.r.min), vus = new Set([...k.escalier, ...k.variantes, ...k.masques].map(j => rows[j].r));
+    k.gris = trouves().filter(r => !vus.has(r) && !(sansBac && r.bacKm)).map(r => {
+      const x = lignes.get(r); return { m: (x ? r.min : (r.min0 ?? r.min) * f) - a.r.min, e: x ? x.c.eur : r.brut.eur };
+    });
   }
   dernierClassement = { rows, k };
   if (!dessin) return;
   majRuses(trajets, l => { const x = l.map(r => lignes.get(r)); return x[ranges(x).choix]; },
     (reseauGares || !rows.some(x => x.r.tollKm >= 1)) && !aRecalculer(rows, k, coupesVues, 3).length);
-  const refKm = rapide0 => (rapide0.r.km - (rapide0.r.bacKm || 0)) * (mois ? trajetsMois() : 1);   // IK du mode pro, sur le mois aussi
+  const refKm = rapide0 => (rapide0.r.km - (rapide0.r.bacKm || 0)) * (mois ? jours : 1);   // IK du mode pro, sur le mois aussi
   const unMois = mois ? '<small class="mois">/mois</small>' : '';
   const unTrajet = c => (mois ? `${fmtEur(c.trajet)} le trajet` : '');
   const utiles = k.escalier.map(j => rows[j]), autres = k.variantes.map(j => rows[j]);
@@ -490,14 +487,13 @@ function render(dessin = true) {
   const base = x => nomsT.get(x.r.src || x.r) || `Trajet ${numero.get(x.id)}`;   // sans l'allure ni la coupe : leurs pictogrammes les disent
   const nom = x => `${base(x)}${x.r.jumeau ? '\u00a0· à\u00a0110' : ''}${x.r.coupe ? `\u00a0· sortie-rentrée à\u00a0${x.r.coupe.gares.map(nomGare).join(' et ')}` : ''}`;
 
-  // Feuille de route, puis Maps à côté : on lit le trajet avant de partir. Dans la carte du résultat (3.61.0), et sur chaque trajet déplié
-  // de la liste (3.82.0), deux demandes de l'auteur.
-  const boutonMaps = x => `<a class="maps" data-parti="${x.r.id}" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener" aria-label="Ouvrir dans Maps">Maps</a>`;
+  // Tout se fait dans la carte du résultat, l'escalier ne sert qu'à comparer (3.86.0, demande de l'auteur : les mêmes boutons étaient en haut et
+  // en bas). Deux boutons au départ, « Étapes » et « Maps » ; les étapes dépliées, Maps passe au bout, à côté de la pompe : jamais deux à l'écran.
   const fleche = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  const boutonFeuille = (attributs = '', ouverte = feuilleOuverte) => `<button type="button" class="feuille-b" ${attributs.includes('data-fl') ? '' : 'id="feuille" '}aria-expanded="${ouverte}"${attributs}>Feuille de route${fleche}</button>`;
+  const boutonMaps = x => { const arret = !!stationPrise(x.r); return `<a class="maps" data-parti="${x.r.id}" href="${gmaps(x, rapide.r)}" target="_blank" rel="noopener" aria-label="Ouvrir dans Maps${arret ? ', avec la station' : ''}">${arret ? POMPE : ''}Maps</a>`; };
+  const boutonEtapes = (attributs = '') => `<button type="button" class="feuille-b" id="feuille" aria-expanded="${feuilleOuverte}"${attributs}>Étapes${fleche}</button>`;
   enTete = { x: best, ref: rapide.r };
   const pleins = plein(best.r, s);   // le plein sur la route, une fois la recherche finie
-  const actionsTete = x => boutonFeuille() + boutonPlein(pleins) + boutonMaps(x);
 
   // Distinctions d'un trajet, en pastilles : le recommandé, puis sa place (la dernière marche : une variante dépliée peut
   // coûter moins, sans valoir le temps perdu), et la feuille du plus sobre.
@@ -506,79 +502,75 @@ function render(dessin = true) {
   const attente = etatResultat() === 'noms' && best === recos[cran];
   const roles = ({ id, c, r }, enLigne = false) => (enLigne && id === recoId && !attente ? '<span class="pil pil-rec">Recommandé</span>' : '')
     + (id === rapide.id ? (enLigne || (recos[cran] === rapide && !attente) ? '' : '<span class="pil">Le plus rapide</span>') : id === maxId && id !== recoId ? '<span class="pil">Le plus économique</span>' : '')
-    + (!enLigne && r.jumeau ? `<span class="pil pil-110" role="img" aria-label="Limiteur à 110">Limiteur à${PANNEAU(24)}</span>` : '')
     + (sobreId === id ? `<span class="pil pil-sobre">${FEUILLE}Le plus écologique${litresTxt(c)}</span>` : '');
 
-  // Un trajet : une ligne de l'escalier. Prix, durée et écart avec la ligne du dessus (`haut`) ; routes et villes ; le reste au toucher.
+  // Un trajet : une ligne de l'escalier. Prix, durée et écart avec la ligne du dessus (`haut`) ; routes et villes. La toucher la choisit ; le reste est dans la carte du résultat (3.86.0).
   const carte = (x, haut) => {
     const { r, id, c, dom: estDomine } = x;
     // Des emplacements qui ne changent jamais de nature (décision du 11 décembre 2026) : 0. distinctions en pastilles, s'il y
-    // en a ; 1. chiffres (prix, durée, écart) ; 2. itinéraire : allure (panneau 110), routes, villes ; 3. au toucher : km,
-    // jauge, détail et actions.
+    // en a ; 1. chiffres (prix, durée, écart) ; 2. itinéraire : allure (panneau 110), routes, villes.
     const dist = roles(x, true);
-    // Écart lu sur les valeurs affichées (minutes et euros arrondis) : il tombe juste avec les deux lignes, taux compris.
+    // Écart lu sur les valeurs affichées (minutes et euros arrondis) : il tombe juste avec les deux lignes. Le seul écart de la ligne (3.83.0) : celui avec le plus rapide est sur les pastilles.
     // Vert jusqu'au trajet choisi, gris ensuite, ou si le trajet coûte plus que celui du dessus.
-    const dt = haut ? ecartT(haut.r.min, r.min) : 0, de = haut ? ecartE(haut.c.eur, c.eur) : 0, taux = haut ? tauxTxt(dt, de) : '';
-    const face = haut ? `<span class="face${de >= 1 && r.min <= best.r.min ? '' : ' apres'}">${ecartTxt(de, dt).replace('/mois', '')}</span>` : id === rapide.id ? '<span class="face apres">Le plus rapide</span>' : '';
+    const dt = haut ? ecartT(haut.r.min, r.min) : 0, de = haut ? ecartE(haut.c.eur, c.eur) : 0;
+    const face = haut ? `<span class="face${de >= UN() && r.min <= best.r.min ? '' : ' apres'}">${ecartTxt(de, dt).replace('/mois', '')}</span>` : id === rapide.id ? '<span class="face apres">Le plus rapide</span>' : '';
     // Les mêmes villes que la ligne du dessus ne se répètent pas : les routes font la différence. En entier dans le détail.
     const villes = r.villes.map((v, i) => `<span>${esc(v)}${i < r.villes.length - 1 ? '\u00a0·' : ''}</span>`).join(' ');
     const memes = !!haut && !!r.villes.length && r.villes.join() === haut.r.villes.join();
     const via = villes && `<span class="via">${memes ? 'mêmes villes' : villes}</span>`;
     const refs = ((r.src || r).routes || r.refs.slice(0, 3)).map(x => `<span class="c${x[0] === 'D' ? ' cD' : ''}">${esc(x)}</span>`).join('');
-    const payants = r.ouvrages.filter(o => !o.gratuit && !o.inconnu);
-    const dont = payants.map(o => `dont ${esc(o.nom)} ${fmtEur(o.prix)}${o.verifier ? ' (à vérifier)' : ''}`).join(', ');
-    const gratuits = r.ouvrages.filter(o => o.gratuit || o.inconnu).map(o => `${esc(o.nom)} ${o.inconnu ? ': billet en plus' : o.bac ? 'gratuit' : o.vignette ? 'déjà achetée' : 'gratuit dans ce sens'}`).join(', ');
-    // Tarif réel (grilles officielles) ou estimé à la main (Sanef, SAPN), voir outils/peages.mjs.
-    const estime = a => String(TARIFS_KM[a]?.[2] || '').startsWith('estimé');
-    const reels = c.tarifsReels.filter(a => !estime(a)), estimes = c.tarifsReels.filter(estime);
-    // Le tarif réel est la règle : seul l'estimé est signalé (2.11.0).
-    // Tickets de gare à gare (2.18.0) : prix officiel ; le reste au tarif moyen au km, signalé.
-    const exact = c.tickets || reels.length || estimes.length || payants.some(o => !o.fixe);
-    const p = parts(c), eco = ecartE(rapide.c.eur, c.eur);
-    const moyen = c.tickets && c.kmMoyen >= 1 ? `dont ${Math.round(c.kmMoyen)} km au tarif moyen` : '';
-    const quoi = [r.tollKm < 0.5 ? '' : exact ? `${Math.round(r.tollKm)} km payants` : `environ ${Math.round(r.tollKm)} km payants, tarif estimé`, moyen, dont,
-      estimes.length ? `tarif estimé ${estimes.join(', ')}` : '', c.classe === 2 && c.kmMoyen >= 1 ? 'classe 2 estimée' : ''].filter(Boolean).join(', ');
-    const peage = c.rembourse && c.toll >= 0.5 ? `<i class="pt"></i>Péage <b>${fmtE(c.toll)}</b> remboursé, hors du total <small>(${quoi})</small>`
-      : p.peage >= 1 ? `<i class="pt pt-peage"></i>Péage <b>${p.peage} €</b> <small>(${quoi})</small>` : '<i class="pt"></i>Pas de péage';
-    const cls = ['tr', hot === id ? 'on' : '', best.id === id && !attente ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
-    const lisible = feuilleLigne && hot === id && best.id === id;   // la feuille suit la carte : celle du trajet choisi
+    const cls = ['tr', best.id === id && !attente ? 'choisi' : '', estDomine ? 'variante' : ''].filter(Boolean).join(' ');
     return `<li class="${cls}" data-i="${id}">
 <div class="corps">
-${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="point"></span><span class="prix">${fmtE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span><span class="km">· ${Math.round(r.km)} km</span>${face}<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class="point"></span><span class="prix">${prixE(c.eur)}${unMois}</span><span class="duree">${fmtT(r.min)}</span>${face}</div>
 <div class="refs${r.coupe ? ' coupe' : ''}" aria-label="${esc(nom(x))}">${PICTOS(r, 18)}${r.coupe ? `<span class="coupe-nom">${esc(r.coupe.gares.map(nomCoupe).join(', '))}</span>` : ''}${refs}${via}</div>
-<div class="act">${jauge(c, rapide.c.eur)}${boutonFeuille(' data-fl', lisible)}${boutonMaps({ r, c })}${lisible ? `<div class="fr-ligne">${feuille(best)}</div>` : ''}
-<div class="dt">${memes ? `<p>par ${villes}</p>` : ''}${taux ? `<p>Depuis la marche du dessus : <b>${taux}</b></p>` : ''}${r.mixte ? `<p>${esc(r.mixte.texte)}</p>` : ''}${r.jumeau ? `<p>${a110Txt(r, c)}</p>` : ''}${r.coupe ? `<p>${coupeTxt(r)}</p>` : ''}${r.trafic && !r.jumeau ? `<p>${traficTxt(r)}</p>` : r.estime && !r.jumeau ? `<p>Trafic : estimé <small>(d'après ${r.estimeDe === 'memo' ? 'les recherches précédentes' : 'les trajets recalculés'})</small></p>` : ''}<div class="repart-dt">
-<p><i class="pt pt-conso"></i>Carburant <b>${p.conso} €</b>${(e => (e ? ` <small>(${e})</small>` : ''))(effetsTxt(r, c))}</p>
-<p><i class="pt pt-usure"></i>Usure <b>${p.usure} €</b></p>
-<p>${peage}</p>
-<p>Total <b>${p.tot} €</b>${mois ? ` par mois <small>(${unTrajet(c)}, ${trajetsMois()} trajets)</small>` : ''}${eco >= 1 ? ` · ${ecartTxt(eco, ecartT(t0, r.min))} sur le plus rapide` : ''}</p>${s.rembourse ? (m => `<p>Marge pro <b>${m.marge >= 0 ? '+' : '−'}${Math.abs(m.marge)} €</b></p>`)(margePro(c, s.ik, refKm(rapide))) : ''}</div>${gratuits ? `<p>${gratuits}</p>` : ''}
-<p>${[['Autoroute', r.hwKm], ['route', r.routeKm], ['ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => `${t} ${Math.round(k)} km`).join(' · ')}${arretsTxt(r)}</p>
-</div></div>
 </div>
 </li>`;
   };
 
-  // Relief, vent et bouchons : ce qu'ils ajoutent au carburant, entre parenthèses sur sa ligne (2.11.0) :
-  // « Carburant 61 € (relief +2,9 L · bouchons +0,1 L) ». La ligne du dénivelé est retirée du détail (3.1.0).
+  // Relief, vent, bouchons et limiteur : ce qu'ils ajoutent au carburant, sous sa ligne.
   // Litres (ou kWh) de moins que le plus rapide, dans la pastille du plus écologique : « · −1,2 L » (3.21.0 ; 3.22.0 :
   // comparé au plus rapide plutôt qu'au recommandé, décision de l'auteur).
   const litresTxt = c => { const d = rapide.c.litres - c.litres; return d >= 0.05 ? ` · −${dec(d)}\u00a0${u}` : ''; };
   const u = unite(s.carbu), dec = x => String(Math.round(x * 10) / 10).replace('.', ',').replace('-', '−');
   const signe = x => (x >= 0 ? '+' : '') + dec(x);
-  const effetsTxt = (r, c) => [
-    r.relief && r.relief.plus >= 50 && Math.abs(c.relief) >= 0.1 ? `relief ${signe(c.relief)} ${u}` : '',
-    Math.abs(c.vent) >= 0.1 ? `vent ${c.vent > 0 ? 'de face' : 'de dos'} ${signe(c.vent)} ${u}` : '',
-    c.bouchon >= 0.1 ? `bouchons +${dec(c.bouchon)} ${u}` : ''
-  ].filter(Boolean).join(' · ');
-  // Jumeau « à 110 », dans le détail : « À 110 au lieu de 130 : +28 min, −5,1 L (335 km d'autoroute) ».
-  const a110Txt = (r, c) => `À 110 au lieu de 130 : +${fmtT(ecartT(r.src.min, r.min))}, ${signe(c.litres - cout(r.src).litres)} ${u} <small>(${Math.round(r.a110.km)} km d'autoroute)</small>`;
-  // Ticket coupé, dans le détail : « Ticket coupé à Vierzon-Nord : sortir, payer, reprendre un ticket · −3,00 € pour +6 min ».
-  const coupeTxt = r => `Sortie-rentrée à ${garesTxt(r.coupe.gares)} : sortir, payer, reprendre un ticket · −${fmtEur(r.coupe.gain).replace(' ', '\u00a0')} pour +${fmtT(r.coupe.min)} <small>(détour et arrêt)</small>`;
+  const effets = (r, c) => [
+    r.relief && r.relief.plus >= 50 && Math.abs(c.relief) >= 0.1 && ['Relief', `${signe(c.relief)} ${u}`],
+    Math.abs(c.vent) >= 0.1 && [`Vent ${c.vent > 0 ? 'de face' : 'de dos'}`, `${signe(c.vent)} ${u}`],
+    c.bouchon >= 0.1 && ['Bouchons', `+${dec(c.bouchon)} ${u}`],
+    r.jumeau && [`Limiteur à 110, +${fmtT(ecartT(r.src.min, r.min))}`, `${signe(c.litres - cost(r.src, s).litres)} ${u}`, true]
+  ];
+  // Ce qu'il faut faire en route (limiteur, sortie-rentrée) : aussi important que par où on passe, donc sous le nom, avant les coûts (3.88.0, demande
+  // de l'auteur). Ce que ça rapporte est dans le détail, sur la ligne de son coût, avec le même fond gris (3.89.1).
+  const astuce = (pic, txt) => `<div class="note110">${pic}<span>${txt}</span></div>`;
+  const astuces = r => (r.jumeau ? astuce(PANNEAU(24), `<b>Limiteur à 110</b> sur ${Math.round(r.a110.km)} km d'autoroute`) : '')
+    + (r.coupe ? astuce(CISEAUX(24), `Sortir à ${garesTxt(r.coupe.gares)}, payer, reprendre un ticket`) : '');
+  // Le détail du coût, sous la barre des dépenses : un toucher sur elle l'ouvre (3.86.0 ; avant, sur chaque ligne de l'escalier). Un relevé, sans
+  // phrase (3.88.0) : le nom à gauche, la valeur et son unité à droite. Seulement ce qui explique : les montants, le total et les couleurs sont dans la barre.
+  // Au quotidien, tout y est pour un trajet : des litres du mois à côté des km d'un trajet ne se comparaient pas (3.89.1).
+  const detail = ({ r }) => {
+    const c = cost(r, s);
+    const km = v => `${Math.round(v)} km`, seg = r.peages || [], classe = c.classe;
+    // Chaque section payante et son prix (3.89.0) : les tickets de gare à gare, les ouvrages, puis le reste, au tarif de l'autoroute. 
+    const { peages } = peagesPlaces(r, { toll: c.toll, classe, facteur: classe === 2 ? PEAGE_CLASSE2 : 1 }), reste = peages.reduce((t, x) => t + (x.environ ? x.prix : 0), 0);
+    const pris = new Set([...(r.tickets || []).flatMap(t => t.troncons), ...r.ouvrages.map(o => o.i)]), libres = [...new Set(seg.filter((x, k) => !pris.has(k)).map(x => x.ref || 'Autre section'))];
+    const n = r.coupe ? r.coupe.gares.length : 0;
+    const peage = [
+      ...(r.tickets || []).flatMap(t => t.billets).map(([de, vers, p1, p2]) => [de === vers ? nomPeage(vers) : `${nomPeage(de)} → ${nomPeage(vers)}`, fmtEur(classe === 2 ? p2 : p1)]),
+      reste >= 0.5 && [`${libres.join(', ')} (estimé)`, `≈ ${Math.round(reste)} €`],
+      ...r.ouvrages.map(o => [`${o.nom}${o.verifier ? ' (à vérifier)' : ''}`, o.inconnu ? 'billet en plus' : !o.gratuit ? fmtEur(o.prix) : o.bac ? 'gratuit' : o.vignette ? 'déjà achetée' : 'gratuit dans ce sens']),
+      n > 0 && [`Gain ${n > 1 ? 'des sorties-rentrées' : 'de la sortie-rentrée'}, +${fmtT(r.coupe.min)}`, fmtEur(r.coupe.gain), true]];
+    const arrets = (r.src || r).arrets || {};
+    const groupe = (mot, valeur, l) => { const suite = l.filter(Boolean); return suite.length || valeur ? `<li><b>${mot}</b>${valeur && `<b>${valeur}</b>`}</li>${suite.map(([m, v, gris]) => `<li class="dt-s${gris ? ' dt-a' : ''}"><span>${esc(m)}</span><span>${esc(v)}</span></li>`).join('')}` : ''; };
+    return `<ul class="dt">${mois ? groupe('Par trajet', `× ${jours} par mois`, []) : ''}${groupe('Carburant', `${dec(c.litres)} ${u} à ${prixLitre(s.prix)}/${u}`, effets(r, c))}${groupe('Péage', '', peage)}${groupe('Distance', km(r.km), [
+      ...[['Autoroute', r.hwKm], ['Route', r.routeKm], ['Ville', r.villeKm]].filter(([, k]) => Math.round(k) >= 1).map(([t, k]) => [t, km(k)]),
+      arrets.feux > 0 && ['Feux', `${arrets.feux}`], arrets.ronds > 0 && ['Ronds-points', `${arrets.ronds}`]])}</ul>`;
+  };
   // L'escalier : une ligne par trajet montré, du plus rapide au plus lent, chacune comparée à la ligne juste au-dessus
   // (3.39.0 ; avant, des bulles entre les cartes, et la marche qui suivait une variante se comparait à la marche d'avant).
   // Dix lignes au plus, les autres dans « Voir N trajets de plus » (3.46.0) ; les pastilles et le trajet choisi y sont toujours.
   const rang = new Map(rows.map((x, j) => [x, j])), tenus = [rapide, best, ...recos, ...montres.filter(garde)].map(x => rang.get(x));
-  const lignesVues = new Set(lignesListe(rows.map(x => ({ min: x.r.min, eur: x.c.eur })), montres.filter(x => !domMap.has(x.id)).map(x => rang.get(x)), tenus).map(j => rows[j]));
+  const lignesVues = new Set(lignesListe(rows.map(x => ({ min: x.r.min, eur: x.c.eur * regle.ech })), montres.filter(x => !domMap.has(x.id)).map(x => rang.get(x)), tenus).map(j => rows[j]));
   const suite = montres.filter(x => voirDomines || lignesVues.has(x)).sort((a, b) => a.r.min - b.r.min || b.c.eur - a.c.eur);
   let html = suite.length > 1 ? '<li class="tr-note">Écart avec la marche du dessus</li>' : '';
   suite.forEach((x, j) => { html += carte(x, suite[j - 1]); });
@@ -592,7 +584,7 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   // annoncées seulement dans l'avancement (« · 2 nouveaux ») : la ligne « Nouveau » de la synthèse est retirée en 3.2.1.
   derniersNeufs = k.marchesMax.filter(j => rows[j].r.explore).length;
   let synth = '';
-  const pb = parts(best.c), eco = ecartE(rapide.c.eur, best.c.eur);
+  const pb = parts(best.c, cents), eco = ecartE(rapide.c.eur, best.c.eur);
   const rien = best === rapide && recoId === rapide.id;   // le plus rapide est aussi le recommandé
   // Une seule ligne sous le nom : prix, durée, heure du trafic (3.39.1). L'écart est déjà dans la pastille : il ne s'écrit que
   // pour un trajet choisi à la main.
@@ -601,21 +593,19 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
   // Mode pro : la note de frais comme un ticket (sur téléphone, en une seule ligne, intitulés courts : « IK », « Coût »). Le péage, remboursé, est hors du coût (pb.tot) : marge = IK − coût.
   // Son montant s'affiche en tampon sur le bord du ticket, à la place de « Péage remboursé » dans la légende (plus clair, et une ligne de moins).
   const remb = s.rembourse && best.c.toll >= 0.5;
-  const ticket = mp ? `<div class="note-frais" role="group" aria-label="Note de frais">${remb ? `<span class="tampon">${motPeage(best.r, best.c)} <b>${fmtE(best.c.toll)}</b> remboursé${motPeage(best.r, best.c) === 'Vignette' ? 'e' : ''}, hors coût</span>` : ''}<span><small><span class="long">Indemnités km</span><span class="court">IK</span></small><b>${mp.ik} €</b></span><i aria-hidden="true">−</i>`
-    + `<span><small><span class="long">Coût du trajet</span><span class="court">Coût</span></small><b>${pb.tot} €</b></span><i aria-hidden="true">=</i>`
+  const ticket = mp ? `<div class="note-frais" role="group" aria-label="Note de frais">${remb ? `<span class="tampon">${motPeage(best.r, best.c)} <b>${prixE(best.c.toll)}</b> remboursé${motPeage(best.r, best.c) === 'Vignette' ? 'e' : ''}, hors coût</span>` : ''}<span><small><span class="long">Indemnités km</span><span class="court">IK</span></small><b>${mp.ik} €</b></span><i aria-hidden="true">−</i>`
+    + `<span><small><span class="long">Coût du trajet</span><span class="court">Coût</span></small><b>${fmtE(best.c.eur)}</b></span><i aria-hidden="true">=</i>`
     + `<span class="m"><small>Marge</small><b>${mp.marge >= 0 ? '+' : '−'}${Math.abs(mp.marge)} €</b></span></div>` : '';
   // « Limiteur à 110 » : la consigne que Maps ne sait pas donner, à côté de « Recommandé », le 110 dans son panneau (3.46.1 ; avant, le panneau seul ici et une ligne sous Maps).
   // Prix, barre, Maps, puis le graphique sur téléphone (3.43.0) : partir ne demande pas de défiler, même pliant fermé.
   // Au tout début, la place du résultat, sans les chiffres (3.52.0).
   if (attente) synth += `<div class="dist"><span class="vide v-nom"></span></div>
-<div class="ligne">${ANNEAU}<span class="prix vide">&nbsp;</span><span class="duree vide">&nbsp;</span></div><div class="vide v-barre"></div>
-<div class="actions">${boutonFeuille(' disabled')}<button type="button" class="maps" disabled>Maps</button></div>`;
-  else synth += `<div class="dist">${roles(best)}<button type="button" class="sel titre" data-sel="${best.id}" aria-label="Détail du trajet : ${esc(nom(best))}">${best.r.coupe ? CISEAUX(22) : ''}${esc(base(best))}</button></div>
-<div class="ligne">${ANNEAU}<span class="prix">${pb.tot} €${unMois}${best.r.ouvrages.some(o => o.inconnu) ? '<small class="mois">+ bac</small>' : ''}</span><span class="duree">${fmtT(best.r.min)}</span>${bouchonsTxt(best.r)}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${depart && !mois ? `<div class="trafic-h dep-arr"><span>Départ ${quandTxt(depart)}</span> <span>arrivée vers ${versTxt(+depart + best.r.min * 6e4)}</span></div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
-${depenses(best.c, rapide.c.eur, remb, motPeage(best.r, best.c))}${ticket}
-<div class="actions">${actionsTete(best)}</div>${feuilleOuverte ? feuille(best) : pleinOuvert && pleins && pleins.length ? listePlein(pleins) : ''}`;
-  // Ticket coupé : où sortir (le lien Maps passe par le péage de la coupe).
-  if (best.r.coupe && !attente) synth += `<div class="note110">${CISEAUX(22)}<span>Sortir à ${garesTxt(best.r.coupe.gares)}, payer, reprendre un ticket</span></div>`;
+<div class="ligne"><span class="prix vide">&nbsp;</span><span class="duree vide">&nbsp;</span></div><div class="vide v-barre"></div>
+<div class="actions">${boutonEtapes(' disabled')}<button type="button" class="maps" disabled>Maps</button></div>`;
+  else synth += `<div class="dist">${roles(best)}<span class="titre">${esc(base(best))}</span></div>${astuces(best.r)}
+<div class="ligne"><span class="prix">${nbE(pb.tot)} €${unMois}${best.r.ouvrages.some(o => o.inconnu) ? '<small class="mois">+ bac</small>' : ''}</span><span class="duree">${fmtT(best.r.min)}</span>${bouchonsTxt(best.r)}${ecart}</div>${mois ? `<div class="trafic-h">${unTrajet(best.c)}${rien ? ' · aucun détour rentable' : ''}</div>` : ''}${depart && !mois ? `<div class="trafic-h dep-arr"><span>Départ ${quandTxt(depart)}</span> <span>arrivée vers ${versTxt(+depart + best.r.min * 6e4)}</span></div>` : ''}${best.r.trafic?.arrivee != null ? `<div class="trafic-h">${departTxt(best.r.trafic)}</div>${plusTotTxt(best.r.src || best.r)}` : ''}
+<button type="button" class="cout-b" id="detail" aria-expanded="${detailOuvert}">${depenses(best.c, rapide.c.eur, remb, motPeage(best.r, best.c))}${fleche}</button>${detailOuvert ? detail(best) : ''}${ticket}
+<div class="actions">${boutonEtapes()}${feuilleOuverte ? '' : boutonMaps(best)}</div>${feuilleOuverte ? `${pleinOuvert && pleins && pleins.length ? listePlein(pleins, best.r.km) : feuille(best)}<div class="actions">${boutonPlein(pleins)}${boutonMaps(best)}</div>` : ''}`;
   // Un bac et ses horaires ; la vignette suisse, dès qu'un trajet en lice en demande une (3.67.2).
   if (!attente) synth += fixesTxt(best.r, rows);
   // La pastille choisie s'ouvre sur cette carte, comme un onglet (3.53.0) ; un trajet choisi à la main n'en a pas.
@@ -628,12 +618,12 @@ ${depenses(best.c, rapide.c.eur, remb, motPeage(best.r, best.c))}${ticket}
   const hh = arrivee != null ? `${String(Math.floor(arrivee / 60)).padStart(2, '0')}:${String(arrivee % 60).padStart(2, '0')}` : '';
   // Choix segmenté (4.0 bêta) : seul le mode actif est en bleu. Sans clé TomTom, pas d'heure d'arrivée : « Chaque jour ».
   const gauche = cleTT ? `<span>Arriver à</span><input type="time" id="arrivee" value="${hh}">` : '<span>Chaque jour</span>';
-  const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span>${mois ? `Trajet quotidien · ${jours} jours aller-retour` : 'Trajet unique'}</span></div>`
+  const quot = !court ? '' : `<li class="quot-li"><div class="quot-l"><span class="pil pil-beta">Bêta</span><span>${mois ? `Trajet quotidien · ${jours} aller${jours > 1 ? 's' : ''} par mois` : 'Trajet unique'}</span></div>`
     + `<div class="quot-seg" role="group" aria-label="Moment du trajet"><label class="qs${mois ? ' on' : ''}" data-q="mois">${gauche}</label>`
     + `<button type="button" class="qs${mois ? '' : ' on'}" data-q="maint" aria-pressed="${!mois}">${depart ? `Départ ${quandTxt(depart)}` : 'Partir maintenant'}</button></div></li>`;
   // Les pastilles, au-dessus et hors de la carte du trajet : on choisit, puis on lit le résultat (3.40.1, demande de l'auteur).
   const reprendre = garderVise();
-  $('list').innerHTML = quot + `<li class="crans-li">${pastilles(recos, rapide, best, minRapide)}</li><li class="synth">${synth}</li>` + html + pli + `<li class="bilan-li">${blocBilan()}</li>`;
+  $('list').innerHTML = quot + `<li class="crans-li">${pastilles(recos, rapide, best, minRapide, Math.min(...rows.map(x => x.c.eur)))}</li><li class="synth">${synth}</li>` + html + pli + `<li class="bilan-li">${blocBilan()}</li>`;
   majAvancement(false);
   nuage(rows, k, nom); majMethode(); reprendre();
   if (etapeVue !== null && !$('list').querySelector('[data-etape]')) toutLeTrajet();   // plus de feuille à l'écran
@@ -643,9 +633,10 @@ ${depenses(best.c, rapide.c.eur, remb, motPeage(best.r, best.c))}${ticket}
   majTrafic();   // sans effet sans clé, pendant la recherche, ou si le recalcul tourne déjà
 }
 
-// « Méthode de calcul » : le seuil de radinerie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
+// « Méthode de calcul » : le seuil d'économie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
+const seuilTxt = v => (v < 1 ? `${v * 60}\u00a0s` : `${v}\u00a0min`), regleMois = () => `${3 / SEUIL_QUOTIDIEN}\u00a0€/mois pour 3\u00a0min`;   // le même seuil, dit comme l'auteur l'a choisi
 function majSeuil() {
-  const txt = v => (v < 1 ? `${v * 60} s` : `${v} min`), segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
+  const txt = seuilTxt, segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
   for (const id of ['seuil', 'seuil2']) $(id).innerHTML = segs;   // « Méthode de calcul » et réglages (3.31.0)
   $('pres').innerHTML = PRES.map(v => `<button type="button" data-p="${v}" aria-pressed="${v === pres}">${v ? `${v} €` : 'Non'}</button>`).join('');
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
@@ -659,18 +650,19 @@ const etatResultat = () => (!enCours() ? 'fini' : rech.etat === 'encours' && (co
 /** Le détour accepté : quatre pastilles en tête des résultats (3.38.0 ; avant, dans les réglages), chacune avec ce qu'elle rapporte
  *  sur la recherche en cours, face au plus rapide. `recos` : le recommandé de chaque cran ; `vu` : le trajet affiché (choisi
  *  à la main, aucune pastille n'est active). Des crans voisins qui donnent le même trajet n'en font qu'une, large comme eux
- *  tous : « Équilibré (idem Radin et Max) » (3.40.0). La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut.
+ *  tous : « Pressé (idem Équilibré et Économe) » (3.40.0). Max garde toujours la sienne (3.96.0, accord de l'auteur) : au même trajet que les
+ *  autres, elle dit « Déjà le moins cher », ou « Rien de rentable » si l'on voit moins cher ailleurs. `bas` : le prix le plus bas de toutes les pistes. La toucher garde le cran en cours s'il en fait partie, sinon celui par défaut.
  *  Tant que ça cherche, les quatre restent séparées : fusionnées, elles passaient pour un résultat définitif (3.50.0). Au tout
  *  début, leurs noms seuls : les premiers montants bougent trop (3.51.0). */
-const pastilles = (recos, rapide, vu, minRapide) => {
+const pastilles = (recos, rapide, vu, minRapide, bas) => {
   const groupes = [], etat = etatResultat(), prov = etat !== 'fini';
-  recos.forEach((x, i) => { if (!prov && i && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
+  recos.forEach((x, i) => { if (!prov && i && i < 3 && x === recos[i - 1]) groupes.at(-1).push(i); else groupes.push([i]); });
   return `<div class="crans" id="crans" data-etat="${etat}" role="group" aria-label="${prov ? 'Provisoire. ' : ''}Détour accepté : gain${mois ? ' par mois' : ''} et temps en plus sur le trajet le plus rapide">${groupes.map(g => {
     const x = recos[g[0]], c = [cran, CRAN_DEF].find(i => g.includes(i)) ?? g[0], n = g.length;
     // Sans détour utile : « Rien sous 30 min » si le suivant est plus loin, « Aucun détour rentable » s'il est là, mais rapporte trop peu (3.67.1).
     const sous = detourAuto(minRapide, g.at(-1)), apres = recos[g.at(-1) + 1], rien = apres && ecartT(rapide.r.min, apres.r.min) > sous ? `Rien sous ${fmtT(sous)}` : 'Aucun détour rentable';
     const trait = g.map((i, j) => `var(--cran-${i}) ${j / n * 100}% ${(j + 1) / n * 100}%`).join(',');
-    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span>${etat === 'noms' ? '<b class="vide">&nbsp;</b><small class="vide">&nbsp;</small>' : x === rapide ? `<b class="mot">Le plus rapide</b>${n > 1 ? `<small>${rien}</small>` : ''}` : `<b>−${ecartE(rapide.c.eur, x.c.eur)} €</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small>`}</button>`;
+    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span>${etat === 'noms' ? '<b class="vide">&nbsp;</b><small class="vide">&nbsp;</small>' : !prov && g[0] === 3 && x === recos[2] ? `<b class="mot rien">${ecartE(x.c.eur, bas) > 0 ? 'Rien de rentable' : 'Déjà le moins cher'}</b>` : x === rapide ? `<b class="mot">Le plus rapide</b>${n > 1 ? `<small>${rien}</small>` : ''}` : `<b>−${prixE(ecartE(rapide.c.eur, x.c.eur))}${mois ? '<small class="mois">/mois</small>' : ''}</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small>`}</button>`;
   }).join('')}</div>`;
 };
 
@@ -705,16 +697,16 @@ $('list').addEventListener('click', e => {
   if (!enCours()) { const lieux = ends; (async () => { for (const f of FINITIONS) await f(() => ends === lieux, () => {}); })(); }
 });
 function depenses(c, ref, remb, motP = 'Péage') {
-  const W = (depenses.l || 360) - (ecranLarge() ? 32 : 24);   // moins le cadre (styles.css .cadre)
-  const p = parts(c), eco = Math.max(0, Math.round(ref) - p.tot), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
+  const W = (depenses.l || 360) - (ecranLarge() ? 32 : 24) - 24;   // moins le cadre et la flèche (styles.css .cadre, .cout-b)
+  const p = parts(c, cents), eco = Math.max(0, ecartE(ref, p.tot)), px = v => v / Math.max(1, p.tot + eco) * (W - 6);
   const tient = (texte, place) => largeurEtiquette(texte, 13) - 14 <= place;
-  const bloc = (k, mot, v) => (v < 1 ? '' : `<span class="b-${k}" style="flex:${v}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${v} €</b></span>`);
+  const bloc = (k, mot, v) => (v < UN() ? '' : `<span class="b-${k}" style="flex:${v * 100}">${tient(mot, Math.max(px(v), BLOC_MIN)) ? `<i>${mot}</i>` : ''}<b>${prixE(v)}</b></span>`);
   // L'économie, dans son bloc vert (3.46.0) ; plus étroit, « Pas de péage, −28 € » (3.50.0) ; trop étroit pour un mot, « −8 € », comme dans la pastille.
-  const mot = [...(p.peage < 1 && !remb ? ['Économie, pas de péage', 'Pas de péage'] : []), 'Économie'].find(x => tient(x, px(eco)));
-  const gain = mot ? `<i>${mot}</i><b>${mot === 'Pas de péage' ? '−' : ''}${eco} €</b>` : `<b>−${eco} €</b>`;   // sa place est gardée, comme aux autres (3.62.3 : « −17 € » laissait un bloc vide)
-  return `<div class="depenses" role="img" aria-label="Carburant ${p.conso} €, usure ${p.usure} €, ${p.peage >= 1 ? `${motP.toLowerCase()} ${p.peage} €` : 'pas de péage'}${eco >= 1 ? `, ${eco} € économisés sur le plus rapide` : ''}">`
+  const mot = [...(p.peage < UN() && !remb ? ['Économie, pas de péage', 'Pas de péage'] : []), 'Économie'].find(x => tient(x, px(eco)));
+  const gain = mot ? `<i>${mot}</i><b>${mot === 'Pas de péage' ? '−' : ''}${prixE(eco)}</b>` : `<b>−${prixE(eco)}</b>`;   // sa place est gardée, comme aux autres (3.62.3 : « −17 € » laissait un bloc vide)
+  return `<div class="depenses" role="img" aria-label="Carburant ${prixE(p.conso)}, usure ${prixE(p.usure)}, ${p.peage >= UN() ? `${motP.toLowerCase()} ${prixE(p.peage)}` : 'pas de péage'}${eco >= UN() ? `, ${prixE(eco)} économisés sur le plus rapide` : ''}">`
     + bloc('conso', 'Carburant', p.conso) + bloc('usure', 'Usure', p.usure) + bloc('peage', motP, p.peage)
-    + (eco >= 1 ? `<span class="b-eco" style="flex:${eco}">${gain}</span>` : '') + '</div>';
+    + (eco >= UN() ? `<span class="b-eco" style="flex:${eco * 100}">${gain}</span>` : '') + '</div>';
 }
 
 // Le graphique, toujours visible : sur téléphone sous le prix, en écran large en vignette sur la carte, réductible en
@@ -726,12 +718,16 @@ let dejaVus = new Set();   // points déjà dessinés : les nouvelles pistes app
 /** `etape` (« Méthode de calcul ») : 1, les pistes ; 2, les marches ; 3, le choix ; 0, tout, points touchables.
  *  `lim`, `n` : détour accepté et seuil ; `reco` : identifiant du recommandé. */
 function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, reco = recoId } = {}) {
-  const G = 38, D = 14, HT = 16, B = 26;   // marges (gauche, droite, haut, bas)
+  const G = 38, HT = 16, B = 26;   // marges (gauche, haut, bas)
   const rapide = rows[k.rapide], t0 = rapide.r.min, p0 = rapide.c.eur;
-  const montres = [...k.escalier, ...k.variantes], choix = rows[k.choix];
-  const xmax = Math.max(10, ...(k.tout ? [...montres, ...k.masques] : montres).map(j => rows[j].r.min - t0), ...[lim, k.detour].filter(Number.isFinite)) * 1.08;
+  const montres = [...k.escalier, ...k.variantes], choix = rows[k.choix], gris = k.gris || [], seul = k.escalier.length === 1;
+  const xmax = Math.max(10, ...(k.tout ? [...montres, ...k.masques] : montres).map(j => rows[j].r.min - t0), ...[lim, k.detour].filter(Number.isFinite), ...(seul ? gris.map(g => Math.min(g.m, t0)) : [])) * 1.08;
+  // Toutes les pistes y sont : celles qui dépassent le cadre se serrent dans une bande à droite, sans quadrillage, qui finit à la plus longue.
+  const loin = Math.max(0, ...gris.map(g => g.m)), bande = loin > xmax ? 34 : 0, D = 14 + bande;
   const ys = montres.map(j => rows[j].c.eur), etendue = p0 - Math.min(...ys);
-  const ymin = Math.min(...ys) - Math.max(etendue * 0.3, 2), ymax = p0 + Math.max(etendue * 0.18, 2);   // en bas, la place des étiquettes
+  // Au-dessus du plus rapide, les points gris n'écrasent pas les marches : un tiers de la hauteur au plus, puis la marge du haut. Sans marche, ils prennent la place.
+  const cher = Math.max(p0, ...gris.map(g => g.e)), marge = Math.max(etendue * 0.18, 2), plafond = seul ? p0 : etendue / 2;
+  const ymin = Math.min(...ys) - Math.max(etendue * 0.3, 2), ymax = p0 + Math.max(marge, Math.min(plafond, (cher - p0) * 1.08));   // en bas, la place des étiquettes
   const X = m => G + m / xmax * (W - G - D), Y = e => HT + (ymax - e) / (ymax - ymin) * (H - HT - B);
   const pas = (e, choix, n) => choix.find(v => e / v <= n) || choix.at(-1);
   const px = pas(xmax, [5, 10, 15, 30, 60, 120, 240], Math.max(3, Math.floor(W / 110)));
@@ -741,6 +737,8 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   if (etape !== 1 && etape !== 2 && lim > 0) svg += `<rect class="n-zone" x="${X(0)}" y="${HT}" width="${X(Math.min(lim, xmax)) - X(0)}" height="${H - HT - B}"/>`;
   for (let v = 0; v <= xmax; v += px) svg += `<line class="n-grille" x1="${X(v)}" x2="${X(v)}" y1="${HT}" y2="${H - B}"/><text class="n-axe" x="${X(v)}" y="${H - B + 16}" text-anchor="${v ? 'middle' : 'start'}">${fx(v)}</text>`;
   for (let v = Math.ceil(ymin / py) * py; v <= ymax; v += py) svg += `<line class="n-grille" x1="${G}" x2="${W - D}" y1="${Y(v)}" y2="${Y(v)}"/><text class="n-axe" x="${G - 5}" y="${Y(v) + 4}" text-anchor="end">${v} €</text>`;
+  const der = Math.floor(xmax / px) * px;
+  if (bande && X(der) + fx(der).length * 3.3 + 8 < W - fx(loin).length * 6.6) svg += `<text class="n-axe" x="${W - 2}" y="${H - B + 16}" text-anchor="end">${fx(loin)}</text>`;
   // Ligne du seuil depuis chaque marche : 1 € de moins toutes les `n` min. La marche suivante passe dessous (elle
   // rapporte assez ; un trait fin montre l'écart) ; la ligne de la dernière marche va jusqu'au bord.
   const marches = k.escalier.map(j => rows[j]), fins = [];
@@ -760,14 +758,17 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   const point = (j, cls, r) => {
     const x = rows[j], m = x.r.min - t0;
     if (m > xmax || x.c.eur > ymax || x.c.eur < ymin) return '';
-    const cx = X(m).toFixed(1), cy = Y(x.c.eur).toFixed(1), titre = `<title>${esc(`${nom(x)} · ${fmtE(x.c.eur)} · ${fmtT(x.r.min)}`)}</title>`;
+    const cx = X(m).toFixed(1), cy = Y(x.c.eur).toFixed(1), titre = `<title>${esc(`${nom(x)} · ${prixE(x.c.eur)} · ${fmtT(x.r.min)}`)}</title>`;
     const neuf = !etape && !dejaVus.has(x.id) ? ` n-neuf" style="animation-delay:${j * 37 % 400}ms` : '';
     if (!etape) dejaVus.add(x.id);
     return cls === 'n-ecarte' || etape ? `<circle class="${cls}${neuf}" cx="${cx}" cy="${cy}" r="${r}">${etape ? '' : titre}</circle>`
-      : `<g class="n-pt" data-n="${x.id}" role="button" tabindex="0" aria-pressed="${x === choix}" aria-label="${esc(`${nom(x)} · ${fmtE(x.c.eur)} · ${fmtT(x.r.min)}`)}">${titre}<circle class="n-cible" cx="${cx}" cy="${cy}" r="12"/><circle class="${cls}${neuf}" cx="${cx}" cy="${cy}" r="${r}"/></g>`;
+      : `<g class="n-pt" data-n="${x.id}" role="button" tabindex="0" aria-pressed="${x === choix}" aria-label="${esc(`${nom(x)} · ${prixE(x.c.eur)} · ${fmtT(x.r.min)}`)}">${titre}<circle class="n-cible" cx="${cx}" cy="${cy}" r="12"/><circle class="${cls}${neuf}" cx="${cx}" cy="${cy}" r="${r}"/></g>`;
   };
   const tout = etape === 1, choisi = j => j === k.choix && etape !== 2;
   if (!etape) svg += `<circle class="n-onde" cx="${X(rows[k.choix].r.min - t0).toFixed(1)}" cy="${Y(rows[k.choix].c.eur).toFixed(1)}" r="8"/>`;   // tant que ça cherche
+  // Un seul tracé pour tous (des traits de longueur nulle, à bouts ronds) : 700 pistes ne pèsent rien.
+  const Xg = m => (m <= xmax ? X(m) : W - D + 6 + (m - xmax) / (loin - xmax) * bande), Yg = e => (e <= ymax ? Math.min(Y(e), H - B - 4) : HT - (e - ymax) / (cher - ymax) * (HT - 4));
+  if (gris.length && etape !== 2 && etape !== 3) svg += `<path class="n-gris" d="${gris.map(g => `M${Xg(g.m).toFixed(1)} ${Yg(g.e).toFixed(1)}h0`).join('')}"/>`;
   svg += k.masques.map(j => point(j, 'n-ecarte', 2.5)).join('');
   svg += k.variantes.filter(j => !choisi(j)).map(j => point(j, tout ? 'n-ecarte' : 'n-var', tout ? 2.5 : 4.5)).join('');
   svg += k.escalier.filter(j => !choisi(j)).map(j => point(j, tout ? 'n-ecarte' : 'n-marche', tout ? 2.5 : 5.5)).join('');
@@ -778,7 +779,7 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   const ici = j => ({ x: X(rows[j].r.min - t0), y: Y(rows[j].c.eur), r: choisi(j) ? 8 : 5.5 });
   const prix = [...new Set([k.choix, k.escalier.find(j => rows[j].id === reco), k.escalier[0], k.escalier.at(-1), ...(k.crans || []), ...k.escalier])]
     .filter(j => j !== undefined).map(j => {
-      const gros = choisi(j), l1 = fmtE(rows[j].c.eur), l2 = rows[j].id === reco && etape !== 2 ? 'Recommandé' : '';
+      const gros = choisi(j), l1 = prixE(rows[j].c.eur), l2 = rows[j].id === reco && etape !== 2 ? 'Recommandé' : '';
       return { ...ici(j), gros, l1, l2, w: Math.max(l1.length * (gros ? 9.4 : 8), l2.length * 8), h: l2 ? 30 : 15, force: gros };
     });
   placerPrix(prix, { points: montres.map(ici), traits: courbe.slice(1).map((b, i) => [courbe[i].x, courbe[i].y, b.x, b.y]), fins, cadre: [G, 0, W, H - B] }).forEach((p, i) => {
@@ -789,7 +790,7 @@ function svgNuage(rows, k, nom, W, H, { etape = 0, lim = limite, n = seuilVu, re
   return cadre();
   function cadre() {
     const q = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
-    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="${etape ? 'img' : 'group'}" aria-label="Trajets selon le temps en plus et le prix : ${q(k.escalier.length, 'marche', 'marches')}, ${q(k.variantes.length, 'autre trajet', 'autres trajets')}, ${q(k.masques.length, 'écarté', 'écartés')}">${svg}</svg>`;
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="${etape ? 'img' : 'group'}" aria-label="Trajets selon le temps en plus et le prix : ${q(k.escalier.length, 'marche', 'marches')}, ${q(k.variantes.length, 'autre trajet', 'autres trajets')}, ${q(k.masques.length + gris.length, 'écarté', 'écartés')}">${svg}</svg>`;
   }
 }
 function nuage(rows, k, nom) {
@@ -807,7 +808,7 @@ function nuage(rows, k, nom) {
   const H = Math.round(large ? vignetteGrande ? Math.max(210, Math.min(W * 0.75, innerHeight - 350)) : Math.min(Math.max(W * 0.56, 160), 210)
     : Math.max(240, Math.min(W * 1.1, innerHeight * 0.6 - 140)));   // téléphone : toujours grand, il tient sous la carte (3.44.0)
   cible.innerHTML = svgNuage(rows, k, nom, W, H)
-    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Petits gains</li>' : ''}<li>Toucher pour choisir</li></ul>`;
+    + `<ul class="n-leg"><li><i class="n-l-marche"></i>Marches</li>${k.variantes.length ? '<li><i class="n-l-var"></i>Petits gains</li>' : ''}${k.masques.length || k.gris?.length ? '<li><i class="n-l-gris"></i>Écartés</li>' : ''}<li>Toucher pour choisir</li></ul>`;
 }
 // « Méthode de calcul » : ses trois gestes et l'addition, sur la dernière recherche ; sans recherche, un exemple.
 const EXEMPLE = [[180, 74], [196, 61], [228, 44], [214, 58], [270, 41], [189, 73], [205, 66], [219, 63], [236, 52], [242, 47], [252, 55], [201, 70], [231, 60], [262, 49], [247, 64]];
@@ -816,14 +817,20 @@ const EXEMPLE = [[180, 74], [196, 61], [228, 44], [214, 58], [270, 41], [189, 73
 function tableauDetour(min) {
   const t = m => (m < 60 ? `${m}\u00a0min` : m % 60 ? fmtT(m) : `${m / 60}\u00a0h`);   // le nombre et son unité ne se séparent pas
   const plage = (a, b) => (a === b ? t(a) : `${(a < 60) === (b < 60) ? parseInt(t(a)) : t(a)} à ${t(b)}`);   // « 1 à 2 h », « 30 min à 1 h »
-  $('detours').innerHTML = `<thead><tr><th scope="col">Le plus rapide</th>${[0, 1, 2].map(c => `<th scope="col" style="--trait:var(--cran-${c})">${CRANS[c]}</th>`).join('')}</tr></thead><tbody>`
-    + lignesDetour().map(({ de, a, max }) => {
-      const ici = min != null && min >= de && min < a, nom = !de ? `sous ${t(a)}` : a === Infinity ? `${t(de)} et plus` : plage(de, a);
-      return `<tr${ici ? ' class="courante"' : ''}><th scope="row">${nom}${ici ? '<small>ce trajet</small>' : ''}</th>${max.map(([x, y], c) => `<td${ici && c === cran ? ' class="choisi"' : ''}>+${ici ? t(detourAuto(min, c)) : plage(x, y)}</td>`).join('')}</tr>`;
-    }).join('') + '</tbody>';
+  // Deux modes, deux seuils (3.93.0, demande de l'auteur) : au quotidien, des euros par mois ; sinon, des euros par trajet. Sous 30 min, les deux
+  // existent (« Partir maintenant ») : la ligne surlignée est celle du mode en cours.
+  const lignes = (l, duMode) => l.map(({ de, a, max }) => {
+    const ici = duMode && min != null && min >= de && min < a, nom = !de ? `sous ${t(a)}` : a === Infinity ? `${t(de)} et plus` : plage(de, a);
+    return `<tr${ici ? ' class="courante"' : ''}><th scope="row">${nom}${ici ? '<small>ce trajet</small>' : ''}</th>${max.map(([x, y], c) => `<td${ici && c === cran ? ' class="choisi"' : ''}>+${ici ? t(detourAuto(min, c)) : plage(x, y)}</td>`).join('')}</tr>`;
+  }).join('');
+  const mode = (nom, regle) => `<tr class="mode"><th colspan="4" scope="rowgroup"><b>${nom}</b> ${regle}</th></tr>`, l = lignesDetour();
+  $('detours').innerHTML = `<thead><tr><th scope="col">Le plus rapide</th>${[0, 1, 2].map(c => `<th scope="col" style="--trait:var(--cran-${c})">${CRANS[c]}</th>`).join('')}</tr></thead>`
+    + `<tbody>${mode('Trajet quotidien', `${regleMois()} de plus, 2\u00a0€/mois au moins`)}${lignes(l.filter(x => x.a <= QUOTIDIEN_MAX), mois)}</tbody>`
+    + `<tbody>${mode('Trajet unique', `1\u00a0€ pour ${seuilTxt(seuil)} de plus, 2\u00a0€ au moins (0,50\u00a0€ sous 1\u00a0h)`)}${lignes(l, !mois)}</tbody>`;
 }
 function majMethode() {
   if (!$('calcul').open) return;
+  $('regle-m').textContent = nuageArgs && mois ? regleMois() : `1\u00a0€ toutes les ${seuilTxt(seuil)}`;
   let [rows, k, nom] = nuageArgs || [], opt = {};
   if (!rows) {
     rows = EXEMPLE.map(([min, eur], id) => ({ id, r: { min }, c: { eur, fuel: eur * 0.38, wear: eur * 0.32, toll: eur * 0.3 } }));
@@ -835,7 +842,7 @@ function majMethode() {
     f.innerHTML = svgNuage(rows, k, nom, W, Math.min(Math.round(W * 0.62), 230), { ...opt, etape });
   }
   tableauDetour(nuageArgs ? k.minRapide : null);
-  const c = rows[k.choix].c, p = parts(c), bloc = (cls, nom, v, d) => `<div class="add-${cls}"><small>${cls === 'total' ? '' : `<i class="pt pt-${cls}"></i>`}${nom}</small><b>${v} €</b><small>${d}</small></div>`;
+  const c = rows[k.choix].c, p = parts(c, cents && !!nuageArgs), bloc = (cls, nom, v, d) => `<div class="add-${cls}"><small>${cls === 'total' ? '' : `<i class="pt pt-${cls}"></i>`}${nom}</small><b>${nuageArgs ? prixE(v) : fmtE(v)}</b><small>${d}</small></div>`;
   $('addition').innerHTML = [bloc('conso', 'Carburant', p.conso, 'litres × prix'), bloc('usure', 'Usure', p.usure, 'km × usure'), bloc('peage', 'Péage', p.peage, c.rembourse ? 'remboursé' : p.peage ? 'tickets réels' : 'pas de péage')].join('<i>+</i>')
     + `<i>=</i>${bloc('total', nuageArgs ? 'Trajet choisi' : 'Exemple', p.tot, nuageArgs && mois ? 'par mois' : 'par trajet')}`;
 }
@@ -848,7 +855,7 @@ const redessinerNuage = () => { if (nuageArgs) nuage(...nuageArgs); majMethode()
 // Les grandes lignes du trajet choisi, en sept étapes au plus : la route, le panneau à suivre dans sa couleur, les km, le péage.
 // Toucher une étape la montre sur la carte ; la toucher encore remontre tout le trajet.
 const SORTIE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3M7 15c0-5 4-7 11-7M14 4l4 4-4 4"/></svg>';   // la bretelle qui quitte la route
-let feuilleOuverte = false, feuilleLigne = false, etapeVue = null, zones = [], feuilleDe = -1, lues = [];   // `zones` : les bouts du tracé, dans l'ordre des lignes ; `lues` : ce que tous les trajets savent des routes
+let feuilleOuverte = false, detailOuvert = false, etapeVue = null, zones = [], feuilleDe = -1, lues = [];   // `zones` : les bouts du tracé, dans l'ordre des lignes ; `lues` : ce que tous les trajets savent des routes
 const commune = nom => (nom === ICI || parseLatLon(nom) ? null : surDeuxLignes(nom).at(-1).replace(/\s*\([^)]*\)$/, ''));
 function feuille({ id, r, c }) {
   const o = r.src || r, pts = r.pts, classe = c.classe;
@@ -890,23 +897,26 @@ function voirEtape(j) {
 }
 
 // ---------- Le plein le moins cher sur la route (3.67.0, stations.js) ----------
-// Un bouton entre la feuille de route et Maps, avec le gain ; ouvert, trois stations au plus ; en toucher une l'ajoute au trajet Maps.
+// Un bouton entre la feuille de route et Maps, avec le gain ; ouvert, une station tous les 200 km environ, trois au moins ; en toucher une l'ajoute au trajet Maps.
 const POMPE = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14M3.5 20h12M7.5 8h4M14 11h1.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9.5L17 6.5"/></svg>';
 const lusPlein = new WeakMap();   // tracé → {carbu, l: stations lues, cle, utiles: candidates, detours: id → {km, min} mesuré ou null, bonnes}
-const MESURES = 5;
+const MESURES = 16;
 let pleinOuvert = false, pleinPris = null, pleinT = 0, pleinVu = null;   // `pleinPris` : la station ajoutée au trajet Maps ; `pleinVu` : tracé affiché
-/** Les stations du trajet affiché qui valent leur détour, ou null tant qu'elles ne sont pas lues et mesurées. */
+/** Les stations mesurées du trajet affiché, ou null tant qu'elles ne sont pas lues. */
 function plein(r, s) {
   const v = lusPlein.get(r.pts);
   clearTimeout(pleinT); pleinVu = r.pts;
   if (s.carbu === ELEC) return null;
   if (!v || v.carbu !== s.carbu) { if (!enCours() && navigator.onLine) pleinT = setTimeout(lirePlein, 700, r.pts, s.carbu); return null; }   // le trajet reste affiché : on demande
   if (!v.l) return null;
-  const prix = { prixRef: s.prix, kmCout: s.usure + s.croute * s.prix / 100 }, vaut = l => valentLeDetour(l, v.detours, { ...prix, seuil }), cle = `${prix.prixRef} ${prix.kmCout} ${seuil} ${v.detours.size}`;
+  const kmCout = s.usure + s.croute * s.prix / 100, cle = `${s.prix} ${kmCout} ${seuil} ${v.detours.size}`;
   // Une station écartée une fois mesurée laisse sa place à une voisine, elle aussi à mesurer.
-  if (v.cle !== cle) { v.cle = cle; v.utiles = stationsUtiles(r.src || r, v.l.filter(x => !v.detours.has(x.id) || vaut([x]).length), { ...prix, seuil }); }
-  if (v.detours.size < MESURES && v.utiles.some(x => !v.detours.has(x.id))) { mesurerDetours(r, v); return null; }
-  return (v.bonnes = vaut(v.utiles));
+  if (v.cle !== cle) {
+    const choisir = l => stationsUtiles(r.src || r, l, { prixRef: s.prix, kmCout, seuil, detours: v.detours });
+    v.cle = cle; v.utiles = choisir(v.l); v.bonnes = choisir(v.l.filter(x => v.detours.has(x.id)));   // seules les mesurées se montrent : elles arrivent une à une
+  }
+  if (v.detours.size < MESURES && v.utiles.some(x => !v.detours.has(x.id))) mesurerDetours(r, v);
+  return v.bonnes;
 }
 /** Le vrai détour de chaque station (3.67.5) : une requête chacune, `MESURES` au plus par trajet. S'arrête si on passe à un autre trajet, reprend au retour. */
 async function mesurerDetours(r, v) {
@@ -919,6 +929,7 @@ async function mesurerDetours(r, v) {
     let d = await mesurer();
     if (!d) { if (parti()) break; d = await mesurer(); }   // serveur occupé : une seconde chance, la bonne station se perdait (3.67.6)
     v.detours.set(x.id, d);
+    if (pleinVu === r.pts) render();
   }
   v.mesure = false;
   if (pleinVu === r.pts) render();
@@ -932,15 +943,34 @@ async function lirePlein(pts, carbu) {
 const stationPrise = r => (pleinPris && lusPlein.get(r.pts)?.bonnes?.find(s => s.id === pleinPris)) || null;
 const prixLitre = p => `${p.toFixed(2).replace('.', ',')} €`;
 const boutonPlein = l => (!l || !l.length ? '' : `<button type="button" class="plein-b${l.some(s => s.id === pleinPris) ? ' pris' : ''}" id="plein" aria-expanded="${pleinOuvert}" aria-label="Plein sur la route, à partir de ${prixLitre(Math.min(...l.map(s => s.prix)))} le litre">${POMPE}<b>${prixLitre(Math.min(...l.map(s => s.prix)))}</b></button>`);
-const listePlein = l => `<ul class="pl" aria-label="Plein le moins cher sur la route">${l.map(s => `<li><button type="button" data-plein="${s.id}" aria-pressed="${s.id === pleinPris}"><span class="pl-km">${s.km < 1 ? 'Départ' : `${Math.round(s.km)} km`}</span><span class="pl-n"><b>${esc(s.ville)}</b><small>${esc(s.adresse)}</small></span>`
-  + `<span class="pl-p">${prixLitre(s.prix)}<small><b>−${Math.round(s.gain)} €</b> ${s.min < 0.5 ? 'sur la route' : `pour +${Math.round(s.min)} min`}</small></span>${s.id === pleinPris ? trace('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : trace('<path d="M12 5v14M5 12h14"/>')}</button></li>`).join('')}</ul><p class="fr-note">Gain sur ${PLEIN_L} L face au prix moyen, détour déduit. Minutes : le détour, sans le plein. Automates 24 h/24. Un toucher ajoute l'arrêt à Maps.</p>`;
+const ecartPlein = g => { const e = Math.round(g); return e > 0 ? `<b>−${e} €</b>` : e < 0 ? `+${-e} €` : '±0 €'; };
+// Le titre dit la règle (3.84.1) : à partir de 500 km, trois stations et plus, tous les 200 km environ ; plus court, elles sont plus serrées.
+const titrePlein = (n, km) => (km >= 500 ? 'Stations les plus rentables, tous les 200 km' : n > 1 ? `Les ${n} stations les plus rentables` : 'La station la plus rentable');
+const listePlein = (l, km) => `<p class="pl-tit" id="pl-tit">${titrePlein(l.length, km)}</p><ul class="pl" aria-labelledby="pl-tit">${l.map(s => `<li><button type="button" data-plein="${s.id}" aria-pressed="${s.id === pleinPris}"><span class="pl-km">${s.km < 1 ? 'Départ' : `${Math.round(s.km)} km`}</span><span class="pl-n"><b>${esc(s.ville)}</b></span>`
+  + `<span class="pl-p">${prixLitre(s.prix)}<small>${ecartPlein(s.gain)} ${s.min < 0.5 ? 'sur la route' : `${Math.round(s.gain) > 0 ? 'pour' : 'et'} +${Math.round(s.min)} min`}</small></span>${s.id === pleinPris ? trace('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : trace('<path d="M12 5v14M5 12h14"/>')}</button></li>`).join('')}</ul>`;
+/** Ajoute la station à Maps, ou l'en retire. Ajoutée, une pompe part de `depuis` et se pose sur le bouton Maps (3.87.0, demande de l'auteur). */
+const VOL_MS = 550;
+function prendreStation(id, depuis) {
+  const d = depuis?.getBoundingClientRect();
+  pleinPris = pleinPris === id ? null : id;
+  render();
+  const maps = $('list').querySelector('.cadre .maps'), pic = maps?.querySelector('.pic'), a = pic?.getBoundingClientRect();
+  if (!d || !a || a.top < 0 || a.bottom > innerHeight || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const vol = document.createElement('span'), dx = a.x + a.width / 2 - d.x - d.width / 2, dy = a.y + a.height / 2 - d.y - d.height / 2;
+  vol.className = 'vol'; vol.innerHTML = POMPE; vol.style.left = `${d.x + d.width / 2}px`; vol.style.top = `${d.y + d.height / 2}px`;
+  document.body.append(vol);
+  vol.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.25, easing: 'ease-in' }, { transform: `translate(${dx}px,${dy}px) scale(.7)`, opacity: 1 }], { duration: VOL_MS, easing: 'ease-out' })
+    .finished.catch(() => { /* interrompu : la pompe est déjà sur Maps */ }).then(() => vol.remove());
+  pic.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.35)', offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 320, delay: VOL_MS - 40, fill: 'backwards' });
+  maps.animate([{ transform: 'none' }, { transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 320, delay: VOL_MS - 40 });
+}
 $('list').addEventListener('click', e => {
   const b = e.target.closest('#plein, [data-plein]'); if (!b) return;
-  if (b.id === 'plein') { pleinOuvert = !pleinOuvert; if (pleinOuvert) { feuilleOuverte = false; if (etapeVue !== null) voirEtape(etapeVue); } }
-  else pleinPris = pleinPris === +b.dataset.plein ? null : +b.dataset.plein;
-  render();
+  if (b.id === 'plein') { pleinOuvert = !pleinOuvert; if (etapeVue !== null) voirEtape(etapeVue); }   // les stations prennent la place des étapes
+  else prendreStation(+b.dataset.plein, b.querySelector('.pic'));
+  if (b.id === 'plein') render();
   (b.id === 'plein' ? $('plein') : $('list').querySelector(`[data-plein="${b.dataset.plein}"]`))?.focus({ preventScroll: true });
-  montrerCadre(pleinOuvert);
+  montrerCadre('#feuille');
 });
 
 // ---------- Carte : fond OpenStreetMap (Leaflet, copié dans vendor/leaflet) ----------
@@ -1170,7 +1200,7 @@ function draw() {
   for (const s of pompes) {
     s.ps = [s.p];
     s.m = L.marker(s.p, { keyboard: false, icon: L.divIcon({ className: `etape pompe${s.id === pleinPris ? ' pris' : ''}`, iconSize: [10, 10], html: `<span class="etape-p"></span><span class="etape-t">${POMPE}${prixLitre(s.prix)}</span>` }) })
-      .on('click', () => { pleinPris = pleinPris === s.id ? null : s.id; render(); }).addTo(calque);
+      .on('click', e => prendreStation(s.id, e.target.getElement()?.querySelector('.pic'))).addTo(calque);
   }
   reperes = [...pompes, ...villes];
   requestAnimationFrame(placerEtapes);
@@ -1315,19 +1345,12 @@ function prendreCran(c) {
   cran = c; limiteAuto = true; choixMain = -1; render();
   if (cadrageLibre) retrouverTrajet();
 }
-/** Choisit un trajet (graphique, liste) : la synthèse, la carte et « Ouvrir dans Maps » suivent. Le recommandé, lui,
- *  rend la main à l'appli. `ouvrir` : sa carte dépliée dans la liste ; `surPlace` : sans remonter à la synthèse. */
-function choisir(id, ouvrir = false, surPlace = false) {
+/** Choisit un trajet (graphique, liste) : la carte du résultat, la carte et Maps suivent. Le recommandé, lui, rend la main à l'appli.
+ *  `surPlace` : sans remonter à la carte du résultat. */
+function choisir(id, surPlace = false) {
   limiteAuto = id === recoId; choixMain = limiteAuto ? -1 : id;
-  hot = ouvrir ? id : -1;
   render(); if (cadrageLibre) retrouverTrajet();
-  if (!ouvrir && !surPlace) defilerDoux(behavior => scrollTo({ top: 0, behavior }));   // la synthèse, qui vient de changer
-}
-// Titre de la synthèse : le détail du trajet, déplié dans la liste.
-function detailler(id) {
-  hot = id; render();
-  const li = document.querySelector(`#list .tr[data-i="${id}"]`);
-  if (li) defilerDoux(behavior => li.scrollIntoView({ behavior, block: 'nearest' }));
+  if (!surPlace) defilerDoux(behavior => scrollTo({ top: versCadre('.dist'), behavior }));   // le résultat, qui vient de changer
 }
 
 // ---------- Exploration approfondie (automatique, à chaque recherche) ----------
@@ -1515,13 +1538,6 @@ function renderEnCours() {
   render(false); renderBientot(false, Math.max(0, render.vu + Math.max(DESSIN_MS, 4 * render.duree) - performance.now()));   // téléphone lent : moins souvent
 }
 
-/** Feux et ronds-points d'un trajet quotidien (« · 10 feux · 2 ronds-points »), ou rien. */
-function arretsTxt(r) {
-  const a = (r.src || r).arrets;
-  if (!a) return '';
-  return [[a.feux, 'feu', 'feux'], [a.ronds, 'rond-point', 'ronds-points']].filter(([n]) => n > 0).map(([n, u, us]) => ` · ${n} ${n > 1 ? us : u}`).join('');
-}
-
 async function explorer() {
   const moi = expl = { etat: 'encours', cle: 'expl', fait: 0, total: moteur.cout(morceaux), stop: false }, m = moteur;
   const enCours = () => expl === moi && !moi.stop;
@@ -1553,9 +1569,9 @@ async function explorer() {
 let segs = new Map();   // segment du tracé (« lat,lon>lat,lon ») → {v: limitation, t: payant, a: autoroute}
 const cleSeg = (pts, i) => `${pts[i]}>${pts[i + 1]}`;
 const indicesSegs = list => (list || []).flatMap(h => Array.from({ length: Math.max(0, h.i1 - h.i0) }, (_, k) => h.i0 + k));
-// Trajet quotidien (4.0 bêta) : tout le tracé est lu, pour classer ville et route d'après les limitations et compter
+// Petit trajet (sous une heure ; 4.0 bêta : le quotidien seul) : tout le tracé est lu, pour classer ville et route d'après les limitations et compter
 // les feux et les ronds-points (cost.js villeLimites).
-const segsUtiles = r => (court && r.rv ? r.pts.slice(1).map((_, i) => i)
+const segsUtiles = r => (petit && r.rv ? r.pts.slice(1).map((_, i) => i)
   : [...new Set([...(r.hwKm >= MIN_KM_110 ? indicesSegs(r.hw) : []), ...indicesSegs(r.peages)])]);
 const manque = (r, u, a, b) => u.some(i => i >= a && i < b && !segs.has(cleSeg(r.pts, i)));
 // Tout est-il connu ? `segs` ne fait que grandir : chaque trajet reprend au premier segment qui lui manquait, au lieu de tout
@@ -1563,7 +1579,7 @@ const manque = (r, u, a, b) => u.some(i => i >= a && i < b && !segs.has(cleSeg(r
 const lectures = new WeakMap();   // trajet → {de : ce dont dépend la liste, u : segments utiles, n : ceux déjà connus, cle : le prochain}
 function lecture(r) {
   let l = lectures.get(r);
-  const de = [segs, court, r.hw, r.peages, r.hwKm];
+  const de = [segs, petit, r.hw, r.peages, r.hwKm];
   if (!l || l.de.some((x, i) => x !== de[i])) lectures.set(r, l = { de, u: segsUtiles(r), n: 0, cle: '' });
   while (l.n < l.u.length && segs.has(l.cle ||= cleSeg(r.pts, l.u[l.n]))) { l.n++; l.cle = ''; }
   return l;
@@ -1574,16 +1590,18 @@ const toutLu = r => { const l = lecture(r); return l.n === l.u.length; };
 // autres gardent les estimations (2.0.2 : avant, tous les trajets, et la recherche traînait sans dire pourquoi).
 const traceLue = r => r.exact || r.lu || toutLu(r);
 // La carte des autoroutes (autoroutes.js, 3.79.0) : péages et limitations de France, gardés dans l'appli. Presque plus rien à demander au
-// serveur : il ne reste que l'étranger, une section neuve, et le trajet quotidien (feux et ronds-points).
+// serveur : il ne reste que l'étranger, une section neuve, et les petits trajets (feux et ronds-points).
 let carteAuto = null, carteDemandee = false, passes = new WeakSet();   // trajets déjà passés sur la carte
 function demanderCarte() {
   if (carteAuto || carteDemandee) return;
   carteDemandee = true;
   charger('autoroutes-data.js').then(m => { carteAuto = lireAutoroutes(m.AUTOROUTES); }).catch(() => { carteDemandee = false; });
 }
+/** Pour la recherche (3.98.0) : la carte segment par segment, ou null tant qu'elle n'est pas chargée. Sans péage annoncé, rien à lire. */
+const lirePeages = r => (!(r.peages && r.peages.length) ? [] : carteAuto ? attributs(r, [...indicesSegs(r.hw), ...indicesSegs(r.peages)], carteAuto).at : null);
 /** Ce que la carte dit du trajet `r` : une fonction segment → attributs, ou null si elle ne le connaît pas en entier (ce qu'elle sait sert quand même). */
 function parCarte(r) {
-  if (!carteAuto || court || passes.has(r)) return null;
+  if (!carteAuto || petit || passes.has(r)) return null;
   passes.add(r);
   const u = segsUtiles(r);
   if (!u.length) return null;
@@ -1596,7 +1614,7 @@ async function exactifier() {   // trajets connus de la carte, ou dont tous les 
   let n = 0, t = performance.now();
   for (const r of [...routes]) {
     if (performance.now() - t > TRANCHE) { await sleep(0); t = performance.now(); }
-    if (court && r.exact && r.rv && !r.arrets) r.exact = r.lu = false;   // devenu trajet quotidien : tout son tracé est à lire
+    if (petit && r.exact && r.rv && !r.arrets) r.exact = r.lu = false;   // devenu petit trajet : tout son tracé est à lire
     if (r.exact) continue;
     let at = parCarte(r);
     if (!at) {
@@ -1607,11 +1625,12 @@ async function exactifier() {   // trajets connus de la carte, ou dont tous les 
     if (r.peages && r.peages.length) { r.toll0 ??= r.tollKm; Object.assign(r, peagesExacts(r, at)); delete r.ouvrages; delete r.tickets; delete r.coupes; }
     const m = refsExactes(r, at);   // « N1014 » qui roule sur l'A14 : pastilles et feuille de route
     if (m.troncons !== r.troncons) { Object.assign(r, m); }
-    if (court && r.rv) { const v = villeLimites(r, at); Object.assign(r, { villeKm: v.villeKm, routeKm: v.routeKm, arrets: { feux: v.feux, ronds: v.ronds } }); }
+    if (petit && r.rv) { const v = villeLimites(r, at); Object.assign(r, { villeKm: v.villeKm, routeKm: v.routeKm, arrets: { feux: v.feux, ronds: v.ronds } }); }
     r.exact = true; delete r.j110; n++;   // ponts, tunnels et jumeau refaits au prochain affichage
   }
   return n;
 }
+const LUS_PETIT = 12;   // trajets retirés lus en plus sur un petit trajet : une requête chacun, une par seconde
 /** avance(lus, total, part du trajet en cours) : le total grandit si le classement fait entrer un trajet. `essentiel` :
  *  seulement le trajet recommandé et le plus rapide (prixSur) ; 'crans' : ceux des quatre pastilles. */
 async function lireTraces(actif, avance, essentiel = false) {
@@ -1620,7 +1639,7 @@ async function lireTraces(actif, avance, essentiel = false) {
     if (!actif()) return;
     if (await exactifier()) renderEnCours();   // nouveau classement (dernierClassement)
     if (!dernierClassement) return;
-    const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, traceLue, undefined, court ? MAX_RETIRES : 0)   // trajet quotidien : les retirés aussi
+    const { rows, k } = dernierClassement, liste = aRecalculer(rows, k, traceLue, undefined, petit ? LUS_PETIT : 0)   // petit trajet : les retirés aussi, au même tarif que les autres
       .filter(r => !essentiel || [k.choix, k.rapide, ...(essentiel === 'crans' ? k.crans || [] : [])].some(j => (rows[j].r.src || rows[j].r) === r));
     if (!liste.length) return;
     const r = liste[0], { u } = lecture(r), bouts = decoupe(r.pts).filter(([a, b]) => manque(r, u, a, b));
@@ -1759,7 +1778,7 @@ async function run(e) {
     depart = lireQuand(); demanderVent(a, b); merci = null; chercheLe = Date.now(); majCarnet();
     limiteAuto = !limiteLien; limiteLien = false; maintenant = false; choixMain = -1; dejaVus = new Set(); sansBac = false;
     compter('recherche'); demanderCarte();
-    lieux = ends = { a, b }; hot = -1; grandAngle = false; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = avances; avances = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
+    lieux = ends = { a, b }; grandAngle = false; routes = []; seq = 0; segs = new Map(); detours = new Map(); morceaux = avances; avances = new Map(); tt = nouveauTT(); dernierClassement = null; if (cleTT) etatCle(); vignetteOuverte = true; cartePleine(false);
     if (expl.etat === 'encours') expl.stop = true;   // une nouvelle recherche arrête l'exploration en cours
     expl = { etat: 'aucun' }; course = null;   // la barre repart de zéro
     pleinOuvert = false; pleinPris = null;
@@ -1772,11 +1791,11 @@ async function run(e) {
       const jauge = rech.etat === 'encours' ? rech : expl;
       try { return await morceau(...args); } finally { jauge.fait++; avancer(); }
     };
-    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0) }), actif = () => ends === lieux && !rech.stop;
+    const m = moteur = recherche(a, b, demander, { reglages: settings, pause: () => sleep(0), lire: lirePeages }), actif = () => ends === lieux && !rech.stop;
     let vus = 0;
     const montrer = async () => {   // affichage au fil de l'eau : la liste se remplit dès la première réponse
       vus = m.maj; routes = ranger(m.trouves);
-      court = estQuotidien(Math.min(...routes.map(r => r.min0 ?? r.min)));   // la carte des autoroutes en dépend, et passe avant le premier affichage
+      court = estCourt(routes); petit = estPetit(Math.min(...routes.map(dureeRef)));   // la carte des autoroutes en dépend, et passe avant le premier affichage
       await exactifier();
       if (ends !== lieux) return;
       if (!st.classList.contains('err')) st.textContent = '';   // l'avancement passe dans la synthèse
@@ -1846,14 +1865,12 @@ let tt = nouveauTT();
 let enTete = null;   // { x, ref } : le trajet en tête et le plus rapide, pour son lien Maps
 let dernierClassement = null;   // { rows, k } du dernier affichage : les trajets à recalculer en dépendent
 const faitTT = r => r.trafic !== undefined;   // recalculé (objet) ou en échec (null)
-// Dans le détail : « Trafic : +4 min de ralentissement (TomTom) » ; la durée du trajet l'inclut déjà (2.11.0). Même mesure
+// Dans le détail : « Trafic : +4 min de ralentissement » ; la durée du trajet l'inclut déjà (2.11.0). Même mesure
 // que les bouchons (durée avec trafic moins sans trafic), pas le retard annoncé par TomTom, souvent plus faible.
 // À côté de la durée : les bouchons, s'ils comptent (5 min ou plus). « trafic 23 h 44 » se lisait comme une durée ou une arrivée
-// (3.57.0, retour de l'auteur) ; l'heure du relevé est dans le détail du trajet.
+// (3.57.0, retour de l'auteur).
 const BOUCHONS_MIN = 5;
 const bouchonsTxt = r => { const m = r.trafic && r.trafic.arrivee == null ? Math.round(minutesBouchon(r)) : 0; return m >= BOUCHONS_MIN ? `<span class="bouchons">dont ${fmtT(m)}<br>de bouchons</span>` : ''; };
-const traficTxt = r => (r.trafic.arrivee != null ? `Trafic habituel : ${departTxt(r.trafic)} <small>(TomTom, ${fmtT(r.trafic.sansTrafic)} sans trafic)</small>`
-  : (m => `${r.trafic.prevu ? `Trafic habituel, départ ${quandTxt(new Date(r.trafic.prevu))}` : `Trafic relevé à ${heureTxt(r.trafic.heure)}`} : ${m >= 1 ? `+${fmtT(m)} de ralentissement` : 'fluide'} <small>(TomTom)</small>`)(minutesBouchon(r)));
 // Heure de départ choisie : « demain, 9 h 00 » ; l'arrivée, à 5 min près (une prévision n'est pas un horaire).
 const quandTxt = d => `${nomJour(d)}, ${heureTxt(+d)}`, versTxt = ms => heureTxt(Math.round(ms / 3e5) * 3e5);
 // Trajet quotidien (3.30.0) : « Partir à 7 h 59 · arrivée 8 h 30 » ; « Arriver à 8 h 20 : 30 min · 8 h 10 : 29 min ».
@@ -1868,8 +1885,8 @@ const plusTotTxt = r => {
 
 // Réponses gardées un moment (garde.js, trafic.js vieTrafic), PAUSE_MS entre deux vraies requêtes ; la clé, en en-tête, n'est pas gardée.
 const fetchTT = garde(fetchDelai(), { delai: PAUSE_MS, vie: vieTrafic });
-async function appelTT(pts, moi, quand = null, libre = 0) {
-  const { url, corps } = requete(pts, quand, libre);
+async function appelTT(pts, moi, quand = null, libre = 0, pas) {
+  const { url, corps } = requete(pts, quand, libre, pas);
   moi.requetes++;
   const rep = await fetchTT(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'TomTom-Api-Key': cleTT }, body: corps });
   const txt = await rep.text().catch(() => ''); let j = null;
@@ -1877,13 +1894,16 @@ async function appelTT(pts, moi, quand = null, libre = 0) {
   if (!rep.ok) throw Object.assign(new Error('TomTom'), { refus: refus(rep.status, j ?? txt) });
   const t = lireReponse(j), h = +rep.headers.get('x-garde-heure');
   if (t && h) t.heure = h;   // heure de la vraie requête, aussi quand la réponse revient du cache
+  if (t && t.km < MORCEAU_KM) t.hors = horsTrace(pts, lireGps(j));
   return t;
 }
+// Un crochet de TomTom (3.96.1) : redemandé avec des points plus espacés, tant qu'il reste des requêtes pour les autres trajets.
+const sansCrochet = (t, r, moi, quand, libre = 0) => plusFidele(t, r.km, pas => (moi.requetes + MAX_ECARTES < BUDGET ? appelTT(r.pts, moi, quand, libre, pas).catch(() => null) : null));
 // Le tracé d'un seul tenant ; s'il n'est pas suivi (longueur différente), par morceaux de 150 km.
 async function tempsTT(r, moi) {
   // Trajet quotidien (3.30.0) : trafic habituel du prochain jour ouvré, pour arriver à l'heure voulue (l'aller seul).
   if (moi.arrivee != null) {
-    const t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee) });
+    const quand = { arriveAt: arriveeISO(moi.arrivee) }, t = await sansCrochet(await appelTT(r.pts, moi, quand), r, moi, quand);
     if (t) t.arrivee = moi.arrivee;
     return suivi(t, r.km) ? t : null;
   }
@@ -1896,6 +1916,7 @@ async function tempsTT(r, moi) {
     t = await appelTT(r.pts, moi, a(), BOUT_LIBRE);
     moi.libre = BOUT_LIBRE;
   }
+  if (r.km < MORCEAU_KM) t = await sansCrochet(t, r, moi, a(), moi.libre || 0);
   if (suivi(t, r.km) || r.km < MORCEAU_KM * 1.3 || moi.requetes >= BUDGET) return suivi(t, r.km) ? t : null;
   const bouts = [];
   for (const m of morceauxTT(r.pts)) bouts.push(await appelTT(m, moi, a(bouts.reduce((s, p) => s + (p ? p.min : 0), 0)), moi.libre || 0));
@@ -1925,6 +1946,8 @@ async function finirApresTrafic(moi) {
 }
 async function majTrafic() {
   if (!cleTT || tt.encours || tt.arret || rech.etat !== 'fini' || !dernierClassement) return;
+  // Le trafic révèle un trajet quotidien que l'appli croyait plus long (3.92.0) : ses temps se redemandent à l'heure d'arrivée voulue, une fois par recherche.
+  if (mois && arrivee != null && tt.arrivee === null && !tt.depart && !rech.reArrivee) { rech.reArrivee = true; oublierTT(); routes = ranger(trouves()); render(); return; }
   const moi = tt;
   if (!('arrivee' in moi)) { moi.arrivee = mois ? arrivee : null; moi.depart = depart && +depart > Date.now() ? depart : null; }   // fixé pour ce calcul : les temps restent comparables
   // Rien à faire : ne pas se dire « en cours ». Chaque affichage passe ici, et la fin d'un calcul redemande un affichage :
@@ -1976,7 +1999,7 @@ async function plusTot(moi) {
   const l = [];
   for (const avance of PLUS_TOT) {
     let t = null;
-    try { t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee, avance) }); } catch (e) { /* sans cette variante */ }
+    try { t = await appelTT(r.pts, moi, { arriveAt: arriveeISO(moi.arrivee, avance) }, 0, r.trafic.pas); } catch (e) { /* sans cette variante */ }
     if (moi !== tt) return;
     l.push({ avance, min: suivi(t, r.km) ? t.min : null });
   }
@@ -2011,7 +2034,7 @@ function majCleTT(c, { annoncer = false } = {}) {
 async function partagerCle() {
   if (!cleTT) return;
   const url = lienCle(location.href, cleTT), st = $('cle-etat');
-  try { if (navigator.share) { await navigator.share({ title: 'Routier radin : clé trafic', url }); return; } }
+  try { if (navigator.share) { await navigator.share({ title: 'Routier économe : clé trafic', url }); return; } }
   catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); st.textContent = 'Lien privé copié : il donne la clé, à n\'envoyer qu\'à des proches.'; }
   catch (e) { prompt('Lien privé (il donne la clé) :', url); }
@@ -2056,7 +2079,7 @@ $('signaler').addEventListener('click', async () => {
   const p = actif(), text = rapport({ version: VERSION, appareil: navigator.userAgent, ecran: `${innerWidth} × ${innerHeight}`, sombre: matchMedia('(prefers-color-scheme: dark)').matches,
     recherche: { aucune: 'pas lancée', encours: 'en cours', fini: 'finie' }[rech.etat], trajets: trouves().length, trafic: !!cleTT, enLigne: navigator.onLine, vehicule: `${gabaritDe(p)}, ${p.carbu}`, erreurs: erreurs.slice(-3) });
   compter('signalement');
-  try { if (navigator.share) { await navigator.share({ title: 'Routier radin : un problème', text }); return; } }
+  try { if (navigator.share) { await navigator.share({ title: 'Routier économe : un problème', text }); return; } }
   catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); $('signale').textContent = 'Message copié : le coller dans un SMS ou un e-mail, et décrire le problème.'; }
   catch (e) { prompt('Message à copier :', text); }
@@ -2287,34 +2310,30 @@ function choisirDansNuage(e) {
 function choisirSurPlace(id) {
   if (ecranLarge()) return choisir(id);
   const haut = () => $('nuage').getBoundingClientRect().top, y = haut();
-  choisir(id, false, true);
+  choisir(id, true);
   scrollBy({ top: haut() - y, behavior: 'instant' });
 }
 $('list').addEventListener('click', e => {
-  const b = e.target.closest('#feuille, [data-fl], [data-etape]');
+  const b = e.target.closest('#feuille, #detail, [data-etape]');
   if (!b) return;
   if (b.dataset.etape) return voirEtape(+b.dataset.etape);
-  if ('fl' in b.dataset) return ouvrirSurLigne(+b.closest('.tr').dataset.i);
-  feuilleOuverte = !feuilleOuverte;
+  const cout = b.id === 'detail', ouvrir = !(cout ? detailOuvert : feuilleOuverte);   // un seul volet à la fois
+  detailOuvert = cout && ouvrir; feuilleOuverte = !cout && ouvrir; pleinOuvert = false;
   if (etapeVue !== null) voirEtape(etapeVue);   // repliée : tout le trajet
-  if (feuilleOuverte) { pleinOuvert = false; compter('feuille de route'); }
-  render(); $('feuille').focus({ preventScroll: true });
-  montrerCadre(feuilleOuverte);
+  if (feuilleOuverte) compter('feuille de route');
+  render(); $(b.id).focus({ preventScroll: true });
+  montrerCadre(`#${b.id}`, ouvrir);
 });
-/** La feuille de route sur un trajet de la liste (3.82.0). Une ligne restée ouverte après un autre choix redevient le trajet choisi. */
-function ouvrirSurLigne(id) {
-  const autre = id !== choixId;
-  feuilleLigne = autre || !feuilleLigne;
-  if (feuilleLigne) compter('feuille de route');
-  if (autre) choisir(id, true); else render();
-  const li = $('list').querySelector(`.tr[data-i="${id}"]`), f = li?.querySelector('.fr-ligne');
-  li?.querySelector('[data-fl]').focus({ preventScroll: true });
-  if (f && f.getBoundingClientRect().bottom > innerHeight) defilerDoux(behavior => f.scrollIntoView({ block: 'end', behavior }));
+/** Là où défiler pour voir le bas de la carte du résultat (Maps), sans jamais cacher `debut` : trop longue, elle se lit depuis là (3.88.0). */
+function versCadre(debut) {
+  const cadre = $('list').querySelector('.cadre'), d = cadre?.querySelector(debut); if (!d) return 0;
+  const haut = Math.max(0, ...[$('epingle'), $('poignee')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect().bottom));
+  return Math.max(0, scrollY + Math.min(cadre.getBoundingClientRect().bottom + 8 - innerHeight, d.getBoundingClientRect().top - haut - 8));
 }
-/** Feuille de route ou stations ouvertes : elles se montrent entières, sans avoir à défiler (3.64.0). */
-function montrerCadre(ouvert) {
-  const cadre = $('feuille').closest('.cadre');
-  if (ouvert && cadre.getBoundingClientRect().bottom > innerHeight) defilerDoux(behavior => cadre.scrollIntoView({ block: 'end', behavior }));
+/** Un volet ouvert par le bouton `debut` (étapes et stations, coût) se montre entier, sans avoir à défiler (3.64.0) ; replié, la carte du résultat revient entière. */
+function montrerCadre(debut, ouvert = true) {
+  const y = versCadre(ouvert ? debut : '.dist');
+  if (ouvert ? y > scrollY : y < scrollY) defilerDoux(behavior => scrollTo({ top: y, behavior }));
 }
 $('list').addEventListener('click', choisirDansNuage);
 $('list').addEventListener('keydown', choisirDansNuage);
@@ -2476,7 +2495,7 @@ function majTrajetVu() {
   const x = trajetVu, lu = reelSaisi(), { prevu, reel } = comparer({ ...x, reel: lu }), u = x.unite || 'L', d = (id, txt, ok) => { $(id).textContent = ok ? txt : ''; };
   $('p-min').textContent = fmtT(prevu.min); $('p-conso').textContent = `${nb1(prevu.conso)} ${u}`; $('p-peage').textContent = fmtE(prevu.peage); $('p-eur').textContent = fmtE(prevu.eur); $('c-eur').textContent = fmtE(reel.eur);
   d('e-min', signe(Math.round(reel.min) - Math.round(prevu.min), fmtT), lu.min != null); d('e-conso', signe(Math.round((reel.conso - prevu.conso) * 10) / 10, v => `${nb1(v)} ${u}`), lu.conso != null);
-  d('e-peage', signe(ecartE(reel.peage, prevu.peage), fmtE), lu.peage != null); d('e-eur', signe(ecartE(reel.eur, prevu.eur), fmtE), lu.conso != null || lu.peage != null);
+  d('e-peage', signe(Math.round(reel.peage) - Math.round(prevu.peage), fmtE), lu.peage != null); d('e-eur', signe(Math.round(reel.eur) - Math.round(prevu.eur), fmtE), lu.conso != null || lu.peage != null);
   const p = profils.list.find(y => y.id === x.veh?.id), f = p && lu.conso != null ? calage(x, lu.conso) : null;
   $('c-cale-l').hidden = !f;
   if (f) { const m = consoMoyenne(p); $('c-cale-t').textContent = `Recaler ${p.nom} : ${nb1(m)} → ${nb1(m * f)} ${u}/100`; }
@@ -2659,12 +2678,8 @@ $('stopx').addEventListener('click', arreter);
 $('epingle').addEventListener('click', e => { if (e.target.closest('[data-stop]')) arreter(); });
 $('list').addEventListener('click', e => {
   if (e.target.closest('#vdom')) { voirDomines = !voirDomines; render(); return; }
-  const sel = e.target.closest('[data-sel]');
-  if (sel) { detailler(+sel.dataset.sel); return; }
-  if (e.target.closest('a, .nuage, [data-fl], .fr-ligne')) return;
-  const li = e.target.closest('.tr'); if (!li) return;
-  const id = +li.dataset.i;
-  if (hot === id) { hot = -1; render(); } else choisir(id, true);
+  const li = e.target.closest('.tr');
+  if (li) choisir(+li.dataset.i);
 });
 
 // ---------- Appli installable (PWA) ----------

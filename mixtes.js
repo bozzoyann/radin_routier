@@ -160,6 +160,38 @@ export function horsBouts(pts, bouts = BOUTS_KM) {
   return p => dkm(p, pts[0]) > b && dkm(p, pts.at(-1)) > b;
 }
 
+/** Une étape posée au calme (3.97.0, retour d'essai de l'auteur) : à l'arrivée à une étape, Maps demande de toucher « Prochain arrêt », puis laisse
+ *  le tracé en gris un moment, sans dire où tourner. Posée 850 m avant un rond-point, elle cachait la manœuvre. On la veut juste après une
+ *  manœuvre, avec de la route libre devant : 2 km, 3 sur autoroute. */
+export const APRES_KM = 0.3, DEVANT_KM = 2, DEVANT_AUTO_KM = 3, DEPLACE_KM = 10, DEGAGE_KM = 1;   // DEGAGE_KM : en dessous, l'étape gêne
+/** Km de route libre devant l'étape `p`, jusqu'à la manœuvre suivante. */
+export function libreDevant({ pts, hw, rv }, p) {
+  const k = plusProche(pts, 0, pts.length - 1, p)[1], m = [...(hw || []), ...(rv || [])].find(x => x.i0 <= k && k < x.i1);
+  let km = m ? dkm(p, pts[k + 1]) : Infinity;
+  for (let i = k + 1; m && i < m.i1; i++) km += dkm(pts[i], pts[i + 1]);
+  return km;
+}
+/** Déplace l'étape `p` du trajet `r` ({pts, hw, rv, bacs} : ses manœuvres) au plus près d'un endroit calme, sans quitter le morceau qui s'écarte de
+ *  `autre` (tracé que le GPS suivrait sans elle) : ailleurs, elle ne le retiendrait plus. Aucun endroit assez calme : le plus dégagé. */
+export function auCalme(r, p, autre = null) {
+  const { pts } = r, cum = cumul(pts), k = plusProche(pts, 0, pts.length - 1, p)[1], fin = cum.at(-1), libre = horsBouts(pts);
+  const ecarte = autre && autre !== pts ? q => plusProche(autre, 0, autre.length - 1, q, 0.1)[0] > 0.1 : null, force = ecarte && ecarte(pts[k]);
+  const max = Math.min(DEPLACE_KM, force ? Infinity : fin / 8), tient = i => Math.abs(cum[i] - cum[k]) <= max && libre(pts[i]) && (!force || ecarte(pts[i]));
+  let lo = k, hi = k;
+  while (lo > 0 && tient(lo - 1)) lo--;
+  while (hi < pts.length - 1 && tient(hi + 1)) hi++;
+  let mieux = null;
+  for (const [l, devant] of [[r.hw, DEVANT_AUTO_KM], [r.rv, DEVANT_KM]]) for (const { i0, i1 } of l || []) {
+    const a = Math.max(cum[i0] + APRES_KM, cum[lo]), b = Math.min(cum[i1] - devant, cum[hi]);
+    if (a > Math.min(cum[i1], cum[hi])) continue;
+    const x = b >= a ? Math.min(b, Math.max(a, cum[k])) : a, note = b >= a ? [1, -Math.abs(x - cum[k])] : [0, cum[i1] - a];
+    if (!mieux || note[0] > mieux.note[0] || (note[0] === mieux.note[0] && note[1] > mieux.note[1])) mieux = { x, note };
+  }
+  if (!mieux) return p;
+  const i = Math.max(1, cum.findIndex(x => x >= mieux.x)), f = (mieux.x - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);   // entre deux points : une ligne droite en a peu
+  return [0, 1].map(j => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * f);
+}
+
 /**
  * Points de passage qui obligent un GPS (Google Maps…) à suivre le trajet `pts` plutôt que le trajet `ref`
  * (le plus rapide, que le GPS choisirait de lui-même). On repère les portions où `pts` s'écarte de `ref` de plus

@@ -1,6 +1,6 @@
 ---
 name: maj-annuelle
-description: Mise à jour annuelle des chiffres de Routier radin (péages au 1er février : tarif au km et tickets de gare à gare, dont les grilles PDF Sanef et SAPN et l'arrêté tarifaire du Journal officiel pour l'A63, l'A65 et l'A40 d'ATMB ; ponts et tunnels, indemnités km, prix de repli du carburant, classe 2 ; aires de repos et de service, avec leurs noms et leurs services ; carte des péages et des limitations), en suivant docs/MAINTENANCE.md, contrôle des tickets sur de grands axes (outils/axes.mjs), puis demande de fusion ouverte pour relecture. À utiliser quand on demande « mise à jour annuelle », « mettre à jour les tarifs », ou à la tâche programmée de février et de mai.
+description: Mise à jour annuelle des chiffres de Routier économe (péages au 1er février : tarif au km et tickets de gare à gare, dont les grilles PDF Sanef et SAPN et l'arrêté tarifaire du Journal officiel pour l'A63, l'A65 et l'A40 d'ATMB ; ponts et tunnels, indemnités km, prix de repli du carburant, classe 2 ; aires de repos et de service, avec leurs noms et leurs services ; carte des péages et des limitations), en suivant docs/MAINTENANCE.md, contrôle des tickets sur de grands axes (outils/axes.mjs), puis demande de fusion ouverte pour relecture. À utiliser quand on demande « mise à jour annuelle », « mettre à jour les tarifs », ou à la tâche programmée de février et de mai.
 ---
 
 # Mise à jour annuelle des chiffres

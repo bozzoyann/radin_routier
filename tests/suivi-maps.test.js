@@ -63,3 +63,19 @@ test('près du départ et de l\'arrivée, le GPS choisit ses rues : ni écart, n
   const court = route.slice(0, 41), libre = horsBouts(court);
   assert.equal(libre(court[1]), false); assert.equal(libre(court[8]), true);
 });
+
+test('completer : une étape gênante se déplace si le GPS suit aussi bien, et n\'est jamais retirée (3.98.0)', async () => {
+  const milieu = k => [45.1, k + 0.5], deux = [0.4, 0.5].map(x => [45.1, x]), ailleurs = [45.1, 0.65], demandes = [];
+  const suivre = l => { demandes.push(l.length); return Promise.resolve(gpsPar(l)); }, tout = [...deux, milieu(1), milieu(2)];
+  const vers = (p, q) => ({ gene: x => x === p, poser: x => (x === p ? q : x) });
+  // Seule sur son détour, ou à deux : elle passe à l'endroit dégagé, le nombre d'étapes ne change pas.
+  assert.deepEqual(await completer(route, tout.slice(1), suivre, vers(deux[1], ailleurs)), [ailleurs, milieu(1), milieu(2)]);
+  assert.deepEqual(await completer(route, tout, suivre, vers(deux[0], ailleurs)), [deux[1], ailleurs, milieu(1), milieu(2)]);
+  // Aucun endroit dégagé : elle reste, même si le GPS suivrait sans elle.
+  assert.deepEqual(await completer(route, tout, suivre, { gene: p => p === deux[0] }), tout);
+  // Le seul endroit dégagé ne retient plus la route : elle reste.
+  assert.deepEqual(await completer(route, tout.slice(1), suivre, vers(deux[1], [45, 1.02])), tout.slice(1));
+  // Rien de gênant : une seule question. Sans réponse : les étapes ne changent pas.
+  demandes.length = 0; await completer(route, tout, suivre); assert.deepEqual(demandes, [4]);
+  assert.deepEqual(await completer(route, tout, async () => null, { gene: () => true }), tout);
+});

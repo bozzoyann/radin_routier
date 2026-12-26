@@ -22,6 +22,8 @@ import { ouvragesTraverses } from '../ouvrages.js';
 import { reseau, ticketsTrajet } from '../tickets.js';
 import { GARES, TICKETS, BARRIERES, RAMPES, TRANSITS } from '../gares-data.js';
 import { VILLES } from '../villes-data.js';
+import { lireAutoroutes, attributs } from '../autoroutes.js';
+import { AUTOROUTES } from '../autoroutes-data.js';
 
 // Variés : longs et courts, à péage ou non, plaine et montagne, avec et sans autoroute directe.
 const TRAJETS = [['Toulouse', 'Lyon'], ['Paris', 'Rouen'], ['Nantes', 'Strasbourg'], ['Lille', 'Marseille'], ['Bordeaux', 'Clermont-Ferrand'],
@@ -51,6 +53,9 @@ async function demander(url) {
   return new Response(corps, { status: r.status });
 }
 
+// La carte des autoroutes, lue par la recherche comme dans l'appli (app.js lirePeages, 3.98.0).
+const carte = lireAutoroutes(AUTOROUTES), indices = l => (l || []).flatMap(h => Array.from({ length: h.i1 - h.i0 }, (_, k) => h.i0 + k));
+const lire = r => (r.peages && r.peages.length ? attributs(r, [...indices(r.hw), ...indices(r.peages)], carte).at : []);
 const lesAires = lireAires(AIRES), s = { ...DEF, carbu: 'SP95-E10', gabarit: 'compacte' };
 const prix = r => {
   r.ouvrages ??= ouvragesTraverses(r, new Date());
@@ -68,7 +73,7 @@ const bilans = [];
 for (const n of numeros) {
   const [de, a] = TRAJETS[n - 1], etats = {};
   let requetes = 0;
-  const m = recherche(lieu(de), lieu(a), (...x) => { requetes++; return route(...x, demander); });
+  const m = recherche(lieu(de), lieu(a), (...x) => { requetes++; return route(...x, demander); }, { lire });
   // Même ordre que l'appli (app.js run) : on recolle après chaque étape.
   const RECOLLE = ['tot', 'tot2', 'recollage', 'final'];
   for (const cle of ['itineraires', 'tot', 'combinaisons', 'tot2', 'etapes', 'recollage', 'exploration', 'final']) {

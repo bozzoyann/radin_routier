@@ -9,6 +9,7 @@ import { dkm, plusProche, reechantillonne, horsBouts } from './mixtes.js';
 
 export const ETAPES_MAX = 9;     // au plus dans l'appli Google Maps (trois dans un navigateur mobile)
 export const PRES_KM = 0.1;      // plus près : la même route
+export const PAREIL_KM = 0.3;    // une étape gênante retirée ne laisse pas plus d'écart que ça
 export const ASSEZ_KM = 3;       // écart total laissé : un échangeur, une rue du centre
 
 const fixe = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
@@ -44,18 +45,27 @@ export const enOrdre = (points, pts) => points.map(p => [plusProche(pts, 0, pts.
 
 /**
  * Complète les `etapes` d'un lien jusqu'à ce que le GPS suive `pts`. `suivre(etapes)` : promesse du tracé du GPS (null : on s'arrête
- * là) ; `poser(p)` : déplace une étape mal placée (en pleine eau). Rend les étapes les plus fidèles : une étape qui fait faire un
+ * là) ; `poser(p, gps)` : déplace une étape mal placée (en pleine eau, juste avant une manœuvre). `gene(p)` : étape mal
+ * placée (en ville, entre deux ronds-points), déplacée si le GPS suit aussi bien, jamais retirée (choix de l'auteur,
+ * 3.98.0). Rend les étapes les plus fidèles : une étape ajoutée qui fait faire un
  * détour (demi-tour sur l'autre chaussée) n'est pas gardée.
  */
-export async function completer(pts, etapes, suivre, { max = ETAPES_MAX, assez = ASSEZ_KM, poser = p => p } = {}) {
-  const km = long(pts);
+export async function completer(pts, etapes, suivre, { max = ETAPES_MAX, assez = ASSEZ_KM, poser = p => p, gene = () => false } = {}) {
+  const km = long(pts), note = gps => ecart(pts, gps).hors + Math.max(0, long(gps) - km);
+  for (const p of etapes.filter(gene)) {
+    const avec = await suivre(etapes), reste = etapes.filter(x => x !== p), sans = avec && await suivre(reste);
+    if (!sans) break;
+    // Ailleurs sur ce que le GPS quitterait sans elle (tout près s'il ne quitte rien), à un endroit dégagé.
+    const q = poser(p, sans), l = enOrdre([...reste, q], pts), gps = gene(q) ? null : await suivre(l);
+    if (gps && note(gps) <= note(avec) + PAREIL_KM) etapes = l;
+  }
   let bon = etapes, mieux = Infinity, rates = 0;
   for (let l = etapes; ;) {
     const gps = await suivre(l);
     if (!gps) return bon;
-    const { hors, p } = ecart(pts, gps), cout = hors + Math.max(0, long(gps) - km);
+    const { hors, p } = ecart(pts, gps), cout = note(gps);
     if (cout < mieux) { mieux = cout; bon = l; rates = 0; } else if (++rates > 1) return bon;
     if (hors <= assez || !p || l.length >= max) return bon;
-    l = enOrdre([...l, poser(p)], pts);
+    l = enOrdre([...l, poser(p, gps)], pts);
   }
 }

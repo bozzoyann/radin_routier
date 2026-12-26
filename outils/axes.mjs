@@ -68,7 +68,7 @@ for (const axe of axes) {
   const sc = T.coupesTrajet(r, res), detours = new Map();
   let options = [];
   for (let tour = 0; tour < 8; tour++) {
-    const ch = T.choisirCoupes(sc, res, c => detours.get(c));   // seuil de radinerie par défaut
+    const ch = T.choisirCoupes(sc, res, c => detours.get(c));   // seuil d'économie par défaut
     options = ch.options;
     if (!ch.aVerifier.length) break;
     for (const c of ch.aVerifier) {

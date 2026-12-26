@@ -211,3 +211,28 @@ test('beaucoup de points : la table grandit sans rien perdre ; un bout décalé 
   const m = await recoller([recu(trip(A, [cher1, milieu, cher2])), recu(trip(A, [{ ...radin1, vers: P2 }]), a, V), recu(trip(P2, [bouge, radin2]), V, b)], a, b);
   assert.ok(m.some(r => Math.round(r.tollKm) === 80), 'du morceau décalé à la route connue');
 });
+
+// Une section annoncée payante, que la carte des autoroutes sait gratuite : au péage estimé, elle perd contre l'autoroute libre, plus longue.
+const gratuite = { vers: P, par: [45.2, 0.5], km: 80, min: 50, nom: 'A84', peage: true }, longue = { vers: P, par: [44.8, 0.5], km: 95, min: 48, nom: 'A13' };
+const lireCarte = r => r.pts.map(p => (p[1] <= 1 ? { t: false } : undefined)), duree = r => Math.round(r.km);
+
+test('au vrai péage : une section gratuite annoncée payante se recolle, sans perdre une piste (3.98.0)', async () => {
+  const l = [recu(trip(A, [gratuite, milieu, cher2])), recu(trip(A, [longue, milieu, radin2]))], sans = await recoller(l, a, b);
+  const l2 = l.map(x => ({ ...x, at: lireCarte(x) })), avec = await recoller(l2, a, b);
+  assert.ok(sans.every(r => avec.some(x => duree(x) === duree(r) && x.min === r.min)));   // tout ce qui était trouvé l'est encore
+  assert.equal(avec.length, sans.length + 1);
+  const neuve = avec.find(x => !sans.some(r => duree(x) === duree(r) && x.min === r.min));
+  assert.equal(duree(neuve), 320); assert.equal(Math.round(neuve.tollKm), 80);   // la section gratuite, puis la nationale sans péage
+  // Carte d'accord avec l'annonce : rien de plus.
+  assert.equal((await recoller(l.map(x => ({ ...x, at: x.pts.map(() => ({ t: true })) })), a, b)).length, sans.length);
+});
+
+test('la carte arrive après les premières réponses : elles sont relues au recollage (3.98.0)', async () => {
+  const essai = async lire => {
+    let n = 0; const m = recherche(a, b, async () => [++n % 2 ? trip(A, [gratuite, milieu, cher2]) : trip(A, [longue, milieu, radin2])], lire && { lire: r => lire(r) });
+    for await (const x of m.itineraires()); lire &&= lireCarte;
+    for await (const x of m.recollage());
+    return m.trouves.length;
+  };
+  assert.equal(await essai(() => null), await essai() + 1);
+});

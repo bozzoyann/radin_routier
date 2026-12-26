@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dkm } from '../mixtes.js';
-import { appuis, morceaux, requete, lireReponse, sommer, suivi, refus, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, ECART_KM } from '../trafic.js';
+import { appuis, morceaux, requete, lireReponse, sommer, suivi, horsTrace, plusFidele, refus, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, ECART_KM } from '../trafic.js';
 import { dedupe } from '../cost.js';
 
 // Ligne droite vers le nord : un point tous les 100 m (0,0009° de latitude ≈ 100 m)
@@ -179,4 +179,38 @@ test('trafic gardé : un quart d\'heure pour celui du moment, la demi-journée p
   assert.equal(vieTrafic(requete(pts).url), 15 * 60e3);
   assert.equal(vieTrafic(requete(pts, { departAt: '2026-12-27T14:00:00+01:00' }).url), 12 * 3600e3);
   assert.equal(vieTrafic(requete(pts, { arriveAt: '2026-12-28T08:30:00+01:00' }).url), 12 * 3600e3);
+});
+
+test('crochet de TomTom : vu en comparant les tracés, même quand la longueur passe (3.96.1)', () => {
+  const pts = Array.from({ length: 201 }, (_, i) => [45 + i * 0.001, 2]);   // 22 km vers le nord
+  assert.equal(horsTrace(pts, pts), 0); assert.equal(horsTrace(pts, null), Infinity);
+  // Même route, prise 200 m plus à l'est sur un kilomètre environ : ajouté et sauté comptent.
+  const cote = pts.map(([a, b], i) => [a, i >= 100 && i < 110 ? b + 0.0026 : b]), h = horsTrace(pts, cote);
+  assert.ok(h > 1.5 && h < 3.5, `${h}`);
+  // Un aller-retour sur la même route (demi-tour au rond-point suivant) : rien à côté, 1,1 km de trop deux fois.
+  const retour = [...pts.slice(0, 111), ...pts.slice(100, 110).reverse(), ...pts.slice(101)], d = horsTrace(pts, retour);
+  assert.ok(d > 2 && d < 2.4, `${d}`);
+  // Un autre découpage du même tracé n'est pas un écart.
+  assert.ok(horsTrace(pts, pts.filter((_, i) => i % 7 === 0 || i === 200)) < 0.01);
+});
+
+test('crochet de TomTom : redemandé avec des points plus espacés, la réponse la plus fidèle est gardée (3.96.1)', async () => {
+  const essai = async (t, km, rep) => { const vus = []; const bon = await plusFidele(t, km, async pas => { vus.push(pas); return rep[pas] ?? null; }); return [bon, vus]; };
+  const juste = { min: 30, km: 23.3, hors: 0.1 }, faux = { min: 37, km: 23.7, hors: 0.5 };
+  assert.deepEqual(await essai(juste, 23.3, {}), [juste, []], 'tracé suivi : aucune requête de plus');
+  assert.deepEqual(await essai(faux, 23.3, { 1500: { ...juste, hors: 0 } }), [{ ...juste, hors: 0, pas: 1500 }, [1500]]);
+  // Rien de mieux, ou pas de réponse : la première reste.
+  assert.deepEqual(await essai(faux, 23.3, { 1500: { ...faux, hors: 0.9 } }), [faux, [1500, 3000]]);
+  // Une longueur juste passe avant : première réponse refusée, ou absente.
+  const loin = { min: 38, km: 25, hors: 9 };
+  assert.equal((await essai(loin, 23.3, { 1500: { ...loin, km: 26, hors: 4 }, 3000: { ...juste, hors: 0.4 } }))[0].pas, 3000);
+  assert.equal((await essai(null, 23.3, { 1500: juste }))[0].min, 30);
+  assert.equal((await essai(null, 23.3, {}))[0], null);
+  // Une longueur juste par hasard, sur une autre route : ignorée.
+  assert.equal((await essai(loin, 23.3, { 1500: { ...juste, hors: 5 } }))[0], loin);
+});
+
+test('points d\'appui plus espacés : moins nombreux, mêmes bouts', () => {
+  const pts = ligne(301), n = pas => JSON.parse(requete(pts, null, 0, pas).corps).supportingPoints;
+  assert.ok(n(3000).length < n(1500).length && n(1500).length < n().length); assert.deepEqual(n(3000)[0], n()[0]); assert.deepEqual(n(3000).at(-1), n().at(-1));
 });

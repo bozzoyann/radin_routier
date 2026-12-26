@@ -1,6 +1,6 @@
 ---
 name: banc-recherche
-description: Mesurer ce que rapporte la recherche de Routier radin sur 20 trajets entre villes (outils/banc.mjs) - euros gagnés et pistes ajoutées par étape, nombre de requêtes. À utiliser avant et après tout changement de recherche.js, mixtes.js, explore.js, des réglages PROFILES ou du classement, et quand on demande si l'exploration vaut le coup, « combien ça rapporte », « banc de recherche ». Ne pas confondre avec le banc d'essai de la voiture (dépôt privé).
+description: Mesurer ce que rapporte la recherche de Routier économe sur 20 trajets entre villes (outils/banc.mjs) - euros gagnés et pistes ajoutées par étape, nombre de requêtes. À utiliser avant et après tout changement de recherche.js, mixtes.js, explore.js, des réglages PROFILES ou du classement, et quand on demande si l'exploration vaut le coup, « combien ça rapporte », « banc de recherche ». Ne pas confondre avec le banc d'essai de la voiture (dépôt privé).
 ---
 
 # Banc de la recherche

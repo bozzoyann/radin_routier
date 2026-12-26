@@ -209,12 +209,12 @@ import { rentable, MIN_PAR_EURO, SEUILS } from '../cost.js';
 // L'escalier sans limite de temps (classer, marchesMax : celui que dessine le graphique).
 const escalier = (t, n) => classer(t, Infinity, n).marchesMax;
 
-test('rentable : au moins 2 € et 1 € toutes les N min (seuil de radinerie)', () => {
+test('rentable : au moins 2 € et 1 € toutes les N min (seuil d\'économie)', () => {
   assert.equal(MIN_PAR_EURO, 4); assert.ok(SEUILS.includes(MIN_PAR_EURO));
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 12, eur: 47 }), true);      // 3 € pour 12 min : 1 € toutes les 4 min pile
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }), false);     // 13 min : trop lent
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 1, eur: 48.5 }), false);    // 1,50 € : trop peu, même en 1 min
-  assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }, 6), true);   // seuil plus radin : 1 € toutes les 6 min
+  assert.equal(rentable({ min: 0, eur: 50 }, { min: 13, eur: 47 }, 6), true);   // seuil plus économe : 1 € toutes les 6 min
   assert.equal(rentable({ min: 0, eur: 50 }, { min: 12, eur: 47 }, 2), false);  // seuil plus pressé : 1 € toutes les 2 min
 });
 
@@ -228,7 +228,7 @@ test('escalier : une seule règle, chaque marche rentable par rapport à la pré
     { min: 330, eur: 70 }   // 5 dominé
   ];
   assert.deepEqual(escalier(t), [0, 1]);
-  assert.deepEqual(escalier(t, 10), [0, 1, 2, 3, 4]);   // très radin (1 € toutes les 10 min) : chaque trajet est la première marche qui paie assez
+  assert.deepEqual(escalier(t, 10), [0, 1, 2, 3, 4]);   // très économe (1 € toutes les 10 min) : chaque trajet est la première marche qui paie assez
   assert.deepEqual(escalier([{ min: 10, eur: 5 }]), [0]);
 });
 
@@ -344,7 +344,7 @@ test('classer : écartés, escalier, variantes et choix', () => {
   assert.equal(k.rapide, 0); assert.equal(k.choix, 0);
   assert.equal(classer(t, 15).choix, 0);   // +19 min : au-delà de 15
   assert.equal(classer(t, 30).choix, 1);
-  // Très radin (1 € toutes les 10 min) : le 2 devient une marche (−10 € pour 71 min) ; le 7 (−2 € pour 47 min) non.
+  // Très économe (1 € toutes les 10 min) : le 2 devient une marche (−10 € pour 71 min) ; le 7 (−2 € pour 47 min) non.
   assert.deepEqual(classer(t, Infinity, 10).escalier, [0, 1, 2]);
 });
 
@@ -409,7 +409,7 @@ test('margePro : indemnités km (sur la distance de référence) moins le coût,
   assert.equal(margePro({ fuel: 60, wear: 32, toll: 0 }, 0.636, 541).marge, 252);
 });
 
-import { K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from '../cost.js';
+import { K_AUTOROUTE, K_ROUTE, K_VILLE, K_CAMPAGNE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM, RAYON_VILLE, enCampagne } from '../cost.js';
 
 test('analyse : temps corrigés (autoroute et route ouverte plus rapides, villes aux bouts plus lentes)', () => {
   const t = trip([
@@ -436,6 +436,16 @@ test('analyse : passages lents aux bouts (× 1,20) ou en cours de route (village
   // Morceau assemblé par l'exploration : ni vrai départ ni vraie arrivée, ses bouts lents comptent comme des villages.
   near(analyse(t, { debut: false, fin: false }).min, 8 * 0.6 + 60 * 0.82 + 4 * 0.6 + 60 * 0.82 + 6 * 0.6);
   near(analyse(t, { fin: false }).min, 8 * 1.2 + 60 * 0.82 + 4 * 0.6 + 60 * 0.82 + 6 * 0.6);
+});
+
+test('analyse : petite route lente aux bouts (× 0,72 loin des villes, × 1,20 en ville ou hors de France)', () => {
+  assert.deepEqual([K_CAMPAGNE, RAYON_VILLE], [0.72, 0.02]);
+  const lente = (a, b) => analyse(trip([{ length: 5, time: 600, begin_shape_index: 0, end_shape_index: 1 }], { length: 5, time: 600 }, encode([a, b]))).min;
+  near(lente([45.35, 0.5], [45.36, 0.5]), 10 * 0.72);      // pleine campagne
+  near(lente([48.11, -1.67], [48.12, -1.67]), 10 * 1.2);   // Rennes
+  near(lente([46.2, 6.14], [46.21, 6.14]), 10 * 1.2);      // Genève : absente de la liste française, connue quand même
+  assert.equal(enCampagne([51.5, -0.1]), false, 'hors de France : on ne sait pas');
+  assert.equal(enCampagne(undefined), false);
 });
 
 test('analyse : sur la route, jamais plus de 110 km/h de moyenne (voies express 2×2 qui passaient devant l\'autoroute)', () => {
@@ -779,7 +789,7 @@ test('très bonne affaire : Pressé et Équilibré dépassent leur limite de moi
   assert.equal(eur([t(506, 294), t(550, 251)], 0), 294, '43 € pour 44 min : moins de 1 € la minute');
   assert.equal(eur([t(506, 294), t(550, 244)], 0, 506, 2), 294, 'seuil à 2 min : il faut 2 € la minute');
   assert.equal(eur([t(360, 200), t(420, 150), t(448, 120)], 1), 120, 'Équilibré : 30 € pour 28 min de plus');
-  assert.equal(eur([t(360, 200), t(480, 150), t(500, 126)], 2), 150, 'Radin garde sa limite');
+  assert.equal(eur([t(360, 200), t(480, 150), t(500, 126)], 2), 150, 'Économe garde sa limite');
   assert.equal(eur([t(20, 60), t(22.8, 50)], 0), 60, 'pas au quotidien');
 });
 
@@ -793,7 +803,7 @@ test('détour accepté : en pente de 3 h à 4 h de trajet, sans jamais redescend
 
 test('détour accepté : quatre crans, chacun au moins le double du précédent, sans limite au dernier', async () => {
   const { detourAuto, CRANS, CRAN_DEF, TRANCHES } = await import('../cost.js');
-  assert.deepEqual(CRANS, ['Pressé', 'Équilibré', 'Radin', 'Max']); assert.equal(CRANS[CRAN_DEF], 'Équilibré');
+  assert.deepEqual(CRANS, ['Pressé', 'Équilibré', 'Économe', 'Max']); assert.equal(CRANS[CRAN_DEF], 'Équilibré');
   for (const [min, d] of [[12, [2, 5, 10]], [29, [2, 5, 10]], [30, [5, 10, 20]], [59, [5, 10, 20]], [60, [10, 20, 40]], [119, [10, 20, 40]],
     [120, [15, 30, 60]], [180, [15, 30, 60]], [240, [30, 60, 120]], [840, [30, 60, 120]]]) {
     assert.deepEqual([0, 1, 2, 3].map(c => detourAuto(min, c)), [...d, Infinity], `${min} min`);
@@ -811,28 +821,28 @@ test('détour accepté : quatre crans, chacun au moins le double du précédent,
   }));
 });
 
-test('trajet quotidien : sous 30 min, montants au mois (40 trajets), détour de 5 min', async () => {
-  const { estQuotidien, auMois, detourAuto, TRAJETS_MOIS } = await import('../cost.js');
-  assert.equal(TRAJETS_MOIS, 40);
+test('trajet quotidien : sous 30 min, montants au mois (20 trajets, aller seul), détour de 5 min', async () => {
+  const { estQuotidien, auMois, detourAuto, JOURS_MOIS } = await import('../cost.js');
+  assert.equal(JOURS_MOIS, 20);
   assert.ok(estQuotidien(29.9)); assert.ok(!estQuotidien(30));
   const c = { litres: 1, relief: 0.1, vent: 0, bouchon: 0, fuel: 0.6, wear: 0.35, toll: 0, eur: 0.95, tickets: 0 };
   const m = auMois(c);
-  assert.equal(m.trajet, 0.95); assert.equal(m.mois, 40);
-  assert.ok(Math.abs(m.eur - 38) < 1e-9); assert.ok(Math.abs(m.fuel - 24) < 1e-9); assert.ok(Math.abs(m.litres - 40) < 1e-9);
+  assert.equal(m.trajet, 0.95); assert.equal(m.mois, 20);
+  assert.ok(Math.abs(m.eur - 19) < 1e-9); assert.ok(Math.abs(m.fuel - 12) < 1e-9); assert.ok(Math.abs(m.litres - 20) < 1e-9);
   assert.equal(c.eur, 0.95, 'le coût d\'un trajet ne change pas');
   assert.equal(detourAuto(20), 5); assert.equal(detourAuto(9), 5);
 });
 
 test('trajet quotidien : le classement compare des euros par mois à des minutes par trajet', async () => {
   const { classer, auMois, SEUIL_QUOTIDIEN } = await import('../cost.js');
-  // Plus rapide 0,95 € en 14 min ; un autre 0,83 € en 17 min (−12 centimes par trajet, −4,80 € par mois pour +3 min).
-  const un = [{ min: 14, eur: 0.95 }, { min: 17, eur: 0.83 }];
-  assert.equal(classer(un, 5).choix, 0, 'au trajet, 12 centimes ne font pas une marche');
+  // Plus rapide 0,95 € en 14 min ; un autre 0,71 € en 17 min (−24 centimes par trajet, −4,80 € par mois pour +3 min).
+  const un = [{ min: 14, eur: 0.95 }, { min: 17, eur: 0.71 }];
+  assert.equal(classer(un, 5).choix, 0, 'au trajet, 24 centimes ne font pas une marche');
   const mois = un.map(x => ({ min: x.min, eur: auMois({ eur: x.eur }).eur }));
   assert.equal(classer(mois, 5, SEUIL_QUOTIDIEN).choix, 1, 'au mois : 4,80 € pour 3 min, recommandé');
   // 2,80 € par mois pour +3 min : sous le seuil de 4 € (recommandé jusqu'à la 3.35.0).
   assert.equal(classer([{ min: 14, eur: 38 }, { min: 17, eur: 35.2 }], 5, SEUIL_QUOTIDIEN).choix, 0);
-  // −1,60 € par mois (4 centimes par trajet) : moins de 2 € par mois, pas une marche.
+  // −1,60 € par mois (8 centimes par trajet) : moins de 2 € par mois, pas une marche.
   const peu = [{ min: 14, eur: 38 }, { min: 16, eur: 36.4 }];
   assert.equal(classer(peu, 5, SEUIL_QUOTIDIEN).choix, 0);
   // 2,40 € par mois pour +5 min : en dessous de 4 €/mois pour 3 min.
@@ -1009,23 +1019,67 @@ test('classerCrans : une pastille plus loin ne coûte jamais plus cher sans alle
   // Les aires départagent Équilibré, pas Pressé : seul, Équilibré prenait 27,60 € en 148 min, après Pressé à 25,90 € en 146 min.
   const t = (min, eur, petites, attente) => ({ min, eur, petites, attente });
   const l = [t(141.9, 31.3, 30, 50), t(148.5, 35, 30, 10), t(148.2, 27.6, 30, 30), t(146.4, 25.9, 20, 40), t(134.3, 53.5, 30, 50)];
-  assert.deepEqual(quatre(l, 134.3).map(k => k.choix), [3, 3, 3, 3]);
+  // Pressé recule à 31,30 € en 142 min (3.85.0) ; Équilibré, lui, ne prend toujours pas le trajet à 27,60 €.
+  assert.deepEqual(quatre(l, 134.3).map(k => k.choix), [0, 3, 3, 3]);
 });
 
-test('classerCrans : Équilibré au même trajet que Radin prend la marche du milieu (3.77.0)', () => {
+test('classerCrans : Pressé au même trajet qu\'Équilibré et Économe recule d\'une marche (3.85.0)', () => {
+  const t = (min, eur) => ({ min, eur, petites: 0, attente: 0 }), choix = l => quatre(l, l[0].min).map(k => k.choix);
+  const l = [t(304, 176), t(329, 138), t(343, 102), t(365, 99)];
+  assert.deepEqual(choix(l), [1, 2, 2, 3]);
+  const k = quatre(l, 304)[0]; assert.deepEqual([...k.escalier, ...k.variantes, ...k.masques, ...k.retires].sort(), [0, 1, 2, 3]);
+  assert.deepEqual(choix([l[0], t(308, 172), l[2], l[3]]), [2, 2, 2, 3], '4 € sur 74 : trop peu, elles restent ensemble');
+  assert.deepEqual(choix([l[0], t(341, 110), l[2], l[3]]), [2, 2, 2, 3], '2 min de moins : autant prendre le même');
+  assert.deepEqual(choix([t(304, 176), t(343, 102)]), [1, 1, 1, 1]);
+});
+
+test('classerCrans : Équilibré au même trajet qu\'Économe prend la marche du milieu (3.77.0)', () => {
   const t = (min, eur, petites = 0, attente = 0) => ({ min, eur, petites, attente }), choix = l => quatre(l, l[0].min).map(k => k.choix);
   const l = [t(263, 146), t(274, 124), t(286, 114), t(297, 105), t(305, 104), t(323, 89)];
-  assert.deepEqual(choix(l), [1, 3, 5, 5], 'la plus loin sous la droite de Pressé à Radin');
+  assert.deepEqual(choix(l), [1, 3, 5, 5], 'la plus loin sous la droite de Pressé à Économe');
   const k = quatre(l, 263)[1];
   assert.equal(k.casse, true, 'la zone bleue s\'arrête au choix'); assert.ok(k.escalier.includes(3));
   assert.deepEqual([...k.escalier, ...k.variantes, ...k.masques, ...k.retires].sort(), [0, 1, 2, 3, 4, 5], 'chaque trajet rangé une fois');
   // Rien entre les deux, ou un trajet au-dessus de la droite : les pastilles restent ensemble.
   assert.deepEqual(choix([l[0], l[1], l[5]]), [1, 2, 2, 2]);
   assert.deepEqual(choix([l[0], l[1], t(302, 106), l[5]]), [1, 3, 3, 3]);
-  // Radin va plus loin : Équilibré garde le sien.
+  // Économe va plus loin : Équilibré garde le sien.
   assert.deepEqual(choix([...l, t(360, 75)]), [1, 5, 6, 6]);
-  // Radin à moins d'une marche (2 €) d'Équilibré, c'est le même palier (3.77.1) : pour 0,60 € d'écart, Équilibré sautait au bout de son détour.
+  // Économe à moins d'une marche (2 €) d'Équilibré, c'est le même palier (3.77.1) : pour 0,60 € d'écart, Équilibré sautait au bout de son détour.
   assert.deepEqual(choix([t(263, 135.3), t(276, 110.9), t(294, 99.7), t(323, 83.8), t(325, 83.2)]), [1, 2, 4, 4]);
   // Les aires, qui départagent les autres pastilles à 3 € près, ne déplacent pas ce palier.
   assert.deepEqual(choix([l[0], l[1], t(297, 105, 0, 45), t(299, 107, 0, 10), l[5]]), [1, 2, 4, 4]);
+});
+
+test('petit trajet : une marche dès 50 centimes, sans toucher au prix de la minute (3.92.0)', async () => {
+  const { classerCrans, regles, estPetit, SEUIL_QUOTIDIEN } = await import('../cost.js');
+  assert.ok(estPetit(59.9)); assert.ok(!estPetit(60));
+  const range = (l, r) => classerCrans(l.map(x => ({ min: x.min, eur: x.eur * r.ech })), l[0].min, r.n, r.nMax, r.pres).map(k => k.choix);
+  // 3,83 € en 41 min ; 3,04 € en 46 min : −0,79 € pour +5 min, soit 1 € toutes les 6,3 min : en Max seulement (1 € toutes les 10 min).
+  const l = [{ min: 41, eur: 3.83 }, { min: 46, eur: 3.04 }];
+  assert.deepEqual(range(l, regles()), [0, 0, 0, 0], 'à 2 € par marche, rien');
+  assert.deepEqual(range(l, regles({ petit: true })), [0, 0, 0, 1]);
+  assert.deepEqual(range([l[0], { min: 43, eur: 3.04 }], regles({ petit: true })), [1, 1, 1, 1], '−0,79 € pour +2 min : partout');
+  assert.deepEqual(range([l[0], { min: 43, eur: 3.4 }], regles({ petit: true })), [0, 0, 0, 0], '43 centimes : pas une marche');
+  // Au mois, rien ne change : 4 € par mois pour 3 min de plus.
+  assert.deepEqual(regles({ mois: true, petit: true, pres: 3 }), { ech: 1, n: SEUIL_QUOTIDIEN, nMax: 1.875, pres: 3 });   // Max : 1,60 € par mois pour 3 min
+  const mois = regles({ mois: true });
+  assert.deepEqual(range([{ min: 22, eur: 98 }, { min: 26, eur: 95 }], mois), [0, 0, 0, 1], '−3 € par mois pour +4 min : Max seulement');
+  assert.deepEqual(range([{ min: 22, eur: 98 }, { min: 28, eur: 95 }], mois), [0, 0, 0, 0], '−3 € pour +6 min : pas même Max');
+  assert.deepEqual(range([{ min: 22, eur: 98 }, { min: 23, eur: 96.5 }], mois), [0, 0, 0, 0], 'moins de 2 € par mois : jamais');
+});
+
+test('durée qui décide du mode : la plus courte entre l\'estimation et l\'affichage (3.92.0)', async () => {
+  const { dureeRef } = await import('../cost.js');
+  assert.equal(dureeRef({ min: 40 }), 40);
+  assert.equal(dureeRef({ min: 27, min0: 40 }), 27, 'petites routes : l\'appli compte trop long');
+  assert.equal(dureeRef({ min: 38, min0: 25 }), 25, 'bouchons : le trajet reste quotidien');
+  assert.equal(dureeRef({ min: 38, min0: 40, trafic: { sansTrafic: 27 } }), 27, 'bouchons, et estimation trop longue');
+});
+
+test('parts : au centime, les additions tombent juste', async () => {
+  const { parts } = await import('../cost.js');
+  const p = parts({ eur: 5.174, fuel: 3.018, wear: 2.156, toll: 0 }, true);
+  assert.deepEqual(p, { tot: 5.17, conso: 3.02, usure: 2.15, peage: 0 });
+  assert.equal(Math.round((p.conso + p.usure + p.peage) * 100), 517);
 });

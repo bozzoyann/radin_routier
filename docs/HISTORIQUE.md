@@ -5,6 +5,150 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### La recherche trie au vrai péage : **3.98.0 (26 décembre 2026)**
+- **Le défaut** : en recollant ses morceaux, l'appli comparait les routes sur un péage estimé d'après les manœuvres, faux de plus de 1 € sur 489 routes sur 1 728. Une section gratuite annoncée payante pouvait faire écarter une bonne route.
+- **La règle** (`recoller.js`, `app.js` `lirePeages`) : chercher les enchaînements au péage estimé, puis au péage de la carte embarquée (3.79.0). Aucune requête de plus. Les réponses reçues avant la carte sont relues au recollage suivant.
+- **Mesuré** sur 30 trajets, dont dix jamais utilisés :
+
+| | Meilleur prix |
+|---|---|
+| Paris → Rouen | −4,90 € à +10 et +20 min |
+| Avignon → Toulon | −1,20 € à +20 min |
+| Lille → Marseille | −0,90 € à +120 min |
+| Caen → Amiens | −0,70 € à +60 min |
+| Les 26 autres, dont les dix neufs | inchangé (0,14 € de plus au pire) |
+| Pistes | 8 224 → 8 299 |
+| Temps de calcul | +4 % (Lille → Marseille, le pire : 25 → 31 s) |
+
+- **Dans l'appli, Paris → Rouen** : le gain dépend du point de départ. Depuis le point du banc, Pressé passe de −3 € (+7 min) à −8 € (+5 min) ; depuis celui que l'appli donne à « Paris », deux pistes de plus et aucun prix changé.
+- **Effet de bord** : dans ce premier cas, Équilibré passe de −21 € (+28 min) à −9 € (+14 min). Sa limite est de 20 min ; il ne la dépassait que faute d'un bon trajet dedans. Économe garde les −21 €.
+- **Essayé, écarté** : le vrai péage à la place de l'estimé (jusqu'à 3,70 € perdus : moins de pistes) ; un seul poids au vrai péage (Avignon → Toulon perdu, pour 3 % de calcul).
+- **Décision de l'auteur** : gardé, bien que le gain moyen ne soit que de quelques centimes.
+- **Étapes du lien Maps** : une étape gênante se déplace, elle n'est plus jamais retirée. L'auteur ne veut pas en perdre : Google pourrait choisir une autre route que TomTom.
+- **À retenir** : le premier rejeu ne changeait rien, ni en bien ni en mal. Le nouveau calcul ne se lançait pas, et c'est le test qui l'a dit : une mesure parfaitement nulle se vérifie.
+
+### Étapes du lien Maps posées au calme : **3.97.0 (26 décembre 2026)**
+- **Retour de l'auteur, sur la route** : à une étape, Google Maps demande de toucher « Prochain arrêt », puis laisse le tracé en gris jusqu'au rond-point suivant. Cause inconnue, aucun cas semblable trouvé en ligne : la version contourne, elle ne corrige pas.
+- **La règle** (`mixtes.js` `auCalme`) : une étape se pose au moins 300 m après une manœuvre et 2 km avant la suivante (3 km sur autoroute), à 10 km au plus de sa place, sans quitter le morceau qui s'écarte de la plus rapide. À défaut, à l'endroit le plus dégagé.
+- **Avec une clé TomTom** (`suivi-maps.js` `completer`, `gene`) : une étape à moins de 1 km d'une manœuvre est retirée si le GPS suit aussi bien sans elle, sinon déplacée si une place dégagée tient la route (retrait abandonné en 3.98.0).
+- **Mesuré** sur 299 étapes : à moins de 1 km d'une manœuvre, 51 → 1. Tracé rendu par TomTom sur 35 routes : 2 263,5 → 2 279,7 km hors route (+0,7 %).
+- **Limites** : le point d'une sortie-rentrée ne bouge pas (la partie gratuite est trop courte) ; en ville, une étape indispensable peut rester entre deux ronds-points. À confirmer sur la route.
+
+### Temps TomTom faussés par un crochet : **3.96.1 (26 décembre 2026)**
+- **Trouvé en mesurant la régularité** (idée écartée, `docs/IDEES.md`). Un point d'appui tombé du mauvais côté d'une voie double fait faire un crochet à TomTom. Si la longueur passe, l'appli compte ce temps en trop ; sinon, elle garde sa propre estimation, sans trafic.
+- **La règle** (`trafic.js` `horsTrace`, `plusFidele`) : comparer le tracé rendu au nôtre (km ajoutés, km sautés, allers-retours sur la même route). Au-delà de 0,25 km ou de 1 % du trajet, redemander avec un point tous les 1,5 km, puis 3 km, et garder la réponse la plus fidèle. Une réponse à plus de 5 % d'écart suit une autre route : ignorée. Trajets de moins de 150 km seulement.
+- **Mesuré** sur 28 routes de cinq trajets quotidiens : quatre temps corrigés, tous sur le même trajet (un compté 4,7 min de trop, trois refusés), 24 inchangés, 16 requêtes de plus en tout. Sur ce trajet, avec une arrivée à 8 h 45, le conseil passe de « aucun détour rentable » à −8 €/mois pour +3 min.
+- **À retenir** : l'écart latéral seul ne voit pas un demi-tour sur notre propre route ; retirer seulement les points fautifs ne marche pas, espacer tous les points, oui. Des points espacés partout seraient moins bons en ville : 300 m reste le premier essai.
+
+### Max garde sa pastille, même sans mieux : **3.96.0 (26 décembre 2026)**
+- **Retour de l'auteur** : Max ne propose pas autre chose que les autres, surtout sur les petits trajets.
+- **Pastille** : Max n'est plus fondue dans « idem ». Au même trajet que les autres, elle dit « Déjà le moins cher », ou « Rien de rentable » quand une piste moins chère demande trop de temps.
+- **Pas une affaire de seuil** : sur 6 trajets où Max répétait les autres, un seuil trois fois plus souple n'en changeait aucun.
+- **Essayé, retiré avant publication** : six passages de côté sur un trajet quotidien. Une première mesure promettait 4 à 13 €/mois sur trois trajets. Elle était fausse : le relief comptait pour les routes de l'appli, pas pour les nouvelles. Refaite à armes égales sur neuf trajets : 42 routes nouvelles, un seul gain, 1,40 €/mois, pour une dizaine de secondes de plus.
+- **À retenir** : comparer des prix seulement entre réponses demandées de la même façon (altitudes comprises), et juger sur des trajets neufs avant de publier.
+
+### Max plus souple au quotidien aussi : **3.95.0 (26 décembre 2026)**
+- **Parti de** : −3 €/mois pour +4 min, affiché comme « le plus écologique », mais absent de Max. Au quotidien, Max avait le seuil des autres pastilles.
+- **Règle** (accord de l'auteur) : 1,60 €/mois pour 3 min, 2,5 fois plus souple, comme en trajet unique. Toujours 2 €/mois au moins. Pressé, Équilibré et Économe gardent 4 €.
+
+### Petites routes : la durée juste sans clé TomTom : **3.94.0 (26 décembre 2026)**
+- **Le défaut** : dans les 10 premiers et derniers km, toute route lente passait pour une sortie de ville (× 1,20). Un petit trajet n'est fait que de bouts : 88 min annoncées pour 53, et le mode quotidien ne se déclenchait pas.
+- **La règle** (`cost.js`, `enCampagne`, `K_CAMPAGNE`) : loin d'une ville, × 0,72. Le rayon d'une ville suit sa population (0,02 × √habitants km), d'après la liste déjà dans l'appli, plus treize villes étrangères proches de la frontière. Aucune requête en plus. Loin de la France, rien ne change.
+- **Mesuré** sur 59 tracés, chacun jugé sans son propre trajet dans le calage :
+
+| Écart moyen de durée | 3.93.0 | 3.94.0 |
+|---|---|---|
+| Campagne (33 tracés, contre TomTom) | 25 % (pire 67) | **7 %** (pire 23) |
+| Abords de grandes villes (12, contre TomTom) | 17 % | **13 %** |
+| Relevés Waze et Google Maps (14) | 7,4 % (pire 16) | 7,8 % (pire 16) |
+
+- **La cible** : le trafic habituel d'un mardi à 10 h. Les relevés de Waze et Google Maps en sont à 8 %, contre 14 % pour TomTom route vide.
+- **Essayé, moins bon** : recaler toute la ville (relevés à 12 %, déjà refusé en 3.49.0) ; feux, limitations ou densité lus sur le tracé (pas mieux, une requête par trajet).
+- **Longs trajets** : deux rejoués, mêmes durées et mêmes choix, sauf un Max (2 min et 0,22 € d'écart).
+- **Reste** : en grande ville, la durée reste un peu longue face à TomTom (+9 %), pas face à Waze et Google Maps.
+
+### Deux modes, deux seuils, dans le tableau du détour : **3.93.0 (26 décembre 2026)**
+- **Demande** : on ne savait plus si le quotidien avait ses propres règles. Il en a : 4 € par mois pour 3 min, 2 € par mois au moins, Max au même seuil. Le tableau les sépare du trajet unique, et surligne la ligne du mode en cours.
+- **Trouvé** : le réglage « Seuil d'économie » n'agit pas au quotidien, et la page n'en disait rien ; « 1 € toutes les 4 min » s'affichait même au quotidien. Corrigé.
+- **Pastilles** : « −8 €/mois » au quotidien, comme le prix (demande de l'auteur).
+
+### Petits trajets : le bon mode, le bon prix, plus de choix : **3.92.0 (26 décembre 2026)**
+- **Parti de** : une seule proposition sur un trajet de 22 min, et pas de mode quotidien. L'appli s'estimait à 40 min pour 27 (TomTom) et comptait 17 km sur 24 en ville, en pleine campagne. Les vraies limitations corrigent cela, mais ne se lisaient qu'en mode quotidien : un cercle vicieux.
+- **Mode** : le quotidien se décide sur la plus courte des deux durées, l'estimation et celle affichée. Celle affichée seule aurait changé de mode dans les bouchons : la durée TomTom sans bouchons compte aussi, et un trajet reconnu quotidien le reste pour toute la recherche. S'il se révèle avec le trafic et qu'une heure d'arrivée est réglée, les temps se redemandent une fois.
+- **Prix** : sous une heure, tout le tracé est lu (une requête par trajet, une par seconde).
+- **Choix** : une marche dès 50 centimes au lieu de 2 € (accord de l'auteur), classement en quarts d'euro (`regles`), prix et écarts au centime. Au quotidien, rien ne change : 2 € et 4 € par mois.
+- **Reste** : sans clé TomTom, la durée reste trop longue sur ces routes (`docs/IDEES.md`).
+
+### Toutes les pistes en gris sur le graphique : **3.91.0 (26 décembre 2026)**
+- **Demande** : sur un petit trajet, une seule proposition, et rien ne dit que l'appli a cherché. Un point gris pour chaque piste de la recherche, même plus chère que le plus rapide. Règles de la carte inchangées. Revient en partie sur la 1.59.0 (retirés) et la 3.58.0 (en lice), pour le graphique seulement.
+- **Tout y est** (6, 37, 353 et 408 pistes à l'essai) : l'échelle reste celle des marches ; les pistes plus longues se serrent dans une bande à droite, qui finit au temps de la plus longue (« +6 h 39 »). Au-dessus du plus rapide, un tiers de la hauteur au plus. Sans marche à montrer, les points gris prennent la place.
+- **Prix** : le vrai pour une piste classée, l'estimation d'arrivée pour une piste sortie ; son temps suit l'écart de trafic du plus rapide. Un seul tracé SVG pour tous, l'affichage ne ralentit pas.
+
+### Trajet quotidien : 20 allers par mois : **3.90.0 (26 décembre 2026)**
+- **Décision de l'auteur** : le retour ne se compte pas, 20 trajets par mois au lieu de 40 (3.28.0). Tous les montants au mois sont divisés par deux, indemnités km comprises ; le prix d'un trajet ne change pas. Libellé : « 20 allers par mois ».
+- **Seuil gardé** : 4 € par mois pour 3 min de plus par trajet. À 20 trajets, un détour de 3 min doit donc rapporter 20 centimes par trajet, au lieu de 10 : moins de détours recommandés.
+
+### Détail du coût au quotidien, par trajet : **3.89.1 (26 décembre 2026)**
+- **Trouvé en vérifiant** un trajet quotidien avec péage : litres du mois, km et tickets d'un trajet dans le même relevé. Tout y est maintenant pour un trajet, « × 40 par mois » en tête ; la barre au-dessus reste au mois.
+- **Demande** : une astuce garde dans le détail le fond gris qu'elle a sous le nom du trajet (limiteur, sortie-rentrée) ; on retrouve d'un coup d'œil ce qu'elle rapporte.
+
+### Litres et sections payantes dans le détail : **3.89.0 (26 décembre 2026)**
+- **Demande** : à côté de « Carburant », les litres et le prix du litre ; sous « Péage », chaque section payante et son prix, à la place des km payants.
+- **Ce qui s'affiche** : chaque ticket de gare à gare (« Toulouse-Sud/Est → Béziers-Ouest, 19,70 € »), les ouvrages, puis le reste avec « ≈ » quand il n'a pas de prix officiel. Une sortie-rentrée se lit dans les tickets ; son gain et ses minutes sont dessous.
+
+### Les astuces en haut, le détail en relevé : **3.88.0 (26 décembre 2026)**
+- **Demande** : le limiteur à 110 et la sortie-rentrée comptent autant que la route à prendre ; ils étaient sous Maps, ou en petite pastille. Ils sont sous le nom du trajet, avant le prix.
+- **En haut, quoi faire ; dans le détail, ce que ça rapporte** : le limiteur sous le carburant (litres), la sortie-rentrée sous le péage (euros), avec les minutes.
+- **Détail du coût** : un relevé, nom à gauche, valeur et unité à droite, une ligne par chose, sans phrase. Seulement ce qui explique : montants, total et couleurs sont déjà dans la barre, l'usure n'a rien à ajouter.
+- **Essayé sur le pire cas**, simulé : 110, deux sorties-rentrées (le maximum), relief, vent, bouchons, un tunnel payant, un pont gratuit. Un volet plus haut que l'écran s'ouvrait par sa fin : il s'ouvre maintenant par son début.
+- **Écrans** : on n'essaie plus que le pliant ouvert et le téléphone classique (choix de l'auteur).
+
+### La station rejoint Maps : **3.87.0 (26 décembre 2026)**
+- **Demande** : montrer que la station ajoutée part bien dans Maps. Une pompe quitte la ligne (ou l'étiquette de la carte) et se pose sur le bouton, où elle reste. 0,9 s en tout ; rien ne bouge si le téléphone demande moins d'animations.
+
+### Tout au même endroit : **3.86.0 (26 décembre 2026)**
+- **Demande** : étapes, coût, stations et Maps étaient répartis entre la carte du résultat et les marches de l'escalier, et pas les mêmes des deux côtés.
+- **La règle** : les pastilles choisissent, la carte du résultat fait tout, l'escalier compare. Une marche ne se déplie plus : la toucher la choisit et ramène à la carte du résultat.
+- **Deux boutons au départ**, « Étapes » et « Maps ». Les étapes dépliées, Maps passe au bout, à côté de la pompe : jamais deux à l'écran, et partir ne demande qu'un toucher. Les stations prennent la place des étapes.
+- **Détail du coût** : toucher la barre des dépenses. La ligne « Trafic relevé à… » est retirée, les bouchons sont déjà à côté de la durée.
+- **Station ajoutée** : une pompe sur le bouton Maps le rappelle, étapes repliées.
+- **Essayé en maquette, écarté** : la carte du résultat ouverte dans l'escalier. Maps bougeait à chaque pastille et sortait de l'écran sur téléphone. Quatre boutons sur une ligne : trop chargé.
+
+### Stations sans adresse : **3.85.1 (26 décembre 2026)**
+- **Demande** : la ville suffit. L'adresse n'est plus affichée, ni demandée au service des prix.
+
+### Pressé se détache : **3.85.0 (26 décembre 2026)**
+- **Demande** : au moins trois propositions. La 3.77.0 ne séparait que les dernières pastilles, pas Pressé quand il rejoignait Équilibré et Économe.
+- **La règle** (`cost.js` `avant`) : il recule à la marche la moins chère qui garde un quart du gain au moins, pour trois quarts du détour au plus. Aucune : les pastilles restent réunies.
+- **Toulouse → Lyon** : −74, −74, −74, −77 € devient −38 € (+25 min), −74, −74, −77 €. Équilibré, le conseil par défaut, ne bouge pas.
+- **Banc** non lancé : il classe chaque pastille seule et ne voit pas cette règle, qui ne change ni la recherche ni les autres pastilles.
+
+### Un titre au-dessus des stations : **3.84.1 (26 décembre 2026)**
+- **Demande** : dire en une ligne comment elles sont choisies. « Stations les plus rentables, tous les 200 km » à partir de 500 km de trajet ; plus court, « Les 3 stations les plus rentables » (leur vrai nombre).
+
+### « Radin » devient « économe » : **3.84.0 (26 décembre 2026)**
+- **Demande** : le mot vexe des utilisateurs. Partout où il se lit : nom de l'appli (« Routier économe »), pastille « Économe », « Seuil d'économie », partages, notes de version, documents.
+- **Dépôt renommé** par l'auteur le même jour, `radin_routier` → `routier-econome` : le site change d'adresse, sans page de renvoi (son choix). L'ancien lien ne marche plus.
+- **Inchangés** : le compteur de statistiques (`radin-routier`) et ce qui est gardé dans le navigateur : les liens, les chiffres et les réglages restent. Ci-dessous, l'historique garde les mots d'origine.
+- **Déjà installée** : l'icône du téléphone peut garder l'ancien nom jusqu'à une nouvelle installation.
+
+### Le plein : une station tous les 200 km, trois au moins : **3.83.0 (26 décembre 2026)**
+- **Demande** : une seule station sur un trajet de près de 10 h, « ça va pas » : ni le réservoir ni le niveau au départ ne sont connus.
+- **Cause** : l'appli ne gardait que les stations qui font gagner, trois au plus, et écartait tout ce qui borde une autoroute, aires comprises.
+- **La règle** (`stations.js`) : une station dans les 15 premiers km, puis la meilleure de chaque portion de 200 km environ (trois à huit portions, choix de l'auteur), même plus chère que la moyenne : l'écart s'affiche alors en « +3 € », sans vert.
+- **Détour** : carburant et usure déduits du gain, minutes affichées à côté. Il faut 1 € toutes les 4 min (seuil réglable) ; une station sans gain ne passe qu'à 5 min au plus.
+- **Aires d'autoroute** : 371 au flux officiel, le gazole y coûte environ 20 centimes de plus qu'ailleurs. Celles du bon côté seulement.
+- **Sous 100 km**, rien ne change : seules celles qui font gagner.
+- **Coût** : une requête par station, 16 au plus par trajet affiché (5 avant), une par seconde ; elles s'affichent une à une.
+- **Essai** : Toulouse → Lyon, trois stations sur le plus rapide (trois aires, 0 à 2 min de détour), quatre sur le moins cher, départ compris.
+- **Sans note sous la liste** : le détail du calcul est dans « Méthode de calcul », et le « + » se comprend seul.
+- **Détail d'un trajet de la liste, allégé** (demande de l'auteur) : trois écarts s'y contredisaient en apparence. « 1 € toutes les 47 s » redisait l'écart du haut, et celui du total se comptait face au plus rapide, non face à la marche du dessus. Il reste l'écart du haut ; celui avec le plus rapide est sur les pastilles. Partent aussi « Mélange de N itinéraires » (et ses variantes) et « (TomTom) », déjà nommé en bas de page.
+
+### Plus de coche devant le prix : **3.82.2 (26 décembre 2026)**
+- **Demande** : retirer la coche devant le prix, « ça n'apporte rien ».
+- **L'anneau qui tournait pendant la recherche part aussi** : c'était le même dessin, à la même place. Seul, il aurait décalé le prix de 38 px à la fin. La barre, les étapes, les tirets des pastilles et les reflets disent déjà que ça cherche.
+- Le prix s'aligne maintenant sur le nom du trajet et sur la barre des dépenses.
+
 ### Chasse aux bugs, directions plus justes : **3.82.1 (26 décembre 2026)**
 - **Méthode** : gestes au hasard avec des pannes de réseau, dix trajets relus à l'œil, puis toutes les directions de 13 800 trajets en cache (76 500 lignes), avant et après, ligne à ligne.
 - **Une direction devinée était fausse plus d'une fois sur deux** hors autoroute. Panneaux connus cachés, l'appli devine, on compare au vrai panneau (8 500 étapes différentes) :

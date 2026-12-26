@@ -1,16 +1,16 @@
-# 🐢💸 Routier radin
+# 🐢💸 Routier économe
 
 > Parce qu'une minute ne vaut pas 15 € de péage.
 
-Les GPS cherchent le trajet le plus rapide. Routier radin cherche **ce que chaque minute coûte** : il compare des dizaines d'itinéraires et montre, pour chacun, la durée et le vrai prix (carburant, usure de la voiture, péage).
+Les GPS cherchent le trajet le plus rapide. Routier économe cherche **ce que chaque minute coûte** : il compare des dizaines d'itinéraires et montre, pour chacun, la durée et le vrai prix (carburant, usure de la voiture, péage).
 
-**[Ouvrir l'appli](https://bozzoyann.github.io/radin_routier/)** · rien à installer, pas de compte.
+**[Ouvrir l'appli](https://bozzoyann.github.io/routier-econome/)** · rien à installer, pas de compte.
 
 ## Mode d'emploi
 
 1. Saisir le départ et l'arrivée, choisir un véhicule, puis « Comparer ».
 2. Lire la carte, le prix recommandé et le graphique : chaque point est un trajet, avec son temps en plus et son prix. Toucher un point pour choisir.
-3. « Feuille de route » pour les grandes lignes, puis « Maps » pour partir sur cette route. Au retour, la tirelire compte les euros gagnés.
+3. « Étapes » pour les grandes lignes et le plein, « Maps » pour partir sur cette route. Au retour, la tirelire compte les euros gagnés.
 
 Réglages, véhicules, favoris et tirelire restent dans le navigateur.
 

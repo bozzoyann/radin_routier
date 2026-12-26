@@ -5,13 +5,34 @@
 
 /** Les étapes de la feuille de route (docs/BRIEF.md), par numéro majeur : titre, ou [titre, sous-titre]. */
 export const ETAPES = {
-  3: ['Les ruses du radin', 'Et si on sort et qu\'on re-rentre\u00a0?'],   // espace insécable : le « ? » ne part pas seul à la ligne
+  3: ['Les ruses de l\'économe', 'Et si on sort et qu\'on re-rentre\u00a0?'],   // espace insécable : le « ? » ne part pas seul à la ligne
   2: 'Des chiffres plus justes',
   1: 'Une appli fiable, utilisable sur téléphone'
 };
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.98.0', '2026-12-26', 'Recherche : routes triées au vrai péage'],
+  ['3.97.0', '2026-12-26', 'Maps : étapes posées loin des carrefours'],
+  ['3.96.1', '2026-12-26', 'Trafic : fini les crochets comptés en trop'],
+  ['3.96.0', '2026-12-26', 'Max garde sa pastille, même sans mieux'],
+  ['3.95.0', '2026-12-26', 'Trajet quotidien : Max plus souple'],
+  ['3.94.0', '2026-12-26', 'Petites routes : durée juste sans TomTom'],
+  ['3.93.0', '2026-12-26', 'Méthode : trajet quotidien et unique à part'],
+  ['3.92.0', '2026-12-26', 'Petits trajets : meilleur prix, plus de choix'],
+  ['3.91.0', '2026-12-26', 'Graphique : toutes les pistes, en gris'],
+  ['3.90.0', '2026-12-26', 'Quotidien : 20 allers par mois, sans le retour'],
+  ['3.89.1', '2026-12-26', 'Détail : astuces en gris, quotidien par trajet'],
+  ['3.89.0', '2026-12-26', 'Détail du coût : litres et sections payantes'],
+  ['3.88.0', '2026-12-26', 'Astuces en haut, détail du coût plus clair'],
+  ['3.87.0', '2026-12-26', 'La station ajoutée rejoint le bouton Maps'],
+  ['3.86.0', '2026-12-26', 'Étapes, plein, coût et Maps au même endroit'],
+  ['3.85.1', '2026-12-26', 'Stations : la ville suffit, sans l\'adresse'],
+  ['3.85.0', '2026-12-26', 'Pressé se détache d\'Équilibré et d\'Économe'],
+  ['3.84.1', '2026-12-26', 'Plein : un titre au-dessus des stations'],
+  ['3.84.0', '2026-12-26', 'L\'appli s\'appelle « Routier économe »'],
+  ['3.83.0', '2026-12-26', 'Plein : trois stations au moins sur la route'],
+  ['3.82.2', '2026-12-26', 'Prix du trajet : plus de coche devant'],
   ['3.82.1', '2026-12-26', 'Directions plus justes sur la feuille de route'],
   ['3.82.0', '2026-12-26', 'Feuille de route sur chaque trajet'],
   ['3.81.0', '2026-12-26', 'Nom et services des aires, sur la carte'],
@@ -19,7 +40,7 @@ export const NOTES = [
   ['3.79.0', '2026-12-26', 'Péages connus d\'avance : prix juste d\'emblée'],
   ['3.78.0', '2026-12-26', 'Le bon conseil arrive plus tôt'],
   ['3.77.1', '2026-12-25', 'Relancer la recherche : le même conseil'],
-  ['3.77.0', '2026-12-25', 'Équilibré : le palier entre Pressé et Radin'],
+  ['3.77.0', '2026-12-25', 'Équilibré : le palier entre Pressé et Économe'],
   ['3.76.1', '2026-12-25', 'Aires : sans les haltes de départementale'],
   ['3.76.0', '2026-12-25', 'Carte : les villes, avec leur route'],
   ['3.75.1', '2026-12-25', 'Deux routes différentes ne se cachent plus'],
@@ -83,7 +104,7 @@ export const NOTES = [
   ['3.43.0', '2026-12-22', 'Téléphone : Maps avant le graphique'],
   ['3.42.0', '2026-12-22', 'Téléphone : graphique à agrandir'],
   ['3.41.0', '2026-12-22', 'Grand écran : graphique à agrandir'],
-  ['3.40.2', '2026-12-22', 'Pastilles : « idem Radin et Max »'],
+  ['3.40.2', '2026-12-22', 'Pastilles : « idem Économe et Max »'],
   ['3.40.1', '2026-12-22', 'Pastilles en tête, au-dessus du trajet'],
   ['3.40.0', '2026-12-22', 'Carburant, usure, péage dans une barre'],
   ['3.39.1', '2026-12-22', 'Prix, durée et trafic sur une ligne'],
@@ -92,7 +113,7 @@ export const NOTES = [
   ['3.38.2', '2026-12-22', 'Graphique : les prix ne se touchent plus'],
   ['3.38.1', '2026-12-22', 'Max : au moins 1 € toutes les 10 min'],
   ['3.38.0', '2026-12-22', 'Les quatre détours et leur gain'],
-  ['3.37.0', '2026-12-22', 'Pressé, Équilibré, Radin ou Max'],
+  ['3.37.0', '2026-12-22', 'Pressé, Équilibré, Économe ou Max'],
   ['3.36.0', '2026-12-22', 'Trajets recollés : 14 € de mieux en moyenne'],
   ['3.35.0', '2026-12-22', "Carte toujours à l'écran, avec les prix"],
   ['3.34.1', '2026-12-22', 'Pastilles de routes complètes, code allégé'],
@@ -206,7 +227,7 @@ export const NOTES = [
   ['1.47.1', '2026-12-07', 'Trajets plus lents pour le même prix écartés'],
   ['1.47.0', '2026-12-07', '« Méthode de calcul » en plein écran'],
   ['1.46.1', '2026-12-07', "« Au-delà » : jusqu'à 3 fois le détour"],
-  ['1.46.0', '2026-12-07', 'Seuil de radinerie réglable'],
+  ['1.46.0', '2026-12-07', 'Seuil d\'économie réglable'],
   ['1.45.1', '2026-12-07', '« Comparer » débloqué'],
   ['1.45.0', '2026-12-07', 'Usure complète au prix garage'],
   ['1.44.7', '2026-12-07', "Ménage du code ; info-bulles de l'anneau"],
@@ -237,7 +258,7 @@ export const NOTES = [
   ['1.38.4', '2026-11-29', 'Libellés nettoyés'],
   ['1.38.3', '2026-11-29', "Légende sous l'anneau"],
   ['1.38.2', '2026-11-29', 'Thème luxe : « Voyageur économe »'],
-  ['1.38.1', '2026-11-29', 'Nom officiel : « Routier radin »'],
+  ['1.38.1', '2026-11-29', 'L\'appli a un nom'],
   ['1.38.0', '2026-11-29', '« Temps en plus » en barre segmentée'],
   ['1.37.1', '2026-11-29', 'Thème luxe plus lisible'],
   ['1.37.0', '2026-11-29', 'Accueil compacté'],

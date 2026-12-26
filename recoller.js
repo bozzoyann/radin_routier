@@ -4,7 +4,7 @@
 // On ne passe d'un trajet à l'autre que sur un tronçon commun, dans le même sens (ou à une ville étape) : jamais à un
 // simple croisement, où le virage peut être interdit et le pont passer au-dessus.
 // Fonctions pures, sans réseau ni DOM, testées sous Node (tests/recoller.test.js).
-import { analyse, classe, DEF, K_AUTOROUTE, K_ROUTE, K_VILLE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from './cost.js';
+import { analyse, classe, enCampagne, DEF, K_AUTOROUTE, K_ROUTE, K_VILLE, K_CAMPAGNE, K_VILLAGE, V_MAX_ROUTE, BOUT_KM } from './cost.js';
 import { dkm } from './mixtes.js';
 import { TARIFS_KM } from './peages-data.js';
 import { bacConnu } from './ouvrages.js';
@@ -16,7 +16,7 @@ export const PAS_MIN = 0.5, PAS_EUR = 0.3, PLUS_MAX = 130;
  *  les petits gains d'un long trajet se perdaient un par un (jusqu'à 4,50 € au banc). */
 export const FIN_MIN = 0.03, FIN_EUR = 0.02;
 /** Poids du péage estimé au km : les tickets réels s'en écartent, trois fronts au lieu d'un ratissent plus large. */
-export const POIDS_PEAGE = [0.8, 1, 1.25];
+export const POIDS_PEAGE = [0.8, 1, 1.25], POIDS_VRAI = [0.8, 1, 1.25];
 const TRANCHE = 25;   // ms de calcul entre deux pauses, pour que l'écran réponde (3.58.0 ; avant, tous les 20 trajets : jusqu'à 0,6 s)
 
 const refAutoroute = m => { for (const n of m.street_names || []) { const x = /^A\s?(\d+)\b/.exec(n.trim()); if (x) return 'A' + x[1]; } return null; };
@@ -89,10 +89,11 @@ async function reseauDe(recus, a, b, couts, pause) {
     // Arêtes en listes parallèles : temps, euros, péage, première arête suivante (−1 : aucune) ; `suivs` : les autres suivantes, aux carrefours.
     // Une manœuvre ne donne que sa moyenne : 40 km de nationale et ses dix villages au même rythme. Deux avis sur chaque arête, donc
     // deux recherches de chemins (3.67.0) : le premier reçu, et celui de la manœuvre la plus courte (`…2`, `long` : sa longueur).
-    R = { cle, sommets: numeroteur(), rang: numeroteur(), min: [], eur: [], peage: [], min2: [], eur2: [], peage2: [], long: [], fixe: [], suiv: [], suivs: new Map(), lieux: new Map(), T: [] };
+    // `vrai` : le péage selon la carte des autoroutes (3.98.0) ; `reel` : il change quelque part.
+    R = { cle, sommets: numeroteur(), rang: numeroteur(), min: [], eur: [], peage: [], vrai: [], min2: [], eur2: [], peage2: [], vrai2: [], reel: false, long: [], fixe: [], suiv: [], suivs: new Map(), lieux: new Map(), T: [] };
     reseaux.set(recus, R);
   }
-  const { sommets, rang, min, eur, peage, min2, eur2, peage2, long, fixe, suiv, suivs, lieux, T } = R;
+  const { sommets, rang, min, eur, peage, vrai, min2, eur2, peage2, vrai2, long, fixe, suiv, suivs, lieux, T } = R;
   const sommet = p => sommets(Math.round(p[0] * 1e6), Math.round(p[1] * 1e6));
   const bout = p => {
     const x = Math.round(p[0] * 1e6), y = Math.round(p[1] * 1e6);
@@ -111,7 +112,7 @@ async function reseauDe(recus, a, b, couts, pause) {
   let t0 = performance.now();
   for (let q = T.length; q < recus.length; q++) {
     if (performance.now() - t0 > TRANCHE) { await pause(); t0 = performance.now(); }
-    const { de, vers, trip, pts } = recus[q], man = trip.legs[0].maneuvers || [], suite = new Int32Array(pts.length).fill(-1), L = new Float64Array(pts.length);
+    const { de, vers, trip, pts, at } = recus[q], man = trip.legs[0].maneuvers || [], suite = new Int32Array(pts.length).fill(-1), L = new Float64Array(pts.length);
     for (let i = 1; i < pts.length; i++) L[i] = L[i - 1] + dkm(pts[i - 1], pts[i]);
     T.push({ leg: trip.legs[0], man, pts, L, suite });
     let avant = -1;
@@ -125,18 +126,24 @@ async function reseauDe(recus, a, b, couts, pause) {
       const milieu = pts[(i0 + i1) >> 1], ch = c === 'autoroute' && autorouteSuisse(m.street_names, milieu), evitable = eau || (ch && !couts.vignette);
       const billet = eau && !couts.rembourse ? bacConnu(milieu)?.prix(couts.jour ? new Date(couts.jour * 864e5) : new Date()) || 0 : 0;
       const auKm = eau ? billet / d : m.toll && !ch && !couts.rembourse ? (ref && TARIFS_KM[ref] ? TARIFS_KM[ref][0] : couts.peage) * f : 0;
+      const vraiKm = i => {   // une section sans péage, ou une autre société que celle annoncée
+        const s = at && auKm && !eau ? at[i] : null;
+        return !s ? auKm : s.t === false ? 0 : TARIFS_KM[s.a] ? TARIFS_KM[s.a][0] * f : auKm;
+      };
+      const kBout = c === 'ville' && enCampagne(milieu) ? K_CAMPAGNE : K_VILLE;
       let u = (i0 ? sommet : bout)(pts[i0]);
       for (let i = i0; i < i1; i++) {
         const w = (i + 2 < pts.length ? sommet : bout)(pts[i + 1]);
         if (u === w) continue;
         const e = rang(u, w), neuve = e === min.length;
         if (neuve || d < long[e]) {
-          const l = L[i + 1] - L[i];
+          const l = L[i + 1] - L[i], v = vraiKm(i);
+          if (v !== auKm) R.reel = true;
           let duree = l * t * (eau ? 1 : K_AUTOROUTE);
           if (c === 'route') duree = Math.max(l * t * K_ROUTE, l * f / V_MAX_ROUTE * 60);
-          if (c === 'ville') duree = l * t * (dkm(pts[i], A) < BOUT_KM * 0.8 || dkm(pts[i], B) < BOUT_KM * 0.8 ? K_VILLE : K_VILLAGE);
-          if (neuve) { min.push(duree); eur.push(l * km); peage.push(l * auKm); fixe.push(evitable); suiv.push(-1); }
-          min2[e] = duree; eur2[e] = l * km; peage2[e] = l * auKm; long[e] = d;
+          if (c === 'ville') duree = l * t * (dkm(pts[i], A) < BOUT_KM * 0.8 || dkm(pts[i], B) < BOUT_KM * 0.8 ? kBout : K_VILLAGE);
+          if (neuve) { min.push(duree); eur.push(l * km); peage.push(l * auKm); vrai.push(l * v); fixe.push(evitable); suiv.push(-1); }
+          min2[e] = duree; eur2[e] = l * km; peage2[e] = l * auKm; vrai2[e] = l * v; long[e] = d;
         }
         suite[i] = e;
         if (avant >= 0) suivre(avant, e); else lieu(de).departs.add(e);
@@ -163,11 +170,11 @@ async function reseauDe(recus, a, b, couts, pause) {
   for (let x = 0; x < n; x++) { if (prec[x] !== 1) tete(x); if (aPart[x]) { const s = suites(x); if (s.length > 1 || arrivees.has(x)) for (const y of s) tete(y); } }
   const chaineDe = new Int32Array(n).fill(-1), chaines = [];
   for (const debut of tetes) {
-    const c = { tete: debut, bout: debut, min: 0, eur: 0, peage: 0, min2: 0, eur2: 0, peage2: 0, fixe: false, fin: false, trajets: [] };
+    const c = { tete: debut, bout: debut, min: 0, eur: 0, peage: 0, vrai: 0, min2: 0, eur2: 0, peage2: 0, vrai2: 0, fixe: false, fin: false, trajets: [] };
     for (let x = debut; ;) {
       chaineDe[x] = chaines.length; c.bout = x;
-      c.min += min[x]; c.eur += eur[x]; c.peage += peage[x];
-      c.min2 += min2[x]; c.eur2 += eur2[x]; c.peage2 += peage2[x]; c.fixe ||= fixe[x];
+      c.min += min[x]; c.eur += eur[x]; c.peage += peage[x]; c.vrai += vrai[x];
+      c.min2 += min2[x]; c.eur2 += eur2[x]; c.peage2 += peage2[x]; c.vrai2 += vrai2[x]; c.fixe ||= fixe[x];
       if (arrivees.has(x)) { c.fin = true; break; }
       const s = aPart[x] ? suites(x) : null, y = s ? (s.length === 1 ? s[0] : -1) : suiv[x];
       if (y < 0 || estTete[y]) break;
@@ -186,19 +193,19 @@ async function reseauDe(recus, a, b, couts, pause) {
       if (estBout[x] && ch === chaineDe[x] && chaines[ch].bout === x) chaines[ch].trajets.push({ q, i0: deb, i1: i + 1 });
     }
   }
-  return { T, chaines, departs: [...departs].map(e => chaineDe[e]) };
+  return { T, chaines, reel: R.reel, departs: [...departs].map(e => chaineDe[e]) };
 }
 
 /** Le front (temps, prix) des enchaînements de chaînes, du départ à l'arrivée : à chaque carrefour, on garde tous les
  *  débuts de trajet qu'aucun autre ne bat à la fois en temps et en prix. `court` : d'après la manœuvre la plus courte ;
- *  `sansFixe` : sans bac ni autoroute suisse. */
-function front({ chaines, departs }, poids, plusMax, court, sansFixe) {
+ *  `sansFixe` : sans bac ni autoroute suisse ; `reel` : au vrai péage. */
+function front({ chaines, departs }, poids, plusMax, court, sansFixe, reel) {
   const vus = chaines.map(() => []), file = tas(), fins = [];
   let plafond = Infinity;
   const ouvrir = (c, min, eur, av) => {
     const k = chaines[c];
     if (sansFixe && k.fixe) return;
-    if (court) { min += k.min2; eur += k.eur2 + poids * k.peage2; } else { min += k.min; eur += k.eur + poids * k.peage; }
+    if (court) { min += k.min2; eur += k.eur2 + poids * (reel ? k.vrai2 : k.peage2); } else { min += k.min; eur += k.eur + poids * (reel ? k.vrai : k.peage); }
     if (min > plafond || vus[c].some(l => l.min <= min + FIN_MIN && l.eur <= eur + FIN_EUR)) return;
     const l = { c, min, eur, av };
     vus[c].push(l); file.push(l);
@@ -260,16 +267,18 @@ function assemblerMorceaux(morceaux, T) {
 }
 
 /**
- * Les trajets de `a` à `b` à recoller à partir des trajets reçus : [{de, vers, trip, pts}] (`pts` : tracé décodé).
+ * Les trajets de `a` à `b` à recoller à partir des trajets reçus : [{de, vers, trip, pts, at}] (`pts` : tracé décodé ; `at` : la carte, facultatif).
  * `couts` : réglages de la voiture (cost.js DEF) ; `pause` : rend la main entre deux lots, pour que l'écran réponde.
  * Renvoie des trajets analysés, au moins une couture chacun.
  */
-export async function recoller(recus, a, b, { couts = DEF, poids = POIDS_PEAGE, plusMax = PLUS_MAX, pause = async () => {} } = {}) {
+export async function recoller(recus, a, b, { couts = DEF, poids = POIDS_PEAGE, poidsVrai = POIDS_VRAI, plusMax = PLUS_MAX, pause = async () => {} } = {}) {
   if (recus.length < 2) return [];
   const R = await reseauDe(recus, a, b, couts, pause), chemins = new Map();
-  for (const sansFixe of R.chaines.some(c => c.fixe) ? [false, true] : [false]) for (const p of couts.rembourse ? [0] : poids) for (const court of [false, true]) {
+  // Au péage estimé, puis au vrai : le vrai seul perdait des pistes (jusqu'à 3,70 €), les deux n'en perdent pas (3.98.0).
+  const essais = couts.rembourse ? [[0]] : [...poids.map(p => [p]), ...(R.reel ? poidsVrai.map(p => [p, true]) : [])];
+  for (const sansFixe of R.chaines.some(c => c.fixe) ? [false, true] : [false]) for (const [p, reel] of essais) for (const court of [false, true]) {
     await pause();
-    for (const ch of front(R, p, plusMax, court, sansFixe)) chemins.set(ch.join(), ch);
+    for (const ch of front(R, p, plusMax, court, sansFixe, reel)) chemins.set(ch.join(), ch);
   }
   await pause();
   const out = [], vus = new Set();

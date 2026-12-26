@@ -20,6 +20,6 @@ test('erreur : son endroit dans le code, jamais son texte', () => {
 });
 test('signalement : de quoi chercher, une ligne à remplir', () => {
   const t = rapport({ version: '3.69.0', appareil: 'Firefox', ecran: '1031 × 689', sombre: false, recherche: 'finie', trajets: 1, trafic: false, enLigne: false, vehicule: 'compacte, SP95-E10', erreurs: ['TypeError app.js:120'] });
-  assert.deepEqual(t.split('\n'), ['Routier radin, un problème :', '', '', 'Version 3.69.0 · écran 1031 × 689, clair · hors connexion', 'Recherche finie · 1 trajet · trafic non', 'Véhicule compacte, SP95-E10', 'Erreurs : TypeError app.js:120', 'Firefox']);
+  assert.deepEqual(t.split('\n'), ['Routier économe, un problème :', '', '', 'Version 3.69.0 · écran 1031 × 689, clair · hors connexion', 'Recherche finie · 1 trajet · trafic non', 'Véhicule compacte, SP95-E10', 'Erreurs : TypeError app.js:120', 'Firefox']);
 });
 test('le compteur branché est un nom de compte, pas une adresse', () => assert.match(COMPTEUR, /^[a-z0-9-]*$/));

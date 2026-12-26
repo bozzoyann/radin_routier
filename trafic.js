@@ -6,7 +6,7 @@
 // tombe juste à la minute par portion. Demandé d'un seul tenant, un long trajet est une fois reparti sur 10 % de
 // km en plus : longueur contrôlée (ECART_KM), découpe en morceaux sinon.
 
-import { dkm } from './mixtes.js';
+import { dkm, plusProche, reechantillonne } from './mixtes.js';
 import { decoupe } from './cost.js';
 
 export const TOMTOM = 'https://api.tomtom.com/maps/orbis/routing/calculateRoute';
@@ -47,8 +47,8 @@ export function morceaux(pts, km = MORCEAU_KM) {
 const fixe = p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
 /** Requête pour un tracé : adresse et corps (POST). Départ maintenant ; ou, avec le trafic habituel à cette heure (texte ISO),
  *  `quand` : {arriveAt} (trajet quotidien, 3.30.0) ou {departAt} (heure de départ choisie, 3.62.0). Tracé rendu compressé. */
-export function requete(pts, quand = null, libre = 0) {
-  const ap = appuis(pts, PAS_APPUI, libre);
+export function requete(pts, quand = null, libre = 0, pas = PAS_APPUI) {
+  const ap = appuis(pts, pas, libre);
   const heure = Object.entries(quand || {}).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
   return {
     url: `${TOMTOM}/${fixe(ap[0])}:${fixe(ap.at(-1))}/json?apiVersion=2&computeTravelTimeFor=all&traffic=live${heure}&routeRepresentation=encodedPolyline`,
@@ -76,6 +76,30 @@ export const sommer = liste => liste.reduce((a, b) => ({ min: a.min + b.min, san
 export const suivi = (t, km) => !!t && km > 0 && Math.abs(t.km - km) <= Math.max(ECART_KM * km, ECART_MIN_KM);
 /** Écart toléré au moins (km) : en ville, 3 % d'un trajet de 12 km font 350 m, moins qu'un pâté de maisons (3.29.0). */
 export const ECART_MIN_KM = 0.5;
+
+/** Crochets (3.96.1) : un point d'appui tombé du mauvais côté d'une voie double fait faire un détour à TomTom, sans toujours changer
+ *  assez la longueur pour se voir (jusqu'à 5 min de trop sur un trajet de 23 km). On compare donc les deux tracés, et on redemande avec
+ *  des points plus espacés s'ils s'écartent. Pas au-delà de MORCEAU_KM : un crochet y pèse peu, et les requêtes sont comptées. */
+export const PAS_LARGES = [1500, 3000];   // m
+export const PRES_KM = 0.06;              // plus près : la même route
+export const HORS_KM = 0.25;              // km d'écart laissés (ou 1 % du trajet)
+export const AUTRE = 0.05;                // part du trajet au-delà de laquelle une nouvelle réponse suit une autre route : ignorée
+
+const horsDe = (a, b) => reechantillonne(a, 0.05).reduce((s, p, i, R) => s + (i && plusProche(b, 0, b.length - 1, p, PRES_KM)[0] > PRES_KM ? dkm(R[i - 1], p) : 0), 0);
+const long = pts => pts.reduce((s, p, i) => s + (i ? dkm(pts[i - 1], p) : 0), 0);
+/** Km parcourus par un seul des deux tracés : ce que TomTom ajoute, ce qu'il saute, et ses allers-retours sur notre route (longueur en trop). */
+export const horsTrace = (pts, rendu) => (rendu ? horsDe(rendu, pts) + horsDe(pts, rendu) + Math.max(0, long(rendu) - long(pts)) : Infinity);
+
+/** La réponse la plus fidèle à un tracé de `km` : `t`, la première ({ km, hors }) ou null ; `demander(pas)`, la même avec d'autres points d'appui (null : sans réponse). */
+export async function plusFidele(t, km, demander) {
+  let bon = t;
+  for (const pas of PAS_LARGES) {
+    if (suivi(bon, km) && bon.hors <= Math.max(HORS_KM, km / 100)) break;
+    const x = await demander(pas);
+    if (x && x.hors <= km * AUTRE && (!bon || (suivi(x, km) === suivi(bon, km) ? x.hors < bon.hors : suivi(x, km)))) bon = { ...x, pas };
+  }
+  return bon;
+}
 
 /** Nature d'un refus : 'quota' (quota du mois atteint, trop de requêtes), 'cle' (clé refusée), 'autre'. */
 export function refus(status, j) {
@@ -188,7 +212,7 @@ export function ratiosTT(fait, memo) {
 // trajet urbain : 19 min la nuit, 31 min à 8 h) ; son « retard » reste à 0 (incidents du moment seulement) : le
 // ralentissement se lit comme ailleurs, durée moins durée sans trafic. Avec `arriveAt`, il rend aussi l'heure de
 // départ (pour arriver à 8 h 30 : partir à 7 h 59). Le retour n'est pas calculé (décision de l'auteur : ce n'est
-// pas forcément le même trajet) ; le mois compte 40 trajets au prix de l'aller.
+// pas forcément le même trajet) ; le mois compte 20 trajets, l'aller seul.
 /** Prochain jour ouvré (lundi à vendredi) à `h` h `m`, heure locale, après `maintenant`. */
 export function prochainOuvre(h, m = 0, maintenant = new Date()) {
   const d = new Date(maintenant);

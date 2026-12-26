@@ -1,4 +1,4 @@
-# Routier radin : maintenance des chiffres
+# Routier économe : maintenance des chiffres
 
 Ce que l'appli ne peut pas lire en direct, et comment le remettre à jour : quoi, quand, d'où, avec quelle commande.
 Objectif : ne rien laisser à la mémoire d'une conversation. À suivre pas à pas, puis cocher la liste de fin.

@@ -1,4 +1,4 @@
-# Routier radin : consignes pour Claude Code
+# Routier économe : consignes pour Claude Code
 
 Réponds et commente en français.
 
@@ -27,7 +27,7 @@ Réponds et commente en français.
 ## Interface
 
 - Sobre, moderne, **une seule page**, mobile d'abord, boutons d'au moins 44 px (38 pour les lignes de la feuille de route, essayé et accepté par l'auteur), clair et sombre.
-- Écrans à vérifier, dans l'ordre : **1031 × 689** (pliant ouvert en paysage, la référence), 412 × 960, 360 × 840. Le portrait du pliant n'est pas utilisé.
+- **Deux écrans, pas un de plus** : **1031 × 689** (pliant ouvert en paysage, la référence) et **412 × 960** (téléphone classique, 21/9). Le pliant fermé n'existe pas : aucun essai, aucune capture (demande de l'auteur, 26 décembre 2026).
 - Couleurs, tailles, arrondis : **seulement par les jetons de `:root`** (`styles.css`). Une couleur, un rôle : bleu = la marque et le recommandé, vert = les euros gagnés.
 - Pas d'émoji : des pictogrammes SVG dessinés. Textes courts, factuels, impersonnels, sans tutoiement ni vouvoiement (« −65 € pour +1 h 19 »).
 - Rien à tirer ou glisser pour voir l'essentiel.

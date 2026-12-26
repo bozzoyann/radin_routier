@@ -3,6 +3,7 @@ import { TARIFS_KM } from './peages-data.js';
 import { dkm, cumul, capDeg, plusProche } from './mixtes.js';
 import { autorouteSuisse } from './suisse.js';
 import { prixFixes } from './ouvrages.js';
+import { VILLES } from './villes-data.js';
 
 /** Valeurs par défaut du profil et des critères (voir docs/BRIEF.md). */
 export const DEF = {prix: 1.95, usure: 0.085, cville: 7.5, croute: 5.5, cauto: 6.5, peage: 0.09, ik: 0.665};
@@ -64,8 +65,27 @@ const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?
  * précédent (une seule correction des villes, × 1,18) et 12,8 % sans correction ; pire écart : 19 % au lieu de 35 %.
  * La route est passée de × 0,74 à × 0,82 en 3.49.0, d'après les durées de TomTom sur nos propres tracés (33 trajets) : la
  * route était comptée trop rapide, et les détours annoncés sans clé étaient trop courts de 13 min en moyenne en Équilibré.
+ * Petites routes (3.94.0) : dans les 10 km des bouts, une départementale lente passait pour une sortie de ville (× 1,20) : 88 min
+ * annoncées pour 53. Loin d'une ville, × 0,72. Mesuré sur 59 tracés, contre TomTom en trafic habituel et 14 relevés de Waze et Google
+ * Maps, chacun jugé hors du calage : campagne 25 → 7 % d'écart, abords des villes 17 → 13 %, relevés 7,4 → 7,8 %.
  */
 export const K_AUTOROUTE = 0.90, K_ROUTE = 0.82, K_VILLE = 1.20, K_VILLAGE = 0.60, V_MAX_ROUTE = 110, BOUT_KM = 10;
+export const K_CAMPAGNE = 0.72, RAYON_VILLE = 0.02;   // rayon d'une ville : 0,02 × √habitants km (3 km pour 25 000, 9,6 pour Rennes, 29 pour Paris)
+// Villes étrangères près de la frontière, absentes de VILLES : [lat, lon, habitants].
+const VOISINES = [[46.204, 6.143, 203000], [46.52, 6.633, 140000], [47.558, 7.588, 173000], [47.995, 7.85, 236000], [49.234, 6.997, 181000], [49.612, 6.13, 133000],
+  [50.411, 4.444, 203000], [50.454, 3.952, 96000], [50.606, 3.388, 68000], [50.828, 3.265, 79000], [43.318, -1.981, 188000], [43.339, -1.789, 62000], [43.738, 7.424, 38000]];
+const URBAINES = [...VILLES.map(([, lat, lon, n]) => [lat, lon, n]), ...VOISINES].map(([lat, lon, n]) => [lat, lon, RAYON_VILLE * Math.sqrt(n)]);
+/** Loin de toute ville, en France (une ville de la liste à moins de 30 km) ? Ailleurs, on ne sait pas : non. */
+export function enCampagne(p) {
+  let france = false;
+  if (p) for (const [lat, lon, rayon] of URBAINES) {
+    if (Math.abs(lat - p[0]) > 0.27) continue;
+    const d = dkm([lat, lon], p);
+    if (d <= rayon) return false;
+    if (d < 30) france = true;
+  }
+  return france;
+}
 
 /**
  * Jumeau « à 110 » : le même trajet, régulateur à 110 km/h sur l'autoroute au lieu de 130. Mesures de décembre 2026
@@ -359,11 +379,11 @@ export function troncons(man) {
 }
 
 /** Résume un trajet Valhalla : distances par type de route, péage, durée, tracé, entrées et sorties d'autoroute.
- *  Les temps sont corrigés (voir K_AUTOROUTE ; {kAuto: 1, kRoute: 1, kVille: 1, kVillage: 1} : temps brut).
+ *  Les temps sont corrigés (voir K_AUTOROUTE ; {kAuto: 1, kRoute: 1, kVille: 1, kCampagne: 1, kVillage: 1} : temps brut).
  *  `debut` / `fin` : faux quand le morceau ne part pas du vrai départ, ou n'arrive pas à la vraie arrivée (trajets
  *  assemblés par l'exploration) ; ses premiers ou derniers km ne comptent alors pas comme une sortie ou une arrivée en ville.
  *  Réglages passés dans un objet : `liste.map(analyse)` passe l'indice en 2e argument, qui doit être sans effet. */
-export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, kVillage = K_VILLAGE, vMax = V_MAX_ROUTE,
+export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = K_VILLE, kCampagne = K_CAMPAGNE, kVillage = K_VILLAGE, vMax = V_MAX_ROUTE,
   boutKm = BOUT_KM, debut = true, fin = true } = {}) {
   const leg = trip.legs[0], man = leg.maneuvers || [], pts = leg.pts || decode(leg.shape);   // pts : trajet recollé (recoller.js)
   const long = man.reduce((s, m) => s + (m.length || 0), 0);
@@ -393,9 +413,9 @@ export function analyse(trip, { kAuto = K_AUTOROUTE, kRoute = K_ROUTE, kVille = 
     if (c === 'bac') bacs.push({ nom: nomBac(m), km: L, min: t / 60, i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0 });
     else if (!hw) rv.push({ i0: m.begin_shape_index || 0, i1: m.end_shape_index || 0, L, c });
     if (c === 'ville') {
-      // Sortie ou arrivée en ville (premiers ou derniers km du trajet complet) ; sinon traversée de village.
+      // Premiers ou derniers km du trajet complet : sortie ou arrivée en ville, ou petite route de campagne ; sinon traversée de village.
       const bout = (debut && sum < boutKm) || (fin && long - sum - L < boutKm);
-      gain += t * (1 - (bout ? kVille : kVillage));
+      gain += t * (1 - (!bout ? kVillage : enCampagne(pts[((m.begin_shape_index || 0) + (m.end_shape_index || 0)) >> 1]) ? kCampagne : kVille));
     }
     if (avant !== null && hw !== avant && pts[m.begin_shape_index]) ech.push({ p: pts[m.begin_shape_index], type: hw ? 'entree' : 'sortie', at: sum });
     avant = hw; sum += L;
@@ -861,8 +881,8 @@ export const LIMITE_DEF = 30;
  * l'auteur sur un long trajet : 30 min au moins, 2 h au plus ; presque rien sur un trajet court. Avant : 20 % de la
  * durée pour tous, jusqu'à 3 h.
  */
-export const CRANS = ['Pressé', 'Équilibré', 'Radin', 'Max'], CRAN_DEF = 1;
-/** Minutes acceptées selon la durée du plus rapide (borne haute, en minutes) : Pressé, Équilibré, Radin. */
+export const CRANS = ['Pressé', 'Équilibré', 'Économe', 'Max'], CRAN_DEF = 1;
+/** Minutes acceptées selon la durée du plus rapide (borne haute, en minutes) : Pressé, Équilibré, Économe. */
 export const TRANCHES = [[30, [2, 5, 10]], [60, [5, 10, 20]], [120, [10, 20, 40]], [240, [15, 30, 60]], [Infinity, [30, 60, 120]]];
 /** De 3 h à 4 h de trajet, le détour monte peu à peu d'une tranche à la suivante (3.45.0) : il doublait d'un coup, et un trajet
  *  de 3 h 40 se voyait refuser 36 € pour 30 min de plus. Pas de pente ailleurs : elle renchérit des trajets de 1 à 2 h. */
@@ -878,21 +898,35 @@ export function detourAuto(minRapide, cran = CRAN_DEF) {
 
 // ---------- Trajet quotidien (bêta, 3.28.0, décision de l'auteur du 16 décembre 2026) ----------
 // Sous 30 min (plus rapide, durée de l'appli sans trafic), le trajet est pris pour un trajet répété : domicile-travail.
-// Les montants passent au mois : 20 jours ouvrés, aller et retour, soit 40 trajets (le retour est supposé coûter
-// comme l'aller). Le classement compare des euros par mois à des minutes par trajet : c'est ainsi qu'on raisonne
+// Les montants passent au mois : 20 jours ouvrés, l'aller seul, soit 20 trajets (3.90.0, décision de l'auteur ; 40 avant,
+// avec le retour). Le classement compare des euros par mois à des minutes par trajet : c'est ainsi qu'on raisonne
 // (« 2 € de moins par mois pour 3 min de plus par trajet »). Les seuils en euros (2 € par marche, 1 € de gain)
-// valent alors par mois ; le seuil de radinerie devient SEUIL_QUOTIDIEN.
+// valent alors par mois ; le seuil d'économie devient SEUIL_QUOTIDIEN.
 /** Durée du plus rapide (min) sous laquelle un trajet est quotidien. */
 export const QUOTIDIEN_MAX = 30;
-/** Jours ouvrés d'un mois, et trajets par jour (aller et retour). */
-export const JOURS_MOIS = 20, TRAJETS_JOUR = 2;
-export const TRAJETS_MOIS = JOURS_MOIS * TRAJETS_JOUR;
-/** Seuil de radinerie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
+/** Jours ouvrés d'un mois : un trajet par jour, le retour n'est pas compté. */
+export const JOURS_MOIS = 20;
+/** Seuil d'économie du mode quotidien : 4 € par mois pour 3 min de plus par trajet (décision de l'auteur, 22 décembre
  *  2026 ; 2 € avant) : une minute de plus chaque jour coûte cher dans la tête, bien plus que ses 2 € de l'heure. */
 export const SEUIL_QUOTIDIEN = 0.75;
 export const estQuotidien = minRapide => minRapide < QUOTIDIEN_MAX;
+/** Petit trajet (3.92.0, accord de l'auteur) : sous une heure. Ville ou campagne s'y jugent aux vraies limitations (villeLimites), et une marche
+ *  y vaut le coup dès PAS_PETIT € : à 2 €, un trajet de 5 € n'avait jamais qu'une proposition. */
+export const PETIT_MAX = 60, PAS_PETIT = 0.5;
+export const estPetit = minRapide => minRapide < PETIT_MAX;
+/** La durée qui dit si un trajet est petit, ou quotidien : la plus courte entre l'estimation de l'appli (`min0`), celle affichée et celle de TomTom sans bouchons.
+ *  L'estimation seule comptait 40 min pour 27 sur des petites routes ; la durée affichée seule changerait de mode dans les bouchons. */
+export const dureeRef = r => Math.min(r.min0 ?? r.min, r.min, r.trafic?.sansTrafic || Infinity);
+/** Ce que le classement doit recevoir : euros multipliés par `ech`, seuil `n`, seuil du cran Max `nMax`, prix de l'aire `pres`. Un petit trajet
+ *  se classe en quarts d'euro : toutes les règles en euros (2 € par marche, 1 € « même prix ») y valent quatre fois moins, le prix de la minute reste. */
+export function regles({ mois = false, petit = false, seuil = MIN_PAR_EURO, pres = PRES_DEF } = {}) {
+  // Max, 2,5 fois plus souple que les autres au quotidien aussi (3.95.0, accord de l'auteur) : 1,60 € par mois pour 3 min.
+  if (mois) return { ech: 1, n: SEUIL_QUOTIDIEN, nMax: SEUIL_QUOTIDIEN * SEUIL_MAX / MIN_PAR_EURO, pres };
+  const ech = petit ? PAS_EUR / PAS_PETIT : 1;
+  return { ech, n: seuil / ech, nMax: petit ? Math.max(seuil, SEUIL_MAX) / ech : undefined, pres: pres * ech };
+}
 /** Le coût d'un trajet ramené au mois (`n` trajets ; jours réglables, 3.32.0) ; `trajet` garde le prix d'un seul trajet. */
-export function auMois(c, n = TRAJETS_MOIS) {
+export function auMois(c, n = JOURS_MOIS) {
   const k = ['litres', 'relief', 'vent', 'bouchon', 'arrets', 'fuel', 'wear', 'toll', 'eur'];
   return Object.assign({}, c, Object.fromEntries(k.map(x => [x, c[x] * n])), { trajet: c.eur, mois: n });
 }
@@ -901,12 +935,12 @@ export function auMois(c, n = TRAJETS_MOIS) {
 /** Chaque marche doit faire gagner au moins 2 €, quel que soit le prix du trajet (l'erreur sur l'écart vient
  *  de la partie des trajets qui diffère, pas du prix total)… */
 export const PAS_EUR = 2;
-/** …et au moins 1 € toutes les N minutes perdues : le « seuil de radinerie », réglable (4 par défaut, soit 15 € de
+/** …et au moins 1 € toutes les N minutes perdues : le « seuil d'économie », réglable (4 par défaut, soit 15 € de
  *  l'heure ; 3 min refusait −15 € pour +47 min, 27/11/2026). Choix proposés (min par euro) : SEUILS, de 30 s à 10 min (3.37.0). */
 export const MIN_PAR_EURO = 4;
 export const SEUILS = [0.5, 1, 2, 4, 10];
 /** Les limites à montrer (« Méthode de calcul ») : une ligne par tranche de durée `de` à `a` (minutes), et pour Pressé,
- *  Équilibré et Radin le détour accepté au début et à la fin de la tranche (différents sur la pente seulement). */
+ *  Équilibré et Économe le détour accepté au début et à la fin de la tranche (différents sur la pente seulement). */
 export function lignesDetour() {
   const bornes = [0, ...TRANCHES.map(([b]) => b).filter(b => b < Infinity), PENTE[0]].sort((x, y) => x - y);
   return bornes.map((de, i) => {
@@ -1031,8 +1065,8 @@ function versGrande(items, choix, avant, n) {
 
 /**
  * Range les trajets pour l'affichage. `items` : [{min, eur, attente, petites}] (facultatifs : `attente`, min avant une aire, voir MOINS_ATTENTE ; `petites`, km de petites routes, voir GRANDE_KM) ; `limite` : minutes en plus acceptées ;
- * `n` : seuil de radinerie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
- *  - retirés (`retires`, nulle part : ni liste, ni carte, ni graphique ; v1.59.0) : ceux qui ne font pas gagner
+ * `n` : seuil d'économie (1 € toutes les `n` min). Une seule règle (voir rentable et choixLimite) :
+ *  - retirés (`retires`, ni liste, ni carte ; v1.59.0 ; de simples points gris sur le graphique, 3.91.0) : ceux qui ne font pas gagner
  *    au moins 1 € (`MEME_PRIX`) sur le plus rapide, plus lents pour rien ;
  *  - écartés (`masques`, seulement en pointillés sur la carte et en gris sur le graphique) : les autres trajets
  *    dominés (un autre est au moins aussi rapide et au moins aussi bon marché), les quasi-jumeaux (moins de 2 min
@@ -1134,17 +1168,31 @@ export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefine
   const inutile = (a, b) => ecartT(a.min, b.min) >= 0 && Math.round(b.eur) >= Math.round(a.eur);   // ni plus rapide, ni moins cher
   return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax, pres))
     .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && inutile(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], [])
-    .map((k, c, l) => (c === 1 && items[k.choix].eur - items[l[2].choix].eur < PAS_EUR ? entreDeux(items, l[0].choix, k, n) : k));
+    .map((k, c, l) => (c === 1 && items[k.choix].eur - items[l[2].choix].eur < PAS_EUR ? entreDeux(items, l[0].choix, k, n)
+      : c === 0 && k.choix === l[1].choix && k.choix === l[2].choix && !estQuotidien(minRapide) ? avant(items, k, n) : k));
 }
 
-/** Équilibré au même trajet que Radin, ou à moins d'une marche de lui (3.77.1 : pour 55 centimes d'écart, il sautait de 106 à 84 €), prend
- *  la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Radin. Les aires n'y changent rien : c'est le meilleur palier.
- *  Sans marche sous cette droite, il reste avec Radin : un trajet moins intéressant ne sert pas à remplir une pastille. */
+/** Pressé au même trajet qu'Équilibré et Économe (3.85.0, l'auteur veut au moins trois propositions) : il s'arrête à une marche d'avant.
+ *  Elle doit valoir le coup : un quart du gain au moins, trois quarts du détour au plus. La moins chère l'emporte. Aucune : ils restent ensemble. */
+const PART_AVANT = 0.25;
+function avant(items, k, n) {
+  const a = items[k.rapide], z = items[k.choix];
+  const l = [...k.escalier, ...k.variantes].filter(i => a.eur - items[i].eur >= PART_AVANT * (a.eur - z.eur) && items[i].min - a.min <= (1 - PART_AVANT) * (z.min - a.min)
+    && items[i].min > a.min && items[i].eur > z.eur && rentable(a, items[i], n));
+  return l.length ? arreter(items, k, l.reduce((x, y) => (items[y].eur < items[x].eur ? y : x)), n) : k;
+}
+
+/** Équilibré au même trajet qu'Économe, ou à moins d'une marche de lui (3.77.1 : pour 55 centimes d'écart, il sautait de 106 à 84 €), prend
+ *  la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Économe. Les aires n'y changent rien : c'est le meilleur palier.
+ *  Sans marche sous cette droite, il reste avec Économe : un trajet moins intéressant ne sert pas à remplir une pastille. */
 function entreDeux(items, p, k, n) {
   const a = items[p], z = items[k.choix], loin = x => (a.eur - x.eur) / (a.eur - z.eur) - (x.min - a.min) / (z.min - a.min);
   const l = [...k.escalier, ...k.variantes].filter(i => items[i].min > a.min && items[i].min < z.min && rentable(a, items[i], n) && rentable(items[i], z, n) && loin(items[i]) > 0);
   if (!l.length) return k;
-  const choix = l.reduce((x, y) => (loin(items[y]) > loin(items[x]) ? y : x));
+  return arreter(items, k, l.reduce((x, y) => (loin(items[y]) > loin(items[x]) ? y : x)), n);
+}
+/** Le classement `k`, arrêté au trajet `choix` de son escalier ou de ses variantes. */
+function arreter(items, k, choix, n) {
   if (k.escalier.includes(choix)) return { ...k, choix, casse: true };
   // Un trajet que l'escalier sautait : les marches repartent de lui, celles qu'il remplace restent montrées.
   const escalier = [...k.escalier.filter(i => items[i].min < items[choix].min), choix, ...chemin(k.front.map(i => items[i]), k.front.indexOf(choix), Infinity, n).map(i => k.front[i])];
@@ -1173,10 +1221,10 @@ export function lignesListe(items, montres, tenus, max = LIGNES_MAX) {
 
 /** Les parts d'un prix, arrondies pour que les additions tombent juste : conso (carburant) + usure + péage. L'écart d'arrondi va
  *  à l'usure, une estimation : le péage est un vrai prix, celui de la feuille de route (3.64.2 : 4,20 € s'y lisait 5 €). Remboursé
- *  (voyage pro), il est hors du prix : l'ôter quand même vidait l'usure (3.67.0 : 6 € au lieu de 28). */
-export function parts(c) {
-  const tot = Math.round(c.eur), conso = Math.round(c.fuel), peage = c.rembourse ? 0 : Math.round(c.toll);
-  return { tot, conso, usure: tot - conso - peage, peage };
+ *  (voyage pro), il est hors du prix : l'ôter quand même vidait l'usure (3.67.0 : 6 € au lieu de 28). `cents` : au centime (petit trajet, 3.92.0). */
+export function parts(c, cents = false) {
+  const u = cents ? 100 : 1, r = v => Math.round(v * u), tot = r(c.eur), conso = r(c.fuel), peage = c.rembourse ? 0 : r(c.toll);
+  return { tot: tot / u, conso: conso / u, usure: (tot - conso - peage) / u, peage: peage / u };
 }
 
 /**

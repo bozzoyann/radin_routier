@@ -975,6 +975,8 @@ test('classer : à même prix, la grande route est préférée (3.65.0)', () => 
   assert.equal(kd.choix, 2, '0,80 € de plus : encore le même prix'); assert.deepEqual(kd.escalier, [0, 2, 3]); assert.ok(kd.front.includes(2));
   assert.ok(!kd.ligne.includes(2), 'la courbe reste celle des moins chers'); assert.deepEqual([...kd.escalier, ...kd.variantes, ...kd.masques, ...kd.retires].sort(), [0, 1, 2, 3]);
   assert.equal(choix(l, 60, 4, 10, 0), 1, 'détour choisi à la main : rien ne bouge');
+  assert.equal(choix([l[0], l[1], t(236, 76.5, 67), t(239, 77.6, 60)], 60), 2, '1 € de moins et plus rapide : 7 km de petites routes ne comptent pas (3.82.1)');
+  assert.equal(choix([l[0], l[1], t(236, 76.5, 67), t(239, 77.6, 40)], 60), 3, '27 km de moins : si');
   assert.equal(choix([t(220, 98, 100), t(224, 97.5, 0)], 60), 0, 'le plus rapide n\'est pas remplacé');
   assert.equal(choix([l[0], t(235, 76.7, 100), t(236, 77.4, 60)], Infinity), 1, 'Max : le moins cher');
   assert.equal(petitesKm({ troncons: [{ ref: 'A1', km: 50, auto: true }, { ref: 'N2', km: 30 }, { ref: 'D3', km: 20 }, { ref: null, km: 5 }, { ref: null, e: 'E4', km: 9 }] }), 25);

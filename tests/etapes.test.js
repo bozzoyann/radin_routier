@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { refDe, troncons, texteSigne } from '../cost.js';
-import { villesCarte, direction, nomPeage, peagesPlaces, lirePanneaux, feuilleRoute, numSortie, routesLues } from '../etapes.js';
+import { villesCarte, direction, nomPeage, peagesPlaces, lirePanneaux, lireBourgs, feuilleRoute, numSortie, routesLues } from '../etapes.js';
 import { joindre } from '../mixtes.js';
 
 // Manœuvre fictive : longueur en km, noms, indices dans le tracé, panneau éventuel.
@@ -116,13 +116,18 @@ test('bourgs-data : les bourgs de la carte, sans les villes repères ni les banl
 /* ---------- Feuille de route (3.61.0) ---------- */
 
 test('direction : le lieu d\'un panneau, sans « centre » ni numéro de route', () => {
-  const cas = { 'Nice-Centre': 'Nice', 'Pau - Centre': 'Pau', 'Metz - Nancy': 'Metz, Nancy', 'Sᵗ-Malo': 'St-Malo', SAVONA: 'Savona', sète: 'Sète', 'La-Ferté-Bernard': 'La Ferté-Bernard',
+  const cas = { 'Nice-Centre': 'Nice', 'Pau - Centre': 'Pau', 'Metz - Nancy': 'Metz, Nancy', 'Sᵗ-Malo': 'Saint-Malo', SAVONA: 'Savona', sète: 'Sète', 'La-Ferté-Bernard': 'La Ferté-Bernard',
     'Lyon par A 5': 'Lyon', 'Rouen péage': 'Rouen', A77: null, 'A 4 - A 1 (Paris)': null, Est: null, 'Rocade Est': null, 'Tunnel sous Fourvière': null, 'Turin-Milan': 'Turin-Milan', 'Bourg-en-Bresse': 'Bourg-en-Bresse',
     '[A 5] Bourg': 'Bourg', 'Clermont Fd': 'Clermont-Ferrand', 'Clermont-Fd': 'Clermont-Ferrand', 'Clermont Ferrand': 'Clermont-Ferrand' };
   Object.assign(cas, { 'S 41': null, 'Autoroute A7': null, 'Vers N1': null, 'Cap 38': null, 'Circuit des 24 H.': null, 'Passage du Pont': null, 'Cimetière': null, 'Voie Georges Pompidou': null, 'Évry - A 6': 'Évry',
     'Paris / Charles de Gaulle': 'Paris, Charles de Gaulle', 'Mûrs-Erigné – Loire': 'Mûrs-Erigné, Loire', 'Le Passage': 'Le Passage', 'Parçay-Meslay': 'Parçay-Meslay', Voiron: 'Voiron', Espalion: 'Espalion' });   // 3.67.3
   for (const [a, b] of Object.entries(cas)) assert.equal(direction(a), b, a);
   for (const x of [null, '104']) assert.equal(direction(x), null);
+  // 3.82.1 : l'écriture officielle, deux villes collées, ce qui n'est pas un lieu.
+  const neufs = { 'St Dizier': 'Saint-Dizier', Montelimar: 'Montélimar', 'Aix en Provence': 'Aix-en-Provence', 'Conflans Ste Honorine': 'Conflans-Sainte-Honorine', 'Lons le S.': 'Lons-le-Saunier', 'La Roche-sur-Yon.': 'La Roche-sur-Yon',
+    'Dijon Beaune (péage)': 'Dijon, Beaune', 'Cergy Pontoise': 'Cergy-Pontoise', 'Niort - ': 'Niort', '\u200b Pontoise': 'Pontoise', 'St Laurent': 'Saint-Laurent', 'Dijon - Zone Industrielle': 'Dijon', "Antony -Zone d'activités": 'Antony',
+    'Zone Industrielle': null, 'Autres Directions': null, 'Hôtel de police': null, 'P+R Vallier': null, 'Lac de Serre-Ponçon': null, "Aire d'Hattencourt": null, 'Aire-sur-la-Lys': 'Aire-sur-la-Lys', Lacanau: 'Lacanau', Garennes: 'Garennes' };
+  for (const [a, b] of Object.entries(neufs)) assert.equal(direction(a), b, a);
 });
 
 test('nomPeage : la gare d\'un ticket, lisible', () => {
@@ -130,7 +135,7 @@ test('nomPeage : la gare d\'un ticket, lisible', () => {
     'CLERMONT-BARRIERE': 'Clermont', 'PARIS / NOISY-LE-GRAND (péage de Coutevroult)': 'Coutevroult', 'GALLARGUES (F)': 'Gallargues',
     'LA FOLIE-B/PARIS': 'Saint-Arnoult', 'ARRAS NORD (A26) N°7': 'Arras Nord', 'HORDAIN (péage d\'Hordain)': 'Hordain', 'FONTENAY /LOING': 'Fontenay-sur-Loing', 'PONT D AIN': 'Pont d\'Ain', 'TARARE EST F': 'Tarare Est', 'A150 BARENTIN': 'Barentin', 'PEAGE DE MONTESSON TARIF DE BASE': 'Montesson',
     'CRIQUEBEUF N°20 à MAISON-BRÛLEE N°24 / ROUEN LES ESSARTS (A139)': 'Criquebeuf' };
-  Object.assign(cas, { 'LE MANS ZI NORD': 'Le Mans Nord', 'NIMES CENTRE': 'Nîmes Centre', 'MACON SUD': 'Mâcon Sud' });
+  Object.assign(cas, { 'LE MANS ZI NORD': 'Le Mans Nord', 'NIMES CENTRE': 'Nîmes Centre', 'MACON SUD': 'Mâcon Sud', 'ST AMAND-MONTROND': 'Saint-Amand-Montrond', 'ST ROMAIN SUR CHER': 'Saint-Romain-sur-Cher', 'ST JEAN DE LUZ SUD': 'Saint-Jean-de-Luz Sud', 'ST QUENTIN FAL. BARRIERE': 'Saint-Quentin', 'NICE ST ISIDORE': 'Nice Saint-Isidore' });
   for (const [a, b] of Object.entries(cas)) assert.equal(nomPeage(a), b, a);
 });
 
@@ -382,4 +387,20 @@ test('feuilleRoute : la sortie à prendre, sur la ligne de la route qu\'on quitt
 test('feuilleRoute : les rues de l\'arrivée au bout de la dernière route, avec ses péages (3.80.0)', () => {
   const r = trajet([['D2', 100], ['A1', 100], [null, 10, { sortie: '1' }]]), f = feuilleRoute(r, { villes: [], peages: [{ i: 41, texte: 'Péage à Bourg', prix: 9 }] });
   assert.deepEqual(f.map(e => [e.ref, e.km, e.sortie?.n ?? null, e.peages.length]), [['D2', 100, null, 0], ['A1', 110, '1', 1]]);
+});
+
+test('feuilleRoute : sur une route du réseau vert, le prochain pôle s\'annonce, même contourné (3.82.1)', () => {
+  const villes = [villeA('Bourg', 90, 12000), villeA('Cité', 100, 140000), villeA('Loin', 250, 200000), villeA('Fin', 300, 5000)].map(v => (v[0] === 'Cité' ? [v[0], 47.07, v[2], v[3]] : v));   // Cité : à 8 km de la route
+  const vertes = new Map([['D1', est(300)]]), dir = (vertes, poles = ['cite', 'loin']) => feuilleRoute(trajet([['D1', 60], ['D1A', 240]]), { villes, arrivee: 'Fin', panneaux: { poles: new Set(poles), vertes } })[0];
+  assert.deepEqual([dir(vertes).vers, dir(vertes).lu, dir(vertes).panneau], ['Cité', false, 'vert']);
+  assert.notEqual(dir(new Map()).vers, 'Cité', 'pas sur une route ordinaire');
+});
+
+// En dernier : les bourgs, une fois lus, servent à tout le fichier.
+test('feuilleRoute : un quartier ou un hameau d\'aucune liste ne dit rien sur 25 km et plus (3.82.1)', () => {
+  const villes = [villeA('Cité', 100, 90000), villeA('Milieu', 50, 20000), villeA('Pré', 5, 20000)], vers = (km, nom) => { const e = feuilleRoute(trajet([['N1', km, { vers: nom }], ['N2', 100 - km]]), { villes, arrivee: 'Cité' })[0]; return `${e.vers}${e.lu ? '' : ', déduit'}`; };
+  assert.equal(vers(30, 'Le Quartier'), 'Le Quartier', 'les bourgs pas encore chargés : rien ne change');
+  lireBourgs([['Petit-Bourg', 47, 0.4]]);
+  assert.notEqual(vers(30, 'Le Quartier').split(',')[0], 'Le Quartier'); assert.equal(vers(20, 'Le Quartier'), 'Le Quartier');
+  assert.equal(vers(30, 'Petit Bourg'), 'Petit-Bourg', 'un bourg, si, sous son vrai nom');
 });

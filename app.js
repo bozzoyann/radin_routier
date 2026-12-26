@@ -7,7 +7,7 @@ import { lireAutoroutes, attributs } from './autoroutes.js';
 import { villesProches, villesDistinctives, routesDistinctives, nomsTrajets } from './villes.js';
 import { placerPrix } from './etiquettes.js';
 import { table, repeindre, composantes } from './fond.js';
-import { villesCarte, feuilleRoute, routesLues, peagesPlaces, lirePanneaux } from './etapes.js';
+import { villesCarte, feuilleRoute, routesLues, peagesPlaces, lirePanneaux, lireBourgs, nomPeage } from './etapes.js';
 import { cleMorceau } from './explore.js';
 import { avancement, recherche } from './recherche.js';
 import { ouvragesTraverses, VIGNETTE } from './ouvrages.js';
@@ -26,7 +26,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.82.0';
+export const VERSION = '3.82.1';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -106,10 +106,9 @@ const ANNEAU = '<svg class="anneau" viewBox="0 0 24 24" aria-hidden="true"><circ
 const BATEAU = (t = 20) => `<svg class="ciseaux" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true"><path d="M3.5 13.5 12 11l8.5 2.5-2.3 5H5.8zM7 12.3V7h10v5.3M12 7V3.5M3 21.3c1.5 0 1.5-.8 3-.8s1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8"/></svg>`;
 const ETIQUETTE = (t = 20) => `<svg class="ciseaux" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>`;
 const PICTOS = (r, t) => `${r.jumeau ? PANNEAU(t) : ''}${r.coupe ? CISEAUX(t) : ''}${(r.bacs || []).length ? BATEAU(t) : ''}`;
-// Nom d'une gare de la grille (« VIERZON-NORD ») pour l'écran : « Vierzon-Nord ». Sans l'autoroute de la grille : un nom couvre
+// Nom d'une gare de la grille pour l'écran, le même que sur la feuille de route (3.82.1). Sans l'autoroute de la grille : un nom couvre
 // parfois deux échangeurs voisins, sur deux autoroutes (le lien Maps, lui, passe par le bon).
-// Nom de grille lisible : « CHÂTEAU-THIERRY N°20 » → « Château-Thierry » (le numéro de sortie s'affiche à part).
-const nomGare = g => g.nom.replace(/\s*N°\s*[\d.]+/g, '').toLowerCase().replace(/(^|[\s\-'(/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const nomGare = g => nomPeage(g.nom);
 // Gare de coupe : son nom et, s'il est connu, le numéro de la sortie lu dans le détour vérifié (« Joigny (sortie 18) »).
 const nomCoupe = g => `${nomGare(g)}${g.sortie ? ` (sortie\u00a0${g.sortie})` : ''}`;
 const garesTxt = gs => gs.map(g => `<b>${esc(nomCoupe(g))}</b>`).join(' puis à ');
@@ -342,7 +341,7 @@ const nommees = new WeakMap();   // tracé → {bourgs : la liste qui a servi, l
 function villesDe(r) {
   if (!lesBourgs && !bourgsDemandes) {
     bourgsDemandes = true;
-    charger('bourgs-data.js').then(m => { lesBourgs = m.BOURGS; render(); }).catch(() => { bourgsDemandes = false; });
+    charger('bourgs-data.js').then(m => { lesBourgs = m.BOURGS; lireBourgs(lesBourgs); render(); }).catch(() => { bourgsDemandes = false; });
   }
   let v = nommees.get(r.pts);
   if (!v || v.bourgs !== lesBourgs) nommees.set(r.pts, v = { bourgs: lesBourgs, l: villesCarte(r, { bourgs: lesBourgs || [] }) });
@@ -2375,8 +2374,8 @@ $('autoroutes').addEventListener('toggle', async () => {
     (await pagePeages).cadrer();
   } catch (e) { pagePeages = null; $('a-etat').hidden = false; }
 });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { pagePeages?.then(p => p.peindre()); });
-addEventListener('resize', () => { if ($('autoroutes').open) pagePeages?.then(p => p.cadrer()); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { pagePeages?.then(p => p.peindre()).catch(() => {}); });   // une page qui n'a pas pu se charger le dit déjà
+addEventListener('resize', () => { if ($('autoroutes').open) pagePeages?.then(p => p.cadrer()).catch(() => {}); });
 
 // ---------- Assistant usure ----------
 const cent = v => `${(v * 100).toFixed(2).replace('.', ',')} €/100 km`;   // 0,0844 €/km → « 8,44 €/100 km »

@@ -5,6 +5,24 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Chasse aux bugs, directions plus justes : **3.82.1 (26 décembre 2026)**
+- **Méthode** : gestes au hasard avec des pannes de réseau, dix trajets relus à l'œil, puis toutes les directions de 13 800 trajets en cache (76 500 lignes), avant et après, ligne à ligne.
+- **Une direction devinée était fausse plus d'une fois sur deux** hors autoroute. Panneaux connus cachés, l'appli devine, on compare au vrai panneau (8 500 étapes différentes) :
+
+| Route | Avant | Après |
+|---|---|---|
+| Autoroute | 77 % | 77 % |
+| Nationale | 44 % | 56 % |
+| Départementale et autres | 40 % | 54 % |
+
+- **La règle** (`etapes.js` prochainPole) : une route du réseau vert annonce le prochain pôle devant soi, même si le trajet le contourne à 10 km ou change de route avant. C'est la logique des vrais panneaux. Réglée sur un quart des trajets, vérifiée sur les autres. Ces directions restent en pointillés.
+- **Un quartier ou un hameau** lu sur un panneau de carrefour ne sert plus de direction sur 25 km et plus ; un bourg de la liste, si.
+- **Pas des lieux** : « Zone Industrielle », « Autres Directions », « Hôtel de police » ne s'affichent plus.
+- **Écriture officielle** : « St Dizier » → Saint-Dizier, « Montelimar » → Montélimar, « Dijon Beaune » → Dijon, Beaune. Même règle pour les gares : une sortie-rentrée portait encore le nom brut de la grille. Noms de gares douteux : 48 avant, 2 après.
+- **Grande route à même prix** (`cost.js` versGrande) : elle retenait le trajet au moins de petites routes, même quand un autre candidat, à 7 km près, était plus rapide et 1 € moins cher. Moins de 20 km d'écart ne compte plus dans ce cas. Banc : 20 trajets sur 20 inchangés.
+- **Contraste** : le bouton « Feuille de route » de la ligne choisie, en sombre, passait sous le seuil de lecture (4,0 pour 4,5).
+- **Erreur non rattrapée** : téléphone tourné ou thème changé pendant que la carte des péages échouait à se charger.
+
 ### Feuille de route sur chaque trajet de la liste : **3.82.0 (26 décembre 2026)**
 - **Demande** : « il faudrait la feuille de route ici aussi », sur un trajet déplié de la liste, qui n'avait que Maps.
 - **Deux boutons côte à côte**, « Feuille de route » et « Maps », comme dans la carte du résultat. La même feuille : toucher une étape la montre sur la carte.

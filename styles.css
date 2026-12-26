@@ -521,7 +521,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .sobre{width:14px;height:14px;fill:none;stroke:var(--vert);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;flex:none}
 .tr.choisi .sobre{stroke:#fff}
 .tr.choisi .refs .c{background:#fff;color:var(--bleu)}
-.tr.choisi .act .maps{background:#fff;color:var(--bleu)}.tr.choisi .feuille-b{background:rgb(255 255 255/.18);color:#fff}
+.tr.choisi .act .maps{background:#fff;color:var(--bleu)}.tr.choisi .feuille-b{background:light-dark(rgb(255 255 255/.18),rgb(255 255 255/.1));color:#fff}
 /* Jumeau « à 110 » : panneau devant les numéros de route et dans le nom, consigne sous « Ouvrir dans Maps », jalons sur la carte */
 .p110{flex:none;display:inline-block;vertical-align:middle}
 .p110 circle{fill:var(--panneau-fond);stroke:var(--panneau);stroke-width:2.6}

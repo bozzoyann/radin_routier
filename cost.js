@@ -1023,8 +1023,10 @@ function versGrande(items, choix, avant, n) {
   const ok = !p ? [] : items.map((_, i) => i).filter(i => items[i].petites <= c.petites - GRANDE_KM && items[i].min <= c.min + GRANDE_MIN
     && items[i].eur <= c.eur + MEME_PRIX && items[i].min > p.min && rentable(p, items[i], n));
   if (!ok.length) return choix;
-  const moins = Math.min(...ok.map(i => items[i].petites));
-  return ok.filter(i => items[i].petites <= moins + 1).reduce((a, b) => (score(items[b]) < score(items[a]) ? b : a));
+  // Pas celui qu'un autre candidat bat d'1 € et en temps, à moins de GRANDE_KM km de petites routes près (3.82.1 : 66 € et 254 min pris au lieu de 65 € et 251 min, pour 7 km).
+  const bons = ok.filter(i => !ok.some(j => items[j].min <= items[i].min && items[j].eur <= items[i].eur - MEME_PRIX && items[j].petites < items[i].petites + GRANDE_KM));
+  const moins = Math.min(...bons.map(i => items[i].petites));
+  return bons.filter(i => items[i].petites <= moins + 1).reduce((a, b) => (score(items[b]) < score(items[a]) ? b : a));
 }
 
 /**

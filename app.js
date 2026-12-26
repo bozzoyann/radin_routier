@@ -25,7 +25,7 @@ import { completer, urlGps, lireGps, ETAPES_MAX } from './suivi-maps.js';
 import { requete, lireReponse, sommer, suivi, refus, morceaux as morceauxTT, cleValide, cleDuLien, lienCle, cleTrace, aRecalculer, BUDGET, PAUSE_MS, ENSEMBLE, vieTrafic, MORCEAU_KM, compo, ratiosTT, tempsEstime, lireHeure, arriveeISO, isoLocal, nomJour, joursDepart, departChoisi, PLUS_TOT, MAX_RETIRES, BOUT_LIBRE } from './trafic.js';
 
 /** Version affichée en bas de la page : à augmenter à chaque modification publiée. */
-export const VERSION = '3.92.0';
+export const VERSION = '3.93.0';
 
 const $ = id => document.getElementById(id);
 // Couleur d'un jeton CSS, résolue (light-dark compris) : Leaflet a besoin d'une vraie couleur.
@@ -633,8 +633,9 @@ ${dist ? `<div class="dist">${dist}</div>` : ''}<div class="tete-tr"><span class
 }
 
 // « Méthode de calcul » : le seuil d'économie (barre segmentée, comme le détour acceptable) et sa valeur dans le schéma.
+const seuilTxt = v => (v < 1 ? `${v * 60}\u00a0s` : `${v}\u00a0min`), regleMois = () => `${3 / SEUIL_QUOTIDIEN}\u00a0€/mois pour 3\u00a0min`;   // le même seuil, dit comme l'auteur l'a choisi
 function majSeuil() {
-  const txt = v => (v < 1 ? `${v * 60} s` : `${v} min`), segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
+  const txt = seuilTxt, segs = SEUILS.map(v => `<button type="button" data-s="${v}" aria-pressed="${v === seuil}">${txt(v)}</button>`).join('');
   for (const id of ['seuil', 'seuil2']) $(id).innerHTML = segs;   // « Méthode de calcul » et réglages (3.31.0)
   $('pres').innerHTML = PRES.map(v => `<button type="button" data-p="${v}" aria-pressed="${v === pres}">${v ? `${v} €` : 'Non'}</button>`).join('');
   for (const e of document.querySelectorAll('.seuil-n')) e.textContent = txt(seuil);
@@ -659,7 +660,7 @@ const pastilles = (recos, rapide, vu, minRapide) => {
     // Sans détour utile : « Rien sous 30 min » si le suivant est plus loin, « Aucun détour rentable » s'il est là, mais rapporte trop peu (3.67.1).
     const sous = detourAuto(minRapide, g.at(-1)), apres = recos[g.at(-1) + 1], rien = apres && ecartT(rapide.r.min, apres.r.min) > sous ? `Rien sous ${fmtT(sous)}` : 'Aucun détour rentable';
     const trait = g.map((i, j) => `var(--cran-${i}) ${j / n * 100}% ${(j + 1) / n * 100}%`).join(',');
-    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span>${etat === 'noms' ? '<b class="vide">&nbsp;</b><small class="vide">&nbsp;</small>' : x === rapide ? `<b class="mot">Le plus rapide</b>${n > 1 ? `<small>${rien}</small>` : ''}` : `<b>−${prixE(ecartE(rapide.c.eur, x.c.eur))}</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small>`}</button>`;
+    return `<button type="button" data-c="${c}"${g.includes(3) ? ' data-max' : ''} style="--trait:${trait};--teinte:var(--cran-${g[0]});grid-column:span ${n}" aria-pressed="${g.includes(cran) && x === vu}"><span>${CRANS[g[0]]}${n > 1 ? ` <i>(idem ${g.slice(1).map(i => CRANS[i]).join(', ').replace(/, ([^,]*)$/, ' et $1')})</i>` : ''}</span>${etat === 'noms' ? '<b class="vide">&nbsp;</b><small class="vide">&nbsp;</small>' : x === rapide ? `<b class="mot">Le plus rapide</b>${n > 1 ? `<small>${rien}</small>` : ''}` : `<b>−${prixE(ecartE(rapide.c.eur, x.c.eur))}${mois ? '<small class="mois">/mois</small>' : ''}</b><small>+${fmtT(ecartT(rapide.r.min, x.r.min))}</small>`}</button>`;
   }).join('')}</div>`;
 };
 
@@ -814,14 +815,20 @@ const EXEMPLE = [[180, 74], [196, 61], [228, 44], [214, 58], [270, 41], [189, 73
 function tableauDetour(min) {
   const t = m => (m < 60 ? `${m}\u00a0min` : m % 60 ? fmtT(m) : `${m / 60}\u00a0h`);   // le nombre et son unité ne se séparent pas
   const plage = (a, b) => (a === b ? t(a) : `${(a < 60) === (b < 60) ? parseInt(t(a)) : t(a)} à ${t(b)}`);   // « 1 à 2 h », « 30 min à 1 h »
-  $('detours').innerHTML = `<thead><tr><th scope="col">Le plus rapide</th>${[0, 1, 2].map(c => `<th scope="col" style="--trait:var(--cran-${c})">${CRANS[c]}</th>`).join('')}</tr></thead><tbody>`
-    + lignesDetour().map(({ de, a, max }) => {
-      const ici = min != null && min >= de && min < a, nom = !de ? `sous ${t(a)}` : a === Infinity ? `${t(de)} et plus` : plage(de, a);
-      return `<tr${ici ? ' class="courante"' : ''}><th scope="row">${nom}${ici ? '<small>ce trajet</small>' : ''}</th>${max.map(([x, y], c) => `<td${ici && c === cran ? ' class="choisi"' : ''}>+${ici ? t(detourAuto(min, c)) : plage(x, y)}</td>`).join('')}</tr>`;
-    }).join('') + '</tbody>';
+  // Deux modes, deux seuils (3.93.0, demande de l'auteur) : au quotidien, des euros par mois ; sinon, des euros par trajet. Sous 30 min, les deux
+  // existent (« Partir maintenant ») : la ligne surlignée est celle du mode en cours.
+  const lignes = (l, duMode) => l.map(({ de, a, max }) => {
+    const ici = duMode && min != null && min >= de && min < a, nom = !de ? `sous ${t(a)}` : a === Infinity ? `${t(de)} et plus` : plage(de, a);
+    return `<tr${ici ? ' class="courante"' : ''}><th scope="row">${nom}${ici ? '<small>ce trajet</small>' : ''}</th>${max.map(([x, y], c) => `<td${ici && c === cran ? ' class="choisi"' : ''}>+${ici ? t(detourAuto(min, c)) : plage(x, y)}</td>`).join('')}</tr>`;
+  }).join('');
+  const mode = (nom, regle) => `<tr class="mode"><th colspan="4" scope="rowgroup"><b>${nom}</b> ${regle}</th></tr>`, l = lignesDetour();
+  $('detours').innerHTML = `<thead><tr><th scope="col">Le plus rapide</th>${[0, 1, 2].map(c => `<th scope="col" style="--trait:var(--cran-${c})">${CRANS[c]}</th>`).join('')}</tr></thead>`
+    + `<tbody>${mode('Trajet quotidien', `${regleMois()} de plus, 2\u00a0€/mois au moins`)}${lignes(l.filter(x => x.a <= QUOTIDIEN_MAX), mois)}</tbody>`
+    + `<tbody>${mode('Trajet unique', `1\u00a0€ pour ${seuilTxt(seuil)} de plus, 2\u00a0€ au moins (0,50\u00a0€ sous 1\u00a0h)`)}${lignes(l, !mois)}</tbody>`;
 }
 function majMethode() {
   if (!$('calcul').open) return;
+  $('regle-m').textContent = nuageArgs && mois ? regleMois() : `1\u00a0€ toutes les ${seuilTxt(seuil)}`;
   let [rows, k, nom] = nuageArgs || [], opt = {};
   if (!rows) {
     rows = EXEMPLE.map(([min, eur], id) => ({ id, r: { min }, c: { eur, fuel: eur * 0.38, wear: eur * 0.32, toll: eur * 0.3 } }));

@@ -5,6 +5,11 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Deux modes, deux seuils, dans le tableau du détour : **3.93.0 (26 décembre 2026)**
+- **Demande** : on ne savait plus si le quotidien avait ses propres règles. Il en a : 4 € par mois pour 3 min, 2 € par mois au moins, Max au même seuil. Le tableau les sépare du trajet unique, et surligne la ligne du mode en cours.
+- **Trouvé** : le réglage « Seuil d'économie » n'agit pas au quotidien, et la page n'en disait rien ; « 1 € toutes les 4 min » s'affichait même au quotidien. Corrigé.
+- **Pastilles** : « −8 €/mois » au quotidien, comme le prix (demande de l'auteur).
+
 ### Petits trajets : le bon mode, le bon prix, plus de choix : **3.92.0 (26 décembre 2026)**
 - **Parti de** : une seule proposition sur un trajet de 22 min, et pas de mode quotidien. L'appli s'estimait à 40 min pour 27 (TomTom) et comptait 17 km sur 24 en ville, en pleine campagne. Les vraies limitations corrigent cela, mais ne se lisaient qu'en mode quotidien : un cercle vicieux.
 - **Mode** : le quotidien se décide sur la plus courte des deux durées, l'estimation et celle affichée. Celle affichée seule aurait changé de mode dans les bouchons : la durée TomTom sans bouchons compte aussi, et un trajet reconnu quotidien le reste pour toute la recherche. S'il se révèle avec le trafic et qu'une heure d'arrivée est réglée, les temps se redemandent une fois.

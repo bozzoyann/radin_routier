@@ -191,6 +191,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 /* La pastille choisie est l'onglet de la carte du résultat (3.53.0) : même contour, sans trait entre les deux. Elle descend de
    10 px : l'écart de la liste (8) et le trait de la carte (2). Les congés (::before, ::after) arrondissent les deux jonctions. */
 .crans-li{position:relative;z-index:1}
+.crans b small.mois{font:500 var(--t-xs) var(--police)}
 .crans button[aria-pressed=true]{--fond:var(--bleu-pale);--bas:var(--surf);position:relative;border:2px solid var(--bleu);border-top:4px solid transparent;border-bottom:0;border-radius:var(--r-m) var(--r-m) 0 0;margin-bottom:-11px;padding:8px 0 19px}   /* 1 px de plus que l'écart : aux densités fractionnaires, le bord de la carte dépassait en fin trait (3.67.0) */
 .crans button[aria-pressed=true]:not(:first-child)::before,.crans button[aria-pressed=true]:not(:last-child)::after{content:"";position:absolute;bottom:-1px;left:-10px;width:11px;height:12px;background:radial-gradient(circle at 0 0,transparent 7.6px,var(--bleu) 8.2px 9.8px,var(--surf) 10.4px)}
 .crans button[aria-pressed=true]:not(:last-child)::after{left:auto;right:-10px;transform:scaleX(-1)}
@@ -544,6 +545,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .detours :is(tbody th,td){padding:8px 2px;border-top:1px solid var(--line)}
 .detours tbody th{padding-left:8px}.detours thead th:first-child{padding-left:8px}
 .detours td{font-variant-numeric:tabular-nums}
+.detours .mode th{width:auto;padding:14px 8px 8px;color:var(--mut)}.detours .mode b{display:block;font-size:var(--t-m);font-weight:600;color:var(--ink)}
 .detours tbody small{display:block;font-size:var(--t-xs);font-weight:600;color:var(--bleu-txt)}
 .detours .courante>*{background:var(--bleu-pale);color:var(--ink)}
 .detours .courante>:first-child{border-radius:var(--r-s) 0 0 var(--r-s)}.detours .courante>:last-child{border-radius:0 var(--r-s) var(--r-s) 0}

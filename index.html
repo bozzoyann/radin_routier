@@ -160,16 +160,16 @@ function manque() {
 <!-- Les trois gestes se dessinent sur les trajets de la dernière recherche (app.js majMethode), sinon sur un exemple -->
 <ol class="gestes">
 <li><h3>Toutes les pistes</h3><p>Un point, un trajet. À droite, plus long. En bas, moins cher.</p><figure class="nuage" id="m1"></figure></li>
-<li><h3>Les marches</h3><p>Une marche par trajet qui rapporte assez : 1&nbsp;€ toutes les <span class="seuil-n">4 min</span>.</p><figure class="nuage" id="m2"></figure></li>
+<li><h3>Les marches</h3><p>Une marche par trajet qui rapporte assez : <span id="regle-m">1&nbsp;€ toutes les 4&nbsp;min</span>.</p><figure class="nuage" id="m2"></figure></li>
 <li><h3>Le choix</h3><p>La dernière marche dans le détour accepté, en bleu pâle. Pressé : la plus rentable.</p><figure class="nuage" id="m3"></figure></li>
 </ol>
 <h3 class="calc-tit">Le prix d'un trajet</h3>
 <div class="addition" id="addition"></div>
-<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span>Seuil d'économie</span> : 1 € toutes les</span><div class="seg seuil-seg" id="seuil"></div></div>
+<div class="temps seuil-bloc" role="group" aria-labelledby="seuil-tit"><span class="temps-tit" id="seuil-tit"><span>Seuil d'économie</span>, trajet unique : 1 € toutes les</span><div class="seg seuil-seg" id="seuil"></div></div>
 <p class="hint">Court : moins de détours. Long : plus d'économies.</p>
 <h3 class="calc-tit">Détour accepté</h3>
 <table class="detours" id="detours"></table>
-<p class="hint">Pressé s'arrête avant sa limite quand la suite rapporte deux fois moins par minute. Max : sans limite de temps, tant que le trajet rapporte 1&nbsp;€ toutes les 10&nbsp;min.</p>
+<p class="hint">Pressé s'arrête avant sa limite quand la suite rapporte deux fois moins par minute. Max : sans limite de temps, tant que le trajet rapporte 1&nbsp;€ toutes les 10&nbsp;min (au quotidien, le même seuil que les autres).</p>
 <h3 class="calc-tit">Dans le détail</h3>
 <div class="sujets">
 <details class="sujet"><summary>Classement<svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul class="puces"><li>Trajets comparés : ceux du serveur d'itinéraires, ceux de l'exploration (morceaux recombinés) et leurs doubles à 110.</li><li>Écarts en euros et en minutes : dans la liste, avec la marche du dessus ; sur les pastilles, avec le plus rapide.</li><li>Marche suivante : le premier trajet qui rapporte au moins 2&nbsp;€ et 1&nbsp;€ toutes les <span class="seuil-n">4 min</span> de plus. Un trajet moins cher, à 2&nbsp;min ou 2&nbsp;€ près, prend sa place s'il vaut aussi 1&nbsp;€ toutes les <span class="seuil-n">4 min</span>.</li><li>Trajet de moins d'une heure : 50&nbsp;centimes suffisent au lieu de 2&nbsp;€, prix au centime. Le prix de la minute ne change pas.</li><li>À quelques euros près (réglage « Favoriser l'autoroute »), le trajet où l'on croise une aire le plus souvent est recommandé, sauf en Max : voies express comprises, premier quart du trajet non compté, pour 5&nbsp;min de plus au maximum.</li><li>À même prix (1&nbsp;€ près), la grande route aussi, sauf en Max : un trajet avec 20&nbsp;km de départementales et de rues de moins, pour 5&nbsp;min de plus au maximum.</li><li>Autres trajets (points creux) : moins chers que le plus rapide, pas assez pour faire une marche. Sous «&nbsp;Voir N trajets de plus&nbsp;».</li><li>Écartés (points gris) : tout le reste de la recherche. Plus lents et plus chers qu'un autre, presque pareils (moins de 2&nbsp;min ou de 1&nbsp;€ d'écart), ou moins de 1&nbsp;€ de gain sur le plus rapide.</li><li>Au bord droit du graphique, serrées : les pistes plus longues que l'échelle. Dessous, la durée de la plus longue.</li></ul></details>

@@ -32,6 +32,7 @@
   --plaque:68px;        /* bas de la plaque départ-arrivée, mesuré par app.js */
   --bande:44px;         /* panneau rangé : la poignée seule */
   --police:Inter,system-ui,sans-serif;--chiffres:"Barlow Semi Condensed",sans-serif;
+  --payant:light-dark(#c27400,#cf9020);--gratuit:light-dark(#2b6cd4,#5b8def);   /* carte des péages : l'or du péage, assombri pour un trait fin ; distincts pour un œil daltonien */
   /* Panneau 110 (jumeau « à 110 ») : rond rouge sur fond blanc, comme le vrai, en clair comme en sombre */
   --panneau:#d4202a;--panneau-fond:#ffffff;--panneau-txt:#111827;
   /* Panneaux de direction (feuille de route) : autoroute, grande ville par une route du réseau vert, les autres */
@@ -163,11 +164,10 @@ form.replie #garage{display:none}   /* sur les résultats, on ne change plus de 
 /* Réglages */
 .regl>summary{min-height:52px;padding:0 16px;display:flex;align-items:center;gap:10px}
 .regl-titre{font-weight:600;font-size:var(--t-m);flex:none}
-.sum{margin-left:auto;font-weight:500;color:var(--mut);white-space:nowrap}@media(max-width:399px){.sum{font-size:var(--t-xs)}}
 .chevron{margin-left:auto;transition:transform .15s}
 details[open]>summary .chevron{transform:rotate(180deg)}
 .regl-corps{padding:4px 16px 16px;display:flex;flex-direction:column;gap:6px}
-.plus-regl>summary,.calcul summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--bleu-txt);font-weight:600;font-size:var(--t-s)}
+.calcul summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--bleu-txt);font-weight:600;font-size:var(--t-s)}
 .plus-corps{display:flex;flex-direction:column;gap:20px;padding:6px 0 4px}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bottom:10px}
@@ -182,7 +182,6 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .chk input:checked::before{transform:translateX(18px)}
 /* Réglages en lignes (3.24.0) : libellé à gauche, interrupteur ou état à droite, un filet entre deux lignes, pas de texte d'aide */
 .options{gap:0}
-.options legend{margin-bottom:4px}
 .chk.ligne{flex-direction:row-reverse;justify-content:space-between}
 .options>.chk:not([hidden]),.options>.tt,.options>.seuil-regl,.options>.ligne-champ{border-top:1px solid var(--line)}
 /* Détour accepté (3.37.0) : quatre pastilles, chacune avec ce qu'elle rapporte */
@@ -202,7 +201,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .ligne-champ .u{flex:0 0 110px}
 .ligne-b{width:100%;padding:0;border:0;background:none;font:inherit;font-size:var(--t-m);text-align:left;cursor:pointer}.ligne-b .pic{width:22px;height:22px;color:var(--bleu-txt)}#signale:empty{display:none}
 .chk.ligne small,.seuil-regl small{display:block;margin-top:2px;font-size:var(--t-xs);color:var(--mut)}#stats-l{padding:9px 0}
-.options>.seuil-regl{padding:10px 0;margin-top:0}:is(.tt-etat,.sum)+.chevron{margin-left:0}.options>:first-child{border-top:0}
+.options>.seuil-regl{padding:10px 0;margin-top:0}.tt-etat+.chevron{margin-left:0}.options>:first-child{border-top:0}
 .seuil-regl{flex-direction:column;align-items:stretch;gap:6px}.seuil-seg{grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-basis:auto!important}#pres{grid-template-columns:repeat(6,minmax(0,1fr))!important}.seuil-regl .temps-tit{font-size:var(--t-m);color:var(--ink);text-align:left;align-self:flex-start}.seuil-regl .seg{width:100%;align-self:stretch}
 .tt>summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:var(--t-m);color:var(--ink)}
 .tt-etat{margin-left:auto;color:var(--mut);font-size:var(--t-s)}
@@ -332,7 +331,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .tr.choisi .barre{background:var(--surf);border-radius:5px;padding:2px;height:10px}
 .repart-dt{margin:6px 0}
 .repart-dt p{margin:2px 0}
-.repart-dt small{color:var(--mut)}
+.repart-dt small{font-size:var(--t-xs);color:var(--mut)}
 /* Sur la carte bleue du trajet choisi, le détail du prix se pose sur une plaque claire : mêmes couleurs partout. */
 .tr.choisi .repart-dt{background:var(--surf);border-radius:var(--r-m);padding:10px 12px}
 .tr.choisi .dt .repart-dt p,.tr.choisi .dt .repart-dt p b{color:var(--ink)}
@@ -359,11 +358,13 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .fr-q .ciseaux{padding:2px 0;background:var(--surf)}.fr-q .c{min-width:46px;padding:4px 5px;font-size:var(--t-s);line-height:1.2;text-align:center;border-radius:var(--r-s)}
 .fr-pt{width:10px;height:10px;border-radius:50%;background:var(--mut);border:2px solid var(--surf);box-sizing:content-box}
 .fr-c{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}   /* les détails à côté du panneau, ou dessous s'ils n'y tiennent pas */
-.fr-t{display:flex;align-items:center;gap:6px}.fr-t b{font-weight:600}.fr-t svg{display:block}
+.fr-t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}.fr-t b{font-weight:600}.fr-t svg{display:block}
 .fr-pan{padding:1px 8px;border:1px solid transparent;border-radius:var(--r-s);font-weight:600;line-height:24px;overflow-wrap:anywhere}
 .fr-pan.bleu{background:var(--dir-bleu);color:#fff}.fr-pan.vert{background:var(--dir-vert);color:#fff}.fr-pan.blanc{background:var(--dir-blanc);color:var(--panneau-txt);border-color:var(--bord)}
 .fr-pan.deduit{border:2px dashed;padding:0 7px}   /* pas lue sur un panneau (3.62.0) */
 .fr-pan.deduit.bleu{background:none;color:var(--ink);border-color:var(--dir-bleu-t)}.fr-pan.deduit.vert{background:none;color:var(--ink);border-color:var(--dir-vert-t)}.fr-pan.deduit.blanc{background:none;color:var(--ink);border-color:var(--bord)}
+.fr-so{flex:none;display:inline-flex;align-items:center;gap:3px;padding:0 7px 0 4px;border:1.5px solid var(--ink);border-radius:var(--r-s);font-weight:600;font-size:var(--t-s);line-height:23px;white-space:nowrap}   /* le numéro à guetter (3.80.0) */
+.fr-so svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fr-so small{margin-left:3px;font-size:var(--t-xs);font-weight:400;color:var(--mut)}.fr-d b{font-weight:600;color:var(--ink)}
 .fr-d{font-size:var(--t-xs);line-height:1.25;color:var(--mut)}.fr-d span{display:inline-block}.fr-d svg{vertical-align:-2px}
 .fr-km{display:flex;flex-direction:column;align-items:flex-end;font:600 var(--t-m)/18px var(--chiffres);color:var(--mut);white-space:nowrap}
 @media(max-width:399px){.fr-pan{font-size:var(--t-s)}}   /* le nom entier, plutôt qu'une ligne de plus */
@@ -504,7 +505,8 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .tr .act .barre{flex-basis:100%}
 .tr .act{display:none;gap:8px;flex-wrap:wrap;align-items:center}
 .tr.on .act{display:flex}
-.tr .act .maps{min-height:44px;padding:0 16px;border-radius:var(--r-m);font-size:var(--t-m)}
+.tr .act .maps,.tr .feuille-b{flex:1;min-height:44px;padding:0 8px;border-radius:var(--r-m);font-size:var(--t-m)}
+.fr-ligne{flex:1 0 calc(100% + 12px);margin:0 -6px;padding:6px 6px 8px;border-radius:var(--r-m);background:var(--surf);cursor:auto;scroll-margin-bottom:12px}.fr-ligne .fr-note{margin:2px 0 0}   /* la feuille sur une ligne de la liste (3.82.0) */
 .tr .dt{flex-basis:100%}
 /* Détail du prix : ouvert dès que le trajet est choisi, sans titre ni chevron (3.1.0) */
 .tr .dt p{margin:4px 0;font-size:var(--t-s);color:var(--mut)}.tr .dt p b{color:var(--ink)}
@@ -518,8 +520,8 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 /* Feuille : le trajet le plus écologique (le moins de carburant) */
 .sobre{width:14px;height:14px;fill:none;stroke:var(--vert);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;flex:none}
 .tr.choisi .sobre{stroke:#fff}
-.tr.choisi .c{background:#fff;color:var(--bleu)}
-.tr.choisi .act .maps{background:#fff;color:var(--bleu)}
+.tr.choisi .refs .c{background:#fff;color:var(--bleu)}
+.tr.choisi .act .maps{background:#fff;color:var(--bleu)}.tr.choisi .feuille-b{background:light-dark(rgb(255 255 255/.18),rgb(255 255 255/.1));color:#fff}
 /* Jumeau « à 110 » : panneau devant les numéros de route et dans le nom, consigne sous « Ouvrir dans Maps », jalons sur la carte */
 .p110{flex:none;display:inline-block;vertical-align:middle}
 .p110 circle{fill:var(--panneau-fond);stroke:var(--panneau);stroke-width:2.6}
@@ -555,7 +557,7 @@ small.mois{font-size:.5em;font-weight:500;color:var(--mut);margin-left:2px}
 .addition b{font:700 var(--t-xl)/1.1 var(--chiffres);font-variant-numeric:tabular-nums}
 .addition small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t-xs);color:var(--mut)}
 .addition>i{font:700 var(--t-l) var(--chiffres);color:var(--mut)}
-@media(max-width:719px){.addition{gap:8px 4px}.addition>div{flex-basis:84px;padding:10px 8px}.addition>i:last-of-type{display:none}}   /* téléphone : le total prend sa ligne */
+@media(max-width:719px){.addition{gap:8px 4px}.addition>div{flex-basis:84px;padding:10px 8px}.addition .add-total{flex-basis:100%}.addition>i:last-of-type{display:none}}   /* téléphone : le total prend sa ligne */
 /* Le détail : un sujet par ligne, replié */
 .sujets{border-top:1px solid var(--line)}
 .sujet{border-bottom:1px solid var(--line)}
@@ -619,6 +621,25 @@ body.resultats.plaque-cachee:has(.calcul[open],#f:not(.replie)) .epingle:not(:em
   .gestes{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   .sujets{columns:2;column-gap:32px;border:0}.sujet{break-inside:avoid}
 }
+/* Carte des péages (3.80.0) : tout l'écran sous le titre ; la légende dans l'océan */
+.calcul+.calcul:not([open]){margin-top:0}
+#autoroutes[open]{padding:0;overflow:hidden}#autoroutes[open]>summary{margin:0}
+#autoroutes>.a-page{position:absolute;inset:57px 0 0;max-width:none}
+#a-carte{height:100%;background:var(--carte-terre);font:var(--t-s) var(--police)}
+body #a-carte .leaflet-control-zoom{display:block}body #a-carte .leaflet-bottom{bottom:0}
+.a-leg{position:absolute;left:12px;bottom:32px;z-index:800;margin:0;padding:10px 14px;list-style:none;display:grid;gap:6px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre-pt);font-size:var(--t-s);pointer-events:none}
+.a-leg li{display:flex;align-items:center;gap:10px}
+.a-leg i{width:20px;height:4px;border-radius:2px}
+.a-payant{background:var(--payant)}.a-gratuit{background:var(--gratuit)}
+.a-leg .a-station{width:10px;height:10px;margin:0 5px;border-radius:50%;background:var(--ink)}
+.a-leg small{display:block;font-size:var(--t-xs);line-height:16px;color:var(--mut)}
+.a-fiche{position:absolute;left:12px;bottom:32px;z-index:800;width:min(360px,100% - 24px);padding:6px 6px 14px 14px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre-pt);font-size:var(--t-s)}
+.a-tete{display:flex;align-items:center;gap:8px}.a-tete h3{margin:0;font-size:var(--t-m);line-height:1.25}.a-tete .icone{margin-left:auto;background:none}
+.a-serv{margin:4px 8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.a-serv li{display:flex;align-items:center;gap:8px}.a-serv .pic{color:var(--bleu-txt)}
+.a-fiche p{margin:8px 0 0;font-size:var(--t-xs);color:var(--mut)}
+.a-fiche .maps{min-height:44px;margin:12px 8px 0 0;border-radius:var(--r-m)}
+.a-etat{position:absolute;inset:12px 68px auto 12px;z-index:800;margin:0;padding:10px 14px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre-pt);font-size:var(--t-s)}
 .pied{margin:12px 0 0;font-size:var(--t-xs);color:var(--mut)}.pied a{color:inherit}
 /* Notes de version (2.17.0) : le numéro de version du pied les ouvre (zone de toucher agrandie sans bouger la ligne) ;
    fermées, invisibles ; ouvertes, le plein écran de la méthode de calcul. */

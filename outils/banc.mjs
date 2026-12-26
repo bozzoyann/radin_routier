@@ -69,10 +69,10 @@ for (const n of numeros) {
   const [de, a] = TRAJETS[n - 1], etats = {};
   let requetes = 0;
   const m = recherche(lieu(de), lieu(a), (...x) => { requetes++; return route(...x, demander); });
-  // Même ordre que l'appli (app.js run) : on recolle après chaque étape ; `tot` et `tot2`, premiers jets provisoires.
-  const RECOLLE = { tot: true, tot2: true, recollage: false, final: false };
+  // Même ordre que l'appli (app.js run) : on recolle après chaque étape.
+  const RECOLLE = ['tot', 'tot2', 'recollage', 'final'];
   for (const cle of ['itineraires', 'tot', 'combinaisons', 'tot2', 'etapes', 'recollage', 'exploration', 'final']) {
-    for await (const x of cle in RECOLLE ? m.recollage(RECOLLE[cle]) : m[cle]()) if (cle === 'itineraires' && x.n === 4 && !x.fini && m.trouves.length) etats.debut = { ...photo(m.trouves), requetes };
+    for await (const x of RECOLLE.includes(cle) ? m.recollage() : m[cle]()) if (cle === 'itineraires' && x.n === 4 && !x.fini && m.trouves.length) etats.debut = { ...photo(m.trouves), requetes };
     if (!m.trouves.length) break;
     etats[cle] = { ...photo(m.trouves), requetes };
   }
@@ -87,7 +87,7 @@ for (const n of numeros) {
 const N = bilans.length, nb = f => bilans.filter(f).length, moy = f => bilans.reduce((t, b) => t + f(b), 0) / N;
 if (N) {
   // Le recommandé final est-il déjà là (à 1 € près) ? Prix du recommandé, en moyenne, à chaque étape.
-  const ETAPES = [['debut', 'après 3 requêtes'], ['itineraires', 'après les dix réglages'], ['tot', 'recollés aussitôt'], ['tot2', 'avec les trajets mixtes'], ['recollage', 'avec les villes étapes'], ['exploration', 'après l\'exploration'], ['final', 'dernier recollage']];
+  const ETAPES = [['debut', 'après 3 requêtes'], ['itineraires', 'après les six réglages'], ['tot', 'recollés aussitôt'], ['tot2', 'avec les trajets mixtes'], ['recollage', 'avec les villes étapes'], ['exploration', 'après l\'exploration'], ['final', 'dernier recollage']];
   console.log(`\nBilan sur ${N} trajets (${vraies} vraies requêtes, ${moy(b => b.etats.exploration.requetes).toFixed(0)} par trajet en moyenne)`);
   for (const [k, nom] of ETAPES) console.log(`  ${nom.padEnd(26)} ${moy(b => b.etats[k].choix.eur).toFixed(1)} € recommandés, ${moy(b => b.etats[k].pistes).toFixed(0)} pistes, choix final déjà là ${nb(b => Math.abs(b.etats[k].choix.eur - b.etats.final.choix.eur) < 1)}/${N}`);
 }

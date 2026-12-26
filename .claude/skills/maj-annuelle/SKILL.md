@@ -1,6 +1,6 @@
 ---
 name: maj-annuelle
-description: Mise à jour annuelle des chiffres de Routier radin (péages au 1er février : tarif au km et tickets de gare à gare, dont les grilles PDF Sanef et SAPN et l'arrêté tarifaire du Journal officiel pour l'A63, l'A65 et l'A40 d'ATMB ; ponts et tunnels, indemnités km, prix de repli du carburant, classe 2 ; aires de repos et de service), en suivant docs/MAINTENANCE.md, contrôle des tickets sur de grands axes (outils/axes.mjs), puis demande de fusion ouverte pour relecture. À utiliser quand on demande « mise à jour annuelle », « mettre à jour les tarifs », ou à la tâche programmée de février et de mai.
+description: Mise à jour annuelle des chiffres de Routier radin (péages au 1er février : tarif au km et tickets de gare à gare, dont les grilles PDF Sanef et SAPN et l'arrêté tarifaire du Journal officiel pour l'A63, l'A65 et l'A40 d'ATMB ; ponts et tunnels, indemnités km, prix de repli du carburant, classe 2 ; aires de repos et de service, avec leurs noms et leurs services ; carte des péages et des limitations), en suivant docs/MAINTENANCE.md, contrôle des tickets sur de grands axes (outils/axes.mjs), puis demande de fusion ouverte pour relecture. À utiliser quand on demande « mise à jour annuelle », « mettre à jour les tarifs », ou à la tâche programmée de février et de mai.
 ---
 
 # Mise à jour annuelle des chiffres
@@ -30,7 +30,8 @@ Faire chaque étape seulement si sa source est publiée ; sinon la noter « en a
 | Classe 2 (`cost.js` `PEAGE_CLASSE2`, 1,5 en 2026) | février : comparer 3 ou 4 trajets classe 1 et classe 2 sur les grilles publiées | 1 |
 | Indemnités km (`cost.js` `DEF.ik`, aide du réglage) | printemps (barème fiscal) | 3 |
 | Prix de repli du carburant (`FUEL_DEF`, `DEF.prix`) | toujours | 4 |
-| Aires de repos et de service (`NODE_USE_ENV_PROXY=1 node outils/aires.mjs` → `aires-data.js`, 1 min) | toujours | calendrier |
+| Aires de repos et de service, leurs noms, leurs routes et leurs services (`NODE_USE_ENV_PROXY=1 node outils/aires.mjs` → `aires-data.js` et `aires-fiches.js`, 2 min, en arrière-plan) | toujours | calendrier |
+| Carte des péages et des limitations (effacer `outils/cache/ign-*` et `auto-*`, puis `NODE_USE_ENV_PROXY=1 node outils/autoroutes.mjs` → `autoroutes-data.js`, 15 min, en arrière-plan) | toujours | 1 ter |
 
 Garde-fous :
 - Générer `peages-data.js` dans un fichier à part, puis le déplacer seulement si le script a réussi. En session cloud, préfixer les commandes réseau par `NODE_USE_ENV_PROXY=1`.
@@ -46,7 +47,9 @@ Garde-fous :
 - A41 nord (3.9.0) : rien à saisir, son prix est dans le ticket AREA « ST MARTIN BELLEVUE A41 N ». Contrôle : vers une gare d'AREA (Annecy Nord), ce ticket dépasse celui d'« ALLONZIER » du prix de la barrière de Villy-le-Pelloux dans l'arrêté (annexe VI ; 8,40 € et 15,60 € en 2026). Vérifier que les deux noms de Saint-Martin-Bellevue (A41 N, A410) existent encore dans la grille AREA (placés à la main, `POSITIONS`).
 - Repères à 10 % près dans `tests/maintenance.test.js` (barrières à prix fixe, bretelles, Sanef et SAPN, A8 fermé, A65, Saint-Martin-Bellevue, ATMB, A28 et A88) : les mettre à jour avec la hausse de l'année, après vérification sur la grille ou un itinéraire publié.
 - Recaler les tests qui suivent les tarifs (liste dans `docs/MAINTENANCE.md`) seulement après avoir vérifié que l'écart vient bien des nouveaux tarifs.
-- Aires (3.74.0) : `outils/aires.mjs` affiche le nombre d'aires (1 321 en 2026, dont 515 de service et 149 pour les deux sens ; 108 haltes de départementale écartées par `vraieAire`). Un nombre d'aires « deux sens » qui double ou s'effondre : l'IGN a changé ses natures de route, relire `deuxSens`. Repère : l'aire du Chavanon (A89) sert les deux sens (`tests/aires.test.js`).
+- Aires (3.74.0) : `outils/aires.mjs` affiche le nombre d'aires (1 321 en 2026, dont 515 de service, 514 avec station et 149 pour les deux sens ; 108 haltes de départementale écartées par `vraieAire`). Un nombre d'aires « deux sens » qui double ou s'effondre : l'IGN a changé ses natures de route, relire `deuxSens`. Repère : l'aire du Chavanon (A89) sert les deux sens (`tests/aires.test.js`).
+- Fiches des aires (3.81.0) : les deux fichiers vont ensemble (même ordre), ne jamais en garder un seul. Repères 2026 : services connus pour 393 aires sur 514, 21 sans nom, aucune sans route. Bien moins de services : le jeu « prix des carburants » a changé ses intitulés, les comparer à la 3ᵉ colonne de `SERVICES` (`carte-peages.js`). Un service nouveau et utile en route : une ligne de plus dans `SERVICES`, avec son dessin. Relire à l'œil cinq fiches connues, dont deux aires face à face.
+- Carte des péages (3.79.0) : repères 2026 dans `docs/MAINTENANCE.md`, 1 ter (36 613 km de chaussées, 16 489 payants, 99,4 % lus). L'outil liste les autoroutes dont les km payants bougent de plus de 5 km : chacune s'explique avant de publier. Un numéro d'autoroute qui disparaît, moins de 98 % des km lus ou plus de 300 km déraillés : ne pas publier, comprendre. La faire **avant** `outils/axes.mjs`. Contrôle route par route, avec le dépôt privé : `scripts/carte-peages/controle.sh`, après quelques trajets passés par `essai.mjs` (aucune route à plus de 1 € d'écart en 2026).
 - Serveur Valhalla public : au moins une seconde entre deux requêtes.
 
 ## Pour finir

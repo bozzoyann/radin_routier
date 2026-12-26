@@ -1,5 +1,7 @@
 // Trajets favoris et récents (3.67.0) : gardés dans le navigateur, jamais envoyés. Fonctions pures sur une liste de
 // {from, to, fav, t} ; un lieu est {name, lat, lon}. « Ma position » se relocalise à chaque départ : ses coordonnées ne comptent pas.
+import { dkm } from './mixtes.js';
+
 export const ICI = 'Ma position', MAX_TRAJETS = 30;
 const lieu = l => ({ name: l.name, lat: +(+l.lat).toFixed(5), lon: +(+l.lon).toFixed(5) });
 const cleLieu = l => (l.name === ICI ? 'ici' : `${(+l.lat).toFixed(3)},${(+l.lon).toFixed(3)}`);   // à 100 m près
@@ -42,5 +44,16 @@ export function lieuxRecents(liste, debut = '', { sauf = [], n = 5 } = {}) {
   }
   return out.slice(0, n);
 }
+/** « Ma position » bouge de quelques mètres à chaque lecture : la recherche de la veille ne servait plus (3.78.0). Un départ déjà connu est
+ *  repris s'il est tout près : à 1 km dès 50 km de trajet, à 2 % du trajet en dessous, jamais moins de 150 m. D'abord un départ déjà
+ *  utilisé pour ce trajet (ses réponses sont gardées), sinon le plus proche. `autre` : l'autre bout du trajet. */
+export function departConnu(liste, ici, autre) {
+  const rayon = Math.min(1, Math.max(0.15, dkm([ici.lat, ici.lon], [autre.lat, autre.lon]) / 50)), vers = cleLieu(autre);
+  const [p] = liste.map(p => ({ p, d: dkm([p.lat, p.lon], [ici.lat, ici.lon]), autre: p.vers !== vers })).filter(x => x.d < rayon).sort((x, y) => x.autre - y.autre || x.d - y.d);
+  return p ? { ...ici, lat: p.p.lat, lon: p.p.lon } : ici;
+}
+export const MAX_DEPARTS = 20;
+export const noterDepartConnu = (liste, { lat, lon }, autre) => { const p = { lat, lon, vers: cleLieu(autre) }; return [p, ...liste.filter(x => x.lat !== lat || x.lon !== lon || x.vers !== p.vers)].slice(0, MAX_DEPARTS); };
+export const lireDeparts = l => (Array.isArray(l) ? l.filter(p => p && isFinite(p.lat) && isFinite(p.lon) && p.lat !== null && p.lon !== null) : []);
 /** Le nom sur une tuile : sans le département entre parenthèses. */
 export const nomCourt = nom => nom.replace(/\s*\([^()]*\)$/, '') || nom;

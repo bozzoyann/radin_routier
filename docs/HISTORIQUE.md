@@ -5,6 +5,107 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Chasse aux bugs, directions plus justes : **3.82.1 (26 décembre 2026)**
+- **Méthode** : gestes au hasard avec des pannes de réseau, dix trajets relus à l'œil, puis toutes les directions de 13 800 trajets en cache (76 500 lignes), avant et après, ligne à ligne.
+- **Une direction devinée était fausse plus d'une fois sur deux** hors autoroute. Panneaux connus cachés, l'appli devine, on compare au vrai panneau (8 500 étapes différentes) :
+
+| Route | Avant | Après |
+|---|---|---|
+| Autoroute | 77 % | 77 % |
+| Nationale | 44 % | 56 % |
+| Départementale et autres | 40 % | 54 % |
+
+- **La règle** (`etapes.js` prochainPole) : une route du réseau vert annonce le prochain pôle devant soi, même si le trajet le contourne à 10 km ou change de route avant. C'est la logique des vrais panneaux. Réglée sur un quart des trajets, vérifiée sur les autres. Ces directions restent en pointillés.
+- **Un quartier ou un hameau** lu sur un panneau de carrefour ne sert plus de direction sur 25 km et plus ; un bourg de la liste, si.
+- **Pas des lieux** : « Zone Industrielle », « Autres Directions », « Hôtel de police » ne s'affichent plus.
+- **Écriture officielle** : « St Dizier » → Saint-Dizier, « Montelimar » → Montélimar, « Dijon Beaune » → Dijon, Beaune. Même règle pour les gares : une sortie-rentrée portait encore le nom brut de la grille. Noms de gares douteux : 48 avant, 2 après.
+- **Grande route à même prix** (`cost.js` versGrande) : elle retenait le trajet au moins de petites routes, même quand un autre candidat, à 7 km près, était plus rapide et 1 € moins cher. Moins de 20 km d'écart ne compte plus dans ce cas. Banc : 20 trajets sur 20 inchangés.
+- **Contraste** : le bouton « Feuille de route » de la ligne choisie, en sombre, passait sous le seuil de lecture (4,0 pour 4,5).
+- **Erreur non rattrapée** : téléphone tourné ou thème changé pendant que la carte des péages échouait à se charger.
+
+### Feuille de route sur chaque trajet de la liste : **3.82.0 (26 décembre 2026)**
+- **Demande** : « il faudrait la feuille de route ici aussi », sur un trajet déplié de la liste, qui n'avait que Maps.
+- **Deux boutons côte à côte**, « Feuille de route » et « Maps », comme dans la carte du résultat. La même feuille : toucher une étape la montre sur la carte.
+- Elle suit la carte : c'est toujours celle du trajet choisi. Ligne restée ouverte après un changement de pastille : ouvrir sa feuille la choisit. Ouverte une fois, elle s'ouvre aussi sur les lignes suivantes.
+- **Corrigé au passage** : plus de feuille à l'écran, et la carte restait zoomée sur la dernière étape touchée ; sur un téléphone étroit, une direction en deux mots se coupait à côté d'une sortie.
+
+### Nom et services des aires : **3.81.0 (26 décembre 2026)**
+- **Demande** : le nom des aires sur la carte des péages, « et c'est possible d'avoir les services, ou un lien vers le site ? ».
+- **Toucher une aire** ouvre sa fiche, à la place de la légende : nom, route, services en pictogrammes, et « Voir sur Maps » (photos, avis, horaires, site). La carte se décale si la fiche cache l'aire. Le doigt vise à 24 px près ; toucher encore au même endroit passe à l'aire d'en face, confondue de loin.
+- **Services** : ceux que chaque station déclare à l'État avec ses prix (Licence Ouverte), onze utiles en route sur vingt-sept. Gardés dans l'appli (`aires-fiches.js`, 18 Ko, chargé avec la page) : aucune requête de plus. Connus pour 393 aires sur 514.
+- **Incomplets, et c'est écrit** : la station déclare ce qu'elle tient. Un restaurant d'une autre enseigne n'y est pas toujours, et une grande aire n'y dit pas ses toilettes. La fiche montre ce qui est déclaré, jamais « pas de ».
+- **Le piège : deux aires face à face.** La station la plus proche sur le papier est celle d'en face 1 fois sur 13 (11 sur 148 où le nom et la distance pouvaient se comparer). `servicesDesAires` : le nom écrit dans l'adresse d'abord, puis l'élimination, sinon seulement les services communs aux stations possibles.
+- **La route** vient de l'adresse de la station si elle passe à moins de 1 km, sinon c'est la plus proche.
+- **Pas de lien vers le site officiel** : chaque société d'autoroute a le sien, sans adresse régulière par aire. La page Maps le donne.
+- Une aire que l'IGN dit « ancienne » sort de la liste.
+
+### Numéro de sortie, et page « Carte des péages » : **3.80.0 (26 décembre 2026)**
+- **Numéro de sortie** (demande : « il manque une info cruciale, quel numéro de sortie je prends »). Le serveur le donnait, la feuille de route le perdait : route quittée puis réunie à de petites routes, voie express au lieu d'autoroute, sortie qui mène droit à l'arrivée. Sur 2 267 trajets gardés en cache : 2 126 numéros connus, 694 montrés avant, **2 032 maintenant**.
+- **Où** : sur la ligne de la route qu'on quitte, à côté du panneau à suivre (avant : en gris, sur la ligne d'après). Si elle est sur une autre autoroute, trop courte pour une ligne, son nom suit (« Sortie 7 A4 ») ; plus loin dans l'étape, « puis A89 **sortie 36** » (`etapes.js`, `numSortie`).
+- **Écarté : le numéro de l'IGN quand le serveur se tait.** BD TOPO a 2 351 échangeurs numérotés, d'accord avec le serveur 92 fois sur 100 en quittant une autoroute, 83 en quittant une nationale (à moins de 700 m). Mais un serveur muet veut surtout dire une rocade ou une fin d'autoroute : l'IGN donne alors le numéro de la route d'à côté. Un faux numéro est pire que pas de numéro.
+- **Rues de l'arrivée** : réunies à la dernière route, comme celles du départ. Seules sur une ligne sans numéro, elles prenaient les péages de l'autoroute.
+- **Carte des péages** (`carte-peages.js`), sous « Méthode de calcul » : la France payante et gratuite de la 3.79.0, et les 515 aires avec station. Rien à charger tant qu'elle est fermée ; aucune requête, hors le fond de carte. Couleurs `--payant` et `--gratuit`, distinctes pour un œil daltonien, 3 pour 1 au moins sur le fond, en clair et en sombre.
+- **Aires avec station** : « aire de service » de l'IGN, croisée avec les stations du prix des carburants (`outils/aires.mjs`, `avecStation`). Quelques aires de service sans pompe connue sortent, autant d'aires « de repos » avec une pompe entrent : 515 avant comme après.
+- **Fluidité** : dans Firefox, 17 ms par image en glissant. Processeur ralenti quatre fois (Chromium) : 33 ms en glissant, mais jusqu'à 450 ms pour une image en zoomant.
+
+### Carte des péages embarquée : **3.79.0 (26 décembre 2026)**
+- **La demande** : les tarifs sont dans l'appli, pourquoi interroger un serveur pour les « péages exacts » ? Parce qu'il manquait l'endroit précis où l'autoroute devient payante, et où elle est limitée à 130. Chaque trajet important était relu, une requête par morceau de 180 km.
+- **La carte** (`autoroutes-data.js`, 279 Ko, 193 compressés) : 36 613 km de chaussées, un tracé par sens, dont 16 489 payants. Tracés de l'IGN (BD TOPO), péages et limitations lus une fois au serveur (816 requêtes, 15 min). Refaite une fois par an (`docs/MAINTENANCE.md`, 1 ter ; skill `maj-annuelle`).
+- **À l'usage** (`autoroutes.js`) : chaque segment du trajet prend l'état de la chaussée la plus proche, à 35 m près et dans le même sens. Tous les trajets passent dessus avant le premier affichage, pas seulement ceux des pastilles : 1 à 2 ms chacun.
+- **Le serveur reste en secours** : à l'étranger, sur une section trop neuve pour l'IGN (A69), sur un trajet quotidien (feux et ronds-points), ou si la carte n'a pas pu se charger. L'étape « Péages exacts » ne s'affiche plus que dans ces cas.
+- **Contrôle, sur 1 728 routes déjà lues au serveur** :
+
+| Écart de prix avec la lecture au serveur | Estimation (avant lecture) | Carte |
+|---|---|---|
+| Plus de 0,30 € | 568 routes | 1 route |
+| Plus de 1 € | 489 | 0 |
+| Plus de 10 € | 120 | 0 |
+
+- **Mesuré** (téléphone ralenti quatre fois, réponses rejouées avec leur attente, sans trafic) :
+
+| Trajet | Lectures au serveur | Conseil définitif | Recherche finie |
+|---|---|---|---|
+| Long trajet | 16 → 2 | 88 → 73 s | 125 → 108 s |
+| Paris → Rouen | 9 → 0 | 25 → 15 s | 73 → 63 s |
+| Valence → Gap | 1 → 0 | 12 → 11 s | 35 → 35 s |
+
+- **Même conseil à la fin** sur sept trajets de contrôle sur dix, à 1 € et 2 min près. Sur les trois autres, l'ancienne version classait encore des prix estimés (jusqu'à plus de la moitié des pistes d'un long trajet) ; la nouvelle n'a plus que des prix exacts.
+- **Deux pièges** : par endroits, le serveur suivait un chemin parallèle à l'autoroute (129 km) et la disait gratuite, jusqu'à 13 € d'écart sur un ticket ; l'outil compare donc les numéros à ceux de l'IGN. Aux échangeurs, une bretelle longe l'autre autoroute : un numéro tenu moins de 2 km entre deux morceaux d'une même route prend le sien (`lisser`).
+- **Au passage** (`cost.js` `refsExactes`) : un tronçon sans numéro garde celui que portent la plupart de ses arêtes, même s'il commence par une bretelle ; une nationale de 55 km restait sans nom.
+
+### Le bon conseil arrive plus tôt : **3.78.0 (26 décembre 2026)**
+- **La demande** : aller plus vite, en regardant surtout l'ordre des étapes.
+- **Où passe le temps** : le serveur répond en 0,3 à 0,9 s ; la recherche attend surtout son tour (un départ par seconde). Seul l'ordre des demandes peut avancer le conseil.
+- **Le nouvel ordre** (`recherche.js`, `app.js`) :
+  - six réglages au début au lieu de dix ; les quatre autres, qui redonnent une route connue 59 fois sur 80, passent dans l'exploration, après les écarts et les doubles bascules. S'ils apportent une route, les pistes qu'elle ouvre sont ajoutées à la fin (`complement`) ;
+  - les sorties-rentrées une seule fois, à la fin, vérifiées en une requête au lieu de deux (même tracé et même temps, vérifié sur trois vrais cas) ;
+  - pendant l'exploration, seuls les péages des quatre pastilles sont lus ; les autres à la fin ;
+  - les deux demandes suivantes déjà dans la file pendant un calcul (`prendreAvance`), un recollage tous les 6 morceaux au lieu de 12, un départ par 1,0 s au lieu de 1,1. Le trafic part avec l'exploration.
+- **Mesuré** (téléphone ralenti quatre fois, réponses rejouées avec leur attente, sans trafic) :
+
+| Trajet | Conseil définitif | Recherche finie |
+|---|---|---|
+| Long trajet (120 requêtes) | 110 → 87 s | 141 → 124 s |
+| Paris → Rouen | 34 → 25 s | 74 → 73 s |
+| Valence → Gap | 15 → 12 s | 44 → 35 s |
+
+- **Sur 30 trajets** : le résultat final reste le même, à 0,60 € près, avec un gain de 1,80 € sur un trajet. Les quatre pastilles sont justes à la 22ᵉ requête en moyenne au lieu de la 25ᵉ. Une perte : sur un long trajet, elles le sont à la 103ᵉ au lieu de la 90ᵉ.
+- **Leçon** : sur les 20 trajets du banc, mettre les quatre réglages tout à la fin semblait le mieux ; sur dix autres, l'un d'eux apportait la bonne route à la toute dernière requête. Changer un ordre se juge aussi hors du banc.
+- **Essayé, écarté** : lire seulement les péages des pastilles ou de l'escalier avant l'exploration (Pressé juste 40 s plus tard) ; ranger l'exploration au potentiel, au plus direct, au moins coûteux, à tour de rôle (jamais mieux).
+- **« Ma position »** (`trajets.js` `departConnu`) : par la cible ou par un trajet récent, le GPS bougeait de quelques mètres et toute la recherche repartait. Un départ connu est repris à 1 km près dès 50 km de trajet, à 2 % du trajet en dessous, à 150 m au moins : aucune requête le lendemain, au lieu de 35 sur Valence → Gap. Maps part toujours du téléphone.
+- **Ce que vaut l'exploration, en 30 trajets** : 20 ont déjà leurs quatre pastilles justes avant elle ; pour les dix autres, elle vaut 1 à 15 € (temps compris). Après 50 requêtes, 29 sur 30 sont justes ; le dernier y gagne 2 € à la 85ᵉ. S'arrêter « quand plus rien ne change » marche mal : après 18 requêtes calmes, cinq trajets perdent encore, jusqu'à 15 €.
+
+### Contrôle général : relancer donne le même conseil : **3.77.1 (25 décembre 2026)**
+- **La demande** : prendre du recul ; bugs, performance, interface, code mort.
+- **Le bug** : la même recherche, relancée dans la même page, changeait de conseil (Équilibré : 100 €, puis 108 € par une autre route). L'exploration recolle les morceaux reçus toutes les douze réponses ; chaque jet retirait les trajets du précédent, sauf ceux dont les péages étaient déjà lus. La première fois, la lecture arrivait trop tard et un bon trajet se perdait ; la seconde, tout était en mémoire et il restait.
+- **La règle** (`recherche.js` `recollage`) : les trajets de chaque jet restent. Le tri datait d'avant la 3.67.0, quand un premier jet pouvait bloquer sa version améliorée ; ce n'est plus le cas. `garder`, `choisi` et `provisoire` disparaissent avec lui.
+- **Le palier du milieu ne tient plus à 55 centimes** : Radin trouvait un trajet à peine moins cher, et Équilibré sautait de 106 à 84 €. À moins d'une marche (2 €) de Radin, c'est le même palier. La limite notée en 3.77.0 est levée.
+- **Les aires, à l'échelle du trajet** : attendre 95 min au lieu de 99 faisait payer 1 € et 4 min. Il faut maintenant un dixième d'attente en moins, en plus des 3 min.
+- **Mesuré** : le long trajet de l'auteur, relancé trois fois dans chaque sens avec le trafic, garde ses quatre pastilles (à 0,60 € et 2 min près). Son Pressé gagne au passage un trajet à +8 min pour −22 €, au lieu de +14 min pour −24 €. Banc : 0 à 48 trajets de plus, jusqu'à −2,90 € (Montpellier → Grenoble), jamais plus de 0,20 € perdu, même temps de calcul.
+- **Performance** : rien n'a ralenti depuis la 3.72.1 (téléphone ralenti quatre fois : 33 s pour rejouer une longue recherche, avant comme après). Au doigt : 60 images par seconde sur la carte et la liste, 0,1 à 0,4 s pour une pastille ou la feuille de route. Mémoire stable après quatre recherches.
+- **Interface** : contraste, textes coupés et taille des boutons contrôlés à la machine, sept écrans, clair et sombre : aucun défaut de contraste. Corrigés : une virgule en début de ligne dans la feuille de route, « Carburant » coupé et le total sans son signe égal dans la méthode sur téléphone, « 1 h » coupé en deux dans le tableau des détours, une phrase en double sous la clé TomTom.
+- **Code mort** : un import, trois règles CSS, trois réglages de la recherche. Les fonctions jamais appelées pendant 900 gestes au hasard ont toutes un usage vérifié.
+
 ### Équilibré, le palier du milieu : **3.77.0 (25 décembre 2026)**
 - **La demande** : l'auteur est déçu quand Équilibré, Radin et Max ne font qu'une pastille.
 - **La règle** (`cost.js` `entreDeux`) : quand Équilibré tombe sur le trajet de Radin, il prend la marche entre Pressé et Radin qui passe le plus loin sous la droite qui les joint. Aucune sous cette droite : les pastilles restent ensemble.

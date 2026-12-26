@@ -53,7 +53,8 @@ export function planExploration(routes, a, b, { marge = 20, ecart = 15, maxEch =
     const V = { lat: v.lat, lon: v.lon };
     plan.push({ gen: 'ecart', ville: v.nom, morceaux: [[a, V, MODERE], [V, b, MODERE]] });
   }
-  return plan.sort((x, y) => ORDRE.indexOf(x.gen) - ORDRE.indexOf(y.gen));   // tri stable : l'ordre de chaque groupe reste
+  const doux = c => (c.gen === 'ville' && c.morceaux.some(([, , p]) => p === MODERE) ? 10 : 0);
+  return plan.sort((x, y) => doux(x) - doux(y) || ORDRE.indexOf(x.gen) - ORDRE.indexOf(y.gen));   // tri stable : l'ordre de chaque groupe reste
 }
 
 /** Nombre de morceaux distincts à calculer pour un plan (le coût en requêtes), sans ceux déjà `connus` (clés). */

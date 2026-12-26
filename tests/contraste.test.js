@@ -19,6 +19,13 @@ test('contraste : le contour des champs se voit (3 pour 1), les textes se lisent
   }
 });
 
+test('contraste : les traits de la carte des péages se voient sur le fond de carte et dans la légende (3 pour 1)', () => {
+  for (const mode of [0, 1]) for (const trait of ['payant', 'gratuit']) for (const fond of ['surf', 'carte', 'carte-terre']) {
+    const c = contraste(jeton(trait)[mode], jeton(fond)[mode]);
+    assert.ok(c >= 3, `${trait} sur ${fond} : ${c.toFixed(2)}`);
+  }
+});
+
 test('contraste : les montants se lisent dans la barre des dépenses (4,5 pour 1), en clair et en sombre', () => {
   for (const mode of [0, 1]) for (const [texte, fond] of [['sur-conso', 'conso'], ['sur-clair', 'usure'], ['sur-clair', 'peage'], ['ink', 'eco']]) {
     const c = contraste(jeton(texte)[mode], jeton(fond)[mode]);

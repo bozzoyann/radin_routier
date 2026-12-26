@@ -16,7 +16,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 - **À quelques euros près, le trajet où l'on croise une aire le plus souvent**, autoroute et voie express, même pour 5 min de plus. Rien ne compte dans le premier quart du trajet. Le prix se règle, de 0 (désactivé) à 5 € (« Favoriser l'autoroute ») ; seule une vraie aire compte, pas une station de village ni une halte de départementale ; qui ne veut pas d'autoroute a déjà les trajets sans péage (25 décembre 2026 ; remplace « l'autoroute », du 22 décembre).
 - **À même prix, la grande route** plutôt que les départementales, pour 5 min de plus au maximum (24 décembre 2026).
 - **Un seul seuil pour Pressé, Équilibré et Radin** (1 € toutes les 4 min, réglable) : seul le détour accepté les sépare, et ses limites ne bougent pas, même sur un très long trajet (23 décembre 2026).
-- **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026). Équilibré tombe au même endroit que Radin : il prend le meilleur palier entre Pressé et lui (25 décembre 2026).
+- **Pressé prend le plus rentable**, la bonne affaire évidente ; Équilibré, Radin et Max disent jusqu'où gratter (24 décembre 2026). Équilibré tombe au même endroit que Radin, ou à moins de 2 € : il prend le meilleur palier entre Pressé et lui (25 décembre 2026).
 - **Une très bonne affaire vaut un dépassement** : Pressé et Équilibré vont jusqu'à une fois et demie leur limite, à 1 € la minute au moins. Radin et le quotidien gardent la leur (24 décembre 2026).
 - **Lire le trajet avant de partir** : la feuille de route à côté de Maps, en sept étapes, avec la vraie couleur des panneaux (24 décembre 2026).
 - **Un toucher pour un trajet connu** : favoris et récents à l'accueil (demande de l'auteur, 25 décembre 2026).
@@ -28,14 +28,17 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 ## À trancher par l'auteur
 
 - **Vignette suisse** (3.67.2) : comptée en entier (43 €) tant que « Déjà achetée » n'est pas touché. L'autre choix : ne la compter que sur demande.
+- **Doser l'exploration** (3.78.0) : jusqu'à 94 requêtes. À 60 au plus, un long trajet finit 25 s plus tôt, 29 trajets sur 30 gardent leur conseil, le dernier perd 1,20 €, un cinquième des points gris disparaît. L'auteur, le 26 décembre 2026 : la carte des péages d'abord, ne rien limiter pour l'instant.
 
 ## Pistes ouvertes
 
 | Piste | Ce qui manque |
 |---|---|
+| **Chercher au vrai péage** : la recherche trie encore ses morceaux sur un péage estimé (faux de plus de 1 € sur 489 routes sur 1 728) ; la carte embarquée (3.79.0) lui donnerait le vrai, sans requête | Mesurer sur les 30 trajets avant et après : une piste perdue coûte plus que le temps gagné |
+| **Serveur d'itinéraires à soi** : lève la limite d'une requête par seconde, qui fait presque toute l'attente | L'auteur est d'accord, plus tard (26 décembre 2026) |
 | **Compteurs anonymes** (3.70.0) : branchés ([GoatCounter](https://www.goatcounter.com)) | Quelques semaines de chiffres, puis décider : ce qui casse, ce qui ne sert pas (tirelire en tête) |
 | **Heure de départ, fiabilité** (3.62.0) : le trafic habituel d'un jour et d'une heure, sans les incidents. Comparer les heures voisines n'est pas demandé | Un trajet prévu la veille, puis comparé au temps réel |
-| **Feuille de route, directions déduites** : en pointillés quand la carte ne connaît pas le panneau. Justes deux fois sur trois, trois sur quatre sur autoroute (3.67.3) ; les départementales restent à moins d'une sur deux | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
+| **Feuille de route, directions déduites** : en pointillés quand la carte ne connaît pas le panneau. Panneaux cachés, la bonne ville est trouvée trois fois sur quatre sur autoroute, une sur deux ailleurs (3.82.1 : 56 % sur nationale, 54 % sur départementale) | Un trajet fait avec la feuille en main : noter les panneaux qui ne collent pas |
 | **Voie express comptée en autoroute** : dans une manœuvre de 150 km à numéro européen, 55 km de voie express prennent la conso d'autoroute | Mesurer l'écart de prix ; au plus ≈ 1 € attendu |
 | **Le plus régulier** (quotidien) : même arrivée du lundi au vendredi, écart des temps | Rien : peut démarrer (clé TomTom) |
 | **Le plus confortable** : le moins de feux et de ronds-points. Les ronds-points sont déjà dans chaque réponse du serveur (30 trajets : 8 en moyenne au plus rapide, 35 en Équilibré, 71 en Max) | Vérifier que les comptes reflètent le ressenti |
@@ -64,6 +67,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 |---|---|
 | Guidage dans l'appli | On force les applis GPS avec des points de passage |
 | Ouvrir le trajet dans Waze | Son lien n'accepte que la destination : il prendrait sa propre route (25 décembre 2026) |
+| Numéro de sortie de l'IGN quand le serveur se tait | Souvent celui de la route d'à côté, 3.80.0 : un faux numéro est pire que pas de numéro |
 | Bouton aller-retour | Non (les favoris, écartés eux aussi au début, sont faits en 3.67.0 à la demande de l'auteur) |
 | Heure d'arrivée affichée | Inutile (hors trajet quotidien) |
 | Thème « luxe » | Doublait le coût de chaque nouveauté |
@@ -98,6 +102,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
 | Grande route à même prix : jusqu'à 10 min de plus sur un long trajet | L'auteur garde 5 min partout : simple à retenir (24 décembre 2026) |
 | Feuille de route : taire la direction suivante quand la ligne d'en dessous la redit | L'auteur la garde : chaque ligne se lit seule (24 décembre 2026) |
+| Feuille de route : cacher une direction déduite quand elle est peu sûre | L'auteur la garde, en pointillés (26 décembre 2026) |
 | Feuille de route sans le petit texte gris (routes suivantes, entrée, péage) | L'auteur le garde : il tient sur la ligne (24 décembre 2026) |
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
 | Changer de véhicule à côté du prix (3.67.0, retiré en 3.67.4) | Alourdit le résultat pour rien : la voiture se choisit avant de comparer. Depuis la 3.68.0, plus dans les réglages des résultats non plus : « Modifier » |

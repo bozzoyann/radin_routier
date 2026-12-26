@@ -11,7 +11,7 @@ const DELAI_ADRESSE = 6000;   // au-delà, on passe au secours
 /** Délai entre les départs de deux requêtes Valhalla, une à la fois. Règle du serveur public (FOSSGIS,
  *  https://routing.openstreetmap.de/about.html) : une requête par seconde au plus. Jusqu'à la 3.34.1, le délai partait de
  *  la fin de la réponse : un tiers plus lent, sans raison. */
-export const DELAI_VALHALLA = 1100;
+export const DELAI_VALHALLA = 1000;
 export const VALHALLA_TRACE = 'https://valhalla1.openstreetmap.de/trace_attributes';
 const VALHALLA_TEMPS = 'https://valhalla1.openstreetmap.de/sources_to_targets?json=';
 
@@ -60,14 +60,16 @@ export const PROFILES = [
   LIBRE,
   { auto: { use_tolls: 0, use_highways: 1 } },
   { auto: { shortest: true } },
-  MODERE,
   { auto: { use_tolls: 0, use_highways: 0.4 } },
-  // Ajoutés en v1.7 après un banc d'essai : péage faible ou autoroute modérée.
+  { auto: { use_tolls: 1, use_highways: 0.2 } },
+  // Presque toujours une route déjà connue (59 fois sur 80 au banc) : pendant l'exploration (recherche.js plan).
+  MODERE,
   { auto: { use_tolls: 0.2, use_highways: 1 } },
   { auto: { use_tolls: 1, use_highways: 0.6 } },
-  { auto: { use_tolls: 0.2, use_highways: 0.6 } },
-  { auto: { use_tolls: 1, use_highways: 0.2 } }
+  { auto: { use_tolls: 0.2, use_highways: 0.6 } }
 ];
+/** Ceux du début de la recherche. */
+export const PREMIERS = 6;
 
 /** Un bac sur la route (3.67.2) : les mêmes sans lui, demandés en plus. Il a ses horaires, et son billet dépasse parfois le détour. */
 export const SANS_BAC = [{ auto: { use_tolls: 1, use_highways: 1, use_ferry: 0 } }, { auto: { use_tolls: 0, use_highways: 1, use_ferry: 0 } }];

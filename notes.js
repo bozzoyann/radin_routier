@@ -12,6 +12,13 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.82.1', '2026-12-26', 'Directions plus justes sur la feuille de route'],
+  ['3.82.0', '2026-12-26', 'Feuille de route sur chaque trajet'],
+  ['3.81.0', '2026-12-26', 'Nom et services des aires, sur la carte'],
+  ['3.80.0', '2026-12-26', 'Numéro de sortie, et une carte des péages'],
+  ['3.79.0', '2026-12-26', 'Péages connus d\'avance : prix juste d\'emblée'],
+  ['3.78.0', '2026-12-26', 'Le bon conseil arrive plus tôt'],
+  ['3.77.1', '2026-12-25', 'Relancer la recherche : le même conseil'],
   ['3.77.0', '2026-12-25', 'Équilibré : le palier entre Pressé et Radin'],
   ['3.76.1', '2026-12-25', 'Aires : sans les haltes de départementale'],
   ['3.76.0', '2026-12-25', 'Carte : les villes, avec leur route'],

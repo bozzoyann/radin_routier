@@ -935,6 +935,8 @@ test("classer : à quelques euros près, le trajet où l'on croise une aire le p
   assert.equal(choix([t(300, 151, 8), t(303, 150.3, 12), t(306, 149, 20)]), 2, 'la marche doit rester rentable : 0,70 € ne suffit pas');
   assert.equal(choix(l, 60, 0), 2, 'détour choisi à la main : rien ne bouge');
   assert.equal(choix(l, Infinity), 2, 'Max : le moins cher');
+  // Un dixième d'attente en moins, au moins : 95 min au lieu de 99 ne changent rien au voyage (3.77.1).
+  assert.equal(choix([t(265, 135, 200), t(341, 83.1, 99), t(345, 83.9, 95)], 90), 1); assert.equal(choix([t(265, 135, 200), t(341, 83.1, 99), t(345, 83.9, 88)], 90), 2);
   // Entre deux trajets à moins de 3 min d'attente, le meilleur prix ; l'attente d'un trajet hors du match n'est pas calculée.
   assert.equal(choix([l[0], l[1], t(331, 151, 14), l[2]]), 2, '14 min d\'attente pour 3,40 € de moins');
   const loin = { min: 380, eur: 149, petites: 0, get attente() { throw new Error('calculée pour rien'); } };
@@ -973,6 +975,8 @@ test('classer : à même prix, la grande route est préférée (3.65.0)', () => 
   assert.equal(kd.choix, 2, '0,80 € de plus : encore le même prix'); assert.deepEqual(kd.escalier, [0, 2, 3]); assert.ok(kd.front.includes(2));
   assert.ok(!kd.ligne.includes(2), 'la courbe reste celle des moins chers'); assert.deepEqual([...kd.escalier, ...kd.variantes, ...kd.masques, ...kd.retires].sort(), [0, 1, 2, 3]);
   assert.equal(choix(l, 60, 4, 10, 0), 1, 'détour choisi à la main : rien ne bouge');
+  assert.equal(choix([l[0], l[1], t(236, 76.5, 67), t(239, 77.6, 60)], 60), 2, '1 € de moins et plus rapide : 7 km de petites routes ne comptent pas (3.82.1)');
+  assert.equal(choix([l[0], l[1], t(236, 76.5, 67), t(239, 77.6, 40)], 60), 3, '27 km de moins : si');
   assert.equal(choix([t(220, 98, 100), t(224, 97.5, 0)], 60), 0, 'le plus rapide n\'est pas remplacé');
   assert.equal(choix([l[0], t(235, 76.7, 100), t(236, 77.4, 60)], Infinity), 1, 'Max : le moins cher');
   assert.equal(petitesKm({ troncons: [{ ref: 'A1', km: 50, auto: true }, { ref: 'N2', km: 30 }, { ref: 'D3', km: 20 }, { ref: null, km: 5 }, { ref: null, e: 'E4', km: 9 }] }), 25);
@@ -1020,6 +1024,8 @@ test('classerCrans : Équilibré au même trajet que Radin prend la marche du mi
   assert.deepEqual(choix([l[0], l[1], t(302, 106), l[5]]), [1, 3, 3, 3]);
   // Radin va plus loin : Équilibré garde le sien.
   assert.deepEqual(choix([...l, t(360, 75)]), [1, 5, 6, 6]);
+  // Radin à moins d'une marche (2 €) d'Équilibré, c'est le même palier (3.77.1) : pour 0,60 € d'écart, Équilibré sautait au bout de son détour.
+  assert.deepEqual(choix([t(263, 135.3), t(276, 110.9), t(294, 99.7), t(323, 83.8), t(325, 83.2)]), [1, 2, 4, 4]);
   // Les aires, qui départagent les autres pastilles à 3 € près, ne déplacent pas ce palier.
   assert.deepEqual(choix([l[0], l[1], t(297, 105, 0, 45), t(299, 107, 0, 10), l[5]]), [1, 2, 4, 4]);
 });

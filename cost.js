@@ -46,7 +46,7 @@ export function decode(str, prec = 6) {
 // Numéros de route lus dans un nom de rue : « A 75 » → 'A75', « D 960a » → 'D960a' ; null pour une rue sans numéro.
 // « M 6 » : une route de métropole (Lyon, Nice, Toulouse…), souvent une ancienne autoroute ou départementale (3.65.1).
 const numRoute = n => { const x = /^([ANMD])\s?(\d+[a-z]?)\b/i.exec(n.trim()); return x ? x[1].toUpperCase() + x[2] : null; };
-const numAutoroute = n => { const x = /^A\s?(\d+)\b/.exec(n.trim()); return x ? 'A' + x[1] : null; };
+export const numAutoroute = n => { const x = /^A\s?(\d+)\b/.exec(n.trim()); return x ? 'A' + x[1] : null; };
 const estAutoroute = m => !!m.highway || (m.street_names || []).some(n => /^A\s?\d/.test(n.trim()));   // A6b comprise
 
 /**
@@ -284,7 +284,8 @@ export function refsExactes(r, seg) {
       if (hors && s.n) m.at(-1).nums[s.n] = (m.at(-1).nums[s.n] || 0) + d;
     }
     // Hors autoroute, mais trop court (une aire, un pont sans numéro) : le morceau d'avant continue.
-    m = m.reduce((o, x) => { const der = o.at(-1); if (der && (x.hors && x.d < REF_HORS_KM || der.ref === x.ref)) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
+    const joindre = (der, x) => { der.d += x.d; der.i1 = x.i1; if (!der.ref && x.hors) { der.hors = true; for (const [n, d] of Object.entries(x.nums)) der.nums[n] = (der.nums[n] || 0) + d; } };   // sans numéro : ceux des arêtes comptent ensemble (3.79.0)
+    m = m.reduce((o, x) => { const der = o.at(-1); if (der && (x.hors && x.d < REF_HORS_KM || der.ref === x.ref)) joindre(der, x); else o.push(x); return o; }, []);
     // Petits morceaux, du plus petit au plus grand : dans le plus grand de leurs voisins ; puis voisins de même numéro réunis.
     while (m.length > 1) {
       let k = -1;
@@ -293,7 +294,7 @@ export function refsExactes(r, seg) {
       const g = m[k - 1], dr = m[k + 1], v = !g ? dr : !dr ? g : g.d >= dr.d ? g : dr;
       v.d += m[k].d; v.i0 = Math.min(v.i0, m[k].i0); v.i1 = Math.max(v.i1, m[k].i1); m.splice(k, 1);
     }
-    m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) { der.d += x.d; der.i1 = x.i1; } else o.push(x); return o; }, []);
+    m = m.reduce((o, x) => { const der = o.at(-1); if (der && der.ref === x.ref) joindre(der, x); else o.push(x); return o; }, []);
     for (const x of m) if (x.hors && !x.ref) x.ref = Object.entries(x.nums).find(([, k]) => k * 2 > x.d)?.[0] || null;
     if (m.length <= 1 && (!m.length || m[0].ref === t.ref && !(m[0].hors && t.auto))) { troncons.push(t); continue; }
     change = true;
@@ -333,7 +334,7 @@ const euro = m => (m.street_names || []).map(n => /^E\s?(\d+)$/.exec(n.trim())).
  * Découpe les manœuvres en tronçons par numéro de route, dans l'ordre du trajet :
  * [{ref, km, i0, i1, auto, vers, sortie}] (i0, i1 : indices dans le tracé). Les manœuvres sans numéro (bretelles,
  * rues) prolongent le tronçon en cours. `vers` : les directions du panneau à l'entrée du tronçon
- * (« Bordeaux », « Lavaur | Albi | Castres »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte un tronçon d'autoroute (« 24 ») ; `e` : numéro européen d'un
+ * (« Bordeaux », « Lavaur | Albi | Castres »), ou plus loin (`vu` : à combien de km de son début) ; `sortie` : numéro de la sortie qui quitte ce tronçon, autoroute ou voie express (« 24 ») ; `e` : numéro européen d'un
  * tronçon sans numéro : une route qui n'a que lui fait son propre tronçon (3.62.1 ; avant, elle allongeait la route d'avant).
  */
 export function troncons(man) {
@@ -346,13 +347,14 @@ export function troncons(man) {
     if (classe(m) === 'bac') { out.push({ ref: null, km: L, i0: m.begin_shape_index || 0, i1, auto: false, vers: null, sortie: null, bac: nomBac(m) }); vers = null; num = null; continue; }
     if (der && !der.bac && (ref === der.ref ? !e || !der.e || e === der.e : ref === null && !e)) {
       der.km += L; der.i1 = Math.max(der.i1, i1);
-      if (ref === null) { vers = v || vers; num = n || num; der.e ||= e; } else if (!der.vers && v) { der.vers = v; der.vu = der.km - L; }
+      if (ref === null) { vers = v || vers; num ||= n; der.e ||= e; } else { num = null; if (!der.vers && v) { der.vers = v; der.vu = der.km - L; } }   // on reste sur la route : ce n'était pas une sortie
       continue;
     }
-    if (der && der.auto && (n || num)) der.sortie = n || num;
+    if (der) der.sortie = num || n;   // le premier numéro vu : celui qui quitte cette route
     out.push({ ref, km: L, i0: m.begin_shape_index || 0, i1, auto: estAutoroute(m), vers: v || vers, sortie: null, ...(ref === null ? { e } : {}) });
     vers = null; num = null;
   }
+  if (num) out.at(-1).sortie = num;   // la sortie mène aux rues de l'arrivée
   return out;
 }
 
@@ -989,11 +991,11 @@ function versAffaire(items, cl, limite, n) {
 }
 
 /** Match nul : le trajet où l'on croise une aire le plus souvent (3.75.0, demande de l'auteur ; avant, le nombre d'aires, et avant
- *  encore la part d'autoroute). Il prend la place du recommandé si l'on y attend une aire au moins MOINS_ATTENTE min de moins en
- *  moyenne (aires.js attente : voies express comprises, premier quart du trajet non compté), et s'il coûte au plus `pres` € de plus, aux prix affichés
+ *  encore la part d'autoroute). Il prend la place du recommandé si l'on y attend une aire au moins MOINS_ATTENTE min et un dixième de moins
+ *  en moyenne (3.77.1 : 95 min au lieu de 99 ne changent rien au voyage ; aires.js attente : voies express comprises, premier quart du trajet non compté), et s'il coûte au plus `pres` € de plus, aux prix affichés
  *  (réglage « Favoriser l'autoroute », 0 pour s'en passer, 3.75.0 ; avant, 3 % et 5 € au plus), pour GRANDE_MIN min de plus au maximum.
  *  Jamais au prix de GRANDE_KM km de petites routes de plus : elles n'ont pas d'aires, et ce sont les plus dangereuses. */
-export const PRES = [0, 1, 2, 3, 4, 5], PRES_DEF = 3, MOINS_ATTENTE = 3;
+export const PRES = [0, 1, 2, 3, 4, 5], PRES_DEF = 3, MOINS_ATTENTE = 3, MOINS_PART = 0.1;
 
 // Le trajet qui prend la place de `choix`, ou `choix`. `avant(i)` : la marche d'avant, après laquelle `i` doit rester rentable.
 // `attente` : lue seulement pour les trajets du match ; sans elle, rien ne change.
@@ -1003,7 +1005,7 @@ function versAires(items, choix, avant, n, pres) {
   const match = items.map((_, i) => i).filter(i => i !== choix && Math.round(items[i].eur) <= prix && items[i].min <= c.min + GRANDE_MIN && (items[i].petites || 0) < (c.petites || 0) + GRANDE_KM
     && avant(i) !== undefined && rentable(items[avant(i)], items[i], n));
   if (!match.length) return choix;
-  const seuil = (c.attente || 0) - MOINS_ATTENTE, t = new Map(match.map(i => [i, items[i].attente || 0])), min = Math.min(...t.values());
+  const la = c.attente || 0, seuil = la - Math.max(MOINS_ATTENTE, MOINS_PART * la), t = new Map(match.map(i => [i, items[i].attente || 0])), min = Math.min(...t.values());
   if (min > seuil) return choix;
   return match.filter(i => t.get(i) < min + MOINS_ATTENTE && t.get(i) <= seuil).reduce((a, b) => (score(b) < score(a) ? b : a));   // à moins de 3 min près, le meilleur prix
 }
@@ -1021,8 +1023,10 @@ function versGrande(items, choix, avant, n) {
   const ok = !p ? [] : items.map((_, i) => i).filter(i => items[i].petites <= c.petites - GRANDE_KM && items[i].min <= c.min + GRANDE_MIN
     && items[i].eur <= c.eur + MEME_PRIX && items[i].min > p.min && rentable(p, items[i], n));
   if (!ok.length) return choix;
-  const moins = Math.min(...ok.map(i => items[i].petites));
-  return ok.filter(i => items[i].petites <= moins + 1).reduce((a, b) => (score(items[b]) < score(items[a]) ? b : a));
+  // Pas celui qu'un autre candidat bat d'1 € et en temps, à moins de GRANDE_KM km de petites routes près (3.82.1 : 66 € et 254 min pris au lieu de 65 € et 251 min, pour 7 km).
+  const bons = ok.filter(i => !ok.some(j => items[j].min <= items[i].min && items[j].eur <= items[i].eur - MEME_PRIX && items[j].petites < items[i].petites + GRANDE_KM));
+  const moins = Math.min(...bons.map(i => items[i].petites));
+  return bons.filter(i => items[i].petites <= moins + 1).reduce((a, b) => (score(items[b]) < score(items[a]) ? b : a));
 }
 
 /**
@@ -1130,11 +1134,11 @@ export function classerCrans(items, minRapide, n = MIN_PAR_EURO, nMax = undefine
   const inutile = (a, b) => ecartT(a.min, b.min) >= 0 && Math.round(b.eur) >= Math.round(a.eur);   // ni plus rapide, ni moins cher
   return CRANS.map((_, c) => classerCran(items, minRapide, c, n, nMax, pres))
     .reduce((l, k) => [...l, l.length && l.at(-1).choix !== k.choix && inutile(items[l.at(-1).choix], items[k.choix]) ? { ...l.at(-1), casse: false } : k], [])
-    .map((k, c, l) => (c === 1 && k.choix === l[2].choix ? entreDeux(items, l[0].choix, k, n) : k));
+    .map((k, c, l) => (c === 1 && items[k.choix].eur - items[l[2].choix].eur < PAS_EUR ? entreDeux(items, l[0].choix, k, n) : k));
 }
 
-/** Équilibré au même trajet que Radin prend la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire
- *  qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Radin. Les aires n'y changent rien : c'est le meilleur palier.
+/** Équilibré au même trajet que Radin, ou à moins d'une marche de lui (3.77.1 : pour 55 centimes d'écart, il sautait de 106 à 84 €), prend
+ *  la marche du milieu (3.77.0, accord de l'auteur, déçu de voir trois pastilles n'en faire qu'une) : celle qui passe le plus loin sous la droite de Pressé (`p`) à Radin. Les aires n'y changent rien : c'est le meilleur palier.
  *  Sans marche sous cette droite, il reste avec Radin : un trajet moins intéressant ne sert pas à remplir une pastille. */
 function entreDeux(items, p, k, n) {
   const a = items[p], z = items[k.choix], loin = x => (a.eur - x.eur) / (a.eur - z.eur) - (x.min - a.min) / (z.min - a.min);

@@ -9,6 +9,9 @@ export const MEME_ARRET = 1;
 /** aires-data.js (latitude, longitude… en dix millièmes de degré) → [[lat, lon, deux sens ?], …]. */
 export const lireAires = ({ AIRES = [], DEUX_SENS = [] }) => [AIRES, DEUX_SENS].flatMap((l, deux) => Array.from({ length: l.length >> 1 }, (_, i) => [l[2 * i] / 1e4, l[2 * i + 1] / 1e4, !!deux]));
 
+/** Celles où faire le plein (page « Carte des péages »). */
+export const airesAvecStation = d => { const l = lireAires(d); return (d.STATIONS || []).map(i => l[i]); };
+
 /** Km des arrêts possibles le long du tracé `pts` : les aires `aires` du côté droit, celui où l'on roule, ou qui servent les deux sens. */
 export function arrets(pts, aires) {
   let S = Infinity, N = -Infinity, O = Infinity, E = -Infinity;

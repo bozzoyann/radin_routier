@@ -102,6 +102,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Max sans aucun seuil | Absurde : 1 h 43 de plus pour 3 € |
 | Grande route à même prix : jusqu'à 10 min de plus sur un long trajet | L'auteur garde 5 min partout : simple à retenir (24 décembre 2026) |
 | Feuille de route : taire la direction suivante quand la ligne d'en dessous la redit | L'auteur la garde : chaque ligne se lit seule (24 décembre 2026) |
+| Feuille de route : cacher une direction déduite quand elle est peu sûre | L'auteur la garde, en pointillés (26 décembre 2026) |
 | Feuille de route sans le petit texte gris (routes suivantes, entrée, péage) | L'auteur le garde : il tient sur la ligne (24 décembre 2026) |
 | Export GPX (retiré en 3.63.0) | Personne ne s'en servait ; la feuille de route dit par où on passe, Maps guide |
 | Changer de véhicule à côté du prix (3.67.0, retiré en 3.67.4) | Alourdit le résultat pour rien : la voiture se choisit avant de comparer. Depuis la 3.68.0, plus dans les réglages des résultats non plus : « Modifier » |

@@ -334,6 +334,7 @@ legend{font-weight:600;font-size:var(--t-m);color:var(--ink);padding:0;margin-bo
 .synth .actions{gap:8px}.synth .actions .maps{flex:1;padding:0 8px}
 .feuille-b{flex:1;min-width:max-content;min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:600 var(--t-m) var(--police);white-space:nowrap;cursor:pointer}
 .feuille-b[aria-expanded=true] .pic{transform:rotate(180deg)}
+.vol{position:fixed;z-index:1200;display:grid;place-items:center;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:var(--bleu);color:#fff;box-shadow:0 2px 8px rgb(17 24 39/.3);pointer-events:none}.vol .pic{width:18px;height:18px}   /* la pompe qui rejoint Maps (3.87.0) */
 .plein-b{flex:none;width:56px;min-height:48px;display:grid;place-content:center;justify-items:center;padding:0;border:0;border-radius:var(--r-m);background:var(--bleu-pale);color:var(--bleu-txt);font:600 var(--t-xs)/1.2 var(--police);cursor:pointer}
 .plein-b b{font-weight:600;font-variant-numeric:tabular-nums}.plein-b[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--bleu-txt)}.plein-b.pris{background:var(--bleu);color:#fff}
 .pl-tit{margin:0;padding:4px 4px 0;font-size:var(--t-s);color:var(--mut)}

@@ -12,6 +12,7 @@ export const ETAPES = {
 
 /** [version, date AAAA-MM-JJ, texte]. */
 export const NOTES = [
+  ['3.87.0', '2026-12-26', 'La station ajoutée rejoint le bouton Maps'],
   ['3.86.0', '2026-12-26', 'Étapes, plein, coût et Maps au même endroit'],
   ['3.85.1', '2026-12-26', 'Stations : la ville suffit, sans l\'adresse'],
   ['3.85.0', '2026-12-26', 'Pressé se détache d\'Équilibré et d\'Économe'],

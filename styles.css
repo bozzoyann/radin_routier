@@ -631,6 +631,13 @@ body #a-carte .leaflet-control-zoom{display:block}body #a-carte .leaflet-bottom{
 .a-leg i{width:20px;height:4px;border-radius:2px}
 .a-payant{background:var(--payant)}.a-gratuit{background:var(--gratuit)}
 .a-leg .a-station{width:10px;height:10px;margin:0 5px;border-radius:50%;background:var(--ink)}
+.a-leg small{display:block;font-size:var(--t-xs);line-height:16px;color:var(--mut)}
+.a-fiche{position:absolute;left:12px;bottom:32px;z-index:800;width:min(360px,100% - 24px);padding:6px 6px 14px 14px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre-pt);font-size:var(--t-s)}
+.a-tete{display:flex;align-items:center;gap:8px}.a-tete h3{margin:0;font-size:var(--t-m);line-height:1.25}.a-tete .icone{margin-left:auto;background:none}
+.a-serv{margin:4px 8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.a-serv li{display:flex;align-items:center;gap:8px}.a-serv .pic{color:var(--bleu-txt)}
+.a-fiche p{margin:8px 0 0;font-size:var(--t-xs);color:var(--mut)}
+.a-fiche .maps{min-height:44px;margin:12px 8px 0 0;border-radius:var(--r-m)}
 .a-etat{position:absolute;inset:12px 68px auto 12px;z-index:800;margin:0;padding:10px 14px;border-radius:var(--r-m);background:var(--surf);box-shadow:var(--ombre-pt);font-size:var(--t-s)}
 .pied{margin:12px 0 0;font-size:var(--t-xs);color:var(--mut)}.pied a{color:inherit}
 /* Notes de version (2.17.0) : le numéro de version du pied les ouvre (zone de toucher agrandie sans bouger la ligne) ;

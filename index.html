@@ -194,7 +194,8 @@ function manque() {
 <details class="calcul" id="autoroutes">
 <summary><span>Carte des péages</span><svg class="pic chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="fermer" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></summary>
 <div class="a-page"><div id="a-carte" role="region" aria-label="Autoroutes et voies express payantes ou gratuites, aires avec station"></div>
-<ul class="a-leg"><li><i class="a-payant"></i>Payant</li><li><i class="a-gratuit"></i>Gratuit</li><li><i class="a-station"></i>Aire avec station</li></ul>
+<ul class="a-leg" id="a-leg"><li><i class="a-payant"></i>Payant</li><li><i class="a-gratuit"></i>Gratuit</li><li><i class="a-station"></i><span>Aire avec station<small>Toucher pour les services</small></span></li></ul>
+<section class="a-fiche" id="a-fiche" aria-label="Aire choisie" aria-live="polite" hidden></section>
 <p class="a-etat" id="a-etat" role="status" hidden>Réseau absent. Fermer puis rouvrir la carte.</p></div>
 </details>
 <!-- Notes de version : un clic sur le numéro de version (pied de page) les ouvre en plein écran, comme la méthode (2.17.0) -->

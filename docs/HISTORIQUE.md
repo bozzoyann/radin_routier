@@ -5,6 +5,16 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 
 ## Chantiers
 
+### Nom et services des aires : **3.81.0 (26 décembre 2026)**
+- **Demande** : le nom des aires sur la carte des péages, « et c'est possible d'avoir les services, ou un lien vers le site ? ».
+- **Toucher une aire** ouvre sa fiche, à la place de la légende : nom, route, services en pictogrammes, et « Voir sur Maps » (photos, avis, horaires, site). La carte se décale si la fiche cache l'aire. Le doigt vise à 24 px près ; toucher encore au même endroit passe à l'aire d'en face, confondue de loin.
+- **Services** : ceux que chaque station déclare à l'État avec ses prix (Licence Ouverte), onze utiles en route sur vingt-sept. Gardés dans l'appli (`aires-fiches.js`, 18 Ko, chargé avec la page) : aucune requête de plus. Connus pour 393 aires sur 514.
+- **Incomplets, et c'est écrit** : la station déclare ce qu'elle tient. Un restaurant d'une autre enseigne n'y est pas toujours, et une grande aire n'y dit pas ses toilettes. La fiche montre ce qui est déclaré, jamais « pas de ».
+- **Le piège : deux aires face à face.** La station la plus proche sur le papier est celle d'en face 1 fois sur 13 (11 sur 148 où le nom et la distance pouvaient se comparer). `servicesDesAires` : le nom écrit dans l'adresse d'abord, puis l'élimination, sinon seulement les services communs aux stations possibles.
+- **La route** vient de l'adresse de la station si elle passe à moins de 1 km, sinon c'est la plus proche.
+- **Pas de lien vers le site officiel** : chaque société d'autoroute a le sien, sans adresse régulière par aire. La page Maps le donne.
+- Une aire que l'IGN dit « ancienne » sort de la liste.
+
 ### Numéro de sortie, et page « Carte des péages » : **3.80.0 (26 décembre 2026)**
 - **Numéro de sortie** (demande : « il manque une info cruciale, quel numéro de sortie je prends »). Le serveur le donnait, la feuille de route le perdait : route quittée puis réunie à de petites routes, voie express au lieu d'autoroute, sortie qui mène droit à l'arrivée. Sur 2 267 trajets gardés en cache : 2 126 numéros connus, 694 montrés avant, **2 032 maintenant**.
 - **Où** : sur la ligne de la route qu'on quitte, à côté du panneau à suivre (avant : en gris, sur la ligne d'après). Si elle est sur une autre autoroute, trop courte pour une ligne, son nom suit (« Sortie 7 A4 ») ; plus loin dans l'étape, « puis A89 **sortie 36** » (`etapes.js`, `numSortie`).

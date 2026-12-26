@@ -117,6 +117,7 @@ Règle : aucun lieu ni trajet personnel ici (dépôt public).
 | Quatre boutons côte à côte (détail, étapes, plein, Maps) | Trop chargé : « Étapes » et « Maps » au départ, le reste se déplie (3.86.0, 26 décembre 2026) |
 | Retirer du lien Maps les étapes dont TomTom se passe | 47 étapes → 18 sur 17 petites routes, donc moins de « Prochain arrêt » à toucher ; mais Google peut choisir une autre route que TomTom (décision de l'auteur, 26 décembre 2026) |
 | Recoller au vrai péage seul, sans l'estimé | Jusqu'à 3,70 € perdus sur un trajet neuf : moins de pistes. Les deux péages ensemble sont en place (3.98.0) |
+| Équilibré au-delà de sa limite dès que le gain est gros | Paris → Rouen : −9 € pour +14 min, dans la limite de 20 min, plutôt que −21 € pour +28 min, qu'Économe propose déjà. La règle actuelle reste, très bonne affaire comprise (décision de l'auteur, 26 décembre 2026) |
 | Montants, total et couleurs répétés dans le détail du coût | Déjà dans la barre juste au-dessus : le détail n'explique que ce qui a besoin de l'être (3.88.0, 26 décembre 2026) |
 | Détail du coût : retirer « Distance », ou écrire « Coupures » pour « sorties-rentrées » | L'auteur garde les deux tels quels (26 décembre 2026) |
 | Seuil du quotidien à 2 € par mois, pour compenser le passage à 20 trajets | L'auteur garde 4 € par mois pour 3 min de plus par trajet (26 décembre 2026) |
